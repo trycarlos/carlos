@@ -131,7 +131,7 @@ for something carlOS needs, Light is extended (an issue and a pull request there
   (`carlos-os/css-no-important`): it is for an inline style or a vendored rule a selector cannot
   beat.
 - **The phone size sits beside the rule it changes**, in the same stylesheet, under
-  `:where(html)[data-size="compact"]`; a tag of `@carlos/ui` keeps its own inside its stylesheet.
+  `:where(html)[data-size="compact"]`; a tag of `@carlos/ui` keys on `[data-size="compact"]` on any ancestor.
   Code never selects on the size (`carlos-os/js-no-size-selector`): it reads `system.size`.
 - **Every top-level selector is scoped through its view's tag**, `:where(carlos-thing) …`, as Light's
   components are. A part is named by its tag (`part="carlos-thing-body"`) and selected as

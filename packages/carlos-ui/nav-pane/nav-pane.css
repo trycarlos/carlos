@@ -57,3 +57,33 @@
   width: 17px;
   height: 17px;
 }
+
+/* The pivots: the shell's big lowercase words, Light's lc-segmented with the track dressed as
+   nothing; each app keeps only its own spacing and font size. Compact makes them smaller. */
+lc-segmented.pivots {
+  --lc-segmented-track-background: transparent;
+  --lc-segmented-track-padding: 0;
+  --lc-segmented-border-radius: 0;
+  --lc-segmented-gap: 24px;
+  --lc-segmented-option-flex: none;
+  --lc-segmented-option-padding: 0;
+  --lc-segmented-option-min-height: auto;
+  --lc-segmented-font-size: 42px;
+  --lc-segmented-font-weight: 300;
+  --lc-segmented-line-height: 1.1;
+  --lc-segmented-letter-spacing: var(--font-headline-tracking, var(--track-headline));
+  --lc-segmented-text-transform: lowercase;
+  --lc-segmented-color: var(--text-muted);
+  --lc-segmented-hover-color: var(--text-muted);
+  --lc-segmented-hover-background: transparent;
+  --lc-segmented-selected-color: var(--text-color);
+  --lc-segmented-selected-background: transparent;
+  --lc-segmented-selected-font-weight: 300;
+}
+lc-segmented.pivots .segmented-option:focus-visible {
+  outline: var(--layout-focus-ring, 2px) solid var(--color-primary);
+  outline-offset: 2px;
+}
+[data-size="compact"] lc-segmented.pivots {
+  --lc-segmented-font-size: 34px;
+}

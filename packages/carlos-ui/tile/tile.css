@@ -81,7 +81,7 @@
   display: none;
 }
 
-:where(html)[data-size="compact"] :where(.carlos-tile, carlos-tile) [part~=carlos-tile-name] {
+[data-size="compact"] :where(.carlos-tile, carlos-tile) [part~=carlos-tile-name] {
   left: var(--carlos-tile-name-left-compact, 6px);
   right: var(--carlos-tile-name-right-compact, 3px);
   letter-spacing: var(--carlos-tile-name-tracking-compact, -0.01em);
@@ -90,12 +90,12 @@
   font-size: var(--carlos-tile-name-size-compact, 11.5px);
 }
 
-:where(html)[data-size="compact"] :where(.carlos-tile, carlos-tile) [part~=carlos-tile-live] .big {
+[data-size="compact"] :where(.carlos-tile, carlos-tile) [part~=carlos-tile-live] .big {
   font-size: var(--carlos-tile-live-big-size-compact, 24px);
   white-space: nowrap;
 }
 
-:where(html)[data-size="compact"] :where(.carlos-tile, carlos-tile) [part~=carlos-tile-count] {
+[data-size="compact"] :where(.carlos-tile, carlos-tile) [part~=carlos-tile-count] {
   right: var(--carlos-tile-count-right-compact, 8px);
   bottom: var(--carlos-tile-count-bottom-compact, 8px);
   display: grid;

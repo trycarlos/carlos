@@ -11,7 +11,7 @@
   display: none;
 }
 
-:where(html)[data-size="compact"] :where(carlos-notice) .notification-banner {
+[data-size="compact"] :where(carlos-notice) .notification-banner {
   position: absolute;
   left: var(--layout-margin);
   right: var(--layout-margin);
@@ -33,11 +33,11 @@
   touch-action: none;
   cursor: pointer;
 }
-:where(html)[data-size="compact"] :where(carlos-notice) .notification-banner.open {
+[data-size="compact"] :where(carlos-notice) .notification-banner.open {
   opacity: 1;
   transform: translateY(0);
 }
-:where(html)[data-size="compact"] :where(carlos-notice) .notification-banner.closing {
+[data-size="compact"] :where(carlos-notice) .notification-banner.closing {
   opacity: 0;
   transform: translateY(calc(-1 * var(--motion-slide, 24px)));
   transition-duration: var(--motion-leave);
@@ -148,11 +148,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(html)[data-size="compact"] :where(carlos-notice) .notification-banner {
+  [data-size="compact"] :where(carlos-notice) .notification-banner {
     transform: none;
     transition: opacity var(--motion-enter) var(--motion-ease);
   }
-  :where(html)[data-size="compact"] :where(carlos-notice) .notification-banner.closing {
+  [data-size="compact"] :where(carlos-notice) .notification-banner.closing {
     transform: none;
     transition-duration: var(--motion-leave);
   }

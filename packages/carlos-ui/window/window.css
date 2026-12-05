@@ -121,14 +121,14 @@
    sits over its content; its lists end with the bar's room (--layout-navbar-clear) and its fixed bottom
    controls sit above the bar. A site ends above the bar on a dark band: its own bottom bar (tabs,
    a message field) would sit under the buttons (lib/bars.js). */
-:where(html)[data-size="compact"] :where(carlos-window).fwin .win-content {
+[data-size="compact"] :where(carlos-window).fwin .win-content {
   background: var(--canvas-background);
 }
-:where(html)[data-size="compact"] :where(carlos-window).fwin[data-app^="app:"] .win-content {
+[data-size="compact"] :where(carlos-window).fwin[data-app^="app:"] .win-content {
   padding-bottom: var(--layout-navbar-clear);
   background: var(--carlos-shell-app-ground);
 }
-:where(html)[data-size="compact"] :where(carlos-window).fwin {
+[data-size="compact"] :where(carlos-window).fwin {
   left: 0 !important; /* important: a phone's windows fill the screen over their inline geometry */
   top: 0 !important; /* important: a phone's windows fill the screen over their inline geometry */
   width: 100% !important; /* important: a phone's windows fill the screen over their inline geometry */
@@ -136,21 +136,21 @@
 }
 /* A phone's windows have no shadow; this beats the switcher's card shadow whatever the sheets'
    order. */
-:where(html)[data-size="compact"] carlos-window.fwin {
+[data-size="compact"] carlos-window.fwin {
   box-shadow: none;
 }
-:where(html)[data-size="compact"] :where(carlos-window).fwin:not(.focused) {
+[data-size="compact"] :where(carlos-window).fwin:not(.focused) {
   visibility: hidden;
 }
-:where(html)[data-size="compact"] :where(carlos-window).fwin .caption,
-:where(html)[data-size="compact"] :where(carlos-window).fwin .rz {
+[data-size="compact"] :where(carlos-window).fwin .caption,
+[data-size="compact"] :where(carlos-window).fwin .rz {
   display: none;
 }
 
 /* Apps at Compact have no title bar: their places and commands are drawn inside them. */
-:where(html)[data-size="compact"] :where(carlos-window).fwin {
+[data-size="compact"] :where(carlos-window).fwin {
   grid-template-rows: 1fr;
 }
-:where(html)[data-size="compact"] :where(carlos-window).fwin .titlebar {
+[data-size="compact"] :where(carlos-window).fwin .titlebar {
   display: none;
 }
