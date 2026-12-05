@@ -195,5 +195,19 @@
       ],
       "slots": []
     }
+  },
+  "carlos-nav-pane": {
+    "module": "nav-pane/nav-pane.js",
+    "style": "nav-pane/nav-pane.css",
+    "extends": null,
+    "uses": ["lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "A nav pane: labelled sections of destinations, the current one lit, with room after the list for extra content",
+      "parts": [],
+      "slots": [
+        { "name": "", "description": "Content under the list" }
+      ]
+    }
   }
 }

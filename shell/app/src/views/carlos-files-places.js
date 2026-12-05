@@ -20,17 +20,18 @@ class FilesPlaces extends View.props({
     const total = storage !== null && typeof storage.total === "number" ? storage.total : 0;
     const free = storage !== null && typeof storage.free === "number" ? storage.free : 0;
     const used = total > 0 ? Math.max(0, Math.min(100, ((total - free) / total) * 100)) : 0;
+    const sections = [{
+      label: "Places",
+      items: this.places.map((place) => ({
+        id: place.path,
+        icon: "os-" + (PLACE_ICONS[place.id] ?? "folder"),
+        text: place.name,
+        on: place.path === this.path,
+      })),
+    }];
     return html`
-      <aside class="nav places">
-        <div class="nav-list">
-          <div class="label">Places</div>
-          ${this.places.map((place) => html`
-            <button type="button" class=${"item" + (place.path === this.path ? " on" : "")} @click=${() => this.$emit("carlos-files-places", { type: "navigate", path: place.path })}>
-              <lc-icon name=${"os-" + (PLACE_ICONS[place.id] ?? "folder")}></lc-icon>
-              <span>${place.name}</span>
-            </button>
-          `)}
-        </div>
+      <carlos-nav-pane class="places" .sections=${sections}
+        @navigate=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.$emit("carlos-files-places", { type: "navigate", path: event.detail.id })}>
         <div>
           <div class="label">Storage</div>
           <div class="drive">
@@ -39,7 +40,7 @@ class FilesPlaces extends View.props({
             <div class="drive-note">The system is sealed apart.</div>
           </div>
         </div>
-      </aside>
+      </carlos-nav-pane>
     `;
   }
 }
