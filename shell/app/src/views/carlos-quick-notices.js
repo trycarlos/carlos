@@ -60,19 +60,19 @@ class QuickNotices extends NoticesBase {
 
   /** @param {Notice} item */
   note(item) {
-    const record = item.record;
-    const known = record === null && APP_IDS.has(item.app);
     return html`
-      <div class="qs-message" role="button" tabindex="0" data-notice=${item.id} @click=${() => this._open(item)}>
-        ${record !== null
-          ? html`<carlos-app-mark class="app-icon" .app=${record}></carlos-app-mark>`
-          : html`<span class=${"app-icon" + (known ? " " + item.app : "")} style=${known ? "" : "background:var(--text-muted)"}><lc-icon name=${"os-" + (known ? "app-" + item.app : item.app)}></lc-icon></span>`}
-        <div class="qs-message-body">
-          <div class="qs-message-title">${item.title}</div><div class="qs-message-text">${item.text}</div>
-          ${item.actions.length === 0 ? nothing : html`<div class="notification-actions">${item.actions.map((action) => html`
-            <button type="button" class=${"notification-action" + (action.primary ? " primary" : "")} @click=${(/** @type {Event} */ e) => { e.stopPropagation(); this.$emit("carlos-quick-notices", { type: "action", item, action }); }}>${action.label}</button>`)}</div>`}
-        </div>
-      </div>`;
+      <carlos-notice
+        variant="item"
+        data-notice=${item.id}
+        .app=${item.record}
+        .appId=${item.app}
+        ?known=${item.record === null && APP_IDS.has(item.app)}
+        .title=${item.title}
+        .text=${item.text}
+        .actions=${item.actions}
+        @open=${() => this._open(item)}
+        @act=${(/** @type {CustomEvent<{ action: Notice["actions"][number] }>} */ event) => this.$emit("carlos-quick-notices", { type: "action", item, action: event.detail.action })}>
+      </carlos-notice>`;
   }
 
   render() {

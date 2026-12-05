@@ -79,7 +79,7 @@ body {
   flex: none;
 }
 
-:where(carlos-app-files, carlos-app-files *, carlos-desktop-start, carlos-desktop-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *).spacer {
+:where(carlos-app-files, carlos-app-files *, carlos-desktop-start, carlos-desktop-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *).spacer {
   flex: 1;
 }
 
@@ -276,120 +276,6 @@ body.covered #desktop-icons {
 }
 body.dragging controlledframe {
   pointer-events: none;
-}
-
-/* The taskbar */
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 30;
-  display: flex;
-  align-items: stretch;
-  height: var(--layout-taskbar);
-  background: var(--color-bar);
-  box-shadow: var(--shadow-1);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .start {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  color: var(--text-color);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .start.on {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .start svg {
-  width: 21px;
-  height: 21px;
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 320px;
-  flex: none;
-  white-space: nowrap;
-  margin: 8px 6px;
-  padding: 0 14px;
-  background: var(--color-field);
-  color: var(--text-muted);
-  font: var(--font-label);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .search svg {
-  width: 16px;
-  height: 16px;
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .search input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  color: var(--text-color);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .search input::placeholder {
-  color: var(--text-muted);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 56px;
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .slot .app-icon {
-  --carlos-app-mark-size: 28px;
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .slot.run::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 16px;
-  right: 16px;
-  height: 3px;
-  background: var(--text-muted);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .slot.on {
-  background: var(--color-hover);
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .slot.on::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--color-primary);
-}
-:where(carlos-taskbar, carlos-taskbar *).tray {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-left: auto;
-  padding: 0 16px;
-  color: var(--text-color);
-}
-:where(carlos-taskbar, carlos-taskbar *).tray svg {
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.6;
-}
-:where(carlos-taskbar, carlos-taskbar *).tray .blocked {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font: 600 12px/1 var(--font-family-base);
-  color: var(--text-secondary);
-}
-:where(carlos-taskbar, carlos-taskbar *).tray .clock {
-  min-width: 78px;
-  text-align: right;
-  font: var(--font-caption);
-  line-height: 1.35;
-}
-:where(carlos-taskbar, carlos-taskbar *).clock-time,
-:where(carlos-taskbar, carlos-taskbar *).clock-date {
-  font-variant-numeric: tabular-nums;
 }
 
 :where(carlos-app-browser, carlos-app-browser *, carlos-app-files, carlos-app-files *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field {
@@ -675,18 +561,6 @@ lc-icon {
 :where(carlos-windows, carlos-windows *).cap-btn lc-icon {
   width: 15px;
   height: 15px;
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .start lc-icon {
-  width: 21px;
-  height: 21px;
-}
-:where(carlos-desktop-start, carlos-desktop-start *, carlos-root, carlos-root *, carlos-taskbar, carlos-taskbar *).taskbar .search lc-icon {
-  width: 16px;
-  height: 16px;
-}
-:where(carlos-taskbar, carlos-taskbar *).tray lc-icon {
-  width: 17px;
-  height: 17px;
 }
 :where(carlos-app-browser, carlos-app-browser *, carlos-app-files, carlos-app-files *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field lc-icon {
   width: 15px;

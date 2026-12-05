@@ -1,0 +1,148 @@
+:where(carlos-taskbar) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: stretch;
+  height: var(--layout-taskbar);
+  background: var(--color-bar);
+  box-shadow: var(--shadow-1);
+}
+
+:where(carlos-taskbar) .spacer {
+  flex: 1;
+}
+
+:where(carlos-taskbar) .start {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  color: var(--text-color);
+}
+
+:where(carlos-taskbar) .start.on {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+:where(carlos-taskbar) .start svg {
+  width: 21px;
+  height: 21px;
+}
+
+:where(carlos-taskbar) .start lc-icon {
+  width: 21px;
+  height: 21px;
+}
+
+:where(carlos-taskbar) .search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 320px;
+  flex: none;
+  white-space: nowrap;
+  margin: 8px 6px;
+  padding: 0 14px;
+  background: var(--color-field);
+  color: var(--text-muted);
+  font: var(--font-label);
+}
+
+:where(carlos-taskbar) .search svg {
+  width: 16px;
+  height: 16px;
+}
+
+:where(carlos-taskbar) .search lc-icon {
+  width: 16px;
+  height: 16px;
+}
+
+:where(carlos-taskbar) .search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--text-color);
+}
+
+:where(carlos-taskbar) .search input::placeholder {
+  color: var(--text-muted);
+}
+
+:where(carlos-taskbar) .slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+}
+
+:where(carlos-taskbar) .slot .app-icon {
+  --carlos-app-mark-size: 28px;
+}
+
+:where(carlos-taskbar) .slot.run::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  background: var(--text-muted);
+}
+
+:where(carlos-taskbar) .slot.on {
+  background: var(--color-hover);
+}
+
+:where(carlos-taskbar) .slot.on::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--color-primary);
+}
+
+:where(carlos-taskbar) .tray {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  padding: 0 16px;
+  color: var(--text-color);
+}
+
+:where(carlos-taskbar) .tray svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.6;
+}
+
+:where(carlos-taskbar) .tray lc-icon {
+  width: 17px;
+  height: 17px;
+}
+
+:where(carlos-taskbar) .tray .blocked {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 12px/1 var(--font-family-base);
+  color: var(--text-secondary);
+}
+
+:where(carlos-taskbar) .tray .clock {
+  min-width: 78px;
+  text-align: right;
+  font: var(--font-caption);
+  line-height: 1.35;
+}
+
+:where(carlos-taskbar) .clock-time,
+:where(carlos-taskbar) .clock-date {
+  font-variant-numeric: tabular-nums;
+}

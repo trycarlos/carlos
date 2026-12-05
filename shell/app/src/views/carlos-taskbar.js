@@ -8,88 +8,76 @@ import windows from "../controllers/windows.js";
 import apps from "../controllers/apps.js";
 import { clockParts } from "../lib/desktop.js";
 
-/** @param {Event} event */
-const inputValue = (event) => (event.target instanceof HTMLInputElement ? event.target.value : "");
+/** @import { Installed } from "../../../contract.ts" */
+/** @import { ShellApp } from "../slots.js" */
+/** @import { TaskbarSlot } from "@carlos/ui/taskbar/taskbar.js" */
 
 class TaskbarView extends View {
-  connected() {
-    this.classList.add("taskbar");
-    if (this.id.length === 0) this.id = "taskbar";
+  /** @returns {TaskbarSlot[]} */
+  slots() {
+    const builtins = apps.shell.value.map((app) => this.slotOf(app.id, app.name, app, true));
+    const running = apps.installed.value
+      .filter((record) => windows.list.value.some((win) => win.id === apps.windowId(record.id)))
+      .map((record) => this.slotOf(apps.windowId(record.id), record.name, record, false));
+    return [...builtins, ...running];
   }
 
-  /** @param {import("../slots.js").ShellApp} app */
-  slotButton(app) {
-    const open = windows.list.value.some((win) => win.id === app.id);
-    const active = open && windows.focused.value === app.id && !windows.list.value.some((win) => win.id === app.id && win.minimized);
-    return html`
-      <button type="button" class=${"slot" + (open ? " run" : "") + (active ? " on" : "")} data-app=${app.id} aria-label=${app.name} title=${app.name}
-        @click=${() => {
-          if (!open) windows.open(app.id);
-          else if (active) windows.minimize(app.id);
-          else windows.focus(app.id);
-        }}>
-        <carlos-app-mark class=${"app-icon " + app.id} .app=${app}></carlos-app-mark>
-      </button>
-    `;
-  }
-
-  /** @param {import("../../../contract.ts").Installed} record */
-  installedSlot(record) {
-    const id = apps.windowId(record.id);
+  /** @param {string} id @param {string} name @param {ShellApp | Installed} app @param {boolean} builtin @returns {TaskbarSlot} */
+  slotOf(id, name, app, builtin) {
     const open = windows.list.value.some((win) => win.id === id);
     const active = open && windows.focused.value === id && !windows.list.value.some((win) => win.id === id && win.minimized);
-    return html`
-      <button type="button" class=${"slot" + (open ? " run" : "") + (active ? " on" : "")} data-app=${id} aria-label=${record.name} title=${record.name}
-        @click=${() => {
-          if (!open) void apps.open(record.id);
-          else if (active) windows.minimize(id);
-          else windows.focus(id);
-        }}>
-        <carlos-app-mark class="app-icon" .app=${record}></carlos-app-mark>
-      </button>
-    `;
+    return { id, name, app, open, active, builtin };
+  }
+
+  /** @param {CustomEvent<{ id: string }>} event */
+  onSlot(event) {
+    const id = event.detail.id;
+    const builtin = apps.shell.value.find((app) => app.id === id);
+    const record = builtin === undefined ? apps.installed.value.find((entry) => apps.windowId(entry.id) === id) : undefined;
+    const open = windows.list.value.some((win) => win.id === id);
+    const active = open && windows.focused.value === id && !windows.list.value.some((win) => win.id === id && win.minimized);
+    if (builtin !== undefined) {
+      if (!open) windows.open(builtin.id);
+      else if (active) windows.minimize(builtin.id);
+      else windows.focus(builtin.id);
+      return;
+    }
+    if (record === undefined) return;
+    if (!open) void apps.open(record.id);
+    else if (active) windows.minimize(id);
+    else windows.focus(id);
+  }
+
+  /** @param {CustomEvent<{ value: string }>} event */
+  onSearchInput(event) {
+    taskbar.setFilter(event.detail.value);
+  }
+
+  /** @param {CustomEvent<{ name: string, value: string }>} event */
+  onSearchKey(event) {
+    if (event.detail.name === "Escape") {
+      taskbar.escape();
+      return;
+    }
+    if (event.detail.name === "Enter") taskbar.submit(event.detail.value);
   }
 
   render() {
-    const now = clock.now.value;
-    const when = clockParts(now);
+    const when = clockParts(clock.now.value);
     const blocked = browser.activeTab()?.blocked ?? 0;
-    return html`
-      <button type="button" class=${"start" + (desktop.shown.value ? " on" : "")} aria-label="Start" data-start="true"
-        @click=${(/** @type {Event} */ event) => { event.stopPropagation(); desktop.toggle(); }}>
-        <lc-icon name="os-grid"></lc-icon>
-      </button>
-      <label class="search">
-        <lc-icon name="os-search"></lc-icon>
-        <input type="text" spellcheck="false" autocomplete="off" placeholder="Search apps and the web" aria-label="Search apps and the web"
-          @input=${(/** @type {Event} */ event) => taskbar.setFilter(inputValue(event))}
-          @keydown=${(/** @type {KeyboardEvent} */ event) => {
-            if (event.key === "Escape") {
-              taskbar.escape();
-              if (event.currentTarget instanceof HTMLInputElement) event.currentTarget.blur();
-              return;
-            }
-            if (event.key !== "Enter") return;
-            const input = event.currentTarget;
-            if (!(input instanceof HTMLInputElement)) return;
-            taskbar.submit(input.value);
-            input.value = "";
-          }} />
-      </label>
-      ${apps.shell.value.map((app) => this.slotButton(app))}
-      ${apps.installed.value.filter((record) => windows.list.value.some((win) => win.id === apps.windowId(record.id))).map((record) => this.installedSlot(record))}
-      <span class="spacer"></span>
-      <div class="tray">
-        <span class="blocked" title="Blocked requests in the active tab" ?hidden=${blocked === 0}>
-          <lc-icon name="os-shield"></lc-icon><span>${blocked}</span>
-        </span>
-        <div class="clock">
-          <div class="clock-time">${when.time}</div>
-          <div class="clock-date">${when.date}</div>
-        </div>
-      </div>
-    `;
+    return html`<carlos-taskbar
+      .slots=${this.slots()}
+      .startOn=${desktop.shown.value}
+      .filter=${desktop.filter.value}
+      .blocked=${blocked}
+      .time=${when.time}
+      .date=${when.date}
+      @start=${() => desktop.toggle()}
+      @slot=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.onSlot(event)}
+      @search-input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.onSearchInput(event)}
+      @search-key=${(/** @type {CustomEvent<{ name: string, value: string }>} */ event) => this.onSearchKey(event)}
+    ></carlos-taskbar>`;
   }
 }
 
-View.register("carlos-taskbar", TaskbarView);
+View.register("carlos-taskbar-view", TaskbarView);

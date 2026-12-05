@@ -1,0 +1,159 @@
+/* A notification card: the banner over the shell and the row quick settings lists, under
+   `:where(carlos-notice)`. The banner is compact only (see design/mobile/Notification.dc.html): it
+   slides 24 px and fades in 250 ms and leaves in 150 ms. The row's own rules follow
+   (design/mobile/QuickSettingsMessages.dc.html). */
+
+:where(carlos-notice) {
+  display: contents;
+}
+
+:where(carlos-notice) .notification-banner {
+  display: none;
+}
+
+:where(html)[data-size="compact"] :where(carlos-notice) .notification-banner {
+  position: absolute;
+  left: var(--layout-margin);
+  right: var(--layout-margin);
+  top: var(--carlos-status, 24px);
+  z-index: 25;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-3);
+  color: var(--text-color);
+  font: var(--font-body);
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--motion-slide, 24px)));
+  transition:
+    transform var(--motion-enter) var(--motion-ease),
+    opacity var(--motion-enter) var(--motion-ease);
+  touch-action: none;
+  cursor: pointer;
+}
+:where(html)[data-size="compact"] :where(carlos-notice) .notification-banner.open {
+  opacity: 1;
+  transform: translateY(0);
+}
+:where(html)[data-size="compact"] :where(carlos-notice) .notification-banner.closing {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--motion-slide, 24px)));
+  transition-duration: var(--motion-leave);
+}
+
+:where(carlos-notice) .notification-banner .app-icon {
+  --carlos-app-mark-size: 40px;
+  flex: none;
+}
+:where(carlos-notice) .notification-body {
+  flex: 1;
+  min-width: 0;
+}
+:where(carlos-notice) .notification-app {
+  color: var(--text-secondary);
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
+}
+:where(carlos-notice) .notification-title {
+  margin-top: 2px;
+  font: var(--font-title);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:where(carlos-notice) .notification-text {
+  color: var(--text-secondary);
+  font: var(--font-caption);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The choice a notification offers (design/mobile/Reminder.png): up to two buttons under the
+   text, the primary one in the accent, both tall enough for a thumb. The same buttons sit in the
+   row quick settings keeps, a little shorter. */
+:where(carlos-notice) .notification-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+:where(carlos-notice) .notification-action {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  background: var(--color-hover);
+  color: var(--text-color);
+  font: var(--font-label);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:where(carlos-notice) .notification-action.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+:where(carlos-notice) .notification-action:active {
+  transform: scale(var(--motion-press-scale));
+}
+:where(carlos-notice) .qs-message .notification-actions {
+  margin-top: 8px;
+}
+:where(carlos-notice) .qs-message .notification-action {
+  height: 36px;
+  padding: 0 16px;
+}
+
+/* A quick settings row: the app's mark, then the title, text and actions. */
+:where(carlos-notice) .qs-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: var(--color-raised);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+:where(carlos-notice) .qs-message:active {
+  transform: scale(var(--motion-press-scale));
+}
+:where(carlos-notice) .qs-message .app-icon {
+  --carlos-app-mark-size: 36px;
+  flex: none;
+}
+:where(carlos-notice) .qs-message-body {
+  flex: 1;
+  min-width: 0;
+}
+:where(carlos-notice) .qs-message-title {
+  font: var(--font-label);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:where(carlos-notice) .qs-message-text {
+  color: var(--text-secondary);
+  font: var(--font-caption);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html)[data-size="compact"] :where(carlos-notice) .notification-banner {
+    transform: none;
+    transition: opacity var(--motion-enter) var(--motion-ease);
+  }
+  :where(html)[data-size="compact"] :where(carlos-notice) .notification-banner.closing {
+    transform: none;
+    transition-duration: var(--motion-leave);
+  }
+}

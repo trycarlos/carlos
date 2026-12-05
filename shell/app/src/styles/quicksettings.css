@@ -193,44 +193,6 @@
 :where(carlos-quick-notices, carlos-quick-notices *).qs-notes.scrolls {
   touch-action: pan-y;
 }
-:where(carlos-quick-notices, carlos-quick-notices *).qs-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border: 0;
-  background: var(--color-raised);
-  color: var(--text-color);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-:where(carlos-quick-notices, carlos-quick-notices *).qs-message:active {
-  transform: scale(var(--motion-press-scale));
-}
-:where(carlos-quick-notices, carlos-quick-notices *).qs-message .app-icon {
-  --carlos-app-mark-size: 36px;
-  flex: none;
-}
-:where(carlos-quick-notices, carlos-quick-notices *).qs-message-body {
-  flex: 1;
-  min-width: 0;
-}
-:where(carlos-quick-notices, carlos-quick-notices *).qs-message-title {
-  font: var(--font-label);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-:where(carlos-quick-notices, carlos-quick-notices *).qs-message-text {
-  color: var(--text-secondary);
-  font: var(--font-caption);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 
 @media (prefers-reduced-motion: reduce) {
   :where(html)[data-size="compact"] #quicksettings {

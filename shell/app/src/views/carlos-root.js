@@ -183,7 +183,7 @@ class Root extends View {
       <carlos-windows id="windows"></carlos-windows>
       <carlos-start id="start-menu"></carlos-start>
       <carlos-desktop-start id="desktop-start"></carlos-desktop-start>
-      <carlos-taskbar id="taskbar"></carlos-taskbar>
+      <carlos-taskbar-view id="taskbar"></carlos-taskbar-view>
       <carlos-statusbar id="statusbar" class="statusbar"></carlos-statusbar>
       <carlos-search hidden></carlos-search>
       <carlos-notification></carlos-notification>

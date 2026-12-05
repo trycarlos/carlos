@@ -120,6 +120,50 @@
       "slots": []
     }
   },
+  "carlos-notice": {
+    "module": "notice/notice.js",
+    "style": "notice/notice.css",
+    "extends": null,
+    "uses": ["carlos-app-mark", "lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "A notification card: an app's mark, a title, a line of text and its actions, as the banner or a quick settings row",
+      "parts": [
+        { "name": "carlos-notice-card", "description": "The banner or the row" },
+        { "name": "carlos-notice-mark", "description": "The app's mark or the fallback glyph square" },
+        { "name": "carlos-notice-body", "description": "The title, text and actions' container" },
+        { "name": "carlos-notice-app", "description": "The banner's app name" },
+        { "name": "carlos-notice-title", "description": "The notice's title" },
+        { "name": "carlos-notice-text", "description": "The notice's first line" },
+        { "name": "carlos-notice-actions", "description": "The action row" },
+        { "name": "carlos-notice-action", "description": "One action" }
+      ],
+      "slots": []
+    }
+  },
+  "carlos-taskbar": {
+    "module": "taskbar/taskbar.js",
+    "style": "taskbar/taskbar.css",
+    "extends": null,
+    "uses": ["lc-icon", "carlos-app-mark"],
+    "loads": [],
+    "doc": {
+      "description": "The desktop's taskbar: Start, the search field, the pinned and running app slots, the blocked count and the clock",
+      "parts": [
+        { "name": "carlos-taskbar-start", "description": "The Start button" },
+        { "name": "carlos-taskbar-search", "description": "The search field" },
+        { "name": "carlos-taskbar-input", "description": "The search field's input" },
+        { "name": "carlos-taskbar-slot", "description": "One app's slot" },
+        { "name": "carlos-taskbar-spacer", "description": "The space between the slots and the tray" },
+        { "name": "carlos-taskbar-tray", "description": "The tray" },
+        { "name": "carlos-taskbar-blocked", "description": "The blocked-request count" },
+        { "name": "carlos-taskbar-clock", "description": "The clock" },
+        { "name": "carlos-taskbar-clock-time", "description": "The clock's time" },
+        { "name": "carlos-taskbar-clock-date", "description": "The clock's date" }
+      ],
+      "slots": []
+    }
+  },
   "carlos-nav-bar": {
     "module": "nav-bar/nav-bar.js",
     "style": "nav-bar/nav-bar.css",
