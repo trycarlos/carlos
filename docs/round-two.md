@@ -13,7 +13,7 @@ E closes the round.
 
 - **Done:** L1 to L3; A1 to A5; B1 to B9; C1 to C5; D1 to D4; E's rules and docs. Light grew through #369 to #374 on the way (the IndexedDB `appStore`, component variables, `ariaLabel` on the fields, `withPointerDrag`'s several pointers, `withSwipeThreshold`'s `ignore` and `withKeyTap`, a mirror's follower listening before its hello).
 - **Open:**
-  - L4, the scriptc report, waits for Alan's word;
+  - L4: the internal error ("union … fewer than 2 arms") is fixed in scriptc 0.5.0, so it was not reported; the -O2 crash in a model write, which keeps the phone's backend at -O0, is vercel-labs/scriptc#4887;
   - A6's baseline and the hand installs after A, B7, B8 and C3 were put off at Alan's word until the round is done; E's install and memory comparison take their place;
   - C6: the boards are static pages built by `kit.mjs`, which also draws the shell's frame (windows, taskbar, bars), so rendering `@carlos/ui` there is a change to how the boards are built, not a swap.
 - **Kept on purpose:** `ServiceHost` (with `host/service.ts`) stays as the backend's validation and composition of the services behind the one serve table (B8 removed its transport, not its checks), and `host/json-file.ts` reads and writes the backend's own files that are no collection (security, devices, the session) and the old files the first start imports.
