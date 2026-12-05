@@ -19,31 +19,28 @@ const TogglesProps = View.props({
 });
 
 class QuickToggles extends TogglesProps {
-  /**
-   * @param {string} glyph
-   * @param {string} label
-   * @param {boolean} on
-   * @param {ToggleEventType} type
-   * @param {boolean} [hidden]
-   */
-  tile(glyph, label, on, type, hidden = false) {
-    return hidden ? nothing : html`
-      <button type="button" class=${"qs-tile" + (on ? " on" : "")} aria-pressed=${on ? "true" : "false"}
-        @click=${() => this.$emit("carlos-quick-toggles", { type })}>
-        <span class="qs-icon"><lc-icon name=${"os-" + (glyph)}></lc-icon></span><span class="qs-label">${label}</span>
-      </button>`;
+  /** @param {ToggleEventType} type */
+  _toggle(type) {
+    this.$emit("carlos-quick-toggles", { type });
   }
 
   render() {
     const wifi = this.wifi;
     return html`<div class="qs-grid">
-      ${this.tile("wifi", wifi.connected === true ? "Connected" : "Wi-Fi", wifi.on, "wifi", !wifi.present)}
-      ${this.tile("mobile", "Mobile data", this.mobile.on, "mobile", !this.mobile.present)}
-      ${this.tile("plane", "Airplane mode", this.airplane.on, "airplane", !this.airplane.present)}
-      ${this.tile("shield", "Blocking", this.blocking, "blocking")}
-      ${this.tile("moon", "Do not disturb", this.quiet, "quiet")}
-      ${this.tile("power", "Power", false, "power")}
-      ${this.tile("settings", "All settings", false, "settings")}
+      ${wifi.present ? html`<carlos-quick-toggle icon="os-wifi" .label=${wifi.connected === true ? "Connected" : "Wi-Fi"} ?on=${wifi.on}
+        @toggle=${() => this._toggle("wifi")}></carlos-quick-toggle>` : nothing}
+      ${this.mobile.present ? html`<carlos-quick-toggle icon="os-mobile" label="Mobile data" ?on=${this.mobile.on}
+        @toggle=${() => this._toggle("mobile")}></carlos-quick-toggle>` : nothing}
+      ${this.airplane.present ? html`<carlos-quick-toggle icon="os-plane" label="Airplane mode" ?on=${this.airplane.on}
+        @toggle=${() => this._toggle("airplane")}></carlos-quick-toggle>` : nothing}
+      <carlos-quick-toggle icon="os-shield" label="Blocking" ?on=${this.blocking}
+        @toggle=${() => this._toggle("blocking")}></carlos-quick-toggle>
+      <carlos-quick-toggle icon="os-moon" label="Do not disturb" ?on=${this.quiet}
+        @toggle=${() => this._toggle("quiet")}></carlos-quick-toggle>
+      <carlos-quick-toggle icon="os-power" label="Power"
+        @toggle=${() => this._toggle("power")}></carlos-quick-toggle>
+      <carlos-quick-toggle icon="os-settings" label="All settings"
+        @toggle=${() => this._toggle("settings")}></carlos-quick-toggle>
     </div>`;
   }
 }

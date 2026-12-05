@@ -104,6 +104,22 @@
       "slots": []
     }
   },
+  "carlos-quick-toggle": {
+    "module": "quick-toggle/quick-toggle.js",
+    "style": "quick-toggle/quick-toggle.css",
+    "extends": null,
+    "uses": ["lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "One quick settings tile: a glyph over a label, lit when on",
+      "parts": [
+        { "name": "carlos-quick-toggle-tile", "description": "The tile's button" },
+        { "name": "carlos-quick-toggle-icon", "description": "The glyph's box" },
+        { "name": "carlos-quick-toggle-label", "description": "The label" }
+      ],
+      "slots": []
+    }
+  },
   "carlos-nav-bar": {
     "module": "nav-bar/nav-bar.js",
     "style": "nav-bar/nav-bar.css",
