@@ -23,7 +23,7 @@ svg, img { display: block; }
 .bar .go { font: 600 13px Montserrat; text-decoration: none; padding: 10px 15px; background: var(--espresso); color: var(--pale); }
 
 /* The hero: the live phone on the left over a mustache as wide as the page, the words on the right. */
-.hero { position: relative; min-height: 100vh; max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 520px); justify-content: center; gap: clamp(40px, 5vw, 88px); align-items: center; padding: 88px var(--pad) 64px; }
+.hero { position: relative; min-height: 100vh; max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 520px); justify-content: center; gap: clamp(40px, 5vw, 88px); align-items: start; padding: 88px var(--pad) 64px; }
 .hero .big { width: min(280px, 100%); margin: 0 auto 26px; }
 .hero .right { text-align: center; }
 .hero .right .lead { margin-left: auto; margin-right: auto; }
@@ -40,7 +40,7 @@ svg, img { display: block; }
 .phone { --w: var(--phone-w, 412px); --h: var(--phone-h, 915px); --s: var(--phone-scale, .59); position: relative; padding: 6px; border: 1.5px solid var(--espresso); }
 .screen { width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s)); overflow: hidden; background: #000; }
 .screen iframe { width: var(--w); height: var(--h); border: 0; transform: scale(var(--s)); transform-origin: 0 0; display: block; }
-.live { position: absolute; left: 0; bottom: -30px; white-space: nowrap; font: 600 10.5px Montserrat; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.live { height: 16px; margin: 0 0 14px; white-space: nowrap; font: 600 10.5px Montserrat; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
 .live i { width: 8px; height: 8px; background: var(--red); animation: pulse 2s infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
 
@@ -63,6 +63,19 @@ svg, img { display: block; }
 .fullscreen { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 40px; padding: 10px 14px; background: var(--espresso); color: var(--pale); font: 600 13px Montserrat; text-decoration: none; }
 .fullscreen::after { content: "↗"; }
 .fullscreen:hover { background: var(--deep); }
+.fullscreen[hidden] { display: none; }
+
+/* Desktop mode on a desktop: the wide screen takes the hero's width and the words sit beneath it,
+   so the hero becomes one column. Script adds the class as the Device control changes. */
+/* The phone's top meets the mustache's: the words start as far down as the live line above the phone
+   takes (its 16 px and 14 px under it). */
+.hero:not(.device-desktop) .right { padding-top: 30px; }
+.hero.device-desktop { grid-template-columns: minmax(0, 1fr); }
+/* Under the desktop's screen the three controls stand in a row, each as wide as under the phone. */
+.hero.device-desktop .controls { display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: flex-start; }
+.hero.device-desktop .controls .control { width: 258px; margin-top: 0; }
+.hero.device-desktop .left { width: 100%; }
+.hero.device-desktop .right { margin-top: 56px; }
 
 .eyebrow { font: 600 11.5px Montserrat; letter-spacing: .16em; text-transform: uppercase; color: var(--deep); margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
 .eyebrow b { display: inline-grid; place-items: center; width: 28px; height: 28px; background: var(--espresso); color: var(--pale); letter-spacing: 0; font-size: 13px; }
@@ -143,9 +156,12 @@ p { margin: 0 0 16px; max-width: 32em; }
 @media (max-width: 900px) {
   .hero, .chapter { grid-template-columns: 1fr; }
   .hero .left { order: 2; margin-top: 56px; }
+  .hero:not(.device-desktop) .right { padding-top: 0; }
   .chapter:nth-of-type(even) .shot { order: 0; }
   .bar nav { display: none; }
   .foot .inner { flex-direction: column; align-items: flex-start; }
+  .controls .control.device { display: none; }
+  .fullscreen[hidden] { display: inline-flex; }
 }
 
 :root {

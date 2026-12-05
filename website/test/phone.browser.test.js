@@ -23,7 +23,7 @@ describe("the live phone", () => {
 
       const night = await page.find('site-phone button[aria-label="Night"]');
       night.click();
-      const mustache = await page.find("site-phone .segmented button");
+      const mustache = await page.find("site-phone .controls .control:last-child .segmented button");
       mustache.click();
       await page.settle();
 
