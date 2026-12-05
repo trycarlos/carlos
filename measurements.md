@@ -244,3 +244,24 @@ From the review's start, 627 packages and 1580 MiB: 45 packages and 133 MiB less
 and the cache no longer grows with each upgrade. The initramfs still carries xfs_growfs, the phone
 suspends and wakes, the power key turns the screen off and on without elogind shutting it down, and
 an ssh login holds sleep as sleep-inhibitor did (for a command as well as a terminal now).
+
+## Round two on the phone: the data in the backend, one rpc channel, @carlos/ui (2026-12-05)
+
+carlos 0.2.0-r0 (commit 9761923, Light eb26189) against 0.1.9-r14, on the Redmi Note 9 Pro Max,
+OpenRC, each measured five minutes after a reboot on the Mustache home with an ssh session holding
+sleep off: the summed PSS of every Chromium process of the person's session, the backend's
+(`carlos-shell`) PSS, and `MemAvailable`. One run each.
+
+| | 0.1.9-r14 | 0.2.0-r0 |
+|---|---|---|
+| Chromium processes | 13 | 13 |
+| Chromium PSS | 496 MiB | 514 MiB |
+| Backend PSS | 17 MiB | 29 MiB |
+| `MemAvailable` | 4540 MiB | 4535 MiB |
+
+The backend grows by 12 MiB: it now holds every collection's store (JSON Lines, read at start) and
+serves the models, the device's readings and the host API on one rpc channel, where the page
+used to keep the rows itself. Chromium grows by 18 MiB, within one run's noise of the earlier
+rounds (494 to 512 MiB on 2026-12-03); what the phone has left (`MemAvailable`) is the same. Once
+after boot a Chromium process was stopped by its sandbox (seccomp, syscall 0x11f, pwritev2 on
+arm64) and replaced; it did not happen again, and whether 0.1.9 did the same was not checked.
