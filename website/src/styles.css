@@ -32,11 +32,14 @@ svg, img { display: block; }
 .hero .left, .hero .right { position: relative; z-index: 1; }
 .hero .left { display: flex; justify-content: center; }
 
-/* The phone, flat: the screen at a real 390 x 844, scaled, in a square espresso frame with a hard
-   shadow in the deep teal. */
-.phone { --s: var(--phone-scale, .8); position: relative; padding: 6px; border: 1.5px solid var(--espresso); }
-.screen { width: calc(390px * var(--s)); height: calc(844px * var(--s)); overflow: hidden; background: #000; }
-.screen iframe { width: 390px; height: 844px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; display: block; }
+/* The phone, flat, in a square espresso frame with a hard shadow in the deep teal. On a desktop the
+   screen is an Android phone's 412 x 915 logical pixels, scaled to about 0.8 of the window's
+   height (never past 1). On a phone the view makes it the visitor's own viewport, so the screen has
+   their screen's shape, and scales it down to the column. The view sets the three custom
+   properties; these are the desktop defaults the prerendered page starts with. */
+.phone { --w: var(--phone-w, 412px); --h: var(--phone-h, 915px); --s: var(--phone-scale, .8); position: relative; padding: 6px; border: 1.5px solid var(--espresso); }
+.screen { width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s)); overflow: hidden; background: #000; }
+.screen iframe { width: var(--w); height: var(--h); border: 0; transform: scale(var(--s)); transform-origin: 0 0; display: block; }
 .live { position: absolute; left: 0; bottom: -30px; white-space: nowrap; font: 600 10.5px Montserrat; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
 .live i { width: 8px; height: 8px; background: var(--red); animation: pulse 2s infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
@@ -44,7 +47,7 @@ svg, img { display: block; }
 /* The look controls under the phone: eight square theme swatches and a segmented layout, the same
    width as the frame and clear of the live line above them. */
 .panel { display: flex; flex-direction: column; }
-.controls { margin-top: 48px; }
+.controls { margin-top: 28px; }
 .controls .eyebrow { color: var(--espresso); margin-bottom: 10px; }
 .controls .control + .control { margin-top: 18px; }
 .swatches { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
@@ -55,6 +58,11 @@ svg, img { display: block; }
 .segmented button + button { border-left: 1.5px solid var(--espresso); }
 .segmented button[aria-pressed="true"] { background: var(--espresso); color: var(--teal); }
 .segmented button:disabled { color: rgba(41, 34, 31, .45); cursor: default; }
+
+/* Under the look controls: the same OS, on its own, so a phone gets it at the full size of the tab. */
+.fullscreen { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 40px; padding: 10px 14px; background: var(--espresso); color: var(--pale); font: 600 13px Montserrat; text-decoration: none; }
+.fullscreen::after { content: "↗"; }
+.fullscreen:hover { background: var(--deep); }
 
 .eyebrow { font: 600 11.5px Montserrat; letter-spacing: .16em; text-transform: uppercase; color: var(--deep); margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
 .eyebrow b { display: inline-grid; place-items: center; width: 28px; height: 28px; background: var(--espresso); color: var(--pale); letter-spacing: 0; font-size: 13px; }
@@ -172,3 +180,24 @@ lc-footer ul { list-style: none; margin: 0; padding: 0; }
 
 /* The footer has no copyright line: Light's footer would draw its row empty. */
 lc-footer .footer-copyright { display: none; }
+
+/* Phones (360 to 430 CSS px): one column, a compact header, controls and links big enough for a
+   thumb, and every still, note and panel inside the page's width. */
+@media (max-width: 560px) {
+  .bar { gap: 10px; padding: 12px 16px; }
+  .brand { gap: 8px; min-height: 44px; }
+  .bar .flag { margin-left: 0; padding: 0 7px; min-height: 44px; display: inline-flex; align-items: center; font-size: 9px; letter-spacing: .08em; }
+  .bar .go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; }
+  .nowrap { white-space: normal; }
+  .hero { padding-top: 88px; gap: 40px; }
+  .hero .lead { font-size: 16px; }
+  .btn.line { display: inline-flex; align-items: center; min-height: 44px; }
+  .tour { padding: 80px var(--pad); }
+  .tour-shot { width: min(340px, 100%); }
+  .shots { flex-wrap: wrap; gap: 16px; }
+  .shots.three img { width: 46%; min-width: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .swatch { flex: none; width: 100%; min-height: 44px; aspect-ratio: auto; }
+  .segmented button { min-height: 44px; }
+  lc-footer .footer-link { display: inline-flex; align-items: center; min-height: 44px; }
+}

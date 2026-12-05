@@ -1,12 +1,16 @@
 /**
  * @file The live phone: the carlOS app (its own build, at the `os` argument's address,
- * os.trycarlos.dev unless the query names another) in a flat frame, sized to the window's height,
- * opened on the demo backend, set up and in the theme and layout the page's arguments name. Under
+ * os.trycarlos.dev unless the query names another) in a flat frame: the desktop draws the OS at
+ * 412 x 915 logical pixels, about 0.8 of the window's height, and a phone at the visitor's own
+ * viewport so the frame keeps their screen's shape, scaled down to the column. Opened on the demo
+ * backend, set up and in the theme and layout the page's arguments name. Under
  * the frame are two controls that switch its look live: eight theme swatches and a segmented
  * layout. A choice sets the view's own state and posts `{ carlos: "look", theme, layout }` to the
  * iframe, which the running OS applies without a reload; the frame's src depends only on the
  * arguments, so it is never reset by a choice and the phone keeps its state. The same message goes
- * out on the frame's `load`, so a phone that reloaded on its own catches up.
+ * out on the frame's `load`, so a phone that reloaded on its own catches up. Below the controls a
+ * link opens the same address, with the chosen theme and layout, on its own: the whole tab on a
+ * phone, where the OS gets the room.
  */
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
@@ -33,7 +37,7 @@ const LAYOUTS = [
 ];
 
 class SitePhone extends View {
-  _scale = 0.64;
+  _scale = 0.8;
 
   theme = signal(app.args.string("theme") ?? "graphite");
 
@@ -42,13 +46,38 @@ class SitePhone extends View {
   connected() {
     if (typeof window === "undefined") return;
     const fit = () => {
-      const room = window.innerWidth <= 900 ? Math.min(window.innerHeight * 0.9, 760) : window.innerHeight * 0.56;
-      this._scale = Math.max(0.45, Math.min(1, room / 844));
+      const viewport = window.visualViewport;
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      if (window.innerWidth <= 900) {
+        const hero = this.closest(".hero");
+        const style = hero === null ? null : window.getComputedStyle(hero);
+        const padding = style === null ? 0 : parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const phone = this.querySelector(".phone");
+        const chrome = phone === null ? 15 : (() => {
+          const frame = window.getComputedStyle(phone);
+          return parseFloat(frame.paddingLeft) + parseFloat(frame.paddingRight) + parseFloat(frame.borderLeftWidth) + parseFloat(frame.borderRightWidth);
+        })();
+        this._scale = Math.max(0.1, Math.min(1, (width - padding - chrome) / width));
+        this.style.setProperty("--phone-w", `${width}px`);
+        this.style.setProperty("--phone-h", `${height}px`);
+      } else {
+        this._scale = Math.min(1, (window.innerHeight * 0.8) / 915);
+        this.style.setProperty("--phone-w", "412px");
+        this.style.setProperty("--phone-h", "915px");
+      }
       this.style.setProperty("--phone-scale", String(this._scale));
     };
     fit();
+    const viewport = window.visualViewport;
     window.addEventListener("resize", fit);
-    this.$own(() => window.removeEventListener("resize", fit));
+    window.addEventListener("orientationchange", fit);
+    viewport?.addEventListener("resize", fit);
+    this.$own(() => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("orientationchange", fit);
+      viewport?.removeEventListener("resize", fit);
+    });
   }
 
   updated() {
@@ -57,11 +86,14 @@ class SitePhone extends View {
     if (frame !== null && frame.getAttribute("src") !== wanted) frame.setAttribute("src", wanted);
   }
 
-  source() {
+  /** @param {string} theme @param {string} layout */
+  address(theme, layout) {
     const base = app.args.string("os") ?? "https://os.trycarlos.dev/";
-    const theme = app.args.string("theme") ?? "graphite";
-    const layout = app.args.string("layout") ?? "mustache";
     return base + "?backend=demo&setup=skip&unlock=auto&theme=" + theme + "&layout=" + layout;
+  }
+
+  source() {
+    return this.address(app.args.string("theme") ?? "graphite", app.args.string("layout") ?? "mustache");
   }
 
   /** @param {string} id */
@@ -95,6 +127,7 @@ class SitePhone extends View {
           <div class="screen"><iframe title="carlOS, running" src=${this.source()} loading="lazy" @load=${() => this.post()}></iframe></div>
           <div class="live"><i></i>Running in this tab · tap around</div>
         </div>
+        <a class="fullscreen" href=${this.address(theme, layout)} target="_blank" rel="noopener">Open carlOS full screen</a>
         <div class="controls">
           <div class="control">
             <div class="eyebrow">Theme</div>
