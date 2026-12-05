@@ -143,6 +143,20 @@ class SitePhone extends View {
     frame.contentWindow.postMessage({ carlos: "look", theme, layout }, targetOrigin);
   }
 
+  _look() {
+    const view = this;
+    return {
+      get theme() { return view.theme.value; },
+      get layout() { return view.layout.value; },
+      get device() { return view.device.value; },
+      get narrow() { return view.narrow.value; },
+      chooseTheme: (/** @type {string} */ id) => view.chooseTheme(id),
+      chooseLayout: (/** @type {string} */ id) => view.chooseLayout(id),
+      chooseDevice: (/** @type {string} */ id) => view.chooseDevice(id),
+      toggle: (/** @type {HTMLElement} */ trigger) => view.toggle(trigger),
+    };
+  }
+
   render() {
     const theme = this.theme.value;
     const layout = this.layout.value;
@@ -155,16 +169,7 @@ class SitePhone extends View {
           <div class="screen"><iframe title="carlOS, running" src=${this.source()} loading="lazy" @load=${() => this.post()}></iframe></div>
         </div>
         <a class="fullscreen" href=${this.address(theme, layout)} target="_blank" rel="noopener" ?hidden=${!fullscreen}>Open carlOS full screen</a>
-        ${renderControls({
-          theme,
-          layout,
-          device,
-          narrow: this.narrow.value,
-          chooseTheme: (id) => this.chooseTheme(id),
-          chooseLayout: (id) => this.chooseLayout(id),
-          chooseDevice: (id) => this.chooseDevice(id),
-          toggle: (trigger) => this.toggle(trigger),
-        })}
+        ${renderControls(this._look())}
       </div>
     `;
   }

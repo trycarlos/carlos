@@ -1,8 +1,10 @@
 /**
  * @file The look controls under the live phone: a row of compact dropdowns, Layout, Theme and
  * Device, each under a small caps hint. The buttons show the current value; the menus, which
- * `lc-dropdown` opens and closes, preview the layouts, the theme swatches and the two devices. The
- * view in `site-phone.js` owns the state and the callbacks; this file only draws them.
+ * `lc-dropdown` opens and closes, preview the layouts, the theme swatches and the two devices. Each
+ * menu is the dropdown's `content` callback, as its body marks the current choice (slotted children
+ * are taken once at connect), so `state` reads the view's signals live. The view in `site-phone.js`
+ * owns the state and the callbacks; this file only draws them.
  */
 import { html } from "@lightstart/light/html";
 
@@ -55,6 +57,83 @@ const check = () => html`<svg class="dev-check" viewBox="0 0 24 24" fill="none" 
  */
 
 /** @param {LookState} state */
+const layoutMenu = (state) => html`
+    <div class="menu-wrap">
+      <div class="menu-head">Layout</div>
+      <div class="layout-items">
+        ${LAYOUTS.map(
+          (l) => html`
+            <button type="button" role="menuitem" class="layout-item"
+              aria-pressed=${state.layout === l.id ? "true" : "false"}
+              @click=${() => state.chooseLayout(l.id)}>
+              <span class="layout-thumb">
+                ${l.id === "mustache"
+                  ? html`
+                    <span class="thumb-time">17</span>
+                    <span class="thumb-line"></span>
+                    <span class="thumb-line short"></span>
+                    <span class="thumb-moose">${moose()}</span>
+                  `
+                  : html`
+                    <span class="thumb-tiles">${Array.from({ length: 6 }, () => html`<i></i>`)}</span>
+                  `}
+              </span>
+              <span class="layout-name">${l.name}</span>
+            </button>
+          `,
+        )}
+        <button type="button" role="menuitem" class="layout-item is-soon" disabled>
+          <span class="layout-thumb">
+            <span class="thumb-time">17</span>
+            <span class="thumb-line"></span>
+            <span class="thumb-soon">soon</span>
+          </span>
+          <span class="layout-name">Android</span>
+        </button>
+      </div>
+    </div>
+`;
+
+/** @param {LookState} state */
+const themeMenu = (state) => html`
+    <div class="menu-wrap">
+      <div class="menu-head">Theme</div>
+      <div class="theme-grid">
+        ${THEMES.map(
+          (t) => html`
+            <button type="button" role="menuitem" class="theme-item"
+              aria-pressed=${state.theme === t.id ? "true" : "false"}
+              @click=${() => state.chooseTheme(t.id)}>
+              <span class="theme-swatch" style=${"background: " + t.ground + "; color: " + t.ink}>Aa</span>
+              <span class="theme-name">${t.name}</span>
+            </button>
+          `,
+        )}
+      </div>
+    </div>
+`;
+
+/** @param {LookState} state */
+const deviceMenu = (state) => html`
+    <div class="menu-wrap">
+      <div class="menu-head">Device</div>
+      <div class="device-items">
+        ${DEVICES.map(
+          (d) => html`
+            <button type="button" role="menuitem" class="device-item"
+              aria-pressed=${state.device === d.id ? "true" : "false"}
+              @click=${() => state.chooseDevice(d.id)}>
+              ${d.id === "desktop" ? monitorMark() : phoneMark()}
+              <span class="device-name">${d.name}</span>
+              ${state.device === d.id ? check() : ""}
+            </button>
+          `,
+        )}
+      </div>
+    </div>
+`;
+
+/** @param {LookState} state */
 export const renderControls = (state) => {
   const theme = THEMES.find((t) => t.id === state.theme) ?? THEMES[6];
   const layout = LAYOUTS.find((l) => l.id === state.layout) ?? LAYOUTS[0];
@@ -70,42 +149,7 @@ export const renderControls = (state) => {
             <span class="picker-name">${layout.name}</span>
             ${caret()}
           </button>
-          <lc-dropdown class="menu-layout" position="bottom-left">
-            <div class="menu-wrap">
-              <div class="menu-head">Layout</div>
-              <div class="layout-items">
-                ${LAYOUTS.map(
-                  (l) => html`
-                    <button type="button" class="lc-dropdown-item layout-item"
-                      aria-pressed=${state.layout === l.id ? "true" : "false"}
-                      @click=${() => state.chooseLayout(l.id)}>
-                      <span class="layout-thumb">
-                        ${l.id === "mustache"
-                          ? html`
-                            <span class="thumb-time">17</span>
-                            <span class="thumb-line"></span>
-                            <span class="thumb-line short"></span>
-                            <span class="thumb-moose">${moose()}</span>
-                          `
-                          : html`
-                            <span class="thumb-tiles">${Array.from({ length: 6 }, () => html`<i></i>`)}</span>
-                          `}
-                      </span>
-                      <span class="layout-name">${l.name}</span>
-                    </button>
-                  `,
-                )}
-                <button type="button" class="lc-dropdown-item layout-item is-soon" disabled>
-                  <span class="layout-thumb">
-                    <span class="thumb-time">17</span>
-                    <span class="thumb-line"></span>
-                    <span class="thumb-soon">soon</span>
-                  </span>
-                  <span class="layout-name">Android</span>
-                </button>
-              </div>
-            </div>
-          </lc-dropdown>
+          <lc-dropdown class="menu-layout" position="bottom-left" .content=${() => layoutMenu(state)}></lc-dropdown>
         </div>
       </div>
 
@@ -118,23 +162,7 @@ export const renderControls = (state) => {
             <span class="picker-name">${theme.name}</span>
             ${caret()}
           </button>
-          <lc-dropdown class="menu-theme" position="bottom-left">
-            <div class="menu-wrap">
-              <div class="menu-head">Theme</div>
-              <div class="theme-grid">
-                ${THEMES.map(
-                  (t) => html`
-                    <button type="button" class="lc-dropdown-item theme-item"
-                      aria-pressed=${state.theme === t.id ? "true" : "false"}
-                      @click=${() => state.chooseTheme(t.id)}>
-                      <span class="theme-swatch" style=${"background: " + t.ground + "; color: " + t.ink}>Aa</span>
-                      <span class="theme-name">${t.name}</span>
-                    </button>
-                  `,
-                )}
-              </div>
-            </div>
-          </lc-dropdown>
+          <lc-dropdown class="menu-theme" position="bottom-left" .content=${() => themeMenu(state)}></lc-dropdown>
         </div>
       </div>
 
@@ -150,24 +178,7 @@ export const renderControls = (state) => {
                 <span class="picker-name">${device.name}</span>
                 ${caret()}
               </button>
-              <lc-dropdown class="menu-device" position="bottom-left">
-                <div class="menu-wrap">
-                  <div class="menu-head">Device</div>
-                  <div class="device-items">
-                    ${DEVICES.map(
-                      (d) => html`
-                        <button type="button" class="lc-dropdown-item device-item"
-                          aria-pressed=${state.device === d.id ? "true" : "false"}
-                          @click=${() => state.chooseDevice(d.id)}>
-                          ${d.id === "desktop" ? monitorMark() : phoneMark()}
-                          <span class="device-name">${d.name}</span>
-                          ${state.device === d.id ? check() : ""}
-                        </button>
-                      `,
-                    )}
-                  </div>
-                </div>
-              </lc-dropdown>
+              <lc-dropdown class="menu-device" position="bottom-left" .content=${() => deviceMenu(state)}></lc-dropdown>
             </div>
           </div>
         `}
