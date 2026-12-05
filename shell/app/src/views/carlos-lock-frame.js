@@ -1,8 +1,10 @@
 /**
  * @file The lock screen's frame host: a look package's controlled frame on carlOS or its iframe in
  * a tab, with the host session the package's requests go through, and the reveal timer that asks
- * the parent for the fallback when the package has not shown itself. The parent decides which
- * frame a look gets; this view only draws and wires it.
+ * the parent for the fallback when the package has not shown itself. The timer runs only while the
+ * screen is on: the lock comes as the screen goes off, when Chromium draws no frames and a package
+ * waiting for one to say it is shown cannot, and it fell back to the shell's own lock before
+ * anyone looked. The parent decides which frame a look gets; this view only draws and wires it.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -11,6 +13,7 @@ import { effect } from "@lightstart/light/signals";
 import host from "../controllers/host-api.js";
 import journal from "../controllers/journal.js";
 import lock from "../controllers/lock.js";
+import power from "../controllers/power.js";
 import { attachFrame } from "../attach/frame.js";
 
 /** @import { App, Installed } from "../../../contract.ts" */
@@ -44,10 +47,10 @@ class LockFrame extends FrameProps {
 
   connected() {
     const follow = effect(() => {
-      if (lock.packageShown.value) this._stopTimer();
+      if (lock.packageShown.value || !power.screenOn.value) this._stopTimer();
+      else this._startTimer();
     });
     this.$own(() => follow.dispose());
-    this._startTimer();
     return null;
   }
 
@@ -82,7 +85,7 @@ class LockFrame extends FrameProps {
     if (this._timer !== null || lock.packageShown.value) return;
     this._timer = setTimeout(() => {
       this._timer = null;
-      if (!this.isConnected || !lock.locked.value || lock.packageShown.value) return;
+      if (!this.isConnected || !lock.locked.value || lock.packageShown.value || !power.screenOn.value) return;
       this.$emit("carlos-lock-frame", /** @type {LockFrameEvent} */ ({ type: "timeout" }));
     }, FALLBACK_AFTER);
   }

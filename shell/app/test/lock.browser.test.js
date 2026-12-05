@@ -6,6 +6,7 @@ import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import lock from "../src/controllers/lock.js";
 import lockLook from "../src/controllers/lock-look.js";
+import power from "../src/controllers/power.js";
 
 /** @import { App } from "../../contract.ts" */
 
@@ -96,6 +97,21 @@ describe("the lock's host on the demo backend", () => {
     assert.equal(document.querySelector("carlos-lock-fallback"), null);
     await until(() => document.querySelector("carlos-lock-fallback") !== null, 6000);
     assert.equal(lock.packageShown.value, false);
+    lock.unlock();
+  });
+
+  it("gives the package its three seconds once the screen is on, not while it is off", async () => {
+    lockLook.lockLooks.mutate(() => [{ ...plain, id: "lock-missing", entry: "/test/fixtures/lock-missing/index.html" }]);
+    await opened().settle();
+    power.screenOn.value = false;
+    lock.lock();
+    await opened().settle();
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    assert.equal(document.querySelector("carlos-lock-fallback"), null);
+    power.screenOn.value = true;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    assert.equal(document.querySelector("carlos-lock-fallback"), null);
+    await until(() => document.querySelector("carlos-lock-fallback") !== null, 6000);
     lock.unlock();
   });
 
