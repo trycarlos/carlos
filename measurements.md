@@ -265,3 +265,24 @@ used to keep the rows itself. Chromium grows by 18 MiB, within one run's noise o
 rounds (494 to 512 MiB on 2026-12-03); what the phone has left (`MemAvailable`) is the same. Once
 after boot a Chromium process was stopped by its sandbox (seccomp, syscall 0x11f, pwritev2 on
 arm64) and replaced; it did not happen again, and whether 0.1.9 did the same was not checked.
+
+## The modem's data path kept awake (2026-12-05)
+
+carlos-xiaomi-excalibur r3 keeps the IPA (the modem's data path) from its runtime suspend, which
+hung on 6.14.7 and took mobile data and every network change with it. What that costs, measured on
+the Redmi Note 9 Pro Max on battery (carlOS 0.2.0, full charge, USB pulled, the screen off, awake
+with sleep held, Wi-Fi and mobile data both up): the battery's current every 5 s, with the IPA
+allowed to runtime-suspend (`auto`) and kept awake (`on`) in turn, two minutes each after 20 s to
+settle, four rounds.
+
+| | IPA allowed to suspend | IPA kept awake |
+|---|---|---|
+| Mean current | 33.3 mA | 30.2 mA |
+| Median | 22.3 mA | 21.4 mA |
+| Samples | 96 (suspended in 94) | 96 (active in all) |
+
+Kept awake minus allowed to suspend, round by round: +0.1, +1.9, −10.3 and −4.3 mA. The
+differences go both ways and stay well inside the spread between samples (a standard deviation of
+about 18 mA), so the cost is below what this measures, a few mA at most against the phone's 30 mA
+awake at rest. Asleep (s2idle) the question does not arise: the phone suspends and wakes with the
+rule in place.
