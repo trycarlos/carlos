@@ -1,0 +1,48 @@
+:where(carlos-nav-bar) {
+  display: contents;
+}
+
+:where(html)[data-size="compact"] :where(carlos-nav-bar) button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  color: var(--text-color);
+}
+
+/* Over an app the buttons read on a scrim of its ground (lib/bars.js), from clear to nearly solid at the edge;
+   over a site's band and a clear app (the camera, a photo) they are white. */
+:where(html)[data-size="compact"]:is([data-front="site"], [data-front="clear"]) body:not(.home):not(.keyboard-open):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))) :where(carlos-nav-bar) button {
+  color: var(--carlos-on-media);
+}
+
+:where(html)[data-size="compact"] body.home :where(carlos-nav-bar) button,
+:where(html)[data-size="compact"] body.keyboard-open :where(carlos-nav-bar) button,
+:where(html)[data-size="compact"] body:has(#quicksettings.open) :where(carlos-nav-bar) button,
+:where(html)[data-size="compact"] body:has(#switcher:not([hidden])) :where(carlos-nav-bar) button {
+  color: var(--text-color);
+}
+
+:where(html)[data-size="compact"] :where(carlos-nav-bar) button lc-icon {
+  width: 22px;
+  height: 22px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-nav-bar) button svg {
+  width: 22px;
+  height: 22px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-nav-bar) button:active {
+  background: var(--carlos-shell-press);
+}
+
+:where(html)[data-size="compact"] :where(carlos-nav-bar) button.nav-home svg,
+:where(html)[data-size="compact"] :where(carlos-nav-bar) button.nav-home lc-icon {
+  width: 30px;
+  height: 30px;
+}
+
+:where(html)[data-size="compact"] body.keyboard-open :where(carlos-nav-bar) button:first-child {
+  color: var(--color-primary);
+}

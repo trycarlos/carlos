@@ -655,15 +655,6 @@ lc-segmented.pivots .segmented-option:focus-visible {
   display: none;
 }
 
-:where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar button lc-icon {
-  width: 22px;
-  height: 22px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .wifi lc-icon {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
 :where(html)[data-size="compact"] :where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k lc-icon {
   width: 22px;
   height: 22px;
@@ -785,13 +776,6 @@ html[data-size="compact"] *::-webkit-scrollbar {
 :where(html)[data-size="compact"][data-navbuttons="centred"] .navbar {
   padding: 0 max(var(--layout-navbar-side), calc((100% - var(--layout-navbar-width)) / 2));
 }
-:where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar button {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  color: var(--text-color);
-}
 /* Over an app the buttons read on a scrim of its ground (lib/bars.js), from clear to nearly solid at the edge;
    over a site's band and a clear app (the camera, a photo) they are white. */
 :where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar::before {
@@ -808,30 +792,6 @@ html[data-size="compact"] *::-webkit-scrollbar {
 }
 :where(html)[data-size="compact"][data-front="app"] body:not(.home):not(.keyboard-open):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))) .navbar::before {
   display: block;
-}
-:where(html)[data-size="compact"]:is([data-front="site"], [data-front="clear"]) body:not(.home):not(.keyboard-open):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))) .navbar button {
-  color: var(--carlos-on-media);
-}
-:where(html)[data-size="compact"] body.home .navbar button,
-:where(html)[data-size="compact"] body.keyboard-open .navbar button,
-:where(html)[data-size="compact"] body:has(#quicksettings.open) .navbar button,
-:where(html)[data-size="compact"] body:has(#switcher:not([hidden])) .navbar button {
-  color: var(--text-color);
-}
-:where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar button svg {
-  width: 22px;
-  height: 22px;
-}
-:where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar button:active {
-  background: var(--carlos-shell-press);
-}
-:where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar button.nav-home svg,
-:where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar button.nav-home lc-icon {
-  width: 30px;
-  height: 30px;
-}
-:where(html)[data-size="compact"] body.keyboard-open .navbar button:first-child {
-  color: var(--color-primary);
 }
 
 /* An app: the whole screen between the bars, one shown at a time; no caption buttons, no edges
@@ -874,83 +834,3 @@ html[data-size="compact"] *::-webkit-scrollbar {
   display: none;
 }
 
-/* The status bar's state: Wi-Fi, then the battery's level and a small gauge. */
-:where(html)[data-size="compact"] :where(carlos-statusbar, carlos-statusbar *).statusbar-state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-:where(html)[data-size="compact"] :where(carlos-statusbar, carlos-statusbar *).statusbar-state [hidden] {
-  display: none;
-}
-/* The mobile network: four bars of rising height, filled by the signal, then its technology in
-   small text; the whole mark dims when mobile data is not up. */
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 10px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .bars i {
-  width: 3px;
-  background: currentColor;
-  opacity: 0.35;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .bars i:nth-child(1) {
-  height: 3px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .bars i:nth-child(2) {
-  height: 5px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .bars i:nth-child(3) {
-  height: 7px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .bars i:nth-child(4) {
-  height: 9px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .bars i.on {
-  opacity: 1;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal .tech {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .signal.data-off {
-  opacity: 0.4;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .wifi svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .battery {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .battery .gauge {
-  position: relative;
-  width: 20px;
-  height: 10px;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .battery .gauge i {
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  bottom: 3px;
-  max-width: 14px;
-  background: currentColor;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .battery.charging .gauge i {
-  background: var(--color-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar .battery.low .gauge i {
-  background: var(--color-danger);
-}

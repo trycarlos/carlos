@@ -71,11 +71,10 @@ class NavBar extends NavBarBase {
     if (target instanceof HTMLElement) this._tap(target.dataset.nav ?? "", performance.now());
   }
 
-  /** @param {MouseEvent} event */
+  /** @param {CustomEvent<{ id: string, keyed: boolean }>} event */
   _keyboard(event) {
-    if (event.detail !== 0) return;
-    const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    this._tap(target?.dataset.nav ?? "", event.timeStamp);
+    if (!event.detail.keyed) return;
+    this._tap(event.detail.id, event.timeStamp);
   }
 
   /**
@@ -113,12 +112,7 @@ class NavBar extends NavBarBase {
   }
 
   render() {
-    const typing = keyboard.shown.value;
-    return html`
-      <button type="button" data-nav="back" aria-label=${typing ? "Close the keyboard" : "Back, hold for the switcher"} @click=${(/** @type {MouseEvent} */ e) => this._keyboard(e)}><lc-icon name=${typing ? "os-nav-down" : "os-nav-back"}></lc-icon></button>
-      <button type="button" data-nav="home" class="nav-home" aria-label="Start" @click=${(/** @type {MouseEvent} */ e) => this._keyboard(e)}><lc-icon name="os-nav-mustache"></lc-icon></button>
-      <button type="button" data-nav="search" aria-label="Search" @click=${(/** @type {MouseEvent} */ e) => this._keyboard(e)}><lc-icon name="os-search"></lc-icon></button>
-    `;
+    return html`<carlos-nav-bar ?keyboard=${keyboard.shown.value} @press=${(/** @type {CustomEvent<{ id: string, keyed: boolean }>} */ event) => this._keyboard(event)}></carlos-nav-bar>`;
   }
 }
 

@@ -64,5 +64,60 @@
         { "name": "", "description": "The body of a content tile" }
       ]
     }
+  },
+  "carlos-app-mark": {
+    "module": "app-mark/app-mark.js",
+    "style": "app-mark/app-mark.css",
+    "extends": null,
+    "uses": ["lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "An app's mark: its coloured square with its picture, icon or letters",
+      "parts": [
+        { "name": "carlos-app-mark-image", "description": "The app's picture" },
+        { "name": "carlos-app-mark-glyph", "description": "The theme icon on the app's colour" },
+        { "name": "carlos-app-mark-text", "description": "The letters or the name's first letter" }
+      ],
+      "slots": []
+    }
+  },
+  "carlos-status-bar": {
+    "module": "status-bar/status-bar.js",
+    "style": "status-bar/status-bar.css",
+    "extends": null,
+    "uses": ["lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "The phone's status bar: the time and the mobile, Wi-Fi and battery readings",
+      "parts": [
+        { "name": "carlos-status-bar-time", "description": "The clock" },
+        { "name": "carlos-status-bar-state", "description": "The readings' group" },
+        { "name": "carlos-status-bar-quiet", "description": "The do-not-disturb moon" },
+        { "name": "carlos-status-bar-signal", "description": "The mobile signal's mark" },
+        { "name": "carlos-status-bar-bars", "description": "The four signal bars" },
+        { "name": "carlos-status-bar-tech", "description": "The mobile technology label" },
+        { "name": "carlos-status-bar-wifi", "description": "The Wi-Fi mark" },
+        { "name": "carlos-status-bar-battery", "description": "The battery level and gauge" },
+        { "name": "carlos-status-bar-level", "description": "The battery's percentage" },
+        { "name": "carlos-status-bar-gauge", "description": "The battery's outline and fill" }
+      ],
+      "slots": []
+    }
+  },
+  "carlos-nav-bar": {
+    "module": "nav-bar/nav-bar.js",
+    "style": "nav-bar/nav-bar.css",
+    "extends": null,
+    "uses": ["lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "The phone's navigation bar: Back (or the keyboard's down arrow), Start and Search",
+      "parts": [
+        { "name": "carlos-nav-bar-back", "description": "The Back button" },
+        { "name": "carlos-nav-bar-home", "description": "The Start button" },
+        { "name": "carlos-nav-bar-search", "description": "The Search button" }
+      ],
+      "slots": []
+    }
   }
 }

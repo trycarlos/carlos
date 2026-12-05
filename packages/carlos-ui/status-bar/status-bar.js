@@ -1,0 +1,72 @@
+/**
+ * @file The status bar's drawing: the time, do not disturb, the mobile signal's bars and
+ * technology, Wi-Fi, and the battery's level and gauge. Presentational: the view above it reads
+ * the clock and the device and hands each reading in.
+ */
+
+import { defineComponent } from "@lightstart/light";
+import T from "@lightstart/light/types";
+import { html, nothing } from "@lightstart/light/html";
+
+/** @typedef {{ bars: number, tech: string, data: boolean }} Signal */
+/** @typedef {{ level: number, charging: boolean, low: boolean }} Battery */
+
+export default defineComponent({
+  tag: "carlos-status-bar",
+  style: true,
+  props: {
+    time: T.string({ defaultValue: "" }),
+    quiet: T.boolean({ defaultValue: false }),
+    signal: /** @type {import("@lightstart/light/types").TypeDefinition<Signal | null>} */ (T.object({ attribute: false, defaultValue: null })),
+    wifi: T.boolean({ defaultValue: false }),
+    battery: /** @type {import("@lightstart/light/types").TypeDefinition<Battery | null>} */ (T.object({ attribute: false, defaultValue: null })),
+  },
+
+  render() {
+    const battery = this.battery;
+    const cell = this.signal;
+    return html`
+      <span class="time" part="carlos-status-bar-time">${this.time}</span>
+      <span class="statusbar-state" part="carlos-status-bar-state">
+        ${this.quiet ? html`<span class="quiet" part="carlos-status-bar-quiet" aria-label="Do not disturb"><lc-icon name="os-moon"></lc-icon></span>` : nothing}
+        ${cell === null ? nothing : html`<span part="carlos-status-bar-signal" class=${"signal" + (cell.data ? "" : " data-off")}>
+          <span class="bars" part="carlos-status-bar-bars">${[0, 1, 2, 3].map((i) => html`<i class=${i < cell.bars ? "on" : ""}></i>`)}</span>
+          <span class="tech" part="carlos-status-bar-tech">${cell.tech}</span>
+        </span>`}
+        ${this.wifi ? html`<span class="wifi" part="carlos-status-bar-wifi"><lc-icon name="os-wifi"></lc-icon></span>` : nothing}
+        ${battery === null ? nothing : html`<span part="carlos-status-bar-battery" class=${"battery" + (battery.charging ? " charging" : "") + (battery.low ? " low" : "")}>
+          <span class="level" part="carlos-status-bar-level">${battery.level}%</span>
+          <span class="gauge" part="carlos-status-bar-gauge"><i style=${"width:" + battery.level + "%"}></i></span>
+        </span>`}
+      </span>
+    `;
+  },
+});
+
+/**
+ * Status bar
+ *
+ * @component
+ * @tag carlos-status-bar
+ *
+ * The phone's status bar: the time on the left, and on the right the do-not-disturb moon, the
+ * mobile signal's four bars and technology, Wi-Fi, and the battery's level and gauge. It draws
+ * only what it is handed; the view that owns it reads the clock and the device.
+ *
+ * @prop {string} time The clock's text.
+ * @prop {boolean} quiet Draw the do-not-disturb moon.
+ * @prop {Signal | null} signal The mobile signal, or null for no modem.
+ * @prop {boolean} wifi Draw the Wi-Fi mark.
+ * @prop {Battery | null} battery The battery, or null without one.
+ *
+ * @part carlos-status-bar-time - The clock.
+ * @part carlos-status-bar-state - The readings' group.
+ * @part carlos-status-bar-quiet - The do-not-disturb moon.
+ * @part carlos-status-bar-signal - The mobile signal's mark.
+ * @part carlos-status-bar-bars - The four signal bars.
+ * @part carlos-status-bar-tech - The mobile technology label.
+ * @part carlos-status-bar-wifi - The Wi-Fi mark.
+ * @part carlos-status-bar-battery - The battery level and gauge.
+ * @part carlos-status-bar-level - The battery's percentage.
+ * @part carlos-status-bar-gauge - The battery's outline and fill.
+ */

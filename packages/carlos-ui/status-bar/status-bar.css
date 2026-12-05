@@ -1,0 +1,107 @@
+:where(carlos-status-bar) {
+  display: contents;
+}
+
+/* The status bar's state: Wi-Fi, then the battery's level and a small gauge. */
+:where(html)[data-size="compact"] :where(carlos-status-bar) .statusbar-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .statusbar-state [hidden] {
+  display: none;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .wifi lc-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+/* The mobile network: four bars of rising height, filled by the signal, then its technology in
+   small text; the whole mark dims when mobile data is not up. */
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .bars i {
+  width: 3px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .bars i:nth-child(1) {
+  height: 3px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .bars i:nth-child(2) {
+  height: 5px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .bars i:nth-child(3) {
+  height: 7px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .bars i:nth-child(4) {
+  height: 9px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .bars i.on {
+  opacity: 1;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal .tech {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .signal.data-off {
+  opacity: 0.4;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .wifi svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .battery {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .battery .gauge {
+  position: relative;
+  width: 20px;
+  height: 10px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .battery .gauge i {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  max-width: 14px;
+  background: currentColor;
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .battery.charging .gauge i {
+  background: var(--color-primary);
+}
+
+:where(html)[data-size="compact"] :where(carlos-status-bar) .battery.low .gauge i {
+  background: var(--color-danger);
+}

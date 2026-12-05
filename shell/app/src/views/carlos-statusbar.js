@@ -1,5 +1,5 @@
 import View from "@lightstart/light";
-import { html, nothing } from "@lightstart/light/html";
+import { html } from "@lightstart/light/html";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import clock from "../controllers/clock.js";
 import device from "../controllers/device.js";
@@ -52,23 +52,13 @@ class StatusBar extends StatusBarBase {
   }
 
   render() {
-    const battery = device.battery.value;
-    const cell = device.cell.value;
-    return html`
-      <span class="time">${clockText(clock.now.value)}</span>
-      <span class="statusbar-state">
-        ${notifications.quiet.value ? html`<span class="quiet" aria-label="Do not disturb"><lc-icon name="os-moon"></lc-icon></span>` : nothing}
-        ${cell === null ? nothing : html`<span class=${"signal" + (cell.data ? "" : " data-off")}>
-          <span class="bars">${[0, 1, 2, 3].map((i) => html`<i class=${i < cell.bars ? "on" : ""}></i>`)}</span>
-          <span class="tech">${cell.tech}</span>
-        </span>`}
-        ${device.wifi.value ? html`<span class="wifi"><lc-icon name="os-wifi"></lc-icon></span>` : nothing}
-        ${battery === null ? nothing : html`<span class=${"battery" + (battery.charging ? " charging" : "") + (battery.low ? " low" : "")}>
-          <span class="level">${battery.level}%</span>
-          <span class="gauge"><i style=${"width:" + battery.level + "%"}></i></span>
-        </span>`}
-      </span>
-    `;
+    return html`<carlos-status-bar
+      time=${clockText(clock.now.value)}
+      ?quiet=${notifications.quiet.value}
+      .signal=${device.cell.value}
+      ?wifi=${device.wifi.value}
+      .battery=${device.battery.value}
+    ></carlos-status-bar>`;
   }
 }
 

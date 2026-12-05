@@ -1,58 +1,18 @@
 /**
- * @file An app's mark, in one rule: its picture when it has one, else the icon its record names,
- * else its letters, else its name's first letter, drawn on the record's colour (in the theme's
- * app palette) with text that reads there.
+ * @file An app's mark on the page's theme: the rule is `@carlos/ui/app-mark/mark.js`, and this
+ * hands it the page's `tint` so a palette colour becomes the theme's own.
  */
 
+import { markOf as markOfIn } from "@carlos/ui/app-mark/mark.js";
 import { tint } from "./theme.js";
 
+export { inkOn, luminance, MARK_FALLBACK } from "@carlos/ui/app-mark/mark.js";
+
 /** @import { App } from "../../../contract.ts" */
-
-/** The colour a record without one draws its mark on. */
-export const MARK_FALLBACK = "#4d5b70";
-
-/**
- * A colour's relative luminance, 0 to 1; 0 for anything that is not #rrggbb.
- * @param {string} colour
- * @returns {number}
- */
-export const luminance = (colour) => {
-  const match = /^#([0-9a-f]{6})$/i.exec(colour.trim());
-  if (match === null) return 0;
-  const value = parseInt(match[1], 16);
-  /** @param {number} channel */
-  const linear = (channel) => {
-    const v = channel / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * linear((value >> 16) & 255) + 0.7152 * linear((value >> 8) & 255) + 0.0722 * linear(value & 255);
-};
-
-/**
- * Whether a colour is light enough for dark text: the record said so, or its luminance is high.
- * @param {string} colour
- * @param {boolean} [ink]
- * @returns {boolean}
- */
-export const inkOn = (colour, ink = false) => ink === true || luminance(colour) > 0.45;
-
-/** @typedef {{ image: string, glyph: string, text: string, color: string, ink: boolean }} Mark */
 
 /**
  * An app's mark: its picture, the icon its record names, its letters, or its name's first letter.
  * @param {App} record
- * @returns {Mark}
+ * @returns {ReturnType<typeof markOfIn>}
  */
-export const markOf = (record) => {
-  const icon = record.icon;
-  const color = tint(typeof record.color === "string" && record.color.length > 0 ? record.color : MARK_FALLBACK);
-  const name = typeof record.name === "string" ? record.name : "";
-  const text = typeof icon.text === "string" && icon.text.length > 0 ? icon.text : (name.trim().charAt(0) || "?").toUpperCase();
-  return {
-    image: typeof icon.url === "string" ? icon.url : "",
-    glyph: typeof icon.name === "string" ? icon.name : "",
-    text,
-    color,
-    ink: inkOn(color, icon.ink === true),
-  };
-};
+export const markOf = (record) => markOfIn(record, tint);

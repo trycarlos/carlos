@@ -8,10 +8,10 @@ carlos-app-mark {
   width: var(--carlos-app-mark-size, 56px);
   height: var(--carlos-app-mark-size, 56px);
   background: var(--carlos-app-mark-color);
-  color: var(--carlos-on-colour);
+  color: var(--carlos-on-colour, #fff);
 }
 carlos-app-mark[data-ink] {
-  color: var(--carlos-on-colour-dark);
+  color: var(--carlos-on-colour-dark, #15171c);
 }
 carlos-app-mark[data-bare] {
   color: inherit;
