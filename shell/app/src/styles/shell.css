@@ -1,4 +1,5 @@
-:where(carlos-root) {
+/* The hit layer of the switcher hangs off body, outside carlos-root, and reads the same names. */
+:where(carlos-root, body > .switcher-hits) {
   --carlos-on-colour: #fff;
   --carlos-on-colour-dark: #15171c;
   --carlos-on-media: #fff;
@@ -167,17 +168,7 @@ body {
   pointer-events: none;
 }
 
-:where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin {
-  position: absolute;
-  display: grid;
-  grid-template-rows: var(--layout-titlebar) 1fr;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-2);
-  overflow: hidden;
-  pointer-events: auto;
-}
-
-:where(carlos-app-browser, carlos-app-browser *, carlos-windows, carlos-windows *).titlebar {
+:where(carlos-app-browser, carlos-app-browser *).titlebar {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -187,92 +178,23 @@ body {
   font: var(--font-label);
   touch-action: none;
 }
-:where(carlos-app-browser, carlos-app-browser *, carlos-windows, carlos-windows *).titlebar.tabbar {
+:where(carlos-app-browser, carlos-app-browser *).titlebar.tabbar {
   padding-left: 0;
   gap: 0;
   background: var(--color-bar);
 }
-:where(carlos-app-browser, carlos-app-browser *, carlos-windows, carlos-windows *).titlebar .app-icon {
+:where(carlos-app-browser, carlos-app-browser *).titlebar .app-icon {
   --carlos-app-mark-size: 20px;
 }
-:where(carlos-windows, carlos-windows *).titlebar-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-:where(carlos-windows, carlos-windows *).titlebar-extra {
-  display: flex;
-  align-items: stretch;
-  flex: 1;
-  min-width: 0;
-}
-:where(carlos-windows, carlos-windows *).titlebar-spacer {
-  flex: 1;
-}
-:where(carlos-app-settings, carlos-app-settings *, carlos-app-tasks, carlos-app-tasks *, carlos-search, carlos-search *, carlos-settings-about, carlos-settings-about *, carlos-settings-display, carlos-settings-display *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-look, carlos-settings-look *, carlos-settings-network, carlos-settings-network *, carlos-settings-privacy, carlos-settings-privacy *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-sound, carlos-settings-sound *, carlos-settings-updates, carlos-settings-updates *, carlos-store-app-page, carlos-store-app-page *, carlos-store-install, carlos-store-install *, carlos-windows, carlos-windows *).caption {
+:where(carlos-app-settings, carlos-app-settings *, carlos-app-tasks, carlos-app-tasks *, carlos-search, carlos-search *, carlos-settings-about, carlos-settings-about *, carlos-settings-display, carlos-settings-display *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-look, carlos-settings-look *, carlos-settings-network, carlos-settings-network *, carlos-settings-privacy, carlos-settings-privacy *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-sound, carlos-settings-sound *, carlos-settings-updates, carlos-settings-updates *, carlos-store-app-page, carlos-store-app-page *, carlos-store-install, carlos-store-install *).caption {
   display: flex;
   height: 100%;
   flex: none;
-}
-:where(carlos-windows, carlos-windows *).cap-btn {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 100%;
-  color: var(--text-secondary);
-}
-:where(carlos-windows, carlos-windows *).cap-btn svg {
-  width: 15px;
-  height: 15px;
-  stroke-width: 1.4;
-}
-:where(carlos-windows, carlos-windows *).cap-btn:hover {
-  background: var(--color-hover);
-  color: var(--text-color);
-}
-:where(carlos-windows, carlos-windows *).cap-btn.close:hover {
-  background: var(--color-danger);
-  color: var(--color-on-primary);
-}
-
-:where(carlos-windows, carlos-windows *).win-content {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-:where(carlos-windows, carlos-windows *).rz {
-  position: absolute;
-  z-index: 6;
 }
 /* A maximised window covers the desktop (windows.js marks the page). */
 body.covered #wallpaper,
 body.covered #desktop-icons {
   display: none;
-}
-:where(carlos-windows, carlos-windows *).rz-r {
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 7px;
-  cursor: ew-resize;
-}
-:where(carlos-windows, carlos-windows *).rz-b {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 7px;
-  cursor: ns-resize;
-}
-:where(carlos-windows, carlos-windows *).rz-br {
-  right: 0;
-  bottom: 0;
-  width: 14px;
-  height: 14px;
-  cursor: nwse-resize;
 }
 body.dragging controlledframe {
   pointer-events: none;
@@ -526,16 +448,6 @@ lc-segmented.pivots .segmented-option:focus-visible {
   --lc-segmented-font-size: 34px;
 }
 
-/* What the light shell's own structure needs beside the old stylesheets: an app's view fills its
-   window's content as the old app roots did, a flex child of .win-content. */
-:where(carlos-windows, carlos-windows *).win-content > * {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-}
-
 /* The phone's Start shows only at a phone's size; the desktop has its own panel and taskbar. */
 :root:not([data-size="compact"]) carlos-start {
   display: none;
@@ -557,10 +469,6 @@ lc-icon {
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-root, carlos-root *).desk .ic .app-icon lc-icon {
   width: 26px;
   height: 26px;
-}
-:where(carlos-windows, carlos-windows *).cap-btn lc-icon {
-  width: 15px;
-  height: 15px;
 }
 :where(carlos-app-browser, carlos-app-browser *, carlos-app-files, carlos-app-files *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field lc-icon {
   width: 15px;
@@ -674,37 +582,3 @@ html[data-size="compact"] *::-webkit-scrollbar {
   top: var(--carlos-status);
   bottom: 0;
 }
-/* Edge to edge (design/GUIDELINES.md): a shell app runs to the bottom edge and the floating bar
-   sits over its content; its lists end with the bar's room (--layout-navbar-clear) and its fixed bottom
-   controls sit above the bar. A site ends above the bar on a dark band: its own bottom bar (tabs,
-   a message field) would sit under the buttons (lib/bars.js). */
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin .win-content {
-  background: var(--canvas-background);
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin[data-app^="app:"] .win-content {
-  padding-bottom: var(--layout-navbar-clear);
-  background: var(--carlos-shell-app-ground);
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin {
-  left: 0 !important; /* important: a phone's windows fill the screen over their inline geometry */
-  top: 0 !important; /* important: a phone's windows fill the screen over their inline geometry */
-  width: 100% !important; /* important: a phone's windows fill the screen over their inline geometry */
-  height: 100% !important; /* important: a phone's windows fill the screen over their inline geometry */
-  box-shadow: none;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin:not(.focused) {
-  visibility: hidden;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin .caption,
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin .rz {
-  display: none;
-}
-
-/* Apps at Compact have no title bar: their places and commands are drawn inside them. */
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin {
-  grid-template-rows: 1fr;
-}
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin .titlebar {
-  display: none;
-}
-

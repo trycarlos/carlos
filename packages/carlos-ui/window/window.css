@@ -1,0 +1,156 @@
+/* A desktop window's frame: the grid that holds the title bar and the app's content, the caption
+   buttons, and the edges that resize it. A maximised window fills the area and a phone's window
+   fills the screen. */
+:where(carlos-window).fwin {
+  position: absolute;
+  display: grid;
+  grid-template-rows: var(--layout-titlebar) 1fr;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+:where(carlos-window) .titlebar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-left: 14px;
+  background: var(--color-chrome);
+  font: var(--font-label);
+  touch-action: none;
+}
+:where(carlos-window) .titlebar.tabbar {
+  padding-left: 0;
+  gap: 0;
+  background: var(--color-bar);
+}
+:where(carlos-window) .titlebar .app-icon.small {
+  --carlos-app-mark-size: 20px;
+}
+:where(carlos-window) .titlebar-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(carlos-window) .titlebar-extra {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+}
+:where(carlos-window) .titlebar-spacer {
+  flex: 1;
+}
+:where(carlos-window) .caption {
+  display: flex;
+  height: 100%;
+  flex: none;
+}
+:where(carlos-window) .cap-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 100%;
+  color: var(--text-secondary);
+}
+:where(carlos-window) .cap-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.4;
+}
+:where(carlos-window) .cap-btn:hover {
+  background: var(--color-hover);
+  color: var(--text-color);
+}
+:where(carlos-window) .cap-btn.close:hover {
+  background: var(--color-danger);
+  color: var(--color-on-primary);
+}
+:where(carlos-window) .cap-btn lc-icon {
+  width: 15px;
+  height: 15px;
+}
+
+:where(carlos-window) .win-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* An app's view fills its window's content, a flex child of .win-content. */
+:where(carlos-window) .win-content > * {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+:where(carlos-window) .rz {
+  position: absolute;
+  z-index: 6;
+}
+:where(carlos-window) .rz-r {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: ew-resize;
+}
+:where(carlos-window) .rz-b {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  cursor: ns-resize;
+}
+:where(carlos-window) .rz-br {
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+}
+
+/* Edge to edge (design/GUIDELINES.md): a shell app runs to the bottom edge and the floating bar
+   sits over its content; its lists end with the bar's room (--layout-navbar-clear) and its fixed bottom
+   controls sit above the bar. A site ends above the bar on a dark band: its own bottom bar (tabs,
+   a message field) would sit under the buttons (lib/bars.js). */
+:where(html)[data-size="compact"] :where(carlos-window).fwin .win-content {
+  background: var(--canvas-background);
+}
+:where(html)[data-size="compact"] :where(carlos-window).fwin[data-app^="app:"] .win-content {
+  padding-bottom: var(--layout-navbar-clear);
+  background: var(--carlos-shell-app-ground);
+}
+:where(html)[data-size="compact"] :where(carlos-window).fwin {
+  left: 0 !important; /* important: a phone's windows fill the screen over their inline geometry */
+  top: 0 !important; /* important: a phone's windows fill the screen over their inline geometry */
+  width: 100% !important; /* important: a phone's windows fill the screen over their inline geometry */
+  height: 100% !important; /* important: a phone's windows fill the screen over their inline geometry */
+}
+/* A phone's windows have no shadow; this beats the switcher's card shadow whatever the sheets'
+   order. */
+:where(html)[data-size="compact"] carlos-window.fwin {
+  box-shadow: none;
+}
+:where(html)[data-size="compact"] :where(carlos-window).fwin:not(.focused) {
+  visibility: hidden;
+}
+:where(html)[data-size="compact"] :where(carlos-window).fwin .caption,
+:where(html)[data-size="compact"] :where(carlos-window).fwin .rz {
+  display: none;
+}
+
+/* Apps at Compact have no title bar: their places and commands are drawn inside them. */
+:where(html)[data-size="compact"] :where(carlos-window).fwin {
+  grid-template-rows: 1fr;
+}
+:where(html)[data-size="compact"] :where(carlos-window).fwin .titlebar {
+  display: none;
+}

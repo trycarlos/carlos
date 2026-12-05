@@ -1,5 +1,5 @@
 import View from "@lightstart/light";
-import { element, html, key, nothing } from "@lightstart/light/html";
+import { element, html, key } from "@lightstart/light/html";
 import system from "../controllers/system.js";
 import windows from "../controllers/windows.js";
 import apps from "../controllers/apps.js";
@@ -94,11 +94,6 @@ class WindowsView extends View {
     if (frame !== null) this._motion?.opened(front, frame);
   }
 
-  /** @param {import("../../../contract.ts").Installed} record */
-  installedIcon(record) {
-    return html`<carlos-app-mark class="app-icon small" .app=${record}></carlos-app-mark>`;
-  }
-
   /** @param {Win} win */
   frame(win) {
     const app = appById(win.id);
@@ -109,26 +104,13 @@ class WindowsView extends View {
     const colour = record === null ? "" : record.color.length > 0 ? record.color : "var(--color-surface)";
     const style = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;z-index:${win.z};${win.minimized ? "display:none" : ""}${record === null ? "" : `--carlos-app-color:${colour};--carlos-app-fg:${textOn(record.color)}`}`;
     return html`
-      <div class=${"fwin" + (focused ? " focused" : "") + (win.maximized ? " maximized" : "")} data-app=${win.id} style=${style} @pointerdown=${() => windows.focus(win.id)}>
-        <header class=${"titlebar" + (app?.titleClass ? " " + app.titleClass : "")} @dblclick=${() => windows.toggleMaximize(win.id)}>
-          ${record !== null
-            ? html`${this.installedIcon(record)}<span class="titlebar-title">${win.title}</span>`
-            : app?.window?.bare === true
-              ? nothing
-              : app === null
-                ? html`<span class=${"app-icon " + win.id + " small"}><lc-icon name=${"os-app-" + win.id}></lc-icon></span><span class="titlebar-title">${win.title}</span>`
-                : html`<carlos-app-mark class=${"app-icon " + win.id + " small"} .app=${app}></carlos-app-mark><span class="titlebar-title">${win.title}</span>`}
-          <div class="titlebar-extra"></div>
-          <span class="titlebar-spacer"></span>
-          <div class="caption">
-            <button type="button" class="cap-btn" aria-label="Minimise" @click=${(/** @type {Event} */ e) => { e.stopPropagation(); windows.minimize(win.id); }}><lc-icon name="os-min"></lc-icon></button>
-            <button type="button" class="cap-btn" aria-label=${win.maximized ? "Restore" : "Maximise"} @click=${(/** @type {Event} */ e) => { e.stopPropagation(); windows.toggleMaximize(win.id); }}><lc-icon name=${"os-" + (win.maximized ? "restore" : "max")}></lc-icon></button>
-            <button type="button" class="cap-btn close" aria-label="Close" @click=${(/** @type {Event} */ e) => { e.stopPropagation(); windows.close(win.id); }}><lc-icon name="os-x"></lc-icon></button>
-          </div>
-        </header>
-        <div class="win-content">${record !== null ? element("carlos-app-site") : element(appTag(win.id))}</div>
-        <div class="rz rz-r"></div><div class="rz rz-b"></div><div class="rz rz-br"></div>
-      </div>
+      <carlos-window data-app=${win.id} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized}
+        style=${style}
+        @focus=${() => windows.focus(win.id)}
+        @minimize=${() => windows.minimize(win.id)}
+        @maximize=${() => windows.toggleMaximize(win.id)}
+        @close=${() => windows.close(win.id)}
+        @toggle=${() => windows.toggleMaximize(win.id)}>${record !== null ? element("carlos-app-site") : element(appTag(win.id))}</carlos-window>
     `;
   }
 

@@ -164,6 +164,22 @@
       "slots": []
     }
   },
+  "carlos-window": {
+    "module": "window/window.js",
+    "style": "window/window.css",
+    "extends": null,
+    "uses": ["lc-icon", "carlos-app-mark"],
+    "loads": [],
+    "doc": {
+      "description": "A desktop window's frame: the title bar with the app's mark and caption buttons, the app's view and the resize handles",
+      "parts": [
+        { "name": "carlos-window-content", "description": "The default slot's container, the window's content" }
+      ],
+      "slots": [
+        { "name": "", "description": "The app's view" }
+      ]
+    }
+  },
   "carlos-nav-bar": {
     "module": "nav-bar/nav-bar.js",
     "style": "nav-bar/nav-bar.css",

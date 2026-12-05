@@ -25,6 +25,12 @@
   box-shadow: var(--shadow-3);
   will-change: transform;
 }
+/* The window in front is not a card: it stays the app's full screen under the switcher, flat as a
+   phone's window and on the page's own layer, so its text draws as it does in the app. */
+:where(html)[data-size="compact"] body.switching .fwin.switcher-shown.focused {
+  box-shadow: none;
+  will-change: auto;
+}
 :where(html)[data-size="compact"] body.switching .fwin.switcher-shown .win-content {
   pointer-events: none;
 }
