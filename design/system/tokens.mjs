@@ -3,6 +3,8 @@
 // shell/app/src/styles/tokens.css for the shell. Neither file is edited by hand.
 
 import { MARK_DISTANCE, contrast, deriveRoles, distance, markOn, mix } from "../../packages/carlos-ui/theme/colour.js";
+import { lightThemeOf, themeOf } from "../../packages/carlos-ui/theme/theme.js";
+import { generateThemeVariables } from "../../../light/packages/light/theme/tokens.ts";
 
 export const sizeClasses = {
   compact: { max: 599, baseline: [390, 844], margin: 16, tileUnit: "calc((100% - 3 * 6px) / 4)" },
@@ -226,8 +228,16 @@ const typeVars = (size) => Object.entries(type).map(([role, sizes]) => {
   return `  --type-${role}: ${weight} ${px}px/${line} var(--font);\n  --track-${role}: ${track};`;
 }).join("\n");
 
+/**
+ * The custom properties Light's components read, from the same theme object the shell applies
+ * (`lightThemeOf`), through the same function `applyTheme` uses (`generateThemeVariables`). A board
+ * that carries these beside the short names needs no script to dress an `lc-*` or `carlos-*` tag.
+ */
+const lightVars = (theme) =>
+  Object.entries(generateThemeVariables(lightThemeOf(themeOf(theme)))).map(([name, value]) => `  ${name}: ${value};`);
+
 /** The custom properties of a theme, with both size classes (compact under 600 px). */
-export const css = (theme = "night", { aliases = false } = {}) => {
+export const css = (theme = "night", { aliases = false, light = true } = {}) => {
   const t = themes[theme];
   const lines = [
     `/* Generated from design/system/tokens.mjs (theme ${theme}); do not edit. */`,
@@ -247,6 +257,7 @@ export const css = (theme = "night", { aliases = false } = {}) => {
     `  --margin: ${sizeClasses.expanded.margin}px;`,
     `  --tile-unit: ${sizeClasses.expanded.tileUnit};`,
     typeVars("expanded"),
+    ...(light ? lightVars(theme) : []),
   ];
   if (aliases) {
     // The names the shell's stylesheet used before the tokens: kept until it moves over.
