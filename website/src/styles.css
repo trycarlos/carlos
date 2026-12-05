@@ -33,11 +33,11 @@ svg, img { display: block; }
 .hero .left { display: flex; justify-content: center; }
 
 /* The phone, flat, in a square espresso frame with a hard shadow in the deep teal. On a desktop the
-   screen is an Android phone's 412 x 915 logical pixels, scaled to about 0.8 of the window's
+   screen is an Android phone's 412 x 915 logical pixels, scaled to about 0.6 of the window's
    height (never past 1). On a phone the view makes it the visitor's own viewport, so the screen has
    their screen's shape, and scales it down to the column. The view sets the three custom
    properties; these are the desktop defaults the prerendered page starts with. */
-.phone { --w: var(--phone-w, 412px); --h: var(--phone-h, 915px); --s: var(--phone-scale, .8); position: relative; padding: 6px; border: 1.5px solid var(--espresso); }
+.phone { --w: var(--phone-w, 412px); --h: var(--phone-h, 915px); --s: var(--phone-scale, .59); position: relative; padding: 6px; border: 1.5px solid var(--espresso); }
 .screen { width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s)); overflow: hidden; background: #000; }
 .screen iframe { width: var(--w); height: var(--h); border: 0; transform: scale(var(--s)); transform-origin: 0 0; display: block; }
 .live { position: absolute; left: 0; bottom: -30px; white-space: nowrap; font: 600 10.5px Montserrat; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }

@@ -1,7 +1,7 @@
 /**
  * @file The live phone: the carlOS app (its own build, at the `os` argument's address,
  * os.trycarlos.dev unless the query names another) in a flat frame: the desktop draws the OS at
- * 412 x 915 logical pixels, about 0.8 of the window's height, and a phone at the visitor's own
+ * 412 x 915 logical pixels, about 0.6 of the window's height, and a phone at the visitor's own
  * viewport so the frame keeps their screen's shape, scaled down to the column. Opened on the demo
  * backend, set up and in the theme and layout the page's arguments name. Under
  * the frame are two controls that switch its look live: eight theme swatches and a segmented
@@ -37,7 +37,7 @@ const LAYOUTS = [
 ];
 
 class SitePhone extends View {
-  _scale = 0.8;
+  _scale = 0.59;
 
   theme = signal(app.args.string("theme") ?? "graphite");
 
@@ -62,7 +62,7 @@ class SitePhone extends View {
         this.style.setProperty("--phone-w", `${width}px`);
         this.style.setProperty("--phone-h", `${height}px`);
       } else {
-        this._scale = Math.min(1, (window.innerHeight * 0.8) / 915);
+        this._scale = Math.min(1, (window.innerHeight * 0.6) / 915);
         this.style.setProperty("--phone-w", "412px");
         this.style.setProperty("--phone-h", "915px");
       }
