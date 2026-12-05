@@ -2,7 +2,11 @@
 # phone/try-packages HOST NAME...: installs the packages the Mac last built (scripts/build-packages,
 # in ~/carlos-packages) on a phone, to try a change before it is published: no release, no image, no
 # flash. NAME is a package name (carlos, linux-postmarketos-qcom-sm7125, ...); the newest build of
-# each is copied over and added with apk, which trusts it as carlOS's key signed it. A kernel needs
+# each is copied over and added with apk, which trusts it as carlOS's key signed it, with the newest
+# builds of the packages installed on the phone from the same origin (carlos brings carlos-release and
+# carlos-autologin when they are there): apk pins a package added from a file to that file, so a
+# subpackage left on its old build would refuse the new one, as an upgrade from the repository would
+# not. A kernel needs
 # a restart to run. CARLOS_MAC must be set to the Mac, as user@host; CARLOS_PHONE_SSH adds ssh options
 # for the phone (a known-hosts file of its own, after a flash changed its keys).
 set -eu
@@ -14,7 +18,12 @@ repo='~/carlos-packages/alpine/v3.24/carlos/aarch64'
 phone_ssh=${CARLOS_PHONE_SSH:-}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-for name in "$@"; do
+names=$(for name in "$@"; do
+  echo "$name"
+  ssh -o BatchMode=yes $phone_ssh "$host" "apk list --installed 2>/dev/null" \
+    | awk -v origin="{$name}" '$3 == origin { print $1 }' | sed -E 's/-[0-9][^-]*-r[0-9]+$//'
+done | sort -u)
+for name in $names; do
   file=$(ssh -o BatchMode=yes "$mac" "cd $repo && ls $name-[0-9]*.apk 2>/dev/null | sort -V | tail -1")
   [ -n "$file" ] || { echo "no build of $name on the Mac: run scripts/build-packages" >&2; exit 1; }
   scp -q "$mac:$repo/$file" "$work/"
