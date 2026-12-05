@@ -584,7 +584,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("musicTrack", () => Promise.resolve({ type: "", data: "" }));
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
-  let screenSettings = { screenOffSeconds: 60, lockOn: "power-key" as "screen-off" | "power-key" };
+  let screenSettings = { screenOffSeconds: 0, lockOn: "power-key" as "screen-off" | "power-key" };
   app.handle("screenSettings", () => Promise.resolve({ ...screenSettings }));
   app.handle("setScreenOffSeconds", (args: unknown[]) => {
     const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);

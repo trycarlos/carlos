@@ -110,11 +110,22 @@ class Power extends Controller {
     }
   }
 
-  /** @param {boolean} on */
-  _touchScreen(on) {
+  /**
+   * The screen on or off; a backend that cannot turn it off (a page in a tab) leaves it on, so the
+   * screen comes back from the fade rather than staying dark until a power key no tab has.
+   * @param {boolean} on
+   */
+  async _touchScreen(on) {
     this._screenOn = on;
     this.screenOn.value = on;
-    return this._setScreen(on);
+    const went = await this._setScreen(on);
+    if (!went && !on) {
+      this._screenOn = true;
+      this.screenOn.value = true;
+      this._lift();
+      this.rearm();
+    }
+    return went;
   }
 
   _sleep() {

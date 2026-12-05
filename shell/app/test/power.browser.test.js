@@ -41,6 +41,7 @@ describe("Stay awake while charging", () => {
   });
 
   it("keeps the screen's idle timer off while the switch is on and the battery charges", async () => {
+    power._settings({ screenOffSeconds: 60 });
     await preferences.save({ stayAwake: false });
     await until(() => !power.stayAwake.value);
     battery("yes");
@@ -56,5 +57,18 @@ describe("Stay awake while charging", () => {
     await until(() => !power.awake.value);
     power.rearm();
     assert.notEqual(power._idle, null, "on, unplugged: the idle timer runs again");
+  });
+
+  it("leaves the screen on when the backend cannot turn it off, as in a tab", async () => {
+    power._off();
+    await until(() => power.screenOn.value && power._screenOn);
+    await until(() => power.dim.value === "");
+    assert.equal(power.screenOn.value, true, "the demo's setScreen answers false, so the screen comes back");
+  });
+
+  it("starts the demo with the screen never going off by itself", async () => {
+    await power.load();
+    power.rearm();
+    assert.equal(power._idle, null, "no idle timer: a visitor in a tab has no power key to wake it");
   });
 });
