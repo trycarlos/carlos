@@ -129,6 +129,27 @@ export const preparePage = async (page, { theme = "night", bundle, icons } = {})
   const iconMap = icons ?? loadIcons();
   await page.addStyleTag({ content: `${built.css}\n${themeCssFor(theme)}\n${INLINE_ICON_CSS}` });
   await page.addScriptTag({ content: built.js });
+  // A prop that is an object or an array cannot be written as an attribute. A board gives it as
+  // JSON in `data-props`; set the property on the (now defined) element, then drop the attribute.
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll("[data-props]")) {
+      let value;
+      try {
+        value = JSON.parse(el.getAttribute("data-props") ?? "null");
+      } catch {
+        continue;
+      }
+      if (value === null || typeof value !== "object") continue;
+      for (const [name, prop] of Object.entries(value)) {
+        try {
+          el[name] = prop;
+        } catch {
+          // The element has no such property: leave it alone.
+        }
+      }
+      el.removeAttribute("data-props");
+    }
+  });
   await page.evaluate(async () => {
     const present = [...new Set([...document.querySelectorAll("*")].map((el) => el.localName).filter((name) => name.includes("-")))];
     // A tag the bundle does not register must not hold the build forever; the bundle registers

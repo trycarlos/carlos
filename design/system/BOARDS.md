@@ -22,7 +22,7 @@ The values, all from design/system/tokens.mjs: colour (Night and Day, one accent
 
 ## Components · Nov 21
 
-The parts every screen is built from, each with its touch and pointer forms, from design/system/kit.mjs. The desktop and mobile canvases use nothing else.
+The parts every screen is built from, each with its touch and pointer forms, from @carlos/ui and Light through design/system/tags.mjs. The desktop and mobile canvases use nothing else.
 
 - Components: Components: navigation and commands
 - Components2: Components: content and feedback

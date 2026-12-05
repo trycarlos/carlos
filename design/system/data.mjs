@@ -1,6 +1,6 @@
 // What the screens show, shared by the desktop and mobile canvases, so the same OS holds the same
 // things at every size: the same downloads, the same sites, the same albums.
-import { tile } from "./kit.mjs";
+import { tile } from "./tags.mjs";
 
 export const downloads = [
   { kind: "folder", name: "images", sub: "Folder · 24 items", cells: ["Yesterday, 18:40", "Folder", ""] },

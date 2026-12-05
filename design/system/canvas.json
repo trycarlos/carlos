@@ -183,13 +183,13 @@
       "x": 0,
       "y": 3526,
       "w": 900,
-      "text": "The parts every screen is built from, each with its touch and pointer forms, from design/system/kit.mjs. The desktop and mobile canvases use nothing else."
+      "text": "The parts every screen is built from, each with its touch and pointer forms, from @carlos/ui and Light through design/system/tags.mjs. The desktop and mobile canvases use nothing else."
     },
     "Components": {
       "x": 0,
       "y": 4946,
       "w": 620,
-      "text": "Every component here is a function in design/system/kit.mjs with the same name the shell's code uses; a change to a component changes every screen that uses it."
+      "text": "Every component here is a function in design/system/tags.mjs that writes the shell's own tag from @carlos/ui or Light; a change to the tag changes every screen that uses it."
     },
     "Components2": {
       "x": 1720,

@@ -62,6 +62,19 @@ test("a tagged board is prerendered to static HTML", async () => {
   assert.match(html, /data-inline-icon/);
 });
 
+test("data-props sets an object or array prop before the tag renders", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "carlos-prerender-test-"));
+  const file = join(dir, "Props.dc.html");
+  const sections = [{ label: "Places", items: [{ id: "home", icon: "os-home", text: "Home", on: true }] }];
+  writeFileSync(file, `<!doctype html>\n<html lang="en"><head><title>Props</title></head><body><carlos-nav-pane data-props='${JSON.stringify({ sections })}'></carlos-nav-pane></body></html>\n`);
+  const written = await prerenderBoards(dir, { theme: "night" });
+  assert.deepEqual(written, ["Props.dc.html"]);
+  const html = readFileSync(file, "utf8");
+  assert.doesNotMatch(html, /data-props/);
+  assert.match(html, /Home/);
+  assert.match(html, /class="item on"/);
+});
+
 test("a board without tags is left byte for byte unchanged", async () => {
   const dir = mkdtempSync(join(tmpdir(), "carlos-prerender-test-"));
   const file = join(dir, "Plain.dc.html");
