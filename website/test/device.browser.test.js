@@ -72,10 +72,14 @@ describe("the Device control on a desktop", () => {
       assert.ok(device !== null, "the Device control is missing");
       assert.equal(win.getComputedStyle(fullscreen(doc)).display, "none", "the full-screen link shows in Phone mode");
 
-      const buttons = [...device.querySelectorAll("button")];
+      const trigger = device.querySelector('[data-picker="device"]');
+      if (trigger === null) throw new Error("the Device control has no trigger");
+      /** @type {HTMLElement} */ (trigger).click();
+      await until(() => doc.querySelector("site-phone .menu-device[data-open]") !== null);
+      const buttons = [...device.querySelectorAll(".menu-device .device-item")];
       const desktop = buttons.find((button) => button.textContent?.trim() === "Desktop");
-      if (desktop === undefined) throw new Error("the Device control has no Desktop button");
-      desktop.click();
+      if (desktop === undefined) throw new Error("the Device menu has no Desktop item");
+      /** @type {HTMLElement} */ (desktop).click();
       await until(() => win.getComputedStyle(fullscreen(doc)).display !== "none");
 
       const inner = doc.querySelector(".screen iframe");
@@ -101,7 +105,21 @@ describe("the Device control on a phone", () => {
       if (win === null) throw new Error("the frame has no window");
 
       await until(() => doc.querySelector("site-phone .controls .control.device") === null);
-      assert.equal(doc.querySelector("site-phone .controls .control.device"), null);
+      assert.equal(doc.querySelector("site-phone .controls .control.device"), null, "the Device dropdown is on a phone");
+
+      const layout = doc.querySelector('site-phone [data-control="layout"]');
+      const theme = doc.querySelector('site-phone [data-control="theme"]');
+      if (layout === null || theme === null) throw new Error("Layout and Theme are not both drawn");
+      for (const control of [layout, theme]) {
+        assert.notEqual(win.getComputedStyle(control).display, "none");
+        assert.ok(control.getBoundingClientRect().width > 0);
+      }
+      const layoutRect = layout.getBoundingClientRect();
+      const themeRect = theme.getBoundingClientRect();
+      assert.ok(Math.abs(layoutRect.top - themeRect.top) < 2, "Layout and Theme are not in one row");
+      assert.ok(layoutRect.right <= themeRect.left + 1, "Layout and Theme overlap");
+      const root = doc.documentElement;
+      assert.ok(root.scrollWidth <= win.innerWidth + 1, `the page is ${root.scrollWidth} px wide inside ${win.innerWidth} px`);
       assert.ok(win.getComputedStyle(fullscreen(doc)).display !== "none", "the full-screen link is hidden on a phone");
     } finally {
       frame.remove();

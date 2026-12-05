@@ -4,8 +4,8 @@
  * 412 x 915 logical pixels, about 0.6 of the window's height, and a phone at the visitor's own
  * viewport so the frame keeps their screen's shape, scaled down to the column. Opened on the demo
  * backend, set up and in the theme and layout the page's arguments name. Under
- * the frame are the controls that switch it live: on a desktop a Device control (Phone or Desktop)
- * first, then eight theme swatches and a segmented layout. Desktop mode draws the OS at 1440 x 900
+ * the frame are the controls that switch it live: a row of compact dropdowns, Layout, Theme and (on
+ * a desktop) Device, each previewed in its menu. Desktop mode draws the OS at 1440 x 900
  * logical pixels in a wide frame and makes the hero one column, the screen over the words; Phone
  * mode is the phone's frame in the usual two-column hero. A choice sets the view's own state and
  * posts `{ carlos: "look", theme, layout }` to the iframe, which the running OS applies without a
@@ -20,30 +20,7 @@ import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { signal } from "@lightstart/light/signals";
 import app from "../app.js";
-
-/** @typedef {{ id: string, name: string, ground: string, ink: string }} Theme */
-
-/** @type {Theme[]} */
-const THEMES = [
-  { id: "palette", name: "Palette", ground: "#0abfbc", ink: "#29221f" },
-  { id: "cobalt", name: "Cobalt", ground: "#2457c5", ink: "#f3ead8" },
-  { id: "night", name: "Night", ground: "#0c0e15", ink: "#eef0f4" },
-  { id: "day", name: "Day", ground: "#e6e8ee", ink: "#15171c" },
-  { id: "forest", name: "Forest", ground: "#1f5c45", ink: "#f3ead8" },
-  { id: "crimson", name: "Crimson", ground: "#9e1b32", ink: "#f3ead8" },
-  { id: "graphite", name: "Graphite", ground: "#3a3f47", ink: "#f3ead8" },
-  { id: "plum", name: "Plum", ground: "#5b2a6e", ink: "#f3ead8" },
-];
-
-const LAYOUTS = [
-  { id: "mustache", name: "Mustache" },
-  { id: "metro", name: "Metro" },
-];
-
-const DEVICES = [
-  { id: "phone", name: "Phone" },
-  { id: "desktop", name: "Desktop" },
-];
+import { renderControls } from "./site-look-controls.js";
 
 class SitePhone extends View {
   _scale = 0.59;
@@ -150,6 +127,12 @@ class SitePhone extends View {
     this.post();
   }
 
+  /** @param {HTMLElement} trigger */
+  toggle(trigger) {
+    const menu = trigger.parentElement?.querySelector("lc-dropdown");
+    /** @type {{ toggle?: (trigger: Element) => void } | null} */ (menu)?.toggle?.(trigger);
+  }
+
   post() {
     const frame = this.querySelector("iframe");
     if (frame === null || frame.contentWindow === null) return;
@@ -172,55 +155,16 @@ class SitePhone extends View {
           <div class="screen"><iframe title="carlOS, running" src=${this.source()} loading="lazy" @load=${() => this.post()}></iframe></div>
         </div>
         <a class="fullscreen" href=${this.address(theme, layout)} target="_blank" rel="noopener" ?hidden=${!fullscreen}>Open carlOS full screen</a>
-        <div class="controls">
-          ${this.narrow.value
-            ? ""
-            : html`
-              <div class="control device">
-                <div class="eyebrow">Device</div>
-                <div class="segmented">
-                  ${DEVICES.map(
-                    (d) => html`
-                      <button
-                        aria-pressed=${device === d.id ? "true" : "false"}
-                        @click=${() => this.chooseDevice(d.id)}
-                      >${d.name}</button>
-                    `,
-                  )}
-                </div>
-              </div>
-            `}
-          <div class="control">
-            <div class="eyebrow">Theme</div>
-            <div class="swatches">
-              ${THEMES.map(
-                (t) => html`
-                  <button
-                    class="swatch"
-                    style=${"background: " + t.ground + "; color: " + t.ink}
-                    aria-label=${t.name}
-                    aria-pressed=${theme === t.id ? "true" : "false"}
-                    @click=${() => this.chooseTheme(t.id)}
-                  >Aa</button>
-                `,
-              )}
-            </div>
-          </div>
-          <div class="control">
-            <div class="eyebrow">Layout</div>
-            <div class="segmented">
-              ${LAYOUTS.map(
-                (l) => html`
-                  <button
-                    aria-pressed=${layout === l.id ? "true" : "false"}
-                    @click=${() => this.chooseLayout(l.id)}
-                  >${l.name}</button>
-                `,
-              )}
-              <button aria-disabled="true" disabled>Android · soon</button>
-            </div>
-          </div>
-        </div>
+        ${renderControls({
+          theme,
+          layout,
+          device,
+          narrow: this.narrow.value,
+          chooseTheme: (id) => this.chooseTheme(id),
+          chooseLayout: (id) => this.chooseLayout(id),
+          chooseDevice: (id) => this.chooseDevice(id),
+          toggle: (trigger) => this.toggle(trigger),
+        })}
       </div>
     `;
   }
