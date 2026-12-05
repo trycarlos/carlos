@@ -317,6 +317,7 @@ export const themeClasses = () => Object.entries(seeds).map(([id, seed]) => [
   `.theme-${id} {`,
   ...Object.entries(themes[id]).map(([k, v]) => `  --${kebab(k)}: ${v};`),
   ...Object.entries({ ...palette, ...(seed.apps ?? {}) }).map(([k, v]) => `  --${k}: ${v};`),
+  ...lightVars(id),
   "  background: var(--ground);",
   "  color: var(--text);",
   "}",

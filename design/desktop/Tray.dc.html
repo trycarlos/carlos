@@ -3825,6 +3825,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-apps"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h12v12H8z'/%3E %3Cpath d='M16 20H4V8'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-archive"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2'/%3E %3Cpath d='M12 3v2M12 7v2M12 11v2'/%3E %3Crect x='10.5' y='14' width='3' height='4' rx='1'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-backspace"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 6H9.5L4 12l5.5 6H21z'/%3E %3Cpath d='M12 9.5l5 5M17 9.5l-5 5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-bluetooth"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7l10 10-5 4V3l5 4L7 17'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-calendar"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E %3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-callin"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6L8 16M8 9v7h7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-callout"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 16L18 6M11 6h7v7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -4471,7 +4472,10 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
       </button>
     <!--/r--></carlos-quick-toggle><carlos-quick-toggle icon="os-bluetooth" label="Bluetooth" class="carlos-quick-toggle"><!--$r-->
       <button type="button" part="carlos-quick-toggle-tile" class="qs-tile" aria-pressed="false">
-        <span class="qs-icon" part="carlos-quick-toggle-icon"><lc-icon name="os-bluetooth" class="lc-icon"><!--$r--><!--/r--></lc-icon></span><span class="qs-label" part="carlos-quick-toggle-label"><!--$-->Bluetooth<!--/--></span>
+        <span class="qs-icon" part="carlos-quick-toggle-icon"><lc-icon name="os-bluetooth" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M7 7l10 10-5 4V3l5 4L7 17"></path>
+</svg>
+</lc-icon></span><span class="qs-label" part="carlos-quick-toggle-label"><!--$-->Bluetooth<!--/--></span>
       </button>
     <!--/r--></carlos-quick-toggle><carlos-quick-toggle icon="os-moon" label="Do not disturb" class="carlos-quick-toggle"><!--$r-->
       <button type="button" part="carlos-quick-toggle-tile" class="qs-tile" aria-pressed="false">
