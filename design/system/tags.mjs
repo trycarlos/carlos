@@ -3,6 +3,7 @@
 // screen reads the same; what it returns is the tag the shell itself uses. The few pieces without a
 // tag (a pointer list's detail row and header, the progress bar) keep their markup and their small
 // stylesheet, `rowsCss`, which every board inlines.
+import { existsSync } from "node:fs";
 import { apps, palette } from "./tokens.mjs";
 import { icon, glyph, kinds } from "./board.mjs";
 
@@ -16,11 +17,16 @@ const props = (value) => ` data-props='${escape(JSON.stringify(value))}'`;
 // A palette colour as its own hex, so the tags' colour maths resolve it like the shell's records.
 const color = (name) => palette[name] ?? name;
 
+// The shell's own icon for an app (shell/app/icons/os-app-<id>.svg) when it has one, else the
+// design's glyph.
+const shellIcons = new URL("../../shell/app/icons/", import.meta.url);
+const iconOf = (app, glyph) => (existsSync(new URL(`os-app-${app}.svg`, shellIcons)) ? `app-${app}` : glyph);
+
 // A design app as the @carlos/ui AppRecord the marks and windows read.
 const record = (app) => {
   const a = apps[app];
   if (!a) return null;
-  return { id: app, name: a.name, color: color(a.color), icon: { name: a.glyph } };
+  return { id: app, name: a.name, color: color(a.color), icon: { name: iconOf(app, a.glyph) } };
 };
 
 /** An app's icon: its glyph in white on its colour, as `carlos-app-mark`. */
@@ -129,14 +135,17 @@ const maximize = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" st
 const restore = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="7" y="4" width="13" height="13"/><path d="M4 8v12h12"/></svg>`;
 export const captionButtons = (max = false) => `<div class="caption-btns"><span>${minimize}</span><span>${max ? restore : maximize}</span><span>${icon("x", 15)}</span></div>`;
 
-/** A window: `box` [x, y, w, h], as the shell's `carlos-window`. */
-export const window = ({ app, title, box, body, max = false, blur = false }) => {
+/** A window: `box` [x, y, w, h], as the shell's `carlos-window`. `titlebar` replaces the frame's
+ * own bar with the given markup (the browser's tabs), as the shell does. */
+export const window = ({ app, title, box, body, max = false, blur = false, titlebar }) => {
   const [x, y, w, h] = box;
-  return `<carlos-window${props({ app: record(app), title: title ?? apps[app]?.name ?? "" })}${max ? " maximized" : ""}${blur ? "" : " focused"} style="--layout-titlebar:40px;left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div style="display:flex;flex-direction:column;min-height:0;flex:1">${body}</div></carlos-window>`;
+  const content = `<div style="display:flex;flex-direction:column;min-height:0;flex:1">${titlebar ?? ""}${body}</div>`;
+  return `<carlos-window${props({ app: record(app), title: title ?? apps[app]?.name ?? "" })}${titlebar ? " data-custom-titlebar" : ""}${max ? " maximized" : ""}${blur ? "" : " focused"} style="--layout-titlebar:40px;left:${x}px;top:${y}px;width:${w}px;height:${h}px">${content}</carlos-window>`;
 };
 
-/** The taskbar: `running` and `on` name apps; `startOn` lights the Start button. */
-export const taskbar = ({ pinned = ["browser", "files", "music", "settings"], running = [], on = "", startOn = false, blocked = 12, date = "21/11/2026", time = "14:32" } = {}) => {
+/** The taskbar: `running` and `on` name apps; `startOn` lights the Start button; `filter` is the
+ * search field's text. */
+export const taskbar = ({ pinned = ["browser", "files", "music", "settings"], running = [], on = "", startOn = false, filter = "", blocked = 12, date = "21/11/2026", time = "14:32" } = {}) => {
   const slots = pinned.map((app) => ({
     id: app,
     name: apps[app].name,
@@ -145,7 +154,7 @@ export const taskbar = ({ pinned = ["browser", "files", "music", "settings"], ru
     active: app === on,
     builtin: true,
   }));
-  return `<carlos-taskbar${props({ slots })}${startOn ? " startOn" : ""} blocked="${blocked}" time="${time}" date="${date}"></carlos-taskbar>`;
+  return `<carlos-taskbar${props({ slots })}${startOn ? " startOn" : ""}${filter ? ` filter="${escape(filter)}"` : ""} blocked="${blocked}" time="${time}" date="${date}"></carlos-taskbar>`;
 };
 
 // The phone's status bar as the shell draws it: the time, the mobile signal (bars and the network
