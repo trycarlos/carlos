@@ -89,7 +89,7 @@ class SitePhone extends View {
   /** @param {string} theme @param {string} layout */
   address(theme, layout) {
     const base = app.args.string("os") ?? "https://os.trycarlos.dev/";
-    return base + "?backend=demo&setup=skip&unlock=auto&theme=" + theme + "&layout=" + layout;
+    return base + "?backend=demo&setup=skip&theme=" + theme + "&layout=" + layout;
   }
 
   source() {
