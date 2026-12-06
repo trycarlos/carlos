@@ -1,0 +1,29 @@
+{
+  "id": "hello",
+  "kind": "light",
+  "name": "Hello",
+  "description": "One screen that shows what carlOS granted it, and sends a notification.",
+  "icon": {
+    "name": "",
+    "url": "",
+    "file": "",
+    "text": "H",
+    "ink": false
+  },
+  "color": "#f0a30a",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": null,
+  "adapter": null,
+  "uses": [
+    "notifications"
+  ],
+  "version": "0.1.0",
+  "tested": []
+}

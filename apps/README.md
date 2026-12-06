@@ -2,7 +2,8 @@
 
 carlOS's apps, and how to make one. Every app, whatever its kind, is one record (`app.json`
 here, `App` in [`shell/contract.ts`](../shell/contract.ts)); this folder is the catalogue the
-Store installs from. [`ARCHITECTURE.md`](../ARCHITECTURE.md) has the design behind it.
+Store installs from. [`ARCHITECTURE.md`](../ARCHITECTURE.md) has the design behind it. The guide
+for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 
 ## Contents
 

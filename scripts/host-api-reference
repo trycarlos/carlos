@@ -1,0 +1,280 @@
+#!/usr/bin/env node
+/**
+ * Writes docs/apps/host-api.md from the one table the host checks, shell/app/src/lib/host-api.js,
+ * and the one permission table, shell/app/src/lib/permissions.js. The arguments and the answers are
+ * described here by hand, from `argumentError` and the `host-api` controller; the limits and the
+ * keyboard's keys are imported from the table so they cannot drift.
+ *
+ * Usage:
+ *   node scripts/host-api-reference           write docs/apps/host-api.md
+ *   node scripts/host-api-reference --check   exit non-zero when the file on disk differs
+ *   node scripts/host-api-reference --stdout  print the file instead of writing it
+ */
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+const root = path.resolve(__dirname, "..");
+const hostApiPath = path.join(root, "shell", "app", "src", "lib", "host-api.js");
+const permissionsPath = path.join(root, "shell", "app", "src", "lib", "permissions.js");
+const outputPath = path.join(root, "docs", "apps", "host-api.md");
+
+const importModule = (file) => import(pathToFileURL(file).href);
+
+const list = (items) => items.map((item) => "`" + item + "`").join(", ");
+
+const namespaceOf = (method) => {
+  if (method === "app.info") return "app";
+  if (method === "notify") return "notify";
+  return method.slice(0, method.indexOf("."));
+};
+
+const build = (api, permissions) => {
+  const { CAPABILITIES, MAX_TITLE, MAX_BODY, MAX_TYPED, KEYBOARD_KEYS } = api;
+  const { PERMISSIONS } = permissions;
+
+  const ARGUMENTS = {
+    notify:
+      "One object: `title` (text, 1 to " +
+      MAX_TITLE +
+      " characters after trimming) and `body` (text, at most " +
+      MAX_BODY +
+      " characters; optional).",
+    "home.open": "One string: an app's `id` (`[a-z0-9-]{1,40}`).",
+    "keyboard.type": "One string: 1 to " + MAX_TYPED + " characters.",
+    "keyboard.key": "One string: one of " + list(KEYBOARD_KEYS) + ".",
+    "keyboard.height": "One number: its height in pixels, 0 to 1000.",
+  };
+
+  const ANSWERS = {
+    "app.info": "`{ id, name, version, capabilities }`: the app's record and the capabilities it was granted.",
+    "system.battery": "`{ present, level, charging }`: the battery; also mirrored as `system.battery`.",
+    "system.network": "`{ online, wifi, cell }`: the network.",
+    notify: "`null`: the notification is shown as the app's.",
+    "lock.info": "`{ theme, privacy, pinRequired, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, and the time.",
+    "lock.lines": "The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored.",
+    "lock.glance": "`{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored.",
+    "lock.unlock": '`"open"` when the shell opens, or `"pin"` when it shows its own keypad.',
+    "lock.opened": "`null`: the leaving animation is done.",
+    "lock.shown": "`null`: the first frame is drawn; carlOS answers after boot.",
+    "lock.music": "The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored.",
+    "lock.music.toggle": "The song after toggling, or `null`.",
+    "lock.music.next": "The next song, or `null`.",
+    "lock.music.previous": "The previous song, or `null`.",
+    "home.info": "`{ theme, options, insets, person, now }`: the theme, the chosen settings, the bars' heights and the person's name.",
+    "home.lines": "The lock's lines, unfiltered: a home is behind the lock.",
+    "home.apps": "`{ pinned, others, dock }`: each app with its mark; also mirrored.",
+    "home.music": "The song, or `null`; also mirrored.",
+    "home.music.toggle": "The song after toggling, or `null`.",
+    "home.music.next": "The next song, or `null`.",
+    "home.music.previous": "The previous song, or `null`.",
+    "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
+    "home.search": "`null`: carlOS's search opens.",
+    "home.shown": "`null`: the first frame is drawn.",
+    "keyboard.info": "`{ theme, size }`: the theme to draw with and the screen's size class.",
+    "keyboard.field": "The focused field, described, or `null`; also mirrored.",
+    "keyboard.type": "`null`: the text is typed at the caret.",
+    "keyboard.key": "`null`: the named key is pressed.",
+    "keyboard.height": "`null`: the keyboard's height is set.",
+    "keyboard.shown": "`null`: the first frame is drawn.",
+  };
+
+  const permissionOf = (id) => {
+    if (id === null) return "None";
+    const entry = PERMISSIONS[id];
+    if (entry === undefined) return "`" + id + "`";
+    const kind =
+      entry.kind === "install"
+        ? "install; allowed at install, not prompted"
+        : "asked; prompted the first time it is needed";
+    return "`" + entry.id + "` — " + entry.name + " (" + kind + ")";
+  };
+
+  const argumentsOf = (method) => ARGUMENTS[method] ?? "Takes no arguments.";
+  const answerOf = (method) => ANSWERS[method] ?? "`null`.";
+
+  const methods = Object.keys(CAPABILITIES);
+
+  const groups = [
+    {
+      namespace: "app",
+      title: "app",
+      kinds:
+        "Every kind may call these, lock screens, homes and keyboards included.",
+      methods: methods.filter((method) => namespaceOf(method) === "app"),
+    },
+    {
+      namespace: "system",
+      title: "system",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
+      methods: methods.filter((method) => namespaceOf(method) === "system"),
+    },
+    {
+      namespace: "notify",
+      title: "notify",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
+      methods: methods.filter((method) => namespaceOf(method) === "notify"),
+    },
+    {
+      namespace: "lock.*",
+      title: "lock.*",
+      kinds: "Only a `lockscreen` package.",
+      methods: methods.filter((method) => namespaceOf(method) === "lock"),
+    },
+    {
+      namespace: "home.*",
+      title: "home.*",
+      kinds: "Only a `home` package.",
+      methods: methods.filter((method) => namespaceOf(method) === "home"),
+    },
+    {
+      namespace: "keyboard.*",
+      title: "keyboard.*",
+      kinds: "Only a `keyboard` package.",
+      methods: methods.filter((method) => namespaceOf(method) === "keyboard"),
+    },
+  ];
+
+  const lines = [];
+  lines.push("<!-- Generated by scripts/host-api-reference; do not edit. -->");
+  lines.push("");
+  lines.push("# The host API");
+  lines.push("");
+  lines.push(
+    "This is the reference for every method an app may call on carlOS, generated from the table the",
+    "host checks (`shell/app/src/lib/host-api.js`) and the one permission table",
+    "(`shell/app/src/lib/permissions.js`). The kinds, the permissions, the arguments and the limits",
+    "come from that code; the answers are described from `ARCHITECTURE.md` and the `host-api`",
+    "controller (`shell/app/src/controllers/host-api.js`).",
+    "",
+    "Regenerate it with `node scripts/host-api-reference`. Check that it is current with",
+    "`node scripts/host-api-reference --check`.",
+    "",
+    "`@carlos/host` is the client an app imports: `whenCarlos()` waits for `window.carlos`,",
+    "`carlos.ready` is `app.info`, `carlos.can(name)` reads its capabilities,",
+    "`carlos.request(method, args)` makes a request, and `carlos.on(name, fn)` hears the occurrences",
+    "carlOS relays. See [making.md](making.md).",
+  );
+
+  for (const group of groups) {
+    lines.push("");
+    lines.push("## " + group.title);
+    lines.push("");
+    lines.push(group.kinds);
+    lines.push("");
+    lines.push("| Method | Permission | Arguments | Answers |");
+    lines.push("|---|---|---|---|");
+    for (const method of group.methods) {
+      lines.push(
+        "| `" +
+          method +
+          "` | " +
+          permissionOf(CAPABILITIES[method]) +
+          " | " +
+          argumentsOf(method) +
+          " | " +
+          answerOf(method) +
+          " |",
+      );
+    }
+  }
+
+  lines.push("");
+  lines.push("## Errors");
+  lines.push("");
+  lines.push(
+    "Every method fails with a plain `Error` whose message says why, and a refusal does nothing:",
+    "",
+    "- carlOS does not offer the method: `carlos does not offer <method>`.",
+    "- The app's kind may not call it: `<name> is not a lock screen`, `<name> is not a home`,",
+    "  `<name> is not a keyboard`, or `<name> may only use the lock screen's methods` (and the same",
+    "  for a home and a keyboard).",
+    "- The arguments are not an array: `<method> takes its arguments as an array`.",
+    "- The arguments are wrong: the sentence in the Arguments column, such as `notify needs a title`",
+    "  or `keyboard.height takes its height in pixels, 0 to 1000`.",
+    "- The capability is not granted: `<name> may not use <capability>`. The broker may have asked",
+    "  and the person refused, or the app did not declare it in its record's `uses`.",
+    "- `home.open` names no app: `carlOS has no app <id>`.",
+    "",
+    "A refusal is logged. `keyboard.type` and `keyboard.key` are never logged: a line per keystroke",
+    "would be noise, and a record of the person's typing.",
+  );
+
+  lines.push("");
+  lines.push("## Permissions");
+  lines.push("");
+  lines.push(
+    "The one table, `PERMISSIONS`. An app declares what it may use in its record's `uses`, and can",
+    "never use what it does not declare.",
+    "",
+    "| Id | Name | Kind | Prompted | Sign while in use | Sentence |",
+    "|---|---|---|---|---|---|",
+  );
+  for (const entry of Object.values(PERMISSIONS)) {
+    lines.push(
+      "| `" +
+        entry.id +
+        "` | " +
+        entry.name +
+        " | " +
+        entry.kind +
+        " | " +
+        (entry.kind === "install" ? "No, on at install" : "Yes, at first use") +
+        " | " +
+        (entry.sign ? "Yes" : "No") +
+        " | " +
+        entry.sentence +
+        " |",
+    );
+  }
+  lines.push("");
+  lines.push(
+    "An `install` permission is low risk: it is a switch on the install sheet, on by default and",
+    "changeable after. An `asked` permission touches the person: the install sheet lists it as",
+    "something the app may ask for, and the app asks the first time it needs it.",
+  );
+  lines.push("");
+
+  return lines.join("\n");
+};
+
+const main = async () => {
+  const [api, permissions] = await Promise.all([
+    importModule(hostApiPath),
+    importModule(permissionsPath),
+  ]);
+  const text = build(api, permissions);
+  const check = process.argv.includes("--check");
+  const stdout = process.argv.includes("--stdout");
+
+  if (stdout) {
+    process.stdout.write(text);
+    return;
+  }
+
+  if (check) {
+    let current = "";
+    try {
+      current = fs.readFileSync(outputPath, "utf8");
+    } catch {
+      current = "";
+    }
+    if (current !== text) {
+      console.error("docs/apps/host-api.md is out of date; run node scripts/host-api-reference");
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  fs.writeFileSync(outputPath, text);
+};
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
