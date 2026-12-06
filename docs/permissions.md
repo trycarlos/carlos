@@ -8,6 +8,7 @@ declared up front, approved by the person, visible while used, revocable.
 
 - [The rule](#the-rule)
 - [Who asks](#who-asks)
+- [carlOS's own features](#carlos-own-features)
 - [The permissions](#the-permissions)
 - [The decision](#the-decision)
 - [The prompt](#the-prompt)
@@ -44,11 +45,46 @@ The broker decides for a **subject**:
 |---|---|---|---|
 | `app:<id>` | an installed app: a site, a PWA, a Light app | its record's `uses` | with the installed app (backend store) |
 | `site:<origin>` | a site opened in the Browser | nothing: every *asked* permission may be asked for | in the Browser's site settings (backend settings) |
+| `system:<id>` | one of carlOS's own features, from the frozen `SYSTEM_FEATURES` table | the table's `uses` for the feature | the settings row's `systemPermissions` |
 | a component | a lock screen, a home, a keyboard | nothing | nothing: refused at rule 2 |
 
 A request is attributed by **the frame it comes from**, which the shell owns, never by what the
 request says. In an installed app's frame, a request from another origin than the app's entry (a
 sign-in page, an embedded third party) is refused: an app's permissions are its own origin's.
+
+## carlOS's own features
+
+carlOS's own features ask the same broker as apps, so nothing the shell does with a permission is
+special-cased. The features are a frozen table beside the permissions, `SYSTEM_FEATURES` in
+`shell/app/src/lib/permissions.js`; each declares its `uses` exactly as an app's record does. Today
+it holds one:
+
+| Feature | Uses | Name |
+|---|---|---|
+| `weather` | `location` | the page's `permissions.system.weather` ("Weather" / "Tempo") |
+
+`decide()` treats `{ kind: "system", id, name, uses, granted, refused }` like an app, in the same
+order: an undeclared use is refused, a refused one stays refused, a granted one (or one allowed only
+this time) is allowed, an install permission that is off is refused, a request from a feature that
+is not in front is refused, and otherwise the person is asked. The key is `system:<id>`.
+
+What is kept is the settings row's `systemPermissions`, by feature id:
+`{ [feature]: { granted: string[], refused: string[] } }`, written like `sitePermissions`. The prompt
+names the feature and uses the table's sentence ("know where you are"); its first button says
+*Allow* (apps keep *While using the app*, sites *While on this site*), and the other two are *Only
+this time* and *Don't allow*. Settings › Privacy › Permissions lists a feature that uses a
+permission after the apps, under a small "carlOS" label, with the same Allowed / Asks / Not allowed
+choice.
+
+**Weather.** Choosing "Use my location" in Settings › Weather asks the broker first
+(`permissions.request({ system: "weather", permission: "location", front: true })`). Allowed, the
+mode is saved as "here" and the first reading happens; refused or dismissed, the mode stays as it
+was and the page says location was not allowed. Each 30-minute reading asks again with
+`front: false`: a kept answer passes without a prompt, and an *Only this time* grant lasts only for
+the reading right after the prompt (the weather forgets it with `forgetOnce("system:weather")`).
+Refused, no reading happens — no stale position is used — and the weather says "Location not
+allowed". Taking the permission back in Settings › Privacy › Permissions makes the next reading
+refuse. The status bar's location sign uses the key `system:weather`.
 
 ## The permissions
 
@@ -135,7 +171,7 @@ The sign stays 3 s after the use ends, so a quick use is still seen.
 | The prompt | `shell/app/src/views/carlos-permission-prompt.js` | |
 | The sign | `packages/carlos-ui/status-bar` and quick settings' head | |
 | Settings | `carlos-settings-permissions.js`, the Store's installed app page | |
-| What is kept | backend: `Installed.granted` and `Installed.refused` for apps; the settings row's `sitePermissions` for Browser sites | `contract.ts` |
+| What is kept | backend: `Installed.granted` and `Installed.refused` for apps; the settings row's `sitePermissions` for Browser sites and `systemPermissions` for carlOS's own features | `contract.ts` |
 | Enforcement on frames | the page's frame views, through the broker (and the backend over CDP where Chromium needs it) | below |
 | Host API | `controllers/host-api.js` `_call`: `refusal()` keeps the kind rules; the capability check becomes `permissions.request()` | |
 
@@ -226,3 +262,5 @@ PipeWire's capture streams and the camera device's users would catch what a page
    catches, those allowed notifications; each caught one is checked before it shows).
 8. Begun: WhatsApp, Telegram and Element declare the microphone and the camera. On the phone:
    WhatsApp records a voice note, a refused app is refused, a taken-back permission stops.
+9. Done: carlOS's own features ask the broker through `system:<id>`; Weather's "Use my location"
+   is the first, kept in the settings row's `systemPermissions`.

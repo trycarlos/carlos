@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   ALWAYS_ALLOWED,
   PERMISSIONS,
+  SYSTEM_FEATURES,
   askedUses,
   decide,
   installGrants,
@@ -16,6 +17,7 @@ import {
 
 /** @typedef {import("../src/lib/permissions.js").AppSubject} AppSubject */
 /** @typedef {import("../src/lib/permissions.js").SiteSubject} SiteSubject */
+/** @typedef {import("../src/lib/permissions.js").SystemSubject} SystemSubject */
 
 /** @param {Partial<AppSubject>} [changes] @returns {AppSubject} */
 const app = (changes = {}) => ({
@@ -33,6 +35,17 @@ const app = (changes = {}) => ({
 const site = (changes = {}) => ({
   kind: "site",
   origin: "https://example.com",
+  granted: [],
+  refused: [],
+  ...changes,
+});
+
+/** @param {Partial<SystemSubject>} [changes] @returns {SystemSubject} */
+const system = (changes = {}) => ({
+  kind: "system",
+  id: "weather",
+  name: "Weather",
+  uses: ["location"],
   granted: [],
   refused: [],
   ...changes,
@@ -76,6 +89,14 @@ describe("the permissions table", () => {
     assert.ok(block !== null, "catalogue.py has a KNOWN_USES tuple");
     const ids = [...block[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
     assert.deepEqual(new Set(ids), new Set(Object.keys(PERMISSIONS)));
+  });
+
+  it("names carlOS's own features and what each uses", () => {
+    assert.deepEqual(SYSTEM_FEATURES.weather, {
+      id: "weather",
+      nameKey: "permissions.system.weather",
+      uses: ["location"],
+    });
   });
 });
 
@@ -154,6 +175,39 @@ describe("deciding a request", () => {
   it("asks for an asked permission that nothing decided", () => {
     assert.deepEqual(decide(app({ uses: ["microphone"] }), "microphone"), { verdict: "ask", reason: "" });
     assert.deepEqual(decide(site(), "camera"), { verdict: "ask", reason: "" });
+  });
+});
+
+describe("deciding a carlOS feature's request", () => {
+  it("asks for a declared permission that nothing decided", () => {
+    assert.deepEqual(decide(system(), "location"), { verdict: "ask", reason: "" });
+  });
+
+  it("refuses a permission the feature does not declare", () => {
+    assert.deepEqual(decide(system({ uses: [] }), "location"), {
+      verdict: "refuse",
+      reason: "Weather does not declare location in its record",
+    });
+  });
+
+  it("allows a kept yes and refuses a kept no", () => {
+    assert.deepEqual(decide(system({ granted: ["location"] }), "location"), { verdict: "allow", reason: "" });
+    assert.deepEqual(decide(system({ refused: ["location"] }), "location"), {
+      verdict: "refuse",
+      reason: "the person refused location for Weather",
+    });
+  });
+
+  it("allows a permission allowed only this time", () => {
+    assert.deepEqual(decide(system(), "location", { once: ["location"] }), { verdict: "allow", reason: "" });
+  });
+
+  it("refuses a request from a feature that is not in front", () => {
+    assert.deepEqual(decide(system(), "location", { front: false }), {
+      verdict: "refuse",
+      reason: "Weather is not in front",
+    });
+    assert.equal(decide(system(), "location", { front: true }).verdict, "ask");
   });
 });
 

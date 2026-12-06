@@ -69,9 +69,13 @@ class SettingsWeather extends View {
     const off = place.mode === "off"
       ? html`<p class="settings-note">${t("settings.weather.offNote")}</p>`
       : nothing;
+    const denied = weather.locationAllowed.value
+      ? nothing
+      : html`<p class="settings-error">${t("settings.weather.locationNotAllowed")}</p><p class="settings-note">${t("settings.weather.locationNotAllowedNote")}</p>`;
     return html`
       <div class="settings-weather-mode">${mode}</div>
       ${off}
+      ${denied}
       ${place.mode === "city" ? this.citySection() : nothing}
       ${here}
     `;

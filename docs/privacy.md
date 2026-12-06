@@ -183,10 +183,15 @@ follows the interface's language.
 Choosing a city types words into a search field; after a short pause (400 ms, from two letters)
 carlOS sends them to `https://geocoding-api.open-meteo.com/v1/search`, which reveals the phone's IP
 address and the words to Open-Meteo. Picking one keeps its name and coordinates. "Use my location"
-reads the modem's GPS once per refresh, through the same source the Browser's location permission
-uses; both coordinates are rounded to a tenth of a degree (about 11 km) before the forecast request
-leaves the phone, and the place is shown as "Here". The status bar's location sign shows while it
-reads. No reverse lookup is done. When no fix comes, the last rounded position is kept.
+asks the same permission broker as an app: the person chooses Allow, Only this time or Don't allow
+the first time, and the answer is kept in Settings (Privacy › Permissions, and the Weather page).
+Allowed, it reads the modem's GPS once per refresh, through the same source the Browser's location
+permission uses; both coordinates are rounded to a tenth of a degree (about 11 km) before the
+forecast request leaves the phone, and the place is shown as "Here". The status bar's location sign
+shows while it reads. A periodic reading uses a kept answer without asking again, and an Only this
+time answer lasts for the reading right after the prompt. Refused, or taken back in Settings, no
+position is read and the weather shows "Location not allowed"; no earlier position is used. No
+reverse lookup is done. When no fix comes, the last rounded position is kept.
 
 ### Package updates
 

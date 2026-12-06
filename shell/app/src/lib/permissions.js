@@ -43,6 +43,21 @@ export const PERMISSIONS = Object.freeze({
   "contacts:write": Object.freeze({ id: "contacts:write", name: "Your contacts", sentence: "change your contacts", kind: "asked", sign: false }),
 });
 
+/**
+ * carlOS's own features that ask the broker, keyed by id. A feature declares its uses exactly as an
+ * app's record does, and its name is read from the page's dictionary.
+ * @typedef {{
+ *   id: string,
+ *   nameKey: string,
+ *   uses: string[],
+ * }} SystemFeature
+ */
+
+/** @type {Readonly<Record<string, SystemFeature>>} */
+export const SYSTEM_FEATURES = Object.freeze({
+  weather: Object.freeze({ id: "weather", nameKey: "permissions.system.weather", uses: ["location"] }),
+});
+
 /** Permissions every subject may use, whatever its record says; only logged. */
 export const ALWAYS_ALLOWED = Object.freeze(["download", "fullscreen", "clipboard-write"]);
 
@@ -123,7 +138,18 @@ export const askedUses = (uses) => uses.filter((id) => permissionOf(id)?.kind ==
  * }} SiteSubject
  */
 
-/** @typedef {AppSubject | SiteSubject} Subject */
+/**
+ * @typedef {{
+ *   kind: "system",
+ *   id: string,
+ *   name: string,
+ *   uses: string[],
+ *   granted: string[],
+ *   refused: string[],
+ * }} SystemSubject
+ */
+
+/** @typedef {AppSubject | SiteSubject | SystemSubject} Subject */
 
 /**
  * @typedef {{
@@ -141,7 +167,7 @@ export const askedUses = (uses) => uses.filter((id) => permissionOf(id)?.kind ==
  * @param {Subject} subject
  * @returns {string}
  */
-const subjectName = (subject) => (subject.kind === "app" ? subject.name : subject.origin);
+const subjectName = (subject) => (subject.kind === "site" ? subject.origin : subject.name);
 
 /**
  * Whether the subject is a component that may use no permission at all.
@@ -175,7 +201,7 @@ export const decide = (subject, permission, context = {}) => {
     context.origin !== context.appOrigin
   )
     return { verdict: "refuse", reason: "the request comes from " + context.origin + ", not " + name + "'s own origin" };
-  if (subject.kind === "app" && !subject.uses.includes(permission))
+  if ((subject.kind === "app" || subject.kind === "system") && !subject.uses.includes(permission))
     return { verdict: "refuse", reason: name + " does not declare " + permission + " in its record" };
   if (subject.kind === "site" && entry.kind === "install")
     return { verdict: "refuse", reason: permission + " is only for installed apps" };

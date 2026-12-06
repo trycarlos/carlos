@@ -11,15 +11,16 @@ import apps from "../controllers/apps.js";
 import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
 import settings from "../controllers/settings.js";
-import { PERMISSIONS, labelOf } from "../lib/permissions.js";
+import { PERMISSIONS, SYSTEM_FEATURES, labelOf } from "../lib/permissions.js";
 import { PERMISSION_ANSWERS, choiceOptions, permissionStateWord, relativeTime } from "../lib/settings.js";
 import { actionItem, endBox, group, item, toggle, valueText } from "./carlos-settings-parts.js";
 
 /** @import { Installed } from "../../../contract.ts" */
-/** @import { Permission } from "../lib/permissions.js" */
+/** @import { Permission, SystemFeature } from "../lib/permissions.js" */
 
 /** @typedef {{ granted: string[], refused: string[] }} Kept */
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
+/** @typedef {{ [feature: string]: Kept }} SystemPermissions */
 /** @typedef {"allow" | "ask" | "refuse"} Answer */
 
 /**
@@ -69,13 +70,29 @@ class SettingsPermissions extends View {
       () => this._choose(t("settings.permissions.appPermissionTitle", { name: record.name, permission: labelOf(permission) }), subject, permission, state)));
   }
 
+  /**
+   * @param {SystemFeature} feature
+   * @param {string} permission
+   */
+  _systemRow(feature, permission) {
+    const subject = "system:" + feature.id;
+    const all = /** @type {SystemPermissions} */ (preferences.saved.value?.systemPermissions ?? {});
+    const kept = all[feature.id];
+    const state = /** @type {Answer} */ (kept?.granted.includes(permission) === true ? "allow" : kept?.refused.includes(permission) === true ? "refuse" : "ask");
+    const name = t(feature.nameKey);
+    return key(subject, actionItem(name, usedAt(subject, permission) || t("settings.permissions.systemBy"), valueText(permissionStateWord(state)),
+      () => this._choose(t("settings.permissions.appPermissionTitle", { name, permission: labelOf(permission) }), subject, permission, state)));
+  }
+
   /** @param {Permission} permission */
   _group(permission) {
     const records = apps.installed.value.filter((record) => record.uses.includes(permission.id));
-    const entries = records.length === 0
-      ? [item(t("settings.permissions.noApp"), "")]
+    const features = Object.values(SYSTEM_FEATURES).filter((feature) => feature.uses.includes(permission.id));
+    const appEntries = records.length === 0
+      ? (features.length === 0 ? [item(t("settings.permissions.noApp"), "")] : [])
       : records.map((record) => this._appRow(record, permission.id, permission.kind === "install"));
-    return group(labelOf(permission.id), entries);
+    const featureEntries = features.map((feature) => this._systemRow(feature, permission.id));
+    return group(labelOf(permission.id), [...appEntries, ...featureEntries]);
   }
 
   _sites() {

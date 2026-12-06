@@ -6,9 +6,10 @@
  * share an open prompt; other prompts queue, one on screen at a time.
  */
 import { Controller } from "@lightstart/light/controller/class";
+import { t } from "@lightstart/i18n";
 import { computed, effect, signal } from "@lightstart/light/signals";
 import { windowId } from "../lib/installed.js";
-import { decide, journalLine, keptAfter, permissionOf } from "../lib/permissions.js";
+import { SYSTEM_FEATURES, decide, journalLine, keptAfter, permissionOf } from "../lib/permissions.js";
 import apps from "./apps.js";
 import journal from "./journal.js";
 import lock from "./lock.js";
@@ -21,11 +22,13 @@ import windows from "./windows.js";
 /** @import { Permission, Subject } from "../lib/permissions.js" */
 
 /**
- * A request: the subject (an installed app's id or a Browser site's origin), the permission, and
- * where it came from. `front` is the caller's word for a site; for an app the broker works it out.
+ * A request: the subject (an installed app's id, a Browser site's origin, or carlOS's own feature),
+ * the permission, and where it came from. `front` is the caller's word for a site or a feature;
+ * for an app the broker works it out.
  * @typedef {{
  *   app?: string,
  *   site?: string,
+ *   system?: string,
  *   permission: string,
  *   origin?: string,
  *   appOrigin?: string,
@@ -34,13 +37,14 @@ import windows from "./windows.js";
  */
 
 /**
- * A prompt waiting for its answer: the requests that share it, its subject, and the app for its
- * icon (null for a site).
+ * A prompt waiting for its answer: the requests that share it, its subject, the app for its icon
+ * (null for a site or a feature), and carlOS's feature when there is one.
  * @typedef {{
  *   key: string,
  *   permission: string,
  *   who: string,
  *   app: Installed | null,
+ *   system: string | null,
  *   waiters: Array<(allowed: boolean) => void>,
  * }} Pending
  */
@@ -52,6 +56,7 @@ import windows from "./windows.js";
  *   permission: Permission,
  *   who: string,
  *   app: Installed | null,
+ *   system: string | null,
  * }} Prompt
  */
 
@@ -62,6 +67,8 @@ import windows from "./windows.js";
 /** @typedef {{ granted: string[], refused: string[] }} Kept */
 
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
+
+/** @typedef {{ [feature: string]: Kept }} SystemPermissions */
 
 /** @type {number} */
 const LINGER_MS = 3000;
@@ -160,8 +167,9 @@ class Permissions extends Controller {
       journal.write("warn", journalLine(label, ask.permission, "refuse", "no such app"));
       return false;
     }
-    const key = subject.kind === "app" ? "app:" + subject.id : "site:" + subject.origin;
-    const front = subject.kind === "app" ? windows.front.value === windowId(subject.id) : ask.front === true;
+    const key = subject.kind === "app" ? "app:" + subject.id : subject.kind === "system" ? "system:" + subject.id : "site:" + subject.origin;
+    const front =
+      subject.kind === "app" ? windows.front.value === windowId(subject.id) : ask.front === true;
     const once = [...(this._once.get(key) ?? [])];
     let decision = decide(subject, ask.permission, {
       once,
@@ -170,7 +178,7 @@ class Permissions extends Controller {
       appOrigin: ask.appOrigin,
     });
     if (decision.verdict === "ask" && lock.locked.value) decision = { verdict: "refuse", reason: "the phone is locked" };
-    const label = subject.kind === "app" ? subject.name : subject.origin;
+    const label = subject.kind === "site" ? subject.origin : subject.name;
     if (decision.verdict === "allow") {
       journal.write("info", journalLine(label, ask.permission, "allow", decision.reason));
       return true;
@@ -183,8 +191,9 @@ class Permissions extends Controller {
     return this._enqueue({
       key,
       permission: ask.permission,
-      who: subject.kind === "app" ? subject.name : hostOf(subject.origin),
+      who: subject.kind === "site" ? hostOf(subject.origin) : subject.name,
       app: subject.kind === "app" ? apps.byId(subject.id) : null,
+      system: subject.kind === "system" ? subject.id : null,
     });
   }
 
@@ -224,7 +233,11 @@ class Permissions extends Controller {
         if (set.size === 0) this._once.delete(key);
       }
     }
-    const label = key.startsWith("app:") ? apps.byId(key.slice(4))?.name ?? key : key.slice(5);
+    const label = key.startsWith("app:")
+      ? apps.byId(key.slice(4))?.name ?? key
+      : key.startsWith("system:")
+        ? t(SYSTEM_FEATURES[key.slice(7)]?.nameKey ?? "")
+        : key.slice(5);
     journal.write(answer === "refuse" ? "warn" : "info", journalLine(label, permission, answer, "changed in Settings"));
   }
 
@@ -309,11 +322,25 @@ class Permissions extends Controller {
         refused: [...(kept?.refused ?? [])],
       };
     }
+    if (typeof ask.system === "string") {
+      const feature = SYSTEM_FEATURES[ask.system];
+      if (feature === undefined) return null;
+      const all = /** @type {SystemPermissions} */ (preferences.saved.value?.systemPermissions ?? {});
+      const kept = all[feature.id];
+      return {
+        kind: "system",
+        id: feature.id,
+        name: t(feature.nameKey),
+        uses: [...feature.uses],
+        granted: [...(kept?.granted ?? [])],
+        refused: [...(kept?.refused ?? [])],
+      };
+    }
     return null;
   }
 
   /**
-   * @param {{ key: string, permission: string, who: string, app: Installed | null }} entry
+   * @param {{ key: string, permission: string, who: string, app: Installed | null, system: string | null }} entry
    * @returns {Promise<boolean>}
    */
   _enqueue(entry) {
@@ -343,7 +370,7 @@ class Permissions extends Controller {
   _show(entry) {
     this._current = entry;
     const permission = permissionOf(entry.permission);
-    this.prompt.value = permission === null ? null : { key: entry.key, permission, who: entry.who, app: entry.app };
+    this.prompt.value = permission === null ? null : { key: entry.key, permission, who: entry.who, app: entry.app, system: entry.system };
     if (permission === null) this._finish(entry, false);
   }
 
@@ -398,6 +425,13 @@ class Permissions extends Controller {
         // The backend takes the switch as the word on notifications (store.ts keptOf).
         notifications: permission === "notifications" ? answer === "allow" : record.notifications,
       });
+      return;
+    }
+    if (key.startsWith("system:")) {
+      const feature = key.slice(7);
+      const all = /** @type {SystemPermissions} */ (preferences.saved.value?.systemPermissions ?? {});
+      const kept = keptAfter({ granted: all[feature]?.granted ?? [], refused: all[feature]?.refused ?? [] }, permission, answer);
+      await preferences.save({ systemPermissions: { ...all, [feature]: kept } });
       return;
     }
     const origin = key.slice(5);

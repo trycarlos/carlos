@@ -46,6 +46,8 @@ class WeatherController extends Controller {
   results = signal(/** @type {FoundPlace[]} */ ([]));
   searching = signal(false);
   searchError = signal("");
+  /** Whether the broker last allowed the weather to read the position. */
+  locationAllowed = signal(true);
 
   /** @type {ReturnType<typeof setTimeout> | null} */
   _timer = null;
@@ -120,7 +122,7 @@ class WeatherController extends Controller {
     const chosen = place.mode === "here" ? await this._here(generation) : place;
     if (generation !== this._generation) return;
     if (chosen === null) {
-      this._schedule(RETRY);
+      this._schedule(this.locationAllowed.value ? RETRY : REFRESH);
       return;
     }
     const url = forecastUrl(chosen, lang);
@@ -143,11 +145,20 @@ class WeatherController extends Controller {
 
   /**
    * One position from the modem's GPS, rounded before it is used, with the status bar's sign up
-   * meanwhile; the last rounded position stands in when no fix comes.
+   * meanwhile; the last rounded position stands in when no fix comes. The broker is asked first:
+   * a scheduled reading may not prompt, so only a kept yes (or one allowed for this reading) reads.
    * @param {number} generation
    * @returns {Promise<WeatherPlace | null>}
    */
   async _here(generation) {
+    const allowed = await permissions.request({ system: "weather", permission: "location", front: false });
+    if (generation !== this._generation) return null;
+    if (!allowed) {
+      this.locationAllowed.value = false;
+      this.current.value = null;
+      return null;
+    }
+    this.locationAllowed.value = true;
     permissions.started("system:weather", t("settings.weather.name"), "location");
     try {
       const fix = await backend().call.locateOnce(LOCATE_TIMEOUT);
@@ -158,6 +169,7 @@ class WeatherController extends Controller {
       console.warn("weather: could not read the position: " + String(error));
     } finally {
       permissions.stopped("system:weather", "location");
+      permissions.forgetOnce("system:weather");
     }
     if (generation !== this._generation) return null;
     const at = this._lastHere;
@@ -166,19 +178,31 @@ class WeatherController extends Controller {
 
   /** Turn the weather off and keep that. @returns {Promise<void>} */
   async turnOff() {
+    this.locationAllowed.value = true;
     await preferences.save({ weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
   }
 
   /** Keep a city found through the geocoding search. @param {FoundPlace} found */
   async pickCity(found) {
+    this.locationAllowed.value = true;
     await preferences.save({ weather: { mode: "city", name: found.name, latitude: found.latitude, longitude: found.longitude } });
     this.query.value = "";
     this.results.value = [];
     this.searchError.value = "";
   }
 
-  /** Keep "here": the next refresh reads the GPS. @returns {Promise<void>} */
+  /**
+   * Keep "here": ask the broker first, then save the mode and read once. A refusal leaves the mode
+   * as it was.
+   * @returns {Promise<void>}
+   */
   async useHere() {
+    const allowed = await permissions.request({ system: "weather", permission: "location", front: true });
+    if (!allowed) {
+      this.locationAllowed.value = false;
+      return;
+    }
+    this.locationAllowed.value = true;
     const place = placeOf(preferences.saved.value);
     const last = this._lastHere;
     await preferences.save({
@@ -189,10 +213,12 @@ class WeatherController extends Controller {
         longitude: last?.longitude ?? (place.mode === "here" ? place.longitude : 0),
       },
     });
+    if (place.mode === "here") void this.refresh();
   }
 
   /** Show the city search for the place already kept, or an empty one. @returns {Promise<void>} */
   async chooseCity() {
+    this.locationAllowed.value = true;
     const place = placeOf(preferences.saved.value);
     await preferences.save({
       weather: {

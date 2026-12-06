@@ -96,6 +96,8 @@ export default {
     here: "Use my location",
     offNote: "With the weather off, nothing is fetched and the lock screen and home leave it out.",
     hereNote: "The phone's position is rounded to about 11 km before it is sent to Open-Meteo.",
+    locationNotAllowed: "Location not allowed",
+    locationNotAllowedNote: "The weather will not read your position. Allow it here, or in Settings › Privacy › Permissions.",
     cityGroup: "City",
     chosen: "{name}",
     searchPlaceholder: "Search for a city",
@@ -166,6 +168,7 @@ export default {
     noSiteAsked: "No site has asked for anything",
     forget: "Forget",
     forgetCaption: "This site will ask again",
+    systemBy: "carlOS",
   },
   security: {
     checking: "Checking…",

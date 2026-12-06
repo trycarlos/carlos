@@ -96,6 +96,8 @@ export default {
     here: "Usar minha localização",
     offNote: "Com o clima desligado, nada é buscado e a tela de bloqueio e o início o deixam de fora.",
     hereNote: "A posição do telefone é arredondada para cerca de 11 km antes de ser enviada ao Open-Meteo.",
+    locationNotAllowed: "Localização não permitida",
+    locationNotAllowedNote: "O clima não vai ler sua posição. Permita aqui, ou em Configurações › Privacidade › Permissões.",
     cityGroup: "Cidade",
     chosen: "{name}",
     searchPlaceholder: "Buscar uma cidade",
@@ -166,6 +168,7 @@ export default {
     noSiteAsked: "Nenhum site pediu nada",
     forget: "Esquecer",
     forgetCaption: "Este site vai perguntar de novo",
+    systemBy: "carlOS",
   },
   security: {
     checking: "Verificando…",
