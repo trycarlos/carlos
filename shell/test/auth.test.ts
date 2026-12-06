@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { Auth, authService, type AuthOptions } from "../src/auth.ts";
+import { Auth, authService, validAccountPin, type AuthOptions } from "../src/auth.ts";
 import { RunResult } from "../host/run.ts";
 import { Args } from "../host/service.ts";
 
 const withPin = (pin: string, options: AuthOptions = {}): Auth =>
   new Auth({ check: (value) => value === pin, ...options });
+
+const withTree = (body: (root: string, auth: Auth) => void): void => {
+  const root = mkdtempSync(join(tmpdir(), "carlos-pin-"));
+  try {
+    body(root, withPin("2468", { requestsDir: join(root, "requests"), pinStateFile: join(root, "pin.json") }));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+};
 
 describe("auth", () => {
   it("accepts the right PIN and refuses a wrong one", () => {
@@ -88,12 +100,70 @@ describe("auth", () => {
     assert.equal(auth.pinRequired(), false);
   });
 
+  it("writes set-pin as two lines, current then next, readable only by its owner", () => {
+    withTree((root, auth) => {
+      const answer = auth.setAccountPin("2468", "1357");
+      assert.equal(answer.state, "working");
+      const path = join(root, "requests", "set-pin");
+      assert.equal(readFileSync(path, "utf8"), "2468\n1357\n");
+      assert.equal(statSync(path).mode & 0o777, 0o600);
+      assert.deepEqual(readdirSync(join(root, "requests")), ["set-pin"]);
+    });
+  });
+
+  it("takes a current PIN that is empty when the account has none, and an empty next to remove", () => {
+    withTree((root, _auth) => {
+      const open = new Auth({ check: (value) => value === "" || value === "2468", requestsDir: join(root, "requests"), pinStateFile: join(root, "pin.json") });
+      open.setAccountPin("", "1357");
+      assert.equal(readFileSync(join(root, "requests", "set-pin"), "utf8"), "\n1357\n");
+      open.setAccountPin("2468", "");
+      assert.equal(readFileSync(join(root, "requests", "set-pin"), "utf8"), "2468\n\n");
+    });
+  });
+
+  it("refuses a PIN that is not empty or 4 to 12 digits, and writes nothing", () => {
+    assert.equal(validAccountPin(""), true);
+    assert.equal(validAccountPin("1234"), true);
+    assert.equal(validAccountPin("123456789012"), true);
+    assert.equal(validAccountPin("123"), false);
+    assert.equal(validAccountPin("1234567890123"), false);
+    assert.equal(validAccountPin("12a4"), false);
+    withTree((root, pinAuth) => {
+      assert.throws(() => pinAuth.setAccountPin("2468", "12"), /4 to 12 digits/);
+      assert.throws(() => pinAuth.setAccountPin("12", "1357"), /4 to 12 digits/);
+      assert.deepEqual(readdirSync(root), []);
+    });
+  });
+
+  it("checks the current PIN first, counting a wrong one as a try", () => {
+    withTree((root, auth) => {
+      assert.throws(() => auth.setAccountPin("0000", "1357"), /current PIN is wrong/);
+      assert.deepEqual(readdirSync(root), [], "no request for a wrong current PIN");
+      assert.equal(auth.failures, 1, "the wrong current PIN is a try");
+      for (let i = 0; i < 4; i += 1) assert.throws(() => auth.setAccountPin("0000", "1357"));
+      assert.equal(auth.failures, 0);
+      assert.ok(auth.blockedUntil > 0);
+      assert.throws(() => auth.setAccountPin("2468", "1357"), /Try again in 30 seconds/);
+      assert.deepEqual(readdirSync(root), [], "even the right current PIN waits");
+    });
+  });
+
+  it("reads the helper's answer from pin.json and narrows what it does not know", () => {
+    withTree((root, auth) => {
+      assert.deepEqual(auth.pinState(), { state: "idle", message: "", at: 0 });
+      writeFileSync(join(root, "pin.json"), JSON.stringify({ state: "done", message: "PIN changed.", at: 42 }));
+      assert.deepEqual(auth.pinState(), { state: "done", message: "PIN changed.", at: 42 });
+      writeFileSync(join(root, "pin.json"), JSON.stringify({ state: "odd", message: 7, at: "later" }));
+      assert.deepEqual(auth.pinState(), { state: "idle", message: "", at: 0 });
+    });
+  });
+
   it("exposes the auth service", async () => {
     const service = authService(withPin("2468"));
     assert.equal(service.name, "auth");
     assert.deepEqual(
       service.methods.map((entry) => entry.name),
-      ["pinRequired", "unlock"],
+      ["pinRequired", "unlock", "pinState", "setAccountPin"],
     );
     const unlocked = await service.methods[1]?.invoke(new Args(["2468"]));
     assert.deepEqual(unlocked, { ok: true, wait: 0 });

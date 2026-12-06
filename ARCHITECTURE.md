@@ -70,6 +70,11 @@ tag `nixos-final`.
   page's log lines, capped at two files of 2 MB, `shell/src/journal.ts`) and its crash record
   (`starts`, `crashes.log`) are beside it; Settings › About's "Save a report" writes the versions,
   the journal's end and the crash record into Downloads (`shell/src/report.ts`), nothing personal.
+  Settings › Reset puts the `setting` row back to its defaults (the name in `me.json` and whether
+  setup is done stay), and Erase writes `~/.local/state/carlos/erase`, which `phone/session.sh`
+  removes at its next start (`shell/src/reset.ts`). Export and import write and read the models'
+  `db/*.jsonl` as a tar in Downloads, encrypted with a passphrase when one is given
+  (`shell/src/export.ts`).
 - **Safe mode**: `phone/session.sh` counts its starts; the third within two minutes starts the
   backend with `CARLOS_SAFE=1`, and the page uses carlOS's own lock, home and keyboard for that
   session and says why (the `safe-mode` controller).

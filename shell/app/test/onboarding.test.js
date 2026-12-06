@@ -9,9 +9,10 @@ import {
 } from "../src/lib/onboarding.js";
 
 test("the steps and their words are the old shell's", () => {
-  assert.equal(STEP_COUNT, 4);
+  assert.equal(STEP_COUNT, 5);
   assert.equal(primaryLabel(0), "Start");
-  assert.equal(primaryLabel(3), "Start");
+  assert.equal(primaryLabel(4), "Start");
+  assert.equal(primaryLabel(3), "Continue");
   assert.equal(primaryLabel(2), "Continue");
 });
 

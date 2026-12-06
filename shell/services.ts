@@ -5,6 +5,8 @@
  */
 import type { ChromiumApp } from "./src/app.ts";
 import { shellService } from "./src/app.ts";
+import { Reset, resetService } from "./src/reset.ts";
+import { Export, exportService, stateDirOf } from "./src/export.ts";
 import { accessService } from "./src/access.ts";
 import type { Files } from "./src/files.ts";
 import { filesService } from "./src/files.ts";
@@ -82,4 +84,6 @@ export const composeServices = (parts: Parts): Service[] => [
   storeService(parts.store),
   terminalService(parts.terminals),
   reportService(parts.app),
+  resetService(new Reset()),
+  exportService(new Export({ stateDir: stateDirOf(parts.app.userDataDir), downloads: parts.app.downloadsDir })),
 ];

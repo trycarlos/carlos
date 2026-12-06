@@ -13,6 +13,7 @@ import installedModel from "@carlos/models/installed.ts";
 import { recordOf } from "../host/check.ts";
 import { readJson, writeJson } from "../host/json-file.ts";
 import { defineService, method, asyncMethod, type Service } from "../host/service.ts";
+import { sha256, verifySignature } from "./signature.ts";
 import type {
   AdapterCode,
   App,
@@ -32,6 +33,8 @@ import type {
 } from "../contract.ts";
 
 export const CATALOGUE_URL = "https://raw.githubusercontent.com/trycarlos/carlos/main/apps/catalogue.json";
+/** Where a phone keeps carlOS's package key, which signs the catalogue. */
+export const PUBLIC_KEY_PATH = "/etc/apk/keys/carlos-packages.rsa.pub";
 const HOUR = 60 * 60 * 1000;
 const PAGE_LIMIT = 2 * 1024 * 1024;
 const MANIFEST_LIMIT = 256 * 1024;
@@ -43,7 +46,8 @@ const ID = /^[a-z0-9-]{1,40}$/;
 const LOCK_ID = /^[a-z0-9-]{1,40}$/;
 const COLOR = /^#[0-9a-f]{6}$/;
 const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
-const SOURCES = new Set(["shell", "catalogue", "site", "made"]);
+const SOURCES = new Set(["shell", "catalogue", "site", "made", "developer"]);
+const HASH = /^[a-f0-9]{64}$/;
 const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
 /**
  * The permissions a fresh install may start with: only the install-kind ones. The page's table,
@@ -69,6 +73,10 @@ export interface StoreOptions {
   fetchBytes?: FetchBytes;
   /** The loopback server's port, for appOrigin; 8471 by default. */
   port?: number;
+  /** carlOS's package public key, which the catalogue's signature is checked against. */
+  publicKey?: string;
+  /** Accept a catalogue with no .sig beside it (only while the first signed one is being published). */
+  allowUnsigned?: boolean;
   clock?: () => number;
   emitInstalled?: (apps: Installed[]) => void;
   /** Clear a site's stored data; failures are logged, not thrown. */
@@ -129,6 +137,22 @@ const isHttps = (value: string): boolean => {
   }
 };
 
+/** An http: or https: address: a developer's bundle may be served from their laptop on the LAN. */
+const isWeb = (value: string): boolean => {
+  try {
+    const protocol = new URL(value).protocol;
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+};
+
+/** A hash as the catalogue and files.json carry it: 64 lowercase hex digits, or "" when there is none. */
+const hashOf = (value: unknown): string => {
+  const text = textOf(value).trim().toLowerCase();
+  return HASH.test(text) ? text : "";
+};
+
 /** "" or a relative path without a leading "/", a "\\", a ".." segment or a NUL; null otherwise. */
 const relativeOf = (value: unknown): string | null => {
   const text = textOf(value);
@@ -154,10 +178,15 @@ const bundlePathOf = (value: unknown): string | null => {
 interface BundleFile {
   path: string;
   size: number;
+  sha256: string;
 }
 
-/** A bundle's files.json, checked against the record's version and the caps; null when invalid. */
-const bundleFilesOf = (value: unknown, version: string): BundleFile[] | null => {
+/**
+ * A bundle's files.json, checked against the record's version and the caps; null when invalid.
+ * `requireHashes` is true for the catalogue (every file carries the sha256 the signed catalogue
+ * bound) and false for a developer's own bundle (a hash, when given, is still checked).
+ */
+const bundleFilesOf = (value: unknown, version: string, requireHashes: boolean): BundleFile[] | null => {
   const item = recordOf(value);
   if (item === null) return null;
   if (textOf(item["version"]) !== version) return null;
@@ -173,10 +202,13 @@ const bundleFilesOf = (value: unknown, version: string): BundleFile[] | null => 
     if (path === null) return null;
     const size = finiteOf(file["size"]);
     if (size === null || !Number.isInteger(size) || size < 0 || size > FILE_LIMIT) return null;
+    const digest = textOf(file["sha256"]).trim().toLowerCase();
+    if (digest.length > 0 && !HASH.test(digest)) return null;
+    if (requireHashes && digest.length === 0) return null;
     total += size;
     if (total > TOTAL_LIMIT) return null;
     if (path === "index.html") index = true;
-    files.push({ path, size });
+    files.push({ path, size, sha256: digest });
   }
   return index ? files : null;
 };
@@ -374,11 +406,13 @@ const sourceOf = (value: unknown): App["source"] => {
   return SOURCES.has(text) ? (text as App["source"]) : "catalogue";
 };
 
-const entryOf = (kind: App["kind"], value: unknown): string | null => {
+const entryOf = (kind: App["kind"], value: unknown, source: App["source"]): string | null => {
   const text = textOf(value);
   if (kind === "shell") return text.length === 0 ? "" : null;
   if (kind === "site" || kind === "pwa") return isHttps(text) ? text : null;
   if (bundled(kind)) {
+    // A developer's bundle is served from an http(s) folder of its own; a catalogue one is relative.
+    if (source === "developer") return isWeb(text) ? text : null;
     if (isHttps(text)) return null;
     const path = relativeOf(value);
     return path !== null && path.length > 0 ? path : null;
@@ -398,7 +432,8 @@ const appOf = (value: unknown): App | null => {
   if (!KINDS.has(kind)) return null;
   const name = textOf(item["name"]).trim();
   if (name.length === 0 || name.length > 60) return null;
-  const entry = entryOf(kind as App["kind"], item["entry"]);
+  const source = sourceOf(item["source"]);
+  const entry = entryOf(kind as App["kind"], item["entry"], source);
   if (entry === null) return null;
   const lock = lockOf(item["lock"], kind as App["kind"]);
   if (kind === "lockscreen" && lock === null) return null;
@@ -422,10 +457,11 @@ const appOf = (value: unknown): App | null => {
     adapter: adapterOf(item["adapter"]),
     uses: usesOf(item["uses"]),
     version,
+    filesHash: hashOf(item["filesHash"]),
     lock,
     home,
     ...(keyboard === null ? {} : { keyboard }),
-    source: sourceOf(item["source"]),
+    source,
     tested: testedOf(item["tested"]),
   };
 };
@@ -724,6 +760,8 @@ export class Store {
   cacheFile: string;
   fetchText: FetchText;
   fetchBytes: FetchBytes;
+  publicKey: string;
+  allowUnsigned: boolean;
   port: number;
   clock: () => number;
   private emitInstalled: ((apps: Installed[]) => void) | null;
@@ -739,6 +777,8 @@ export class Store {
     this.cacheFile = options.cache ?? join(homedir(), ".cache", "carlos", "catalogue.json");
     this.fetchText = options.fetchText ?? defaultFetchText;
     this.fetchBytes = options.fetchBytes ?? defaultFetchBytes;
+    this.publicKey = options.publicKey ?? PUBLIC_KEY_PATH;
+    this.allowUnsigned = options.allowUnsigned === true;
     this.port = options.port ?? 8471;
     this.clock = options.clock ?? (() => Date.now());
     this.emitInstalled = options.emitInstalled ?? null;
@@ -852,8 +892,28 @@ export class Store {
     }
   }
 
+  /**
+   * Check the catalogue's detached signature against carlOS's package key. A missing .sig is
+   * refused unless `allowUnsigned`; an invalid one is always refused.
+   */
+  private async checkCatalogue(text: string): Promise<void> {
+    let signature = "";
+    try {
+      signature = await this.fetchText(CATALOGUE_URL + ".sig", MANIFEST_LIMIT);
+    } catch {
+      if (this.allowUnsigned) return;
+      throw new Error("the catalogue is not signed (no .sig beside it)");
+    }
+    const publicKey = readText(this.publicKey);
+    if (publicKey.length === 0) throw new Error("no public key at " + this.publicKey);
+    if (!verifySignature(text, signature, publicKey)) {
+      throw new Error("the catalogue signature did not verify");
+    }
+  }
+
   private async fetchCatalogue(): Promise<Catalogue> {
     const text = await this.fetchText(CATALOGUE_URL, PAGE_LIMIT);
+    await this.checkCatalogue(text);
     let value: unknown = null;
     try {
       value = JSON.parse(text) as unknown;
@@ -886,7 +946,7 @@ export class Store {
       this.saveCatalogue(fresh);
       return copyCatalogue(fresh);
     } catch (error) {
-      process.stderr.write("carlos-shell: the catalogue could not be fetched: " + messageOf(error) + "\n");
+      process.stderr.write("carlos-shell: the catalogue could not be checked: " + messageOf(error) + "\n");
       if (cached !== null) return copyCatalogue({ ...cached, offline: true });
       return { base: "", apps: [], defaults: [], fetchedAt: 0, offline: true };
     }
@@ -952,17 +1012,23 @@ export class Store {
   }
 
   /** Fetch and validate a Light bundle's files.json from its catalogue folder. */
-  private async bundleFiles(root: string, version: string): Promise<BundleFile[]> {
-    const text = await this.fetchText(root + "files.json", MANIFEST_LIMIT);
+  /** Read a bundle's files.json and its own SHA-256, from the catalogue or a developer's folder. */
+  private async bundleFiles(
+    root: string,
+    version: string,
+    requireHashes: boolean,
+    fetch: FetchBytes = this.fetchBytes,
+  ): Promise<{ files: BundleFile[]; hash: string }> {
+    const body = await fetch(root + "files.json", MANIFEST_LIMIT);
     let value: unknown = null;
     try {
-      value = JSON.parse(text) as unknown;
+      value = JSON.parse(body.toString("utf8")) as unknown;
     } catch {
       throw new Error("files.json is not JSON");
     }
-    const files = bundleFilesOf(value, version);
+    const files = bundleFilesOf(value, version, requireHashes);
     if (files === null) throw new Error("files.json is invalid");
-    return files;
+    return { files, hash: sha256(body) };
   }
 
   /** Keep the current version and the one before it; remove any older version's folder. */
@@ -991,36 +1057,32 @@ export class Store {
     }
   }
 
-  /**
-   * Fetch every file of a Light bundle, then write it under apps/<id>/<version>/ and only then
-   * move current to the new version. A failed fetch or an invalid files.json throws before
-   * anything on disk changes.
-   */
-  private async installLight(app: App): Promise<void> {
-    let base = this.cached?.base ?? "";
-    if (this.cached === null) {
-      const fetched = await this.catalogue(false);
-      base = fetched.base;
-    }
-    const folder = base + app.id + "/" + app.entry;
-    const root = folder.endsWith("/") ? folder : folder + "/";
-
-    let files: BundleFile[];
-    try {
-      files = await this.bundleFiles(root, app.version);
-    } catch (error) {
-      throw new Error("could not fetch " + app.name + ": " + messageOf(error));
-    }
-
+  /** Every file's body, checked against files.json's size and (when given) sha256. */
+  private async fetchBundleFiles(
+    name: string,
+    root: string,
+    files: BundleFile[],
+    fetch: FetchBytes,
+  ): Promise<Buffer[]> {
     const bodies: Buffer[] = [];
     for (const file of files) {
+      let body: Buffer;
       try {
-        bodies.push(await this.fetchBytes(root + file.path, FILE_LIMIT));
+        body = await fetch(root + file.path, FILE_LIMIT);
       } catch (error) {
-        throw new Error("could not fetch " + app.name + ": " + messageOf(error));
+        throw new Error("could not fetch " + name + ": " + messageOf(error));
       }
+      if (body.length !== file.size) throw new Error("could not fetch " + name + ": " + file.path + " is not the size files.json lists");
+      if (file.sha256.length > 0 && sha256(body) !== file.sha256) {
+        throw new Error("could not fetch " + name + ": " + file.path + " does not match its sha256");
+      }
+      bodies.push(body);
     }
+    return bodies;
+  }
 
+  /** Write a checked bundle under apps/<id>/<version>/ and only then move current to it. */
+  private writeBundle(app: App, files: BundleFile[], bodies: Buffer[]): void {
     const appRoot = join(this.dir, "apps", app.id);
     const previous = readText(join(appRoot, "current")).trim();
     const versionDir = join(appRoot, app.version);
@@ -1032,6 +1094,95 @@ export class Store {
     }
     writeText(join(appRoot, "current"), app.version);
     this.keepTwoVersions(appRoot, app.version, previous);
+  }
+
+  /**
+   * Fetch every file of a Light bundle, check it against the signed catalogue (files.json's hash,
+   * then each file's size and sha256), then write it under apps/<id>/<version>/ and only then
+   * move current to the new version. A failure throws before anything on disk changes.
+   */
+  private async installLight(app: App): Promise<void> {
+    let base = this.cached?.base ?? "";
+    if (this.cached === null) {
+      const fetched = await this.catalogue(false);
+      base = fetched.base;
+    }
+    const listed = this.cached?.apps.find((entry) => entry.id === app.id && entry.version === app.version);
+    const expected = listed?.filesHash ?? "";
+    if (expected.length === 0) throw new Error("could not fetch " + app.name + ": the catalogue does not list its files");
+
+    const folder = base + app.id + "/" + app.entry;
+    const root = folder.endsWith("/") ? folder : folder + "/";
+
+    let bundle: { files: BundleFile[]; hash: string };
+    try {
+      bundle = await this.bundleFiles(root, app.version, true);
+    } catch (error) {
+      throw new Error("could not fetch " + app.name + ": " + messageOf(error));
+    }
+    if (bundle.hash !== expected) throw new Error("could not fetch " + app.name + ": files.json does not match the catalogue");
+
+    const bodies = await this.fetchBundleFiles(app.name, root, bundle.files, this.fetchBytes);
+    this.writeBundle(app, bundle.files, bodies);
+  }
+
+  /** Fetch from a developer's own http(s) address on the LAN (not only HTTPS). */
+  private async fetchDeveloper(url: string, limit: number): Promise<Buffer> {
+    if (!isWeb(url)) throw new Error(url + " is not an http(s) address");
+    const response = await fetch(url, { headers: { "user-agent": "carlos-shell" } });
+    if (!response.ok) throw new Error("HTTP " + String(response.status));
+    const body = Buffer.from(await response.arrayBuffer());
+    if (body.length > limit) throw new Error("the answer is larger than " + String(limit) + " bytes");
+    return body;
+  }
+
+  /**
+   * Install or reinstall a developer's bundle from a folder holding app.json and files.json. It is
+   * the person's own, so it is not signed; it is marked "developer" and its uses are kept like any
+   * app's. Nothing is written until every file is fetched and checked.
+   */
+  async installDeveloper(address: string): Promise<Installed[]> {
+    let url = address.trim();
+    if (!isWeb(url)) throw new Error("a developer install needs an http(s) address");
+    if (!url.endsWith("/")) url += "/";
+    const listing = await this.fetchDeveloper(url + "app.json", MANIFEST_LIMIT);
+    let value: unknown = null;
+    try {
+      value = JSON.parse(listing.toString("utf8")) as unknown;
+    } catch {
+      throw new Error("app.json is not JSON");
+    }
+    const raw = recordOf(value);
+    if (raw === null) throw new Error("app.json is not an app record");
+    const app = appOf({ ...raw, source: "developer", entry: url });
+    if (app === null || !bundled(app.kind)) throw new Error("app.json is not a Light app or another bundle");
+    if (bundlePathOf(app.version) === null) throw new Error("app.json has no version");
+    if (this.systemApp(app.id) !== undefined) throw new Error(app.name + " is part of the system");
+
+    let bundle: { files: BundleFile[]; hash: string };
+    try {
+      bundle = await this.bundleFiles(url, app.version, false, (target, limit) => this.fetchDeveloper(target, limit));
+    } catch (error) {
+      throw new Error("could not fetch " + app.name + ": " + messageOf(error));
+    }
+    const bodies = await this.fetchBundleFiles(app.name, url, bundle.files, (target, limit) => this.fetchDeveloper(target, limit));
+    this.writeBundle(app, bundle.files, bodies);
+
+    const existing = this.apps.find((entry) => entry.id === app.id);
+    const now = this.clock();
+    const installed: Installed = {
+      ...app,
+      granted: installGrantsOf(app.uses),
+      refused: [],
+      start: false,
+      notifications: app.uses.includes("notifications"),
+      addedAt: existing !== undefined ? existing.addedAt : now,
+      updatedAt: now,
+    };
+    if (existing !== undefined) await installedModel.edit(installed.id, rowOf(installed));
+    else await installedModel.add(rowOf(installed));
+    await this.reload();
+    return this.announce();
   }
 
   /** Add an app or replace the one with its id; an invalid app, or a shell app, is refused unchanged. */
@@ -1288,6 +1439,7 @@ export class Store {
       adapter: null,
       uses: [],
       version: "",
+      filesHash: "",
       lock: null,
       home: null,
       source: "site",
@@ -1320,6 +1472,7 @@ export const storeService = (store: Store): Service =>
         return Promise.resolve(value);
       }),
       asyncMethod("inspectSite", ["string"], (args) => store.inspectSite(args.str(0))),
+      asyncMethod("installDeveloper", ["string"], (args) => store.installDeveloper(args.str(0))),
     ],
     events: ["installed"],
   });

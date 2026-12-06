@@ -27,6 +27,7 @@ import type {
   MusicCover,
   PhotoEntry,
   PhotoThumb,
+  PinState,
   Place,
   Project,
   SecurityState,
@@ -305,6 +306,11 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("systemInfo", () => Promise.resolve({ ...env.system }));
   app.handle("saveReport", () => Promise.resolve("carlos-report-demo.txt"));
   app.handle("safeMode", () => Promise.resolve({ on: false, crashes: 0 }));
+  app.handle("resetSettings", () => Promise.resolve(true));
+  app.handle("eraseEverything", () => Promise.resolve(true));
+  app.handle("exportData", () => Promise.resolve("carlos-export-demo.tar"));
+  app.handle("exportFiles", () => Promise.resolve([]));
+  app.handle("importData", () => Promise.resolve(true));
   app.handle("framePermission", () => Promise.resolve(undefined));
   app.handle("locationInUse", () => Promise.resolve(undefined));
   let person = env.freshPerson === true
@@ -318,9 +324,26 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     person = { name, picture };
     return Promise.resolve({ ...person });
   });
-  // The lock's PIN with made-up values: a PIN is needed, and 2468 opens it.
-  app.handle("pinRequired", () => Promise.resolve(true));
-  app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === "2468", wait: 0 }));
+  // The lock's PIN with made-up values: a PIN is needed, and 2468 opens it. Setting one changes
+  // the demo's own answer, so the sheet's flow can be tried without a phone.
+  let demoPin = "2468";
+  let demoPinState: PinState = { state: "idle", message: "", at: 0 };
+  app.handle("pinRequired", () => Promise.resolve(demoPin !== ""));
+  app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === demoPin, wait: 0 }));
+  app.handle("pinState", () => Promise.resolve({ ...demoPinState }));
+  app.handle("setAccountPin", (args: unknown[]) => {
+    const current = str(args, 0);
+    const next = str(args, 1);
+    if (demoPin !== "" && current !== demoPin) {
+      demoPinState = { state: "error", message: "The current PIN is wrong.", at: now() };
+    } else if (next !== "" && !/^[0-9]{4,12}$/.test(next)) {
+      demoPinState = { state: "error", message: "A PIN is 4 to 12 digits.", at: now() };
+    } else {
+      demoPin = next;
+      demoPinState = { state: "done", message: next === "" ? "PIN removed." : "PIN changed.", at: now() };
+    }
+    return Promise.resolve({ ...demoPinState, state: "working" as const });
+  });
 
   // Tasks: `tasks.json`'s projects, tasks and duties, as the stores are seeded with them.
   const tasksFile = env.data.tasks;
@@ -806,6 +829,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("keyboardLooks", () => Promise.resolve([]));
   app.handle("keyboardLayout", () => Promise.resolve(null));
   app.handle("inspectSite", (args: unknown[]) => Promise.resolve(inspectSite(str(args, 0))));
+  // The demo has no network to a developer's laptop: it answers the list unchanged.
+  app.handle("installDeveloper", () => Promise.resolve(cloneInstalled(installed)));
 
   // The demo has no terminal, security or session controls, and nothing to snooze: answer "not
   // here" in the contract's shape.

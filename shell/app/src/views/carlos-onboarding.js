@@ -5,6 +5,7 @@ import app from "../app.js";
 import appearance from "../controllers/appearance.js";
 import onboarding from "../controllers/onboarding.js";
 import look from "../controllers/look.js";
+import pin from "../controllers/pin.js";
 import { FONTS, backgroundFile } from "../lib/appearance.js";
 import { LAYOUTS } from "../lib/layouts.js";
 import { THEMES } from "../lib/themes.js";
@@ -179,6 +180,17 @@ class OnboardingView extends View {
     </div>`;
   }
 
+  stepPin() {
+    return html`<div class="onboarding-step" data-step="pin">
+      <h2 class="onboarding-heading">Protect your phone with a PIN</h2>
+      <p class="onboarding-lead">Your PIN unlocks the phone and is the password for your account.</p>
+      <div class="onboarding-pictures">
+        <button type="button" class="onboarding-picture on" @click=${() => pin.open("set")}>Set a PIN</button>
+        <button type="button" class="onboarding-picture" @click=${() => onboarding.nextStep()}>Not now</button>
+      </div>
+    </div>`;
+  }
+
   stepReady() {
     const first = firstNameOf(onboarding.name.value);
     return html`<div class="onboarding-step" data-step="ready">
@@ -217,11 +229,12 @@ class OnboardingView extends View {
       ${shown ? html`<div class="onboarding-panel">
         ${this.dots()}
         <div class="onboarding-body">
-          ${step === 0 ? this.stepHello() : step === 1 ? this.stepYou() : step === 2 ? this.stepYours() : this.stepReady()}
+          ${step === 0 ? this.stepHello() : step === 1 ? this.stepYou() : step === 2 ? this.stepYours() : step === 3 ? this.stepPin() : this.stepReady()}
         </div>
         ${this.foot()}
       </div>` : nothing}
       ${shown && onboarding.photoShown.value ? this.photoSheet() : nothing}
+      <carlos-settings-pin></carlos-settings-pin>
     `;
   }
 }

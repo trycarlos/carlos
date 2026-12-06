@@ -5,12 +5,29 @@
 import View from "@lightstart/light";
 import { html, key } from "@lightstart/light/html";
 import lockLook from "../controllers/lock-look.js";
+import pin from "../controllers/pin.js";
 import { FONTS, fontOf } from "../lib/appearance.js";
-import { endBox, group, item, toggle } from "./carlos-settings-parts.js";
+import { button, endBox, group, item, toggle } from "./carlos-settings-parts.js";
 
 /** @import { Template } from "./carlos-settings-parts.js" */
 
 class SettingsLock extends View {
+  connected() {
+    void pin.refresh();
+    return null;
+  }
+
+  /** The PIN row: set one when the lock is a swipe, else change or remove it. @returns {Template} */
+  pinRow() {
+    const required = pin.required.value;
+    return item("PIN", required
+      ? "Your PIN unlocks the phone and is the password for your account."
+      : "No PIN: the lock is a swipe. A PIN also becomes your account's password.",
+    endBox(required
+      ? html`${button("Change PIN", () => pin.open("change"))} ${button("Remove PIN", () => pin.open("remove"))}`
+      : button("Set a PIN", () => pin.open("set"))));
+  }
+
   /** @param {string} title @param {ReadonlyArray<unknown>} nodes @returns {Template} */
   section(title, nodes) {
     return html`
@@ -60,6 +77,7 @@ class SettingsLock extends View {
       item("What's playing", "The song and the artist", endBox(toggle(privacy.music, "What's playing", false, () => void lockLook.setPrivacy({ music: !privacy.music })))),
     ];
     return html`
+      ${group("Security", [this.pinRow()])}
       ${this.section("Typeface", [
         html`
           <div class="lock-fonts">
@@ -68,6 +86,7 @@ class SettingsLock extends View {
         `,
       ])}
       ${group("On the lock screen", rows)}
+      <carlos-settings-pin></carlos-settings-pin>
     `;
   }
 }

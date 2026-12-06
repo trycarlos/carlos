@@ -3,7 +3,7 @@
  * one shows. Pure, so the controller and the view agree.
  */
 
-export const STEP_COUNT = 4;
+export const STEP_COUNT = 5;
 
 /**
  * The label of the one button in the foot of a step.

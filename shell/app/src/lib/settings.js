@@ -25,6 +25,8 @@ export const PAGES = Object.freeze([
   { id: "security", name: "Security", icon: "lock", tint: "emerald", caption: "How your data is kept unreadable off this machine, and starting again.", view: "carlos-settings-security", order: 6 },
   { id: "updates", name: "Updates", icon: "download", tint: "teal", caption: "The system's version and what the update server offers.", view: "carlos-settings-updates", order: 7 },
   { id: "about", name: "About", icon: "settings", tint: "crimson", caption: "This machine and the system it runs.", view: "carlos-settings-about", order: 8 },
+  { id: "reset", name: "Reset", icon: "reload", tint: "crimson", caption: "Start again: reset your settings, erase everything, or save and restore your data.", view: "carlos-settings-reset", order: 9 },
+  { id: "developer", name: "Developer", icon: "terminal", tint: "graphite", caption: "Install a Light app from an address, for making apps.", view: "carlos-settings-developer", order: 10, hidden: true },
 ]);
 
 export const SCALES = Object.freeze([1, 1.25, 1.5, 1.75, 2]);

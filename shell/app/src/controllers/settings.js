@@ -110,6 +110,10 @@ class Settings extends Controller {
   choice = signal(/** @type {Choice | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<ApnSheet | null>} */
   apnSheet = signal(/** @type {ApnSheet | null} */ (null));
+  /** Settings › Developer: the address being typed, the install in flight, and the last failure. */
+  developerAddress = signal("");
+  developerBusy = signal(false);
+  developerError = signal("");
 
   uptime = 0;
   uptimeAt = 0;
@@ -320,6 +324,26 @@ class Settings extends Controller {
     return true;
   }
 
+  /**
+   * Install or reinstall a developer's bundle from an address; the backend fetches it and marks it
+   * "developer". A reinstall fetches again, which is the edit-reload loop.
+   * @param {string} address
+   */
+  async installDeveloper(address) {
+    const value = address.trim();
+    if (value.length === 0 || this.developerBusy.value) return;
+    this.developerBusy.value = true;
+    this.developerError.value = "";
+    try {
+      await backend().call.installDeveloper(value);
+      this.developerAddress.value = "";
+    } catch (error) {
+      this.developerError.value = messageOf(error);
+    } finally {
+      this.developerBusy.value = false;
+    }
+  }
+
   /** @param {string} name */
   setPage(name) {
     if (!PAGES.some((entry) => entry.id === name)) return;
@@ -375,7 +399,7 @@ class Settings extends Controller {
     else if (name === "privacy") await this.rereadDevice("privacy");
     else if (name === "security") await this.loadSecurity();
     else if (name === "updates") await this.loadUpdates();
-    else if (name === "permissions") return;
+    else if (name === "permissions" || name === "reset") return;
     else await this.loadAbout();
   }
 

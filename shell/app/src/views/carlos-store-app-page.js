@@ -28,6 +28,7 @@ const sourceLine = (app) => {
   if (app.source === "catalogue") return "carlOS/apps, reviewed in the open";
   if (app.source === "site") return "Added by you in the Store";
   if (app.source === "made") return "Made by you in the Workshop";
+  if (app.source === "developer") return "Developer";
   return "carlOS";
 };
 
@@ -59,6 +60,9 @@ class StoreAppPage extends View {
       </div>
       <div class="store-appbody">
         ${this._action(app, installed)}
+        ${app.source === "developer"
+          ? html`<div class="store-appdesc" style="color:var(--color-warning)">Developer build: installed from an address, not reviewed or signed.</div>`
+          : nothing}
         <div class="store-appdesc">${app.description}</div>
         <div class="store-facts">
           ${app.adapter === null ? nothing : fact("phone", "Phone layout", "An adapter lays it out for a phone: one pane at a time, a back button. Layout only.")}

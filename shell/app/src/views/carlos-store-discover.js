@@ -41,7 +41,7 @@ class StoreDiscover extends View {
     const pick = weekPick(apps);
     return html`<div class="store-page">
       ${catalogue.offline ? html`<div class="store-offline">
-        <span>Offline: showing the last catalogue.</span>
+        <span>The catalogue could not be checked; showing the last one checked.</span>
         <button type="button" class="store-btn small" @click=${() => void store.refresh()}>Refresh</button>
       </div>` : nothing}
       ${pick === null ? nothing : this._hero(pick)}

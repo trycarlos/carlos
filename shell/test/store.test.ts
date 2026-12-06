@@ -4,7 +4,9 @@ import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
 import installedModel from "@carlos/models/installed.ts";
 import assert from "node:assert/strict";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -47,7 +49,22 @@ const withStore = async (run: (harness: Harness) => Promise<void> | void): Promi
     const bytes = new Map<string, Buffer>();
     const failures = new Set<string>();
     const calls: string[] = [];
+    // The catalogue is signed with a throwaway key made for this case; its public half is a file
+    // the Store reads, as a phone reads /etc/apk/keys/carlos-packages.rsa.pub.
+    const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const publicKey = join(root, "carlos-packages.rsa.pub");
+    writeFileSync(publicKey, keys.publicKey.export({ type: "spki", format: "pem" }).toString());
+    const signatureUrl = CATALOGUE_URL + ".sig";
+    const signer = (text: string): string => sign("sha256", Buffer.from(text, "utf8"), keys.privateKey).toString("base64");
     const fetchText: FetchText = async (url, _limit) => {
+      if (url === signatureUrl) {
+        if (failures.has(url)) throw new Error("the fake could not fetch " + url);
+        const own = bodies.get(url);
+        if (own !== undefined) return own;
+        const body = bodies.get(CATALOGUE_URL);
+        if (body === undefined) throw new Error("no fake body for " + url);
+        return signer(body);
+      }
       calls.push(url);
       if (failures.has(url)) throw new Error("the fake could not fetch " + url);
       const body = bodies.get(url);
@@ -83,6 +100,7 @@ const withStore = async (run: (harness: Harness) => Promise<void> | void): Promi
       cache,
       fetchText,
       fetchBytes,
+      publicKey,
       clock: clock.now,
       emitInstalled: (apps) => {
         emitted.push(apps);
@@ -199,11 +217,18 @@ interface BundleFileSeed {
   body: Buffer | string;
 }
 
-const setBundle = (harness: Harness, id: string, version: string, files: BundleFileSeed[]): void => {
-  const entries = files.map((file) => ({
-    path: file.path,
-    size: typeof file.body === "string" ? Buffer.byteLength(file.body) : file.body.length,
-  }));
+/** The sha256 hex of a bundle's files.json as the fake served it: what the catalogue record carries. */
+const bundleHash = (harness: Harness, id: string): string => {
+  const body = harness.bodies.get(bundleUrl(id, "files.json"));
+  assert.ok(body !== undefined, "the bundle's files.json is set");
+  return createHash("sha256").update(Buffer.from(body, "utf8")).digest("hex");
+};
+
+const setBundle = (harness: Harness, id: string, version: string, files: BundleFileSeed[]): string => {
+  const entries = files.map((file) => {
+    const bytes = typeof file.body === "string" ? Buffer.from(file.body, "utf8") : Buffer.from(file.body);
+    return { path: file.path, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+  });
   harness.bodies.set(bundleUrl(id, "files.json"), filesJson(version, entries));
   for (const file of files) {
     harness.bytes.set(
@@ -211,6 +236,28 @@ const setBundle = (harness: Harness, id: string, version: string, files: BundleF
       typeof file.body === "string" ? Buffer.from(file.body, "utf8") : Buffer.from(file.body),
     );
   }
+  return bundleHash(harness, id);
+};
+
+/** A tiny HTTP server for a developer's folder: its routes by path, on a free loopback port. */
+const serveRoutes = async (routes: Map<string, string>): Promise<{ url: string; close: () => Promise<void> }> => {
+  const server = createServer((request, response) => {
+    const body = routes.get(request.url ?? "");
+    if (body === undefined) {
+      response.statusCode = 404;
+      response.end("not found");
+      return;
+    }
+    response.setHeader("content-type", (request.url ?? "").endsWith(".json") ? "application/json" : "text/html");
+    response.end(body);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const port = typeof address === "object" && address !== null ? address.port : 0;
+  return {
+    url: "http://127.0.0.1:" + String(port) + "/",
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
 };
 
 const validApp = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -336,6 +383,7 @@ describe("store catalogue", () => {
           adapter: null,
           uses: [],
           version: "",
+          filesHash: "",
           lock: null,
           home: null,
           source: "catalogue",
@@ -412,6 +460,49 @@ describe("store catalogue", () => {
       assert.equal(reread.base, BASE);
       assert.deepEqual(reread.apps, catalogue.apps);
       assert.equal(reread.fetchedAt, catalogue.fetchedAt);
+    });
+  });
+});
+
+describe("store catalogue signatures", () => {
+  it("refuses a catalogue whose signature does not verify, keeping the last checked one", async () => {
+    await withStore(async (harness) => {
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([validApp({ id: "one", name: "One" })]));
+      const store = await harness.store();
+      const fresh = await store.catalogue(false);
+      assert.equal(fresh.offline, false);
+
+      harness.clock.advance(HOUR + 1);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([validApp({ id: "two", name: "Two" })]));
+      harness.bodies.set(CATALOGUE_URL + ".sig", "AAAA");
+      const offline = await store.catalogue(false);
+      assert.equal(offline.offline, true);
+      assert.deepEqual(offline.apps.map((app) => app.id), ["one"]);
+      assert.equal(offline.fetchedAt, fresh.fetchedAt);
+    });
+  });
+
+  it("refuses a missing signature unless allowUnsigned, never fetching an unbacked list", async () => {
+    await withStore(async (harness) => {
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([validApp({ id: "one", name: "One" })]));
+      harness.failures.add(CATALOGUE_URL + ".sig");
+
+      const strict = await (await harness.store()).catalogue(false);
+      assert.deepEqual(strict, { base: "", apps: [], defaults: [], fetchedAt: 0, offline: true });
+
+      const unsigned = await (await harness.store({ allowUnsigned: true })).catalogue(false);
+      assert.equal(unsigned.offline, false);
+      assert.deepEqual(unsigned.apps.map((app) => app.id), ["one"]);
+    });
+  });
+
+  it("refuses every catalogue when the public key file is absent", async () => {
+    await withStore(async (harness) => {
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([validApp({ id: "one", name: "One" })]));
+      const store = await harness.store({ publicKey: join(harness.root, "nowhere.rsa.pub") });
+      const answer = await store.catalogue(false);
+      assert.equal(answer.offline, true);
+      assert.deepEqual(answer.apps, []);
     });
   });
 });
@@ -828,16 +919,15 @@ describe("store installApp", () => {
 describe("store Light apps", () => {
   it("installs a bundle from the catalogue, writing every file and current", async () => {
     await withStore(async (harness) => {
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord()]));
-      const store = await harness.store();
-      await store.catalogue(false);
-
       const logo = Buffer.from([0, 1, 2, 255, 128]);
-      setBundle(harness, "notes", "1.0.0", [
+      const hash = setBundle(harness, "notes", "1.0.0", [
         { path: "index.html", body: "<h1>Notes</h1>" },
         { path: "assets/app.js", body: "console.log('notes');" },
         { path: "assets/logo.png", body: logo },
       ]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ filesHash: hash })]));
+      const store = await harness.store();
+      await store.catalogue(false);
 
       const answer = await store.installApp(lightRecord(), choiceOf());
       assert.equal(answer.length, 1);
@@ -860,9 +950,42 @@ describe("store Light apps", () => {
     });
   });
 
+  it("refuses a files.json that is not the one the catalogue hashed, changing nothing", async () => {
+    await withStore(async (harness) => {
+      setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "<h1>Notes</h1>" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ filesHash: "a".repeat(64) })]));
+      const store = await harness.store();
+      await store.catalogue(false);
+
+      await assert.rejects(
+        store.installApp(lightRecord(), choiceOf()),
+        /files\.json does not match the catalogue/,
+      );
+      assert.deepEqual(store.list(), []);
+      assert.equal(existsSync(join(harness.share, "apps", "notes")), false);
+    });
+  });
+
+  it("refuses a file that is not the one files.json hashed, changing nothing", async () => {
+    await withStore(async (harness) => {
+      const hash = setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "<h1>Notes</h1>" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ filesHash: hash })]));
+      harness.bytes.set(bundleUrl("notes", "index.html"), Buffer.from("<h1>N0tes</h1>"));
+      const store = await harness.store();
+      await store.catalogue(false);
+
+      await assert.rejects(
+        store.installApp(lightRecord(), choiceOf()),
+        /does not match its sha256/,
+      );
+      assert.deepEqual(store.list(), []);
+      assert.equal(existsSync(join(harness.share, "apps", "notes")), false);
+    });
+  });
+
   it("refuses a files.json invalid in each way, changing nothing", async () => {
     await withStore(async (harness) => {
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord()]));
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ filesHash: "0".repeat(64) })]));
       const store = await harness.store();
       await store.catalogue(false);
 
@@ -889,11 +1012,11 @@ describe("store Light apps", () => {
 
   it("keeps the previous version and current when a file fetch fails", async () => {
     await withStore(async (harness) => {
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord()]));
+      const hash = setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "first" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ filesHash: hash })]));
       const store = await harness.store();
       await store.catalogue(false);
 
-      setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "first" }]);
       await store.installApp(lightRecord({ version: "1.0.0" }), choiceOf());
       const before = store.list();
 
@@ -921,13 +1044,13 @@ describe("store Light apps", () => {
 
   it("keeps the current version and the one before it when a new one arrives", async () => {
     await withStore(async (harness) => {
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord()]));
       const store = await harness.store();
-      await store.catalogue(false);
       const root = join(harness.share, "apps", "notes");
 
       for (const version of ["0.9.0", "1.0.0", "1.1.0"]) {
-        setBundle(harness, "notes", version, [{ path: "index.html", body: version }]);
+        const hash = setBundle(harness, "notes", version, [{ path: "index.html", body: version }]);
+        harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version, filesHash: hash })]));
+        await store.catalogue(true);
         await store.installApp(lightRecord({ version }), choiceOf());
       }
 
@@ -953,10 +1076,10 @@ describe("store Light apps", () => {
 
   it("answers appOrigin for a light app, a site and an unknown id", async () => {
     await withStore(async (harness) => {
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord()]));
+      const hash = setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "hi" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ filesHash: hash })]));
       const store = await harness.store({ port: 4567 });
       await store.catalogue(false);
-      setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "hi" }]);
       await store.installApp(lightRecord(), choiceOf());
       await store.installApp(validApp({ id: "site", name: "Site", entry: "https://site.example/" }), choiceOf());
 
@@ -965,6 +1088,67 @@ describe("store Light apps", () => {
       assert.equal(store.appOrigin("missing"), "");
       assert.equal(store.isLightApp("notes"), true);
       assert.equal(store.isLightApp("site"), false);
+    });
+  });
+});
+
+describe("store developer install", () => {
+  const listing = (version: string, files: Array<{ path: string; body: string }>): string =>
+    JSON.stringify({
+      version,
+      files: files.map((file) => ({
+        path: file.path,
+        size: Buffer.byteLength(file.body),
+        sha256: createHash("sha256").update(Buffer.from(file.body, "utf8")).digest("hex"),
+      })),
+    });
+
+  it("installs a Light app from an http folder, marks it developer, and reinstalls it", async () => {
+    await withStore(async (harness) => {
+      const routes = new Map<string, string>();
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "dev-notes", name: "Dev Notes", version: "1.0.0" })));
+      routes.set("/files.json", listing("1.0.0", [{ path: "index.html", body: "<h1>one</h1>" }]));
+      routes.set("/index.html", "<h1>one</h1>");
+      const server = await serveRoutes(routes);
+      try {
+        const store = await harness.store();
+        const answer = await store.installDeveloper(server.url);
+        assert.equal(answer.length, 1);
+        assert.equal(answer[0]?.id, "dev-notes");
+        assert.equal(answer[0]?.source, "developer");
+        assert.equal(answer[0]?.entry, server.url);
+        const root = join(harness.share, "apps", "dev-notes");
+        assert.equal(readFileSync(join(root, "current"), "utf8"), "1.0.0");
+        assert.equal(readFileSync(join(root, "1.0.0", "index.html"), "utf8"), "<h1>one</h1>");
+
+        routes.set("/files.json", listing("1.0.0", [{ path: "index.html", body: "<h1>two</h1>" }]));
+        routes.set("/index.html", "<h1>two</h1>");
+        const again = await store.installDeveloper(server.url);
+        assert.equal(again[0]?.source, "developer");
+        assert.equal(readFileSync(join(root, "1.0.0", "index.html"), "utf8"), "<h1>two</h1>");
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
+  it("refuses a non-http address and a file that does not match its hash, keeping nothing", async () => {
+    await withStore(async (harness) => {
+      const store = await harness.store();
+      await assert.rejects(store.installDeveloper("file:///tmp/app/"), /http\(s\) address/);
+
+      const routes = new Map<string, string>();
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "dev-bad", name: "Bad", version: "1.0.0" })));
+      routes.set("/files.json", listing("1.0.0", [{ path: "index.html", body: "<h1>good</h1>" }]));
+      routes.set("/index.html", "<h1>go0d</h1>");
+      const server = await serveRoutes(routes);
+      try {
+        await assert.rejects(store.installDeveloper(server.url), /does not match its sha256/);
+        assert.deepEqual(store.list(), []);
+        assert.equal(existsSync(join(harness.share, "apps", "dev-bad")), false);
+      } finally {
+        await server.close();
+      }
     });
   });
 });
@@ -1022,16 +1206,19 @@ describe("store lock screens", () => {
   it("lists system then installed lockscreen packages and no other kind", async () => {
     await withStore(async (harness) => {
       writeSystem(harness.system, lockRecord({ id: "lock-system", name: "System" }), "1.0.0", "system");
+      const lockHash = setBundle(harness, "lock-installed", "1.0.0", [{ path: "index.html", body: "lock" }]);
+      const notesHash = setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "notes" }]);
       harness.bodies.set(
         CATALOGUE_URL,
-        catalogueBody([lockRecord({ id: "lock-installed", name: "Installed" }), lightRecord()]),
+        catalogueBody([
+          lockRecord({ id: "lock-installed", name: "Installed", filesHash: lockHash }),
+          lightRecord({ filesHash: notesHash }),
+        ]),
       );
       const store = await harness.store({ systemDir: harness.system });
       await store.catalogue(false);
 
-      setBundle(harness, "lock-installed", "1.0.0", [{ path: "index.html", body: "lock" }]);
       await store.installApp(lockRecord({ id: "lock-installed", name: "Installed" }), choiceOf());
-      setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "notes" }]);
       await store.installApp(lightRecord(), choiceOf());
 
       const looks = store.lockLooks();
@@ -1080,10 +1267,10 @@ describe("store homes", () => {
     await withStore(async (harness) => {
       writeSystem(harness.system, homeRecord({ id: "home-system", name: "System" }), "1.0.0", "system home");
       writeSystem(harness.system, lockRecord({ id: "lock-system", name: "Lock" }), "1.0.0", "system lock");
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([homeRecord({ id: "home-installed", name: "Installed" })]));
+      const hash = setBundle(harness, "home-installed", "1.0.0", [{ path: "index.html", body: "home" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([homeRecord({ id: "home-installed", name: "Installed", filesHash: hash })]));
       const store = await harness.store({ systemDir: harness.system, port: 4567 });
       await store.catalogue(false);
-      setBundle(harness, "home-installed", "1.0.0", [{ path: "index.html", body: "home" }]);
       await store.installApp(homeRecord({ id: "home-installed", name: "Installed" }), choiceOf());
 
       assert.equal(store.appOrigin("home-system"), "http://home-system.apps.localhost:4567/");
@@ -1225,10 +1412,10 @@ describe("store uninstallApp", () => {
 
   it("does not clear anything for a light app, and removes its bundle folder", async () => {
     await withStore(async (harness) => {
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ id: "light", name: "Light" })]));
+      const hash = setBundle(harness, "light", "1.0.0", [{ path: "index.html", body: "hi" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ id: "light", name: "Light", filesHash: hash })]));
       const store = await harness.store();
       await store.catalogue(false);
-      setBundle(harness, "light", "1.0.0", [{ path: "index.html", body: "hi" }]);
       await store.installApp(lightRecord({ id: "light", name: "Light" }), choiceOf());
       assert.ok(existsSync(join(harness.share, "apps", "light")));
 
@@ -1320,6 +1507,7 @@ describe("store inspectSite", () => {
         adapter: null,
         uses: [],
         version: "",
+        filesHash: "",
         lock: null,
         home: null,
         source: "site",
@@ -1457,7 +1645,7 @@ describe("store service", () => {
       assert.equal(service.name, "store");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["storeCatalogue", "appAdapter", "appOrigin", "lockLooks", "homeLooks", "keyboardLooks", "keyboardLayout", "inspectSite"],
+        ["storeCatalogue", "appAdapter", "appOrigin", "lockLooks", "homeLooks", "keyboardLooks", "keyboardLayout", "inspectSite", "installDeveloper"],
       );
       assert.deepEqual(service.events, ["installed"]);
 

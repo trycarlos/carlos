@@ -100,6 +100,8 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
   );
   // The demo has no PIN, camera, blocklist or keyboard injection; the shell only needs answers.
   handlers.set("pinRequired", () => Promise.resolve(false));
+  handlers.set("pinState", () => Promise.resolve({ state: "done", message: "PIN changed.", at: Date.now() }));
+  handlers.set("setAccountPin", () => Promise.resolve({ state: "working", message: "", at: Date.now() }));
   handlers.set("cameraUrl", () => Promise.resolve(""));
   handlers.set("blocklist", () => Promise.resolve([]));
   handlers.set("setNotifyHosts", () => Promise.resolve(true));

@@ -53,9 +53,60 @@ guard_record_crash() {
   tail -n 50 "$dir/crashes.log" > "$dir/crashes.log.new" 2>/dev/null && mv "$dir/crashes.log.new" "$dir/crashes.log" 2>/dev/null || true
 }
 
+# Reset: Settings › Reset writes ~/.local/state/carlos/erase, one part a line (`state`, and
+# `files` when the home's Pictures, Music, Downloads and Documents go too), then ends the session.
+# At the next start, before anything opens them, the parts are removed: carlOS's folders (the
+# browser profile is inside ~/.local/share/carlos), and the state folder but its crash record. A
+# path is built from $HOME only, and an empty or "/" HOME refuses. Sourced alone with the guard
+# functions (CARLOS_GUARD_ONLY=1, CARLOS_STATE_DIR naming a temporary folder).
+erase_dir() {
+  printf '%s\n' "${CARLOS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/carlos}"
+}
+
+erase_path() {
+  case "${HOME:-}" in ''|/) return 1 ;; esac
+  case "$1" in "$HOME"/*) ;; *) return 1 ;; esac
+  rm -rf -- "$1"
+}
+
+erase_now() {
+  marker=$(erase_dir)/erase
+  [ -f "$marker" ] || return 0
+  case "${HOME:-}" in ''|/) return 1 ;; esac
+  state=0
+  files=0
+  while IFS= read -r part; do
+    case "$part" in
+      state) state=1 ;;
+      files) files=1 ;;
+    esac
+  done < "$marker"
+  if [ "$state" -eq 1 ]; then
+    erase_path "$HOME/.local/share/carlos"
+    state_home=$HOME/.local/state/carlos
+    if [ -d "$state_home" ]; then
+      for entry in "$state_home"/* "$state_home"/.[!.]* "$state_home"/..?*; do
+        [ -e "$entry" ] || [ -L "$entry" ] || continue
+        case "${entry##*/}" in erase|crashes.log) continue ;; esac
+        rm -rf -- "$entry"
+      done
+    fi
+  fi
+  if [ "$files" -eq 1 ]; then
+    for path in "$HOME/Pictures" "$HOME/Music" "$HOME/Downloads" "$HOME/Documents"; do
+      erase_path "$path"
+    done
+  fi
+  rm -f -- "$marker"
+  return 0
+}
+
 if [ "${CARLOS_GUARD_ONLY:-}" = 1 ]; then
   return 0 2>/dev/null || exit 0
 fi
+
+# A reset asked for in the last session happens before this one opens anything.
+erase_now
 
 nested=0
 [ "${1:-}" = --nested ] && { nested=1; shift; }

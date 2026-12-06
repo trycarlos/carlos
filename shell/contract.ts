@@ -102,6 +102,8 @@ export interface Api {
   keyboardLayout(id: string): KeyboardLayoutFile | null;
   /** What "Add a site" learns from a page: kind "pwa" when it has a web manifest, "site" otherwise. */
   inspectSite(url: string): App;
+  /** Install or reinstall a Light app from an http(s) folder holding app.json and files.json; unsigned, marked "developer". */
+  installDeveloper(address: string): Installed[];
   /** Turn the screen off or on (the power key, idle); false without a sway session. */
   setScreen(on: boolean): boolean;
   /** End the graphical session: back to the login screen; false without a sway session. */
@@ -114,6 +116,13 @@ export interface Api {
   pinRequired(): boolean;
   /** Check a PIN against the user's password, with the backend's rate limit. */
   unlock(pin: string): Unlock;
+  /** What the root helper last reported about the account's PIN (the lock's); idle until it has. */
+  pinState(): PinState;
+  /**
+   * Set the account's PIN, the lock's, checking `current` first; `next` "" removes it and the lock
+   * is a swipe. Answers "working" at once, and the page polls pinState() until done or error.
+   */
+  setAccountPin(current: string, next: string): PinState;
 
   // Quick settings. The device's readings and their changes are @carlos/models/device.ts's.
   /** A short vibration for a touch on the shell's own buttons (feedbackd's carlos-tap, which the phone's theme defines); false when none went. */
@@ -155,6 +164,16 @@ export interface Api {
   saveReport(): string;
   /** Whether this session came up in safe mode after crashing, and how many crashes are recorded. */
   safeMode(): SafeMode;
+  /** Put the person's settings back to their defaults, keeping the name and whether setup is done. */
+  resetSettings(): boolean;
+  /** Write the erase marker (`files` adds Pictures, Music, Downloads and Documents) and end the session. */
+  eraseEverything(files: boolean): boolean;
+  /** Save the person's data as carlos-export-<date>.tar in Downloads, encrypted with the passphrase when one is given; answers its file name. */
+  exportData(passphrase: string): string;
+  /** The carlOS exports in Downloads, by file name. */
+  exportFiles(): string[];
+  /** Restore an export by file name, replacing the stores, and restart; false when logind refused. */
+  importData(name: string, passphrase: string): boolean;
   // Terminal: a login shell in the development environment (nixos/devvm.nix); its output and
   // its end arrive as "terminal" events.
   terminalStatus(): TerminalStatus;
@@ -492,13 +511,15 @@ export interface App {
   uses: string[];
   /** Its version, "" when it has none (a site). */
   version: string;
+  /** A catalogue bundle's files.json, as SHA-256 hex; absent or "" for anything else. */
+  filesHash?: string;
   /** A lock screen's look; null for every other kind. */
   lock: LockLook | null;
   /** A home's look; null for every other kind. */
   home: HomeLook | null;
   /** A keyboard's: the version of the keyboard's contract it speaks and its preview; absent or null for every other kind. */
   keyboard?: KeyboardLook | null;
-  source: "shell" | "catalogue" | "site" | "made";
+  source: "shell" | "catalogue" | "site" | "made" | "developer";
   /** Where it was last checked to work, newest first. */
   tested: AppTest[];
 }
@@ -764,6 +785,14 @@ export interface Unlock {
   ok: boolean;
   /** Seconds left of the 30 s wait after five wrong tries; 0 when there is none. */
   wait: number;
+}
+
+/** The account's PIN (the lock's password): the last change's state, and no digits. */
+export interface PinState {
+  state: "idle" | "working" | "done" | "error";
+  message: string;
+  /** Milliseconds since the epoch when the helper answered; 0 when it has not. */
+  at: number;
 }
 
 export interface SystemInfo {

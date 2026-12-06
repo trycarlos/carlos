@@ -13,7 +13,9 @@ import { gotText } from "../lib/store.js";
 class StoreInstalled extends View {
   /** @param {Installed} entry */
   _row(entry) {
-    return html`<lc-list-row static class="store-rowitem" data-app-id=${entry.id} label=${entry.name} hint=${gotText(entry)} role="button" tabindex="0"
+    const hint = entry.source === "developer" ? "Developer" : gotText(entry);
+    return html`<lc-list-row static class="store-rowitem" data-app-id=${entry.id} label=${entry.name} hint=${hint}
+      style=${entry.source === "developer" ? "color:var(--color-warning)" : nothing} role="button" tabindex="0"
       @click=${() => apps.open(entry.id)}
       @keydown=${(/** @type {KeyboardEvent} */ event) => {
         if (event.key !== "Enter") return;

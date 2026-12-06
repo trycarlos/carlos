@@ -1,11 +1,15 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { signal } from "@lightstart/light/signals";
 import appearance from "../controllers/appearance.js";
 import power from "../controllers/power.js";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
 import { gigabytes } from "../lib/settings.js";
-import { actionItem, endBox, group, item, toggle, valueText } from "./carlos-settings-parts.js";
+import { actionItem, button, endBox, group, item, toggle, valueText } from "./carlos-settings-parts.js";
+
+/** The row's two-step ask before it opens Developer. */
+const developerConfirm = signal(false);
 
 class SettingsAbout extends View {
   render() {
@@ -45,6 +49,11 @@ class SettingsAbout extends View {
       ${group("Developer", [
         item("Long-press menu", "Chromium's menu, with Inspect, in the shell, apps and sites; an app takes it when it next opens", endBox(toggle(appearance.devMenu.value, "Long-press menu", false, () => void appearance.setDevMenu(!appearance.devMenu.value)))),
         item("Stay awake while charging", "The screen stays on, and the phone never sleeps, while the battery charges", endBox(toggle(power.stayAwake.value, "Stay awake while charging", false, () => void power.setStayAwake(!power.stayAwake.value)))),
+        developerConfirm.value
+          ? item("Turn on developer options?", "Install a Light app from an address. Its builds are not reviewed or signed.",
+              endBox(button("Cancel", () => { developerConfirm.value = false; }), button("Turn on", () => { developerConfirm.value = false; settings.openPage("developer"); }, { primary: true })))
+          : actionItem("Developer options", "Install a Light app from an address, for making apps",
+              endBox(html`<lc-icon name="os-right"></lc-icon>`), () => { developerConfirm.value = true; }),
       ])}
     `;
   }
