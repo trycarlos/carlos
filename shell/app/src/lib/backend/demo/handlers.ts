@@ -781,6 +781,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("appOrigin", () => Promise.resolve("")); // The demo serves no Light apps.
   app.handle("lockLooks", () => Promise.resolve(env.data.locks));
   app.handle("homeLooks", () => Promise.resolve(env.data.homes));
+  app.handle("keyboardLooks", () => Promise.resolve([]));
   app.handle("inspectSite", (args: unknown[]) => Promise.resolve(inspectSite(str(args, 0))));
 
   // The demo has no terminal, security or session controls, and nothing to snooze: answer "not

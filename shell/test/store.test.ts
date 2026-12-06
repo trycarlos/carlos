@@ -144,6 +144,19 @@ const lockRecord = (overrides: Record<string, unknown> = {}): Record<string, unk
     ...overrides,
   });
 
+const keyboardRecord = (overrides: Record<string, unknown> = {}): Record<string, unknown> =>
+  validApp({
+    id: "keyboard-plain",
+    kind: "keyboard",
+    name: "Plain",
+    entry: "bundle/",
+    version: "1.0.0",
+    source: "catalogue",
+    adapter: null,
+    keyboard: { api: 1, preview: "preview.png" },
+    ...overrides,
+  });
+
 const homeRecord = (overrides: Record<string, unknown> = {}): Record<string, unknown> =>
   validApp({
     id: "home-mustache",
@@ -1024,6 +1037,32 @@ describe("store homes", () => {
   });
 });
 
+describe("store keyboards", () => {
+  it("reads a keyboard's contract version, refuses one without it or a version, and lists system keyboards", async () => {
+    await withStore(async (harness) => {
+      harness.bodies.set(
+        CATALOGUE_URL,
+        catalogueBody([
+          keyboardRecord(),
+          keyboardRecord({ id: "no-api", keyboard: { preview: "" } }),
+          keyboardRecord({ id: "no-version", version: "" }),
+        ]),
+      );
+      const apps = (await (await harness.store()).catalogue(false)).apps;
+      assert.deepEqual(apps.find((app) => app.id === "keyboard-plain")?.keyboard, { api: 1, preview: "preview.png" });
+      assert.equal(apps.find((app) => app.id === "no-api"), undefined, "a keyboard must say which contract it speaks");
+      assert.equal(apps.find((app) => app.id === "no-version"), undefined, "a keyboard needs a version");
+    });
+    await withStore(async (harness) => {
+      writeSystem(harness.system, keyboardRecord({ id: "keyboard-system", name: "System" }), "1.0.0", "system keyboard");
+      writeSystem(harness.system, lockRecord({ id: "lock-system", name: "Lock" }), "1.0.0", "system lock");
+      const store = await harness.store({ systemDir: harness.system, port: 4567 });
+      assert.equal(store.appOrigin("keyboard-system"), "http://keyboard-system.apps.localhost:4567/");
+      assert.deepEqual(store.keyboardLooks().map((app) => app.id), ["keyboard-system"]);
+    });
+  });
+});
+
 describe("store updateInstalled", () => {
   it("changes the grants, the tile and the notifications, keeping addedAt", async () => {
     await withStore(async (harness) => {
@@ -1331,7 +1370,7 @@ describe("store service", () => {
       assert.equal(service.name, "store");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["storeCatalogue", "appAdapter", "appOrigin", "lockLooks", "homeLooks", "inspectSite"],
+        ["storeCatalogue", "appAdapter", "appOrigin", "lockLooks", "homeLooks", "keyboardLooks", "inspectSite"],
       );
       assert.deepEqual(service.events, ["installed"]);
 

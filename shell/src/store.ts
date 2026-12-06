@@ -26,6 +26,7 @@ import type {
   HomeChoice,
   HomeLook,
   HomeOption,
+  KeyboardLook,
   LockLook,
 } from "../contract.ts";
 
@@ -40,7 +41,7 @@ const FILE_COUNT_LIMIT = 500;
 const ID = /^[a-z0-9-]{1,40}$/;
 const LOCK_ID = /^[a-z0-9-]{1,40}$/;
 const COLOR = /^#[0-9a-f]{6}$/;
-const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home"]);
+const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
 const SOURCES = new Set(["shell", "catalogue", "site", "made"]);
 const USE = /^[a-z]+(:[a-z*-]+)?$/;
 
@@ -255,6 +256,16 @@ const lockOf = (value: unknown, kind: App["kind"]): LockLook | null => {
   };
 };
 
+/** A keyboard record's own field: the keyboard contract's version it speaks (1 and up) and its preview. */
+const keyboardOf = (value: unknown, kind: App["kind"]): KeyboardLook | null => {
+  if (kind !== "keyboard") return null;
+  const item = recordOf(value);
+  if (item === null) return null;
+  const api = typeof item["api"] === "number" && Number.isInteger(item["api"]) && item["api"] >= 1 ? item["api"] : 0;
+  if (api === 0) return null;
+  return { api, preview: relativeOf(item["preview"]) ?? "" };
+};
+
 const choiceOf = (value: unknown): HomeChoice | null => {
   const item = recordOf(value);
   if (item === null) return null;
@@ -300,8 +311,8 @@ const homeOf = (value: unknown, kind: App["kind"]): HomeLook | null => {
   };
 };
 
-/** Whether a kind is a bundle served on its own origin: a Light app, a lock screen, a home. */
-const bundled = (kind: App["kind"]): boolean => kind === "light" || kind === "lockscreen" || kind === "home";
+/** Whether a kind is a bundle served on its own origin: a Light app, a lock screen, a home, a keyboard. */
+const bundled = (kind: App["kind"]): boolean => kind === "light" || kind === "lockscreen" || kind === "home" || kind === "keyboard";
 
 const defaultsOf = (value: unknown): CatalogueDefault[] => {
   const list: CatalogueDefault[] = [];
@@ -379,8 +390,10 @@ const appOf = (value: unknown): App | null => {
   if (kind === "lockscreen" && lock === null) return null;
   const home = homeOf(item["home"], kind as App["kind"]);
   if (kind === "home" && home === null) return null;
+  const keyboard = keyboardOf(item["keyboard"], kind as App["kind"]);
+  if (kind === "keyboard" && keyboard === null) return null;
   const version = textOf(item["version"]).slice(0, 40);
-  if ((kind === "lockscreen" || kind === "home") && version.length === 0) return null;
+  if ((kind === "lockscreen" || kind === "home" || kind === "keyboard") && version.length === 0) return null;
   return {
     id,
     kind: kind as App["kind"],
@@ -397,6 +410,7 @@ const appOf = (value: unknown): App | null => {
     version,
     lock,
     home,
+    ...(keyboard === null ? {} : { keyboard }),
     source: sourceOf(item["source"]),
     tested: testedOf(item["tested"]),
   };
@@ -1071,7 +1085,12 @@ export class Store {
     return this.looksOf("home");
   }
 
-  private looksOf(kind: "lockscreen" | "home"): App[] {
+  /** Every keyboard package this machine has: the system's first, then the person's, each once. */
+  keyboardLooks(): App[] {
+    return this.looksOf("keyboard");
+  }
+
+  private looksOf(kind: "lockscreen" | "home" | "keyboard"): App[] {
     const looks: App[] = [];
     const seen = new Set<string>();
     for (const app of [...this.systemApps, ...this.apps]) {
@@ -1207,6 +1226,10 @@ export const storeService = (store: Store): Service =>
       }),
       method("homeLooks", [], () => {
         const value: unknown = store.homeLooks();
+        return Promise.resolve(value);
+      }),
+      method("keyboardLooks", [], () => {
+        const value: unknown = store.keyboardLooks();
         return Promise.resolve(value);
       }),
       asyncMethod("inspectSite", ["string"], (args) => store.inspectSite(args.str(0))),

@@ -85,6 +85,8 @@ export interface Api {
   lockLooks(): App[];
   /** Every home package this machine has: the system's first, then the person's, each once. */
   homeLooks(): App[];
+  /** Every keyboard package this machine has: the system's first, then the person's, each once. */
+  keyboardLooks(): App[];
   /** What "Add a site" learns from a page: kind "pwa" when it has a web manifest, "site" otherwise. */
   inspectSite(url: string): App;
   /** Turn the screen off or on (the power key, idle); false without a sway session. */
@@ -442,7 +444,7 @@ export interface ReminderEvent {
 export interface App {
   /** [a-z0-9-]{1,40} */
   id: string;
-  kind: "shell" | "site" | "pwa" | "light" | "lockscreen" | "home";
+  kind: "shell" | "site" | "pwa" | "light" | "lockscreen" | "home" | "keyboard";
   /** 1 to 60 characters. */
   name: string;
   /** One line; at most 300 characters. */
@@ -467,6 +469,8 @@ export interface App {
   lock: LockLook | null;
   /** A home's look; null for every other kind. */
   home: HomeLook | null;
+  /** A keyboard's: the version of the keyboard's contract it speaks and its preview; absent or null for every other kind. */
+  keyboard?: KeyboardLook | null;
   source: "shell" | "catalogue" | "site" | "made";
   /** Where it was last checked to work, newest first. */
   tested: AppTest[];
@@ -480,6 +484,13 @@ export interface LockLook {
 }
 
 /** A home's look: the system theme it suggests ("" for none; it draws in whichever is chosen), the choices it offers in Settings › Look (its layout, how it marks an app, ...), and a preview picture in its bundle for Settings. */
+/** A keyboard package's record (docs/components.md, "The keyboard"): the version of the keyboard's contract it speaks, and Settings' picture of it. */
+export interface KeyboardLook {
+  /** The contract's version, 1 and up; carlOS refuses a keyboard that needs one it does not serve. */
+  api: number;
+  preview: string;
+}
+
 export interface HomeLook {
   theme: string;
   options: HomeOption[];
