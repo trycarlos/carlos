@@ -190,8 +190,9 @@ if [ "$nested" -eq 0 ]; then
   # On the phone's own seat (from the login screen): touch on the panel; the power key turns the
   # screen off and on (below), and the lock screen has the way out of the session. Without Phosh, logind would power the phone off on a short press: the
   # session holds that back (elogind-inhibit below). The shell draws its own keyboard.
-  # The power key is sway's: a short press turns the screen off if it shows, else on (the panel's
-  # first commit after it was off can fail, so it asks again), and holding it opens the power sheet
+  # The power key is sway's: a short press turns the screen off if it shows, and a press turns it on
+  # at once when it is off (on the press, not the release: off, a press can mean nothing else), and
+  # holding it opens the power sheet
   # through the backend. It works whatever the shell's page is doing; the backend follows the
   # screen and the shell locks when it goes dark. Holding it for many seconds still powers the
   # phone off in hardware (the PMIC's own reset), which stays as the way out of a frozen screen.
@@ -199,12 +200,17 @@ if [ "$nested" -eq 0 ]; then
   cat > "$power" <<'KEY'
 #!/bin/sh
 down=$XDG_RUNTIME_DIR/carlos-power-down
+decided=$XDG_RUNTIME_DIR/carlos-power-decided
 
+# The panel's first commit after it was off fails (sway: "Backend commit failed") and changes
+# nothing; asked again at once, it takes, the screen on in about 0.2 s (where waiting 0.4 s to find
+# the first one had failed made it a second).
 screen_on() {
   for i in 1 2 3 4 5 6; do
     swaymsg output '*' power on >/dev/null
-    sleep 0.4
+    swaymsg output '*' power on >/dev/null
     swaymsg -r -t get_outputs | grep -q '"power": true' && break
+    sleep 0.2
   done
 }
 
@@ -237,6 +243,7 @@ case "${1:-}" in
         exec "$XDG_RUNTIME_DIR/carlos-screenshot"
       fi
     fi
+    rm -f "$decided"
     token="$$ $(date +%s)"
     printf '%s\n' "$token" > "$down"
     # Detached from sway's exec so the key press returns at once; if the marker still holds this
@@ -250,13 +257,37 @@ case "${1:-}" in
       # own command line, which starts with its path (this script's doesn't).
       pkill -USR1 -f '^[^ ]*/carlos-shell( |$)'
     ) </dev/null >/dev/null 2>&1 &
+    # Off, the press itself turns the screen on, and its release does nothing more; on, the release
+    # decides (a short press turns it off). The release waits for this decision.
+    if swaymsg -r -t get_outputs | grep -q '"power": true'; then
+      printf 'on\n' > "$decided"
+    else
+      printf 'woke\n' > "$decided"
+      screen_on
+    fi
     ;;
   release)
+    # Woken from sleep, sway runs the press and the release together and the release can start
+    # first: it waits for its press, or that press would be timed into a hold (the power sheet).
+    i=0
+    while [ ! -f "$down" ] && [ "$i" -lt 15 ]; do
+      sleep 0.02
+      i=$((i + 1))
+    done
     [ -f "$down" ] || exit 0
     state=$(cat "$down" 2>/dev/null)
-    if [ "$state" = "held" ] || [ "$state" = "combo" ]; then
-      rm -f "$down"
+    if [ "$state" != "held" ] && [ "$state" != "combo" ]; then
+      i=0
+      while [ ! -f "$decided" ] && [ "$i" -lt 50 ]; do
+        sleep 0.02
+        i=$((i + 1))
+      done
+      [ "$(cat "$decided" 2>/dev/null)" = woke ] && state=woke
+    fi
+    if [ "$state" = "held" ] || [ "$state" = "combo" ] || [ "$state" = "woke" ]; then
+      rm -f "$down" "$decided"
     else
+      rm -f "$decided"
       # A short press: the hold did not happen, so do today's toggle. Off, the shell first fades the
       # screen to black (a quarter of a second); the panel goes off after it whatever the page does.
       rm -f "$down"
