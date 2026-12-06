@@ -6,6 +6,25 @@ import { pathToFileURL } from "node:url";
 const DEFAULT_HOST = "pmos-wifi";
 const DEFAULT_MAX_PSS_MIB = 900;
 const SSH = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", ...(process.env.CARLOS_PHONE_SSH ?? "").split(" ").filter(Boolean)];
+
+/**
+ * One ssh login held open for the whole run: carlOS's auto-suspend stays awake while someone is
+ * logged in over ssh (phone/session.sh), and the run's own short ssh commands leave gaps between
+ * them in which a phone with its screen off went to sleep and dropped off the network.
+ * @param {string} host
+ * @returns {() => void} what lets it sleep again
+ */
+const keepAwake = (host) => {
+  const held = spawn("ssh", [...SSH, host, "sleep 7200"], { stdio: "ignore" });
+  held.on("error", () => undefined);
+  // Not a reason for the run to stay: it ends when the run does.
+  held.unref();
+  return () => {
+    try {
+      held.kill();
+    } catch {}
+  };
+};
 const FLAGS = "$HOME/.local/share/carlos/chromium-flags";
 const JOURNAL = "$HOME/.local/state/carlos/journal.log";
 const MAX_BUFFER = 16 * 1024 * 1024;
@@ -89,6 +108,8 @@ const main = async () => {
     }
   }
   const host = positional[0] ?? DEFAULT_HOST;
+  const letSleep = keepAwake(host);
+  process.on("exit", letSleep);
   if (!Number.isFinite(maxPss) || maxPss <= 0) {
     console.error("usage: node phone/check.mjs [host] [--max-pss-mib 900]");
     process.exit(2);

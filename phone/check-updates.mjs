@@ -17,6 +17,25 @@ import { pathToFileURL } from "node:url";
 
 const DEFAULT_HOST = "pmos-wifi";
 const SSH = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", ...(process.env.CARLOS_PHONE_SSH ?? "").split(" ").filter(Boolean)];
+
+/**
+ * One ssh login held open for the whole run: carlOS's auto-suspend stays awake while someone is
+ * logged in over ssh (phone/session.sh), and the run's own short ssh commands leave gaps between
+ * them in which a phone with its screen off went to sleep and dropped off the network.
+ * @param {string} host
+ * @returns {() => void} what lets it sleep again
+ */
+const keepAwake = (host) => {
+  const held = spawn("ssh", [...SSH, host, "sleep 7200"], { stdio: "ignore" });
+  held.on("error", () => undefined);
+  // Not a reason for the run to stay: it ends when the run does.
+  held.unref();
+  return () => {
+    try {
+      held.kill();
+    } catch {}
+  };
+};
 const MAC_SSH = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8"];
 const FLAGS = "$HOME/.local/share/carlos/chromium-flags";
 const MAX_BUFFER = 16 * 1024 * 1024;
@@ -109,6 +128,8 @@ const until = async (check, ms, what) => {
 const main = async () => {
   const args = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
   const host = args[0] ?? DEFAULT_HOST;
+  const letSleep = keepAwake(host);
+  process.on("exit", letSleep);
   const mac = process.env.CARLOS_MAC ?? "";
   if (mac.length === 0) {
     console.error("usage: CARLOS_MAC=user@host node phone/check-updates.mjs [host]");
