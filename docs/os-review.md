@@ -136,7 +136,7 @@ What is missing:
   image, write the release notes from the commits since the last tag, publish to a **testing**
   channel; promote to **stable** after a day on the phone. Semantic versions: `0.2.1` a fix, `0.3.0`
   new features, a tag per version, never moved.
-- **CI on every push** (GitHub Actions): the page's and the backend's tests and typechecks, the
+- **Checks before every commit** (`scripts/check`, on the laptop; no hosted CI): the page's and the backend's tests and typechecks, the
   checks, `apps/catalogue.py`; the end-to-end tests on a schedule.
 - **Sign the catalogue and the bundles** with the package key; the backend refuses what does not
   verify.
@@ -229,7 +229,7 @@ checked on the phone.
    Permissions), the frames' web permissions and the host API both through it.
 2. **The system's root**: the root helper with fixed verbs, no passwordless sudo, the PIN as the
    account's password.
-3. **The release process**: CI on every push, semantic versions with fixed tags, `scripts/release`,
+3. **The release process**: `scripts/check` before every commit, semantic versions with fixed tags, `scripts/release`,
    testing and stable channels, the catalogue and bundles signed.
 4. **Updates from the phone** through the root helper, with a rollback.
 5. **Robustness**: the persistent journal and reports, the crash guard, reset, data export.
@@ -247,7 +247,7 @@ cut since 0.2.0-r13. Each line names its design.
 |---|---|---|
 | Permissions ([permissions.md](permissions.md)) | The broker for the host API and frames' web permissions, prompts, signs, Settings › Privacy › Permissions, the Browser's Site permissions, installed sites' notifications, a source of position (the modem's GPS) | Checking on the phone: WhatsApp's voice note, a refusal, a take-back; whether the modem gives a GPS fix |
 | The system's root ([updates.md](updates.md)) | `carlos-root` with fixed verbs; no sudo, no doas, root locked on images; the PIN set from carlOS | Busybox's `inotifyd`, `cryptpw`, `chpasswd` as the handler expects them, on the phone |
-| Release ([releasing.md](releasing.md)) | Semantic versions from 0.3.0, `scripts/release`, `scripts/check`, CI on every push, the testing channel | The catalogue's first signature (`scripts/sign-catalogue` on the Mac); CI's first green run on GitHub |
+| Release ([releasing.md](releasing.md)) | Semantic versions from 0.3.0, `scripts/release`, `scripts/check` (on the laptop; no hosted CI), the testing channel | The catalogue's first signature (`scripts/sign-catalogue` on the Mac) |
 | Updates ([updates.md](updates.md)) | Settings › Updates through `carlos-root`: channel, check, what changes, install, go back | On the phone |
 | Robustness | The journal, Save a report, the crash-loop guard and safe mode, Reset, Save and Restore your data (encrypted with a passphrase) | On the phone |
 | Privacy | Trackers blocked in installed sites; uninstalling erases the app's partition | A plain privacy statement |

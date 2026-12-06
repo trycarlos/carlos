@@ -6,7 +6,7 @@
 # Runs the backend's typecheck and tests, the page's typecheck, lint-like check and tests,
 # @carlos/ui's tests, and regenerates the app catalogue to prove it is up to date. --quick skips
 # the browser tests (the ones that launch Chromium) and the end-to-end tests, for a fast inner
-# loop and for CI's first job. A failure stops at once and names the step.
+# loop. A failure stops at once and names the step.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)

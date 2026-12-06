@@ -2,8 +2,8 @@
 # The backend's tests: the plain ones together, those that drive a desktop session or Chromium
 # (desktop-isolation.ts) one at a time, and the end-to-end ones (*.e2e.test.ts, real Chromium with
 # the shell's page) one at a time after them. They used to fall into the first group and run beside
-# everything else, which on a small machine (CI's) starved Chromium until a test lost it and hung.
-# CARLOS_E2E=0 leaves the end-to-end ones out (CI runs them nightly, .github/workflows/e2e.yml).
+# everything else, which on a small machine starved Chromium until a test lost it and hung.
+# CARLOS_E2E=0 leaves the end-to-end ones out.
 set -eu
 
 cd "$(dirname "$0")/.."

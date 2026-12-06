@@ -95,16 +95,14 @@ scripts/release --notes-only 0.3.0      # the notes it would write, on stdout
 sh scripts/release.test.sh              # the version compare and note grouping
 ```
 
-## Checks and CI
+## Checks
 
 `scripts/check` runs, from the repository root: the backend's typecheck and tests, the page's
 typecheck, `light check` and tests, `@carlos/ui`'s tests, the release script's pure tests, and
 `apps/catalogue.py` (failing if it changes a file). `--quick` skips the tests that launch Chromium
 and the end-to-end tests.
 
-CI (`.github/workflows/ci.yml`) runs `scripts/check --quick` on every push and pull request to
-`main`, and the full `scripts/check` in a second job. A nightly and manually-started workflow
-(`e2e.yml`) runs the backend's end-to-end tests (`shell/test/*.e2e.test.ts`). CI needs no secret.
+They run on the laptop, before a commit and in `scripts/release`; carlOS uses no hosted CI.
 
 ## The Mac
 
