@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: Quick checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: carlos
+    steps:
+      - name: Check out carlOS
+        uses: actions/checkout@v4
+        with:
+          path: carlos
+
+      - name: Read the pinned Light commit
+        id: light
+        run: echo "sha=$(cat shell/LIGHT)" >> "$GITHUB_OUTPUT"
+
+      # Light is checked out beside carlOS, as ../light: shell/light is a symlink to it, and the
+      # page and the packages link it with ../../../light.
+      - name: Check out Light at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: alantriesagain/lightstart
+          ref: ${{ steps.light.outputs.sha }}
+          path: light
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      # The dependencies link to ../light (and to each other) with link: paths; install Light
+      # first so its workspace packages exist, then each carlOS package from its lockfile.
+      - name: Install Light
+        working-directory: light
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the backend's dependencies
+        working-directory: carlos/shell
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the page's dependencies
+        working-directory: carlos/shell/app
+        run: pnpm install --frozen-lockfile
+
+      - name: Install @carlos/ui's dependencies
+        working-directory: carlos/packages/carlos-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Install @carlos/models' dependencies
+        working-directory: carlos/packages/carlos-models
+        run: pnpm install --frozen-lockfile
+
+      - name: Quick checks
+        run: scripts/check --quick
+
+  full:
+    name: Full checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: carlos
+    steps:
+      - name: Check out carlOS
+        uses: actions/checkout@v4
+        with:
+          path: carlos
+
+      - name: Read the pinned Light commit
+        id: light
+        run: echo "sha=$(cat shell/LIGHT)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out Light at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: alantriesagain/lightstart
+          ref: ${{ steps.light.outputs.sha }}
+          path: light
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Install Light
+        working-directory: light
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the backend's dependencies
+        working-directory: carlos/shell
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the page's dependencies
+        working-directory: carlos/shell/app
+        run: pnpm install --frozen-lockfile
+
+      - name: Install @carlos/ui's dependencies
+        working-directory: carlos/packages/carlos-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Install @carlos/models' dependencies
+        working-directory: carlos/packages/carlos-models
+        run: pnpm install --frozen-lockfile
+
+      # The backend's tests launch /usr/bin/chromium; the page's browser tests use Playwright's
+      # own Chromium. Install both.
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Link /usr/bin/chromium
+        run: sudo ln -sf "${{ steps.chrome.outputs.chrome-path }}" /usr/bin/chromium
+
+      - name: Install Playwright's Chromium
+        working-directory: light
+        run: pnpm exec playwright install --with-deps chromium
+
+      # The backend's browser and end-to-end tests serve shell/app/.deployed/builds (tools/page.ts).
+      - name: Build the page for the browser tests
+        working-directory: carlos/shell/app
+        run: ./node_modules/.bin/light build
+
+      - name: Full checks
+        run: scripts/check

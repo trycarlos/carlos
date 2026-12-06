@@ -1,0 +1,274 @@
+#!/bin/sh
+# scripts/release: cuts one carlOS release.
+#
+#   scripts/release VERSION [--channel testing|stable] [--publish] [--dry-run]
+#   scripts/release --check-version VERSION
+#   scripts/release --notes-only VERSION
+#
+# A version is a promise: carlOS's `carlos` package's pkgver names one build forever, and a tag
+# vVERSION marks the commit it came from. This script refuses a tree that is not clean and on
+# main, a version that is not semver or not newer than the last v* tag (or the APKBUILD's pkgver
+# when there is no tag), and a tag that already exists. It runs the laptop checks, bumps and
+# commits the APKBUILD, tags, builds both architectures on the Mac, writes the release notes and
+# stops before the Mac's package build (which runs on the Mac; see docs/releasing.md).
+#
+# Dry run is the default: it prints what it would do. --publish does it. --dry-run is the same as
+# the default. --check-version and --notes-only run the pure parts on their own and never touch
+# the tree.
+#
+# The script is POSIX sh. The pure parts (valid_version, version_gt, group_subjects) are sourced by
+# scripts/release.test.sh, which sets RELEASE_LIB_ONLY so main does not run.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+apkbuild="$root/packaging/apk/carlos/APKBUILD"
+
+usage() {
+  sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+die() {
+  printf 'release: %s\n' "$*" >&2
+  exit 1
+}
+
+# A release version is X.Y.Z, digits only: no leading v, no prerelease, no build metadata.
+valid_version() {
+  printf '%s\n' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+}
+
+# version_gt A B: true when A is a newer X.Y.Z than B.
+version_gt() {
+  _a=$1
+  _b=$2
+  _amaj=${_a%%.*}
+  _arest=${_a#*.}
+  _amin=${_arest%%.*}
+  _apat=${_arest#*.}
+  _bmaj=${_b%%.*}
+  _brest=${_b#*.}
+  _bmin=${_brest%%.*}
+  _bpat=${_brest#*.}
+  if [ "$_amaj" -ne "$_bmaj" ]; then [ "$_amaj" -gt "$_bmaj" ]; return; fi
+  if [ "$_amin" -ne "$_bmin" ]; then [ "$_amin" -gt "$_bmin" ]; return; fi
+  [ "$_apat" -gt "$_bpat" ]
+}
+
+apkbuild_version() {
+  sed -n 's/^pkgver=//p' "$apkbuild"
+}
+
+last_version_tag() {
+  git -C "$root" tag --list 'v*' --sort=-v:refname | head -n 1
+}
+
+# The version VERSION must beat: the last tag's, or the APKBUILD's when nothing is tagged.
+base_version() {
+  _tag=$(last_version_tag)
+  if [ -n "$_tag" ]; then printf '%s\n' "${_tag#v}"; else apkbuild_version; fi
+}
+
+# group_subjects: read commit subjects and print markdown grouped by the area before the colon.
+# The areas carlOS uses come first in a fixed order; any other area follows alphabetically by first
+# appearance, and commits with no area go under Other. The release commit itself is skipped.
+group_subjects() {
+  awk '
+    {
+      if ($0 == "") next
+      if ($0 ~ /^carlos [0-9]+\.[0-9]+\.[0-9]+/) next
+      if (match($0, "^[A-Za-z0-9_./-]+: ")) {
+        area = substr($0, 1, RLENGTH - 2)
+        rest = substr($0, RLENGTH + 1)
+      } else {
+        area = "other"
+        rest = $0
+      }
+      if (!(area in seen)) { order[++n] = area; seen[area] = 1 }
+      items[area] = items[area] "- " rest "\n"
+    }
+    END {
+      split("shell/app shell phone apps packaging website design docs measurements scripts", pref, " ")
+      for (i = 1; i in pref; i++) {
+        a = pref[i]
+        if (a in seen) { printf "## %s\n\n%s\n", a, items[a]; done[a] = 1 }
+      }
+      for (i = 1; i <= n; i++) {
+        a = order[i]
+        if (!(a in done) && a != "other") printf "## %s\n\n%s\n", a, items[a]
+      }
+      if ("other" in seen) printf "## Other\n\n%s\n", items["other"]
+    }
+  '
+}
+
+# notes_document VERSION PREVIOUS: the release notes from the commits since vPREVIOUS (or the
+# whole history when PREVIOUS is empty).
+notes_document() {
+  _version=$1
+  _previous=$2
+  printf '# carlOS %s\n\n' "$_version"
+  printf 'Released %s.\n\n' "$(date -u +%Y-%m-%d)"
+  if [ -n "$_previous" ]; then
+    printf 'Changes since v%s.\n\n' "$_previous"
+    git -C "$root" log --no-merges --pretty=format:'%s' "v$_previous..HEAD" | group_subjects
+  else
+    printf 'Changes since the first commit.\n\n'
+    git -C "$root" log --no-merges --pretty=format:'%s' | group_subjects
+  fi
+}
+
+# set_apkbuild_version VERSION: pkgver=VERSION and pkgrel=0, without reordering the file.
+set_apkbuild_version() {
+  _tmp=$(mktemp)
+  sed -e "s/^pkgver=.*/pkgver=$1/" -e 's/^pkgrel=.*/pkgrel=0/' "$apkbuild" > "$_tmp"
+  mv "$_tmp" "$apkbuild"
+}
+
+current_step="start"
+on_exit() {
+  _status=$?
+  if [ "$_status" -ne 0 ]; then
+    printf 'release: failed at step: %s\n' "$current_step" >&2
+  fi
+  exit "$_status"
+}
+
+begin() {
+  current_step=$1
+  printf '\n== %s ==\n' "$1"
+}
+
+# The Mac's package build runs ON the Mac: scripts/build-packages invokes scripts/pmb-vm locally.
+# Nothing in the repository wraps that over ssh (phone/build.sh does for the binaries), so this
+# script prints the exact commands and stops rather than pretending to have run them.
+package_step() {
+  _version=$1
+  begin "packages on the Mac"
+  cat <<EOF
+The binaries are built. The apk packages are built and signed on the Mac, from this commit:
+  on the Mac, in a checkout of this commit (and with its Light at \$(cat shell/LIGHT)):
+    scripts/build-packages ~/carlos-packages/alpine/v3.24
+  then, from this laptop:
+    CARLOS_MAC=\${CARLOS_MAC:-user@host} scripts/publish-packages
+Publish the release notes and attach the two tarballs to the GitHub release v$_version.
+This script stops here on purpose; the package build is not run over ssh.
+EOF
+}
+
+main() {
+  cd "$root"
+
+  version=""
+  channel="testing"
+  publish=0
+  mode="release"
+
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --channel)
+        [ $# -ge 2 ] || die "--channel needs a value"
+        channel=$2
+        shift 2
+        ;;
+      --channel=*) channel=${1#*=}; shift ;;
+      --publish) publish=1; shift ;;
+      --dry-run) publish=0; shift ;;
+      --notes-only) mode="notes"; shift ;;
+      --check-version) mode="check"; shift ;;
+      -h|--help) usage; exit 0 ;;
+      -*) die "unknown option: $1" ;;
+      *) [ -z "$version" ] || die "more than one VERSION"; version=$1; shift ;;
+    esac
+  done
+
+  case $channel in
+    testing|stable) ;;
+    *) die "channel must be testing or stable, not '$channel'" ;;
+  esac
+
+  [ -n "$version" ] || die "no VERSION (scripts/release VERSION [--channel testing|stable] [--publish])"
+  valid_version "$version" || die "'$version' is not a version (want X.Y.Z)"
+
+  _tag=$(last_version_tag)
+  if [ -n "$_tag" ]; then _base=${_tag#v}; else _base=$(apkbuild_version); fi
+
+  if [ "$mode" = "check" ]; then
+    if version_gt "$version" "$_base"; then
+      printf 'ok: %s is newer than %s%s\n' "$version" "$_base" "$( [ -n "$_tag" ] && printf ' (%s)' "$_tag" || printf ' (the APKBUILD)' )"
+    else
+      printf 'refused: %s is not newer than %s%s\n' "$version" "$_base" "$( [ -n "$_tag" ] && printf ' (%s)' "$_tag" || printf ' (the APKBUILD)' )" >&2
+      exit 1
+    fi
+    if git -C "$root" rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+      printf 'refused: tag v%s already exists\n' "$version" >&2
+      exit 1
+    fi
+    exit 0
+  fi
+
+  if [ "$mode" = "notes" ]; then
+    notes_document "$version" "$( [ -n "$_tag" ] && printf '%s' "${_tag#v}" )"
+    exit 0
+  fi
+
+  trap on_exit EXIT
+
+  begin "preflight"
+  [ -f "$apkbuild" ] || die "no $apkbuild"
+  [ -z "$(git status --porcelain)" ] || die "the working tree is not clean"
+  _branch=$(git rev-parse --abbrev-ref HEAD)
+  [ "$_branch" = "main" ] || die "not on main (on $_branch)"
+  version_gt "$version" "$_base" || die "VERSION $version is not newer than $_base${_tag:+ ($_tag)}"
+  if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+    die "tag v$version already exists"
+  fi
+  printf 'version %s (%s), channel %s, %s\n' "$version" "$_base" "$channel" "$( [ "$publish" -eq 1 ] && printf 'publishing' || printf 'dry run' )"
+
+  begin "checks"
+  scripts/check || die "scripts/check failed"
+
+  begin "APKBUILD"
+  if [ "$publish" -eq 1 ]; then
+    set_apkbuild_version "$version"
+    git add -- packaging/apk/carlos/APKBUILD
+    git commit -m "carlos $version" -- packaging/apk/carlos/APKBUILD
+  else
+    printf 'would set pkgver=%s and pkgrel=0 in packaging/apk/carlos/APKBUILD and commit "carlos %s"\n' "$version" "$version"
+  fi
+
+  begin "tag"
+  if [ "$publish" -eq 1 ]; then
+    git tag -a "v$version" -m "carlOS $version"
+  else
+    printf 'would tag v%s on the release commit\n' "$version"
+  fi
+
+  begin "phone build (aarch64)"
+  if [ "$publish" -eq 1 ]; then
+    [ -n "${CARLOS_MAC:-}" ] || die "set CARLOS_MAC to the Mac that builds, user@host"
+    phone/build.sh aarch64
+  else
+    printf 'CARLOS_MAC=${CARLOS_MAC:-user@host} phone/build.sh aarch64\n'
+  fi
+
+  begin "phone build (x86_64)"
+  if [ "$publish" -eq 1 ]; then
+    [ -n "${CARLOS_MAC:-}" ] || die "set CARLOS_MAC to the Mac that builds, user@host"
+    phone/build.sh x86_64
+  else
+    printf 'CARLOS_MAC=${CARLOS_MAC:-user@host} phone/build.sh x86_64\n'
+  fi
+
+  begin "release notes"
+  mkdir -p "$root/dist"
+  notes_document "$version" "$( [ -n "$_tag" ] && printf '%s' "${_tag#v}" )" > "$root/dist/release-notes-$version.md"
+  printf 'wrote dist/release-notes-%s.md\n' "$version"
+
+  package_step "$version"
+  exit 0
+}
+
+# Run main only when executed, not sourced by the test.
+if [ -z "${RELEASE_LIB_ONLY:-}" ]; then
+  main "$@"
+fi

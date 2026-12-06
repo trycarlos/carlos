@@ -1,0 +1,113 @@
+# Releasing carlOS
+
+A release is a promise: one version names one build, forever. This page is the policy and the
+steps. [`scripts/release`](../scripts/release) runs the steps that can run on a laptop;
+[`scripts/check`](../scripts/check) is what every commit must pass; the package repository's
+layout is in [`packaging/README.md`](../packaging/README.md).
+
+## Versions
+
+carlOS's own version is the `carlos` package's `pkgver` in
+[`packaging/apk/carlos/APKBUILD`](../packaging/apk/carlos/APKBUILD).
+
+- **Semantic versions.** Until 1.0 the version is `0.MINOR.PATCH`. A fix is a PATCH release
+  (`0.3.1`); a new feature is a MINOR one (`0.4.0`). A breaking change waits for 1.0, which needs a
+  decision of its own.
+- **`pkgrel` stays `0`** for changes to carlOS's own code. It moves (`0.3.0-r1`, `r2`, …) only when
+  the packaging changes and the code does not, as Alpine means it: a dependency edit, a new file in
+  the package, an install script fix. A version with any `pkgrel` is still one build of that
+  version; a code change after a release needs a new semantic version, not a new `pkgrel`.
+- **One version, one build, forever.** A version that has been published is never rebuilt. The tag
+  `vX.Y.Z` marks the commit the build came from and is never moved. A GitHub release's files are
+  never replaced; a bad release is followed by a new, higher version.
+- **The next version** after today's `0.2.0-r13` is **`0.3.0`**: the permission broker and what
+  follows it are features, not fixes.
+
+The tag is annotated (`git tag -a vX.Y.Z -m "carlOS X.Y.Z"`), sits on the release commit (the one
+that sets `pkgver`), and is pushed with the commit.
+
+## Channels
+
+A release goes to **testing** first. It is promoted to **stable** only after it has been on a phone
+for a day with the scripted phone check passing. That check — boot, lock, home, type, call, sleep
+and wake through the debugging port and ssh — is **future work**: until it exists, a person runs
+`phone/smoke.sh` and uses the phone by hand before promoting.
+
+A phone chooses its channel in Settings › Updates. The switch and the `carlos-root` helper it goes
+through are being built by another change; when they land, `docs/updates.md` will say how a phone
+lists the two channels and how it keeps the previous packages for a rollback. Until then, the
+channel is what `scripts/release --channel` prints and what the person publishing the repository
+follows by hand.
+
+## What a release contains
+
+- The `carlos` package and its subpackages for **aarch64** (phones, Apple Silicon) and **x86_64**
+  (PCs and their virtual machines), built from the two tarballs `phone/build.sh` leaves on the Mac
+  and signed with carlOS's package key.
+- The repository's `APKINDEX` and public key, published to
+  [packages.trycarlos.dev](https://packages.trycarlos.dev).
+- The two build tarballs (`carlos-VERSION-aarch64.tar.gz`, `carlos-VERSION-x86_64.tar.gz`) attached
+  to the GitHub release `vVERSION`.
+- Release notes made from the commits since the previous tag, grouped by area (`shell/app:`,
+  `shell:`, `phone:`, `apps:`, `packaging:`, and so on), written to
+  `dist/release-notes-VERSION.md`.
+
+## The steps
+
+From a clean tree on `main`:
+
+```sh
+scripts/check                       # everything a laptop can check (or --quick while iterating)
+scripts/release 0.3.0 --check-version
+scripts/release 0.3.0               # dry run: prints every step and changes nothing but dist/
+scripts/release 0.3.0 --channel testing --publish
+```
+
+`scripts/release VERSION [--channel testing|stable] [--publish] [--dry-run]` does, in order:
+
+1. **Preflight.** Refuse a tree that is not clean, a branch other than `main`, a `VERSION` that is
+   not `X.Y.Z` or not newer than the last `v*` tag (or the APKBUILD's `pkgver` when there is no
+   tag), and a `vVERSION` tag that already exists.
+2. **Checks.** Run `scripts/check`.
+3. **APKBUILD.** Set `pkgver=VERSION` and `pkgrel=0`, and commit `carlos VERSION` (only with
+   `--publish`; the dry run prints it).
+4. **Tag.** Create `vVERSION` on that commit.
+5. **Builds.** Run `phone/build.sh aarch64` and `phone/build.sh x86_64` (needs `CARLOS_MAC`, and
+   Light's checkout at the commit pinned in `shell/LIGHT`; `LIGHT_DIR` is honoured as
+   `phone/build.sh` honours it).
+6. **Release notes.** Write `dist/release-notes-VERSION.md` from `git log vPREV..HEAD`.
+7. **Packages.** Print the exact commands and stop, because `scripts/build-packages` runs **on the
+   Mac** (inside its Alpine VM) and there is no wrapper for that over ssh:
+   - on the Mac, in a checkout of this commit: `scripts/build-packages ~/carlos-packages/alpine/v3.24`;
+   - from the laptop: `CARLOS_MAC=user@host scripts/publish-packages`;
+   - then create the GitHub release `vVERSION` with the notes and both tarballs.
+
+Every step prints what it does. A failure stops and names the step it was in. Dry run is the
+default; nothing is committed, tagged, built or published without `--publish`.
+
+The pure parts run on their own and never touch the tree:
+
+```sh
+scripts/release --check-version 0.3.0   # is this a valid, newer, unused version?
+scripts/release --notes-only 0.3.0      # the notes it would write, on stdout
+sh scripts/release.test.sh              # the version compare and note grouping
+```
+
+## Checks and CI
+
+`scripts/check` runs, from the repository root: the backend's typecheck and tests, the page's
+typecheck, `light check` and tests, `@carlos/ui`'s tests, the release script's pure tests, and
+`apps/catalogue.py` (failing if it changes a file). `--quick` skips the tests that launch Chromium
+and the end-to-end tests.
+
+CI (`.github/workflows/ci.yml`) runs `scripts/check --quick` on every push and pull request to
+`main`, and the full `scripts/check` in a second job. A nightly and manually-started workflow
+(`e2e.yml`) runs the backend's end-to-end tests (`shell/test/*.e2e.test.ts`). CI needs no secret.
+
+## The Mac
+
+The phone binaries cross-compile on the Mac (see [DEVELOPMENT.md](../DEVELOPMENT.md#on-a-phone)),
+and the apk packages are built and signed there too. The release stops before that step on purpose:
+run the two commands it prints, then publish the GitHub release by hand. Keep the package key on
+the Mac and out of the repository (`scripts/make-package-key`); the public half is in
+[`keys/`](../keys).

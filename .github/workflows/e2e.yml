@@ -1,0 +1,80 @@
+name: End-to-end tests
+
+on:
+  schedule:
+    # Nightly, after the day's work has landed.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Backend end-to-end tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: carlos
+    steps:
+      - name: Check out carlOS
+        uses: actions/checkout@v4
+        with:
+          path: carlos
+
+      - name: Read the pinned Light commit
+        id: light
+        run: echo "sha=$(cat shell/LIGHT)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out Light at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: alantriesagain/lightstart
+          ref: ${{ steps.light.outputs.sha }}
+          path: light
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Install Light
+        working-directory: light
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the backend's dependencies
+        working-directory: carlos/shell
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the page's dependencies
+        working-directory: carlos/shell/app
+        run: pnpm install --frozen-lockfile
+
+      - name: Install @carlos/ui's dependencies
+        working-directory: carlos/packages/carlos-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Install @carlos/models' dependencies
+        working-directory: carlos/packages/carlos-models
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Link /usr/bin/chromium
+        run: sudo ln -sf "${{ steps.chrome.outputs.chrome-path }}" /usr/bin/chromium
+
+      # The end-to-end tests serve shell/app/.deployed/builds (tools/page.ts).
+      - name: Build the page for the end-to-end tests
+        working-directory: carlos/shell/app
+        run: ./node_modules/.bin/light build
+
+      - name: Run the end-to-end tests
+        working-directory: carlos/shell
+        run: node --test --test-concurrency=1 test/*.e2e.test.ts
