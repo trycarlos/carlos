@@ -1,0 +1,347 @@
+{
+  "v": 3,
+  "title": "carlOS · games (concepts)",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "HubPlay.dc.html": {
+      "x": 0,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Play: what waits, the last game, your games"
+    },
+    "HubDiscover.dc.html": {
+      "x": 510,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Discover: this week, then shelves"
+    },
+    "HubFriends.dc.html": {
+      "x": 1020,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Friends: the people in Messages who play"
+    },
+    "HubGame.dc.html": {
+      "x": 1530,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "A game's page: Truco, made for carlOS"
+    },
+    "HubSearch.dc.html": {
+      "x": 2040,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Search: the catalogue first, then the web"
+    },
+    "ConsoleHome.dc.html": {
+      "x": 0,
+      "y": 1832,
+      "w": 390,
+      "h": 844,
+      "title": "The launcher: the game in focus, then the row"
+    },
+    "ConsoleLandscape.dc.html": {
+      "x": 510,
+      "y": 1832,
+      "w": 844,
+      "h": 390,
+      "title": "On its side, or on a television"
+    },
+    "ConsoleGameBar.dc.html": {
+      "x": 1474,
+      "y": 1832,
+      "w": 844,
+      "h": 390,
+      "title": "The game bar, over a game"
+    },
+    "ConsoleResume.dc.html": {
+      "x": 2438,
+      "y": 1832,
+      "w": 390,
+      "h": 844,
+      "title": "Quick resume: what is held, and what it costs"
+    },
+    "FeedCard.dc.html": {
+      "x": 0,
+      "y": 3406,
+      "w": 390,
+      "h": 844,
+      "title": "The feed: one game, live, Play or Keep"
+    },
+    "FeedPlaying.dc.html": {
+      "x": 510,
+      "y": 3406,
+      "w": 390,
+      "h": 844,
+      "title": "Play: the card grows into the game"
+    },
+    "FeedKeep.dc.html": {
+      "x": 1020,
+      "y": 3406,
+      "w": 390,
+      "h": 844,
+      "title": "Keep: a game found on the web"
+    },
+    "FeedKept.dc.html": {
+      "x": 1530,
+      "y": 3406,
+      "w": 390,
+      "h": 844,
+      "title": "Kept: today, your games, and what you played"
+    },
+    "FeedEnd.dc.html": {
+      "x": 2040,
+      "y": 3406,
+      "w": 390,
+      "h": 844,
+      "title": "The end of the week's feed"
+    },
+    "ApiCompare.dc.html": {
+      "x": 0,
+      "y": 4961,
+      "w": 900,
+      "h": 844,
+      "title": "Two kinds of game, side by side"
+    },
+    "ApiStart.dc.html": {
+      "x": 1020,
+      "y": 4961,
+      "w": 390,
+      "h": 844,
+      "title": "Start, with games on it"
+    },
+    "ApiInvite.dc.html": {
+      "x": 1530,
+      "y": 4961,
+      "w": 390,
+      "h": 844,
+      "title": "An invite is a message; a turn is a notification"
+    },
+    "ApiInstall.dc.html": {
+      "x": 2040,
+      "y": 4961,
+      "w": 390,
+      "h": 844,
+      "title": "Install: what a game made for carlOS asks"
+    },
+    "ApiControls.dc.html": {
+      "x": 2550,
+      "y": 4961,
+      "w": 844,
+      "h": 390,
+      "title": "Touch controls, drawn by carlOS"
+    },
+    "GamesArt.dc.html": {
+      "x": 3514,
+      "y": 4961,
+      "w": 390,
+      "h": 844,
+      "title": "The art: every game's tile"
+    }
+  },
+  "order": [
+    "HubPlay.dc.html",
+    "HubDiscover.dc.html",
+    "HubFriends.dc.html",
+    "HubGame.dc.html",
+    "HubSearch.dc.html",
+    "ConsoleHome.dc.html",
+    "ConsoleLandscape.dc.html",
+    "ConsoleGameBar.dc.html",
+    "ConsoleResume.dc.html",
+    "FeedCard.dc.html",
+    "FeedPlaying.dc.html",
+    "FeedKeep.dc.html",
+    "FeedKept.dc.html",
+    "FeedEnd.dc.html",
+    "ApiCompare.dc.html",
+    "ApiStart.dc.html",
+    "ApiInvite.dc.html",
+    "ApiInstall.dc.html",
+    "ApiControls.dc.html",
+    "GamesArt.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "A · The hub · Dec 6",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "Games is one Metro hub, the heir of Windows Phone's Xbox hub: three pivots under the eyebrow. Play is what you have, as live tiles, with the last game to continue on top. Discover is shelves, each a row of tiles exactly as Start will show them. Friends are the people already in Messages, with no account to make. It is the closest to carlOS: the same pivots, tiles and rows as Files or the Store, so nothing new to learn. The cost is spectacle: the art is a tile's worth, and a game is picked the way an app is."
+    },
+    "HubPlay": {
+      "x": 0,
+      "y": 1151,
+      "w": 390,
+      "text": "What waits leads, in one sentence. Continue is the last game played, its art across the width with where it stopped (a thin line for how far into the run) and one button back into it. Your games are live tiles: what a game made for carlOS sends (your turn in Truco, today's Quadrado), what Lichess's adapter reads (your move), and for the rest their art and name."
+    },
+    "HubDiscover": {
+      "x": 510,
+      "y": 1151,
+      "w": 390,
+      "text": "The week's pick in its own art, then shelves. Play now is the web's strength said plainly: these open at once, with nothing to install. Made for carlOS ends with Make one, which opens the Workshop: a game is an app the system can make too."
+    },
+    "HubFriends": {
+      "x": 1020,
+      "y": 1151,
+      "w": 390,
+      "text": "An invite is a message, so it waits here and in Messages alike. Each person says what they did last and offers the one thing to do back. The week's board is only your friends, never the world. No account: friends are contacts, seen only by games made for carlOS, and only the ones you pick."
+    },
+    "HubGame": {
+      "x": 1530,
+      "y": 1151,
+      "w": 390,
+      "text": "The game's colour runs from the top edge, as the Store's pages do, with its art large. Play is the only button: a game made for carlOS installs as it opens (3.1 MB), and Remove is a long press away. Progress comes from the game through the API. The facts say what it gets and what it never sees."
+    },
+    "HubSearch": {
+      "x": 2040,
+      "y": 1151,
+      "w": 390,
+      "text": "Search says when the catalogue has nothing, then brings the web. A web result isn't reviewed, so it plays in a tab first; the system has opened it and says what it found: touch works, full screen, trackers blocked, or that it needs a keyboard. Keep, from the tab's More, makes it an app."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1555,
+      "text": "B · The console · Dec 6",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1635,
+      "w": 900,
+      "text": "Games opens as a console: the game in focus fills the screen with its art, and everything works with a thumb or a controller, in portrait, on its side, or on a television through a dock. Games are kept suspended and resume at once; a game bar opens over any game. It is the most spectacular and the most ready for a controller and a big screen. It leaves Metro's calm chrome for art, and needs good art for every game, which the web doesn't always give: Games uses the manifest's screenshots and icons, then the page's preview image, else the game's colour and its name."
+    },
+    "ConsoleHome": {
+      "x": 0,
+      "y": 2706,
+      "w": 390,
+      "text": "The art of the game in focus reaches the top edge, under a status bar gone transparent. Its state leads (suspended 20 minutes ago, ready), then the name at nearly Display size and one button, Resume. Ready to play is the row the thumb or the controller moves along: the focused cover carries the accent frame, a green square marks a suspended game. Under it what is new on the web this week."
+    },
+    "ConsoleLandscape": {
+      "x": 510,
+      "y": 2252,
+      "w": 620,
+      "text": "The same launcher with the phone turned or docked: the art fills the screen, the words sit on the left over a scrim, the row runs along the bottom. With a controller connected, each action shows its button (A Resume, Y Details, the bumpers browse, Menu opens the game bar). The navigation bar is hidden here; a swipe from the bottom edge brings it back."
+    },
+    "ConsoleGameBar": {
+      "x": 1474,
+      "y": 2252,
+      "w": 620,
+      "text": "Pulled down from the top edge, or the controller's home button: the game holds still under a scrim and the bar is a solid panel with level 3's shadow. Mustache Run is made for carlOS, so it was told to pause and says when it last saved, and it can invite a friend. A web game gets the same bar without Saved and Invite; its pause freezes the frame instead of telling the game."
+    },
+    "ConsoleResume": {
+      "x": 2438,
+      "y": 2706,
+      "w": 390,
+      "text": "Each suspended game is its frozen last frame. What each costs is said on it: a game made for carlOS saves, so closing it costs nothing and it comes back where it was; a web game stays in memory, so its size shows, and the oldest says it closes next. Reached from a long press on Resume or the controller's home button held."
+    },
+    "band-2": {
+      "x": 0,
+      "y": 3110,
+      "text": "C · The feed · Dec 6",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-2-note": {
+      "x": 0,
+      "y": 3190,
+      "w": 900,
+      "text": "On the web a game is one tap away, with nothing to download, and only the web can do this: discovery is a feed of games you can play where they are. One game fills the screen with its preview, live once the finger rests on it; Play grows it into the game right there, Keep puts it on Start, a swipe up brings the next. It is the most fun and the most the web's own. It risks data, battery and the feel of a social feed, so: only the card under the finger runs, never two; previews load on Wi-Fi (Settings › Games › Live previews); no likes, no counts of strangers, no ads between cards, and the feed ends at thirty a week."
+    },
+    "FeedCard": {
+      "x": 0,
+      "y": 4280,
+      "w": 390,
+      "text": "The preview is the game itself, muted, running once the finger has rested on the card for a moment; until then a still. Why it is here leads (because you kept 2048), then the name, the line, the kind and what it plays with. Play and Keep are the two answers. The count says where you are in the week's thirty: the feed has an end."
+    },
+    "FeedPlaying": {
+      "x": 510,
+      "y": 4280,
+      "w": 390,
+      "text": "The card grows into the game from where it was (origin motion), the status and navigation bars give way, and one strip of the system's stays at the top: the game's name, Keep, and X back to the same place in the feed. A swipe up from the edge handle brings the bar back."
+    },
+    "FeedKeep": {
+      "x": 1020,
+      "y": 4280,
+      "w": 390,
+      "text": "Lightbridge came from a search of the web, not from the catalogue, so the sheet says so and says what carlOS found when it opened the game: touch, full screen, offline, trackers blocked, and the limits of a web game (saves on this phone only). A web game asks nothing at install; the camera or microphone are asked when it needs them, as in the browser."
+    },
+    "FeedKept": {
+      "x": 1530,
+      "y": 4280,
+      "w": 390,
+      "text": "The other place is what you kept: today's games first, done or not, then the tiles exactly as Start shows them, then what you played from the feed and didn't keep, a tap away from keeping. Nothing here was installed without a Keep."
+    },
+    "FeedEnd": {
+      "x": 2040,
+      "y": 4280,
+      "w": 390,
+      "text": "The feed stops at thirty and says so, with what the week was in three numbers. Search goes to the web; there is no endless next."
+    },
+    "band-3": {
+      "x": 0,
+      "y": 4684,
+      "text": "D · Made for carlOS: the Games API · Dec 6",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-3-note": {
+      "x": 0,
+      "y": 4764,
+      "w": 900,
+      "text": "Whichever concept is chosen, a game made for carlOS reaches past Games: its tile on Start, its invites in Messages, its turns as notifications, its controls drawn by the system. The Games API is part of the host API (@lightstart/rpc), each call needing a capability granted at the install sheet. The line stays honest: any web game works and gets an app's place, full screen and the game bar; a game made for carlOS also gets saves in your Files, a real pause and resume, a live tile, friends from Messages with no account, the system's touch controls and vibration."
+    },
+    "ApiCompare": {
+      "x": 0,
+      "y": 5835,
+      "w": 620,
+      "text": "The reference for the line between the two kinds, and a sketch of what a game calls. Each answer for a web game is what the web already gives; nothing is promised that a site can't back."
+    },
+    "ApiStart": {
+      "x": 1020,
+      "y": 5835,
+      "w": 390,
+      "text": "A live tile says what the game sends through the API: your turn in Truco, today's Quadrado, Ana's new best. Lichess is a web game; its adapter reads whose move it is. A plain web game's tile is its art and name. Games itself is a tile in its own red."
+    },
+    "ApiInvite": {
+      "x": 1530,
+      "y": 5835,
+      "w": 390,
+      "text": "Bruno's invite is a card in the conversation: the game's art, what it is, Play. No account: the game opens straight into the match. Later his turn arrives as a banner with the game's own answers (accept, raise to six, fold), played without opening anything."
+    },
+    "ApiInstall": {
+      "x": 2040,
+      "y": 5835,
+      "w": 390,
+      "text": "The sheet names each thing the game uses, as a switch, in plain words: saves, people from Messages (never the messages), turns as notifications, vibration. Each can be changed later. Size, offline and where it was reviewed close it."
+    },
+    "ApiControls": {
+      "x": 2550,
+      "y": 5381,
+      "w": 620,
+      "text": "A game declares its buttons; carlOS draws them the same way in every game, translucent squares over the corners, and a vibration on each press. Hold one to move or resize it, and the layout is kept per game. With a controller connected they go away and the buttons map to it."
+    },
+    "GamesArt": {
+      "x": 3514,
+      "y": 5835,
+      "w": 390,
+      "text": "Each game in the catalogue gets its colour and a flat motif, drawn by carlOS, so a shelf reads as one system. A game found on the web uses its manifest's icon and screenshots, else its colour and its name."
+    }
+  },
+  "designSystems": []
+}

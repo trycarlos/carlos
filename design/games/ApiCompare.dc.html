@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en" data-size="compact">
+<head>
+<meta charset="utf-8">
+<title>Two kinds of game, side by side</title>
+<style>
+/* Generated from design/system/tokens.mjs (theme night); do not edit. */
+:root {
+  --font: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+  --ground: #0c0e15;
+  --bar: #121419;
+  --pane: #16181f;
+  --surface: #1b1e26;
+  --chrome: #23272f;
+  --raised: #262a35;
+  --field: #101218;
+  --hover: #2b2f39;
+  --scrim: rgba(6, 7, 12, 0.6);
+  --text: #eef0f4;
+  --text2: #9ca3af;
+  --text3: #6b7280;
+  --accent: #2d7dff;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(45, 125, 255, 0.2);
+  --accent-text: #8fb6ff;
+  --secure: #6fcf97;
+  --warning: #f0a30a;
+  --danger: #e5484d;
+  --shadow1: 0 -6px 18px rgba(0, 0, 0, 0.22);
+  --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
+  --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --cobalt: #0050ef;
+  --emerald: #008a00;
+  --crimson: #a20025;
+  --orange: #fa6800;
+  --magenta: #d80073;
+  --teal: #00aba9;
+  --violet: #6a00ff;
+  --steel: #4d5b70;
+  --amber: #f0a30a;
+  --mauve: #76608a;
+  --cyan: #1ba1e2;
+  --lime: #60a917;
+  --night: #1e2433;
+  --app-browser: var(--cobalt);
+  --app-files: var(--amber);
+  --app-music: var(--magenta);
+  --app-settings: var(--steel);
+  --app-terminal: var(--#0b0e14);
+  --app-notes: var(--violet);
+  --app-photos: var(--emerald);
+  --app-calendar: var(--crimson);
+  --app-mail: var(--mauve);
+  --app-messages: var(--teal);
+  --app-store: var(--cyan);
+  --app-camera: var(--orange);
+  --app-tasks: var(--crimson);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --tile-gap: 6px;
+  --taskbar: 52px;
+  --titlebar: 40px;
+  --statusbar: 44px;
+  --gesturebar: 34px;
+  --navbar: 48px;
+  --navbar-inset: 6px;
+  --navbar-side: 12px;
+  --navbar-width: 240px;
+  --navbar-clear: 62px;
+  --row-pointer: 44px;
+  --row-touch: 56px;
+  --row-rich: 64px;
+  --focus-ring: 2px;
+  --motion-instant: 100ms;
+  --motion-state: 150ms;
+  --motion-enter: 250ms;
+  --motion-leave: 150ms;
+  --motion-page: 300ms;
+  --motion-move: 350ms;
+  --motion-tile-turn: 600ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-press: 0.97;
+  --motion-slide: 24px;
+  --motion-stagger: 20ms;
+  --motion-stagger-max: 8;
+  --motion-spring-snappy: linear(0, 0.0528, 0.1633, 0.294, 0.4237, 0.5417, 0.6431, 0.7271, 0.7947, 0.8478, 0.8887, 0.9197, 0.9429, 0.9599, 0.9723, 0.9812, 0.9874, 0.9918, 0.9947, 0.9968, 0.9981, 0.9989, 0.9995, 0.9998, 1);
+  --motion-spring-snappy-duration: 400ms;
+  --motion-spring-smooth: linear(0, 0.0292, 0.0953, 0.1811, 0.2748, 0.3688, 0.4584, 0.5407, 0.6145, 0.6793, 0.7354, 0.7833, 0.8237, 0.8574, 0.8855, 0.9085, 0.9273, 0.9426, 0.9549, 0.9647, 0.9726, 0.9788, 0.9837, 0.9876, 0.9906, 0.9929, 0.9947, 0.9961, 0.9971, 0.9979, 0.9985, 0.999, 0.9993, 0.9995, 1);
+  --motion-spring-smooth-duration: 567ms;
+  --motion-spring-bouncy: linear(0, 0.0416, 0.1418, 0.2777, 0.4303, 0.5841, 0.7277, 0.8532, 0.9565, 1.0357, 1.0916, 1.1262, 1.1425, 1.1443, 1.1351, 1.1185, 1.0978, 1.0753, 1.0534, 1.0333, 1.0161, 1.0022, 0.9918, 0.9848, 0.9807, 0.979, 0.9794, 0.9811, 0.9837, 0.9869, 0.9901, 0.9932, 0.996, 0.9984, 1.0002, 1.0016, 1.0024, 1.0029, 1.0031, 1.0029, 1.0026, 1.0022, 1.0018, 1.0013, 1.0008, 1.0005, 1.0001, 0.9999, 1);
+  --motion-spring-bouncy-duration: 800ms;
+  --margin: 32px;
+  --tile-unit: 92px;
+  --type-display: 300 64px/1 var(--font);
+  --track-display: -0.02em;
+  --type-headline: 300 42px/1.1 var(--font);
+  --track-headline: -0.01em;
+  --type-title: 350 22px/1.25 var(--font);
+  --track-title: 0;
+  --type-body: 400 14px/1.45 var(--font);
+  --track-body: 0;
+  --type-label: 400 13px/1.3 var(--font);
+  --track-label: 0;
+  --type-caption: 400 12px/1.35 var(--font);
+  --track-caption: 0;
+  --type-eyebrow: 600 11px/1.3 var(--font);
+  --track-eyebrow: 0.14em;
+  --name: carlos-night;
+  --canvas-background: #0c0e15;
+  --canvas-backdrop: rgba(6, 7, 12, 0.6);
+  --text-color: #eef0f4;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --text-accent: #8fb6ff;
+  --color-primary: #2d7dff;
+  --color-primary-lighter: hsl(217 100% 79%);
+  --color-primary-light: hsl(217 100% 69%);
+  --color-primary-dark: hsl(217 100% 49%);
+  --color-primary-darker: hsl(217 100% 39%);
+  --color-on-primary: #ffffff;
+  --color-on-primary-lighter: hsl(0 0% 100%);
+  --color-on-primary-light: hsl(0 0% 100%);
+  --color-on-primary-dark: hsl(0 0% 90%);
+  --color-on-primary-darker: hsl(0 0% 80%);
+  --color-primary-soft: rgba(45, 125, 255, 0.2);
+  --color-bar: #121419;
+  --color-bar-lighter: hsl(223 16% 28%);
+  --color-bar-light: hsl(223 16% 18%);
+  --color-bar-dark: hsl(223 16% 0%);
+  --color-bar-darker: hsl(223 16% 0%);
+  --color-on-bar: #ffffff;
+  --color-pane: #16181f;
+  --color-pane-lighter: hsl(227 17% 30%);
+  --color-pane-light: hsl(227 17% 20%);
+  --color-pane-dark: hsl(227 17% 0%);
+  --color-pane-darker: hsl(227 17% 0%);
+  --color-on-pane: #ffffff;
+  --color-surface: #1b1e26;
+  --color-surface-lighter: hsl(224 17% 33%);
+  --color-surface-light: hsl(224 17% 23%);
+  --color-surface-dark: hsl(224 17% 3%);
+  --color-surface-darker: hsl(224 17% 0%);
+  --color-on-surface: #ffffff;
+  --color-chrome: #23272f;
+  --color-chrome-lighter: hsl(220 15% 36%);
+  --color-chrome-light: hsl(220 15% 26%);
+  --color-chrome-dark: hsl(220 15% 6%);
+  --color-chrome-darker: hsl(220 15% 0%);
+  --color-on-chrome: #ffffff;
+  --color-raised: #262a35;
+  --color-raised-lighter: hsl(224 16% 38%);
+  --color-raised-light: hsl(224 16% 28%);
+  --color-raised-dark: hsl(224 16% 8%);
+  --color-raised-darker: hsl(224 16% 0%);
+  --color-on-raised: #ffffff;
+  --color-field: #101218;
+  --color-field-lighter: hsl(225 20% 28%);
+  --color-field-light: hsl(225 20% 18%);
+  --color-field-dark: hsl(225 20% 0%);
+  --color-field-darker: hsl(225 20% 0%);
+  --color-on-field: #ffffff;
+  --color-hover: #2b2f39;
+  --color-hover-lighter: hsl(223 14% 40%);
+  --color-hover-light: hsl(223 14% 30%);
+  --color-hover-dark: hsl(223 14% 10%);
+  --color-hover-darker: hsl(223 14% 0%);
+  --color-on-hover: #ffffff;
+  --color-success: #6fcf97;
+  --color-success-lighter: hsl(145 50% 82%);
+  --color-success-light: hsl(145 50% 72%);
+  --color-success-dark: hsl(145 50% 52%);
+  --color-success-darker: hsl(145 50% 42%);
+  --color-on-success: #000000;
+  --color-warning: #f0a30a;
+  --color-warning-lighter: hsl(40 92% 69%);
+  --color-warning-light: hsl(40 92% 59%);
+  --color-warning-dark: hsl(40 92% 39%);
+  --color-warning-darker: hsl(40 92% 29%);
+  --color-on-warning: #000000;
+  --color-danger: #e5484d;
+  --color-danger-lighter: hsl(358 75% 79%);
+  --color-danger-light: hsl(358 75% 69%);
+  --color-danger-dark: hsl(358 75% 49%);
+  --color-danger-darker: hsl(358 75% 39%);
+  --color-on-danger: #000000;
+  --color-cobalt: #0050ef;
+  --color-cobalt-lighter: hsl(220 100% 67%);
+  --color-cobalt-light: hsl(220 100% 57%);
+  --color-cobalt-dark: hsl(220 100% 37%);
+  --color-cobalt-darker: hsl(220 100% 27%);
+  --color-on-cobalt: #ffffff;
+  --color-emerald: #008a00;
+  --color-emerald-lighter: hsl(120 100% 47%);
+  --color-emerald-light: hsl(120 100% 37%);
+  --color-emerald-dark: hsl(120 100% 17%);
+  --color-emerald-darker: hsl(120 100% 7%);
+  --color-on-emerald: #000000;
+  --color-crimson: #a20025;
+  --color-crimson-lighter: hsl(346 100% 52%);
+  --color-crimson-light: hsl(346 100% 42%);
+  --color-crimson-dark: hsl(346 100% 22%);
+  --color-crimson-darker: hsl(346 100% 12%);
+  --color-on-crimson: #ffffff;
+  --color-orange: #fa6800;
+  --color-orange-lighter: hsl(25 100% 69%);
+  --color-orange-light: hsl(25 100% 59%);
+  --color-orange-dark: hsl(25 100% 39%);
+  --color-orange-darker: hsl(25 100% 29%);
+  --color-on-orange: #000000;
+  --color-magenta: #d80073;
+  --color-magenta-lighter: hsl(328 100% 62%);
+  --color-magenta-light: hsl(328 100% 52%);
+  --color-magenta-dark: hsl(328 100% 32%);
+  --color-magenta-darker: hsl(328 100% 22%);
+  --color-on-magenta: #ffffff;
+  --color-teal: #00aba9;
+  --color-teal-lighter: hsl(179 100% 54%);
+  --color-teal-light: hsl(179 100% 44%);
+  --color-teal-dark: hsl(179 100% 24%);
+  --color-teal-darker: hsl(179 100% 14%);
+  --color-on-teal: #000000;
+  --color-violet: #6a00ff;
+  --color-violet-lighter: hsl(265 100% 70%);
+  --color-violet-light: hsl(265 100% 60%);
+  --color-violet-dark: hsl(265 100% 40%);
+  --color-violet-darker: hsl(265 100% 30%);
+  --color-on-violet: #ffffff;
+  --color-steel: #4d5b70;
+  --color-steel-lighter: hsl(216 19% 57%);
+  --color-steel-light: hsl(216 19% 47%);
+  --color-steel-dark: hsl(216 19% 27%);
+  --color-steel-darker: hsl(216 19% 17%);
+  --color-on-steel: #ffffff;
+  --color-amber: #f0a30a;
+  --color-amber-lighter: hsl(40 92% 69%);
+  --color-amber-light: hsl(40 92% 59%);
+  --color-amber-dark: hsl(40 92% 39%);
+  --color-amber-darker: hsl(40 92% 29%);
+  --color-on-amber: #000000;
+  --color-mauve: #76608a;
+  --color-mauve-lighter: hsl(271 18% 66%);
+  --color-mauve-light: hsl(271 18% 56%);
+  --color-mauve-dark: hsl(271 18% 36%);
+  --color-mauve-darker: hsl(271 18% 26%);
+  --color-on-mauve: #ffffff;
+  --color-cyan: #1ba1e2;
+  --color-cyan-lighter: hsl(200 79% 70%);
+  --color-cyan-light: hsl(200 79% 60%);
+  --color-cyan-dark: hsl(200 79% 40%);
+  --color-cyan-darker: hsl(200 79% 30%);
+  --color-on-cyan: #000000;
+  --color-lime: #60a917;
+  --color-lime-lighter: hsl(90 76% 58%);
+  --color-lime-light: hsl(90 76% 48%);
+  --color-lime-dark: hsl(90 76% 28%);
+  --color-lime-darker: hsl(90 76% 18%);
+  --color-on-lime: #000000;
+  --color-night: #1e2433;
+  --color-night-lighter: hsl(223 26% 36%);
+  --color-night-light: hsl(223 26% 26%);
+  --color-night-dark: hsl(223 26% 6%);
+  --color-night-darker: hsl(223 26% 0%);
+  --color-on-night: #ffffff;
+  --color-app-browser: #0050ef;
+  --color-app-browser-lighter: hsl(220 100% 67%);
+  --color-app-browser-light: hsl(220 100% 57%);
+  --color-app-browser-dark: hsl(220 100% 37%);
+  --color-app-browser-darker: hsl(220 100% 27%);
+  --color-on-app-browser: #ffffff;
+  --color-app-files: #f0a30a;
+  --color-app-files-lighter: hsl(40 92% 69%);
+  --color-app-files-light: hsl(40 92% 59%);
+  --color-app-files-dark: hsl(40 92% 39%);
+  --color-app-files-darker: hsl(40 92% 29%);
+  --color-on-app-files: #000000;
+  --color-app-music: #d80073;
+  --color-app-music-lighter: hsl(328 100% 62%);
+  --color-app-music-light: hsl(328 100% 52%);
+  --color-app-music-dark: hsl(328 100% 32%);
+  --color-app-music-darker: hsl(328 100% 22%);
+  --color-on-app-music: #ffffff;
+  --color-app-settings: #4d5b70;
+  --color-app-settings-lighter: hsl(216 19% 57%);
+  --color-app-settings-light: hsl(216 19% 47%);
+  --color-app-settings-dark: hsl(216 19% 27%);
+  --color-app-settings-darker: hsl(216 19% 17%);
+  --color-on-app-settings: #ffffff;
+  --color-app-terminal: #0b0e14;
+  --color-app-terminal-lighter: hsl(220 29% 26%);
+  --color-app-terminal-light: hsl(220 29% 16%);
+  --color-app-terminal-dark: hsl(220 29% 0%);
+  --color-app-terminal-darker: hsl(220 29% 0%);
+  --color-on-app-terminal: #ffffff;
+  --color-app-notes: #6a00ff;
+  --color-app-notes-lighter: hsl(265 100% 70%);
+  --color-app-notes-light: hsl(265 100% 60%);
+  --color-app-notes-dark: hsl(265 100% 40%);
+  --color-app-notes-darker: hsl(265 100% 30%);
+  --color-on-app-notes: #ffffff;
+  --color-app-photos: #008a00;
+  --color-app-photos-lighter: hsl(120 100% 47%);
+  --color-app-photos-light: hsl(120 100% 37%);
+  --color-app-photos-dark: hsl(120 100% 17%);
+  --color-app-photos-darker: hsl(120 100% 7%);
+  --color-on-app-photos: #000000;
+  --color-app-calendar: #a20025;
+  --color-app-calendar-lighter: hsl(346 100% 52%);
+  --color-app-calendar-light: hsl(346 100% 42%);
+  --color-app-calendar-dark: hsl(346 100% 22%);
+  --color-app-calendar-darker: hsl(346 100% 12%);
+  --color-on-app-calendar: #ffffff;
+  --color-app-mail: #76608a;
+  --color-app-mail-lighter: hsl(271 18% 66%);
+  --color-app-mail-light: hsl(271 18% 56%);
+  --color-app-mail-dark: hsl(271 18% 36%);
+  --color-app-mail-darker: hsl(271 18% 26%);
+  --color-on-app-mail: #ffffff;
+  --color-app-messages: #00aba9;
+  --color-app-messages-lighter: hsl(179 100% 54%);
+  --color-app-messages-light: hsl(179 100% 44%);
+  --color-app-messages-dark: hsl(179 100% 24%);
+  --color-app-messages-darker: hsl(179 100% 14%);
+  --color-on-app-messages: #000000;
+  --color-app-store: #1ba1e2;
+  --color-app-store-lighter: hsl(200 79% 70%);
+  --color-app-store-light: hsl(200 79% 60%);
+  --color-app-store-dark: hsl(200 79% 40%);
+  --color-app-store-darker: hsl(200 79% 30%);
+  --color-on-app-store: #000000;
+  --color-app-camera: #fa6800;
+  --color-app-camera-lighter: hsl(25 100% 69%);
+  --color-app-camera-light: hsl(25 100% 59%);
+  --color-app-camera-dark: hsl(25 100% 39%);
+  --color-app-camera-darker: hsl(25 100% 29%);
+  --color-on-app-camera: #000000;
+  --color-app-tasks: #a20025;
+  --color-app-tasks-lighter: hsl(346 100% 52%);
+  --color-app-tasks-light: hsl(346 100% 42%);
+  --color-app-tasks-dark: hsl(346 100% 22%);
+  --color-app-tasks-darker: hsl(346 100% 12%);
+  --color-on-app-tasks: #ffffff;
+  --border-color: #2b2f39;
+  --border-width: 1px;
+  --shadow-1: 0 -6px 18px rgba(0, 0, 0, 0.22);
+  --shadow-2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
+  --shadow-3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-field: none;
+  --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --radius-field: 0;
+  --radius-selector: 0;
+  --radius-box: 0;
+  --lc-switch-width: 44px;
+  --lc-switch-height: 22px;
+  --lc-switch-padding: 4px;
+  --lc-switch-thumb-size: 14px;
+  --lc-switch-border-radius: 0;
+  --lc-switch-thumb-border-radius: 0;
+  --lc-switch-thumb-shadow: none;
+  --lc-switch-track-background: #2b2f39;
+  --lc-switch-checked-track-background: #2d7dff;
+  --lc-switch-thumb-background: #9ca3af;
+  --lc-switch-thumb-checked-background: #ffffff;
+  --lc-segmented-track-background: #101218;
+  --lc-segmented-border-radius: 0;
+  --lc-segmented-gap: 0;
+  --lc-segmented-track-padding: 0;
+  --lc-segmented-option-padding: 0 12px;
+  --lc-segmented-option-min-height: 32px;
+  --lc-segmented-font-size: 13px;
+  --lc-segmented-line-height: 1.3;
+  --lc-segmented-font-weight: 400;
+  --lc-segmented-selected-font-weight: 600;
+  --lc-segmented-color: #9ca3af;
+  --lc-segmented-hover-color: #eef0f4;
+  --lc-segmented-hover-background: #2b2f39;
+  --lc-segmented-selected-background: #2d7dff;
+  --lc-segmented-selected-color: #ffffff;
+  --lc-input-width: 100%;
+  --lc-input-height: 44px;
+  --lc-input-padding-x: 14px;
+  --lc-input-padding-y: 0;
+  --lc-input-background: #101218;
+  --lc-input-color: #eef0f4;
+  --lc-input-border-width: 0;
+  --lc-input-border-radius: 0;
+  --lc-input-font-size: 14px;
+  --lc-input-font-weight: 400;
+  --lc-input-line-height: 1.45;
+  --lc-input-placeholder-color: #6b7280;
+  --lc-input-shadow: none;
+  --lc-input-focus-shadow: none;
+  --lc-input-focus-background: #101218;
+  --lc-input-transition: none;
+  --lc-search-background: #101218;
+  --lc-search-color: #eef0f4;
+  --lc-search-border-width: 0;
+  --lc-search-border-radius: 0;
+  --lc-search-icon-color: #6b7280;
+  --lc-search-placeholder: #6b7280;
+  --lc-search-shadow: none;
+  --lc-button-md-height: 32px;
+  --lc-button-md-padding-x: 14px;
+  --lc-button-md-font-size: 13px;
+  --lc-button-line-height: 1.3;
+  --lc-button-font-weight: 400;
+  --lc-button-primary-font-weight: 600;
+  --lc-button-border-radius: 0;
+  --lc-button-border-width: 0;
+  --lc-button-shadow: none;
+  --lc-button-background: #2b2f39;
+  --lc-button-color: #eef0f4;
+  --lc-button-default-hover-background: #23272f;
+  --lc-button-primary-background: #2d7dff;
+  --lc-button-primary-border-color: #2d7dff;
+  --lc-button-primary-color: #ffffff;
+  --lc-button-primary-hover-background: var(--color-primary-light);
+  --lc-button-primary-hover-border-color: var(--color-primary-light);
+  --lc-button-disabled-opacity: 0.4;
+  --lc-slider-height: 32px;
+  --lc-slider-track-h: 4px;
+  --lc-slider-thumb-size: 0;
+  --lc-slider-thumb-border-width: 0;
+  --lc-slider-thumb-shadow: none;
+  --lc-slider-border-radius: 0;
+  --lc-slider-thumb-border-radius: 0;
+  --lc-slider-fill-color: #eef0f4;
+  --lc-slider-track-background: #2b2f39;
+  --lc-empty-state-gap: 0;
+  --lc-empty-state-padding: 16px;
+  --lc-empty-state-color: #9ca3af;
+  --lc-empty-state-align: stretch;
+  --lc-empty-state-text-align: start;
+  --lc-empty-state-desc-size: 13px;
+  --lc-empty-state-desc-opacity: 1;
+  --lc-empty-state-desc-max-width: none;
+  --lc-empty-state-desc-line-height: 1.3;
+  --lc-list-row-gap: 14px;
+  --lc-list-row-padding: 0 16px;
+  --lc-list-row-background: transparent;
+  --lc-list-row-color: #eef0f4;
+  --lc-list-row-border-width: 0;
+  --lc-list-row-border-radius: 0;
+  --lc-list-row-label-size: 14px;
+  --lc-list-row-label-font-weight: 400;
+  --lc-list-row-hint-size: 12px;
+  --lc-list-row-hint-font-weight: 400;
+  --lc-list-row-hint-color: #9ca3af;
+  --lc-list-row-meta-size: 12px;
+  --lc-list-row-meta-font-weight: 400;
+  --lc-list-row-meta-color: #6b7280;
+  --lc-list-row-hover-background: #2b2f39;
+  --lc-setting-row-gap: 24px;
+  --lc-setting-row-min-height: 52px;
+  --lc-setting-row-padding: 14px 20px;
+  --lc-setting-row-background: #262a35;
+  --lc-setting-row-border-width: 0;
+  --lc-setting-row-text-gap: 2px;
+  --lc-setting-row-label-color: #eef0f4;
+  --lc-setting-row-description-color: #9ca3af;
+  --lc-setting-row-control-gap: 12px;
+}
+
+@media (max-width: 599px) {
+  :root {
+    --margin: 16px;
+    --type-display: 300 56px/1 var(--font);
+    --track-display: -0.02em;
+    --type-headline: 300 34px/1.1 var(--font);
+    --track-headline: -0.01em;
+    --type-title: 350 20px/1.25 var(--font);
+    --track-title: 0;
+    --type-body: 400 15px/1.45 var(--font);
+    --track-body: 0;
+    --type-label: 400 13px/1.3 var(--font);
+    --track-label: 0;
+    --type-caption: 400 12px/1.35 var(--font);
+    --track-caption: 0;
+    --type-eyebrow: 600 11px/1.3 var(--font);
+    --track-eyebrow: 0.14em;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1199px) {
+  :root {
+    --margin: 24px;
+    --tile-unit: 120px;
+  }
+}
+
+
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawkl.ttf"); font-weight: 300; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawksl.ttf"); font-weight: 350; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawk.ttf"); font-weight: 400; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawksb.ttf"); font-weight: 600; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawkb.ttf"); font-weight: 700; }
+/* Album covers drawn in CSS (the mockups' music has no real art): .cover.c1 … .c12. */
+.cover { position: relative; overflow: hidden; }
+.cover::before, .cover::after { content: ""; position: absolute; border-radius: 50%; }
+.c1 { background: linear-gradient(160deg, #ff8a5c, #c02e68); }
+.c1::before { inset: 22% 22% auto auto; width: 44%; height: 44%; background: rgba(255, 230, 180, 0.9); }
+.c1::after { inset: auto -10% -24% auto; width: 80%; height: 50%; border-radius: 50% 50% 0 0; background: rgba(60, 10, 50, 0.6); }
+.c2 { background: linear-gradient(180deg, #0b1b3a, #2a4b8f); }
+.c2::before { inset: 12% 10%; border-radius: 0; border-top: 1px solid rgba(255,255,255,0.4); border-bottom: 1px solid rgba(255,255,255,0.4); }
+.c2::after { inset: 36% 30%; border-radius: 2px; background: rgba(255, 255, 255, 0.92); transform: rotate(12deg); }
+.c3 { background: radial-gradient(circle at 50% 50%, #1b1b1f 0 36%, #2b2b33 36.5% 48%, #1b1b1f 48.5%); }
+.c3::before { inset: 30%; width: 40%; height: 40%; border: 10px solid #e8d26a; }
+.c4 { background: linear-gradient(135deg, #f3e8d2, #d9c4a4); }
+.c4::before { inset: 18% auto auto 18%; width: 30%; height: 30%; background: #2b2a2a; }
+.c4::after { inset: auto 18% 18% auto; width: 30%; height: 30%; background: #c25a3a; }
+.c5 { background: linear-gradient(180deg, #0f0f12 0%, #0f0f12 60%, #1ed3b4 60%, #1ed3b4 100%); }
+.c5::before { inset: 22% auto auto 50%; width: 2px; height: 56%; border-radius: 0; background: #1ed3b4; }
+.c5::after { inset: auto auto 30% 20%; width: 60%; height: 2px; border-radius: 0; background: #0f0f12; }
+.c6 { background: linear-gradient(160deg, #a7d8f0, #4b7bb5); }
+.c6::before { inset: -20% -20% auto auto; width: 70%; height: 70%; background: rgba(255, 255, 255, 0.55); }
+.c6::after { inset: auto auto -10% -10%; width: 50%; height: 50%; background: rgba(20, 40, 90, 0.5); }
+.c7 { background: linear-gradient(135deg, #2a1a3e, #6b2d7a); }
+.c7::before { inset: 20%; border: 1px solid rgba(255,255,255,0.5); }
+.c7::after { inset: 34%; border: 1px solid rgba(255,255,255,0.5); }
+.c8 { background: linear-gradient(180deg, #e6e2da, #b9b3a7); }
+.c8::before { inset: 28% auto auto 28%; width: 44%; height: 44%; background: #1b1b1b; border-radius: 6px; transform: rotate(45deg); }
+.c9 { background: linear-gradient(160deg, #053b3b, #0f8f82); }
+.c9::before { inset: 10% auto auto 10%; width: 25%; height: 25%; background: #ffd166; }
+.c9::after { inset: auto 12% 12% auto; width: 50%; height: 50%; border: 2px solid rgba(255,255,255,0.6); }
+.c10 { background: linear-gradient(135deg, #ff3d6e, #ff9f43); }
+.c10::before { inset: 20% 20%; border-radius: 12%; background: rgba(0,0,0,0.25); }
+.c10::after { inset: 36% 36%; border-radius: 12%; background: rgba(255,255,255,0.85); }
+.c11 { background: url("../assets/covers/night-lines.jpg") center / cover; }
+.c12 { background: linear-gradient(135deg, #cfe8ff, #8fb3e0); }
+.c12::before { inset: auto 0 0 0; height: 45%; border-radius: 0; background: rgba(20, 40, 70, 0.75); }
+.c12::after { inset: 14% auto auto 60%; width: 20%; height: 20%; background: #fff6d6; }
+
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: var(--ground); color: var(--text); font: var(--type-body); -webkit-font-smoothing: antialiased; }
+.wall { background: linear-gradient(rgba(6, 8, 18, 0.25), rgba(6, 8, 18, 0.45)), url("../assets/wallpaper.png") center / cover; }
+.wall.dawn { background-image: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0)), url("../assets/wallpaper-dawn.png"); }
+.fill { position: absolute; inset: 0; }
+.col { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; }
+.grow { flex: 1; min-width: 0; min-height: 0; }
+.clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.display { font: var(--type-display); letter-spacing: var(--track-display); }
+.headline { font: var(--type-headline); letter-spacing: var(--track-headline); }
+.title { font: var(--type-title); }
+.label { font: var(--type-label); }
+.caption { font: var(--type-caption); color: var(--text2); }
+.eyebrow { font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; color: var(--text2); }
+.t2 { color: var(--text2); } .t3 { color: var(--text3); }
+
+
+.rows { display: flex; flex-direction: column; }
+.tiles { display: grid; grid-auto-flow: dense; gap: var(--tile-gap); }
+/* A wide tile's mark sits centred in the tile's left square, whose side is the tile's height. */
+carlos-tile.wide [part~=carlos-tile-glyph] { aspect-ratio: 1; }
+/* A board's commands keep their label on one line, as the shell's bar does. */
+carlos-command-bar [part~=carlos-command-bar-item] { flex: none; white-space: nowrap; }
+.lrow { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 var(--margin); }
+.lrow.detail { height: 36px; display: grid; grid-template-columns: var(--cols); gap: 0; padding: 0 22px; }
+.lrow .kind { display: grid; place-items: center; flex: none; color: #fff; }
+.lrow.rich .kind { width: 48px; height: 48px; }
+.lrow.detail .kind { width: 22px; height: 22px; }
+.lrow .thumb { flex: none; width: 48px; height: 48px; background-size: cover; background-position: center; }
+/* A rich list row is Files' row on a phone: 64 px tall, a 48 px kind square beside the words. */
+lc-list-row.rich { --lc-list-row-gap: 14px; --lc-list-row-padding: 0 16px; }
+lc-list-row.rich [part~=lc-list-row-row] { height: 64px; }
+lc-list-row.rich .kind, lc-list-row.rich .thumb { flex: none; width: 48px; height: 48px; }
+lc-list-row.rich .kind { display: grid; place-items: center; color: #fff; }
+lc-list-row.rich .thumb { background-size: cover; background-position: center; }
+lc-list-row.rich .kind svg { width: 22px; height: 22px; }
+.lrow .name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lrow .m { color: var(--text2); }
+.lrow.sel { background: var(--accent-soft); }
+.lrow.sel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+.lhead { display: grid; grid-template-columns: var(--cols); height: 34px; align-items: center; padding: 0 22px; color: var(--text2); font: var(--type-caption); }
+.caption-btns { display: flex; height: 100%; margin-left: auto; }
+.caption-btns span { display: grid; place-items: center; width: 46px; color: var(--text2); }
+.progress { flex: 1; height: 4px; background: var(--hover); }
+.progress i { display: block; height: 100%; background: var(--accent); }
+.dim { opacity: 0.75; }
+.fieldadd { display: inline-flex; align-items: center; gap: 8px; }
+.fieldadd > :is(lc-input, lc-search) { flex: 1; min-width: 0; }
+.fieldadd .lock { color: var(--secure); }
+.fieldtrail { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.slider { display: flex; align-items: center; gap: 12px; }
+.slider lc-slider { flex: 1; }
+
+/* The phone's status bar: the tag is display:contents, so the wrapper lays its readings out. */
+.status { display: flex; align-items: center; height: var(--statusbar); padding: 0 var(--margin); font: 600 14px/1 var(--font); flex: none; }
+.status .statusbar-state { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.status .signal { display: flex; align-items: center; gap: 4px; }
+.status .bars { display: flex; align-items: flex-end; gap: 2px; height: 10px; }
+.status .bars i { width: 3px; background: currentColor; opacity: 0.35; }
+.status .bars i:nth-child(1) { height: 3px; } .status .bars i:nth-child(2) { height: 5px; } .status .bars i:nth-child(3) { height: 7px; } .status .bars i:nth-child(4) { height: 9px; }
+.status .bars i.on { opacity: 1; }
+.status .tech { font-size: 10px; letter-spacing: 0.02em; }
+.status .battery { display: flex; align-items: center; gap: 5px; }
+.status .gauge { position: relative; width: 20px; height: 10px; box-shadow: inset 0 0 0 1.5px currentColor; }
+.status .gauge i { position: absolute; left: 3px; top: 3px; bottom: 3px; background: currentColor; }
+.status .wifi lc-icon { display: block; width: 16px; height: 16px; }
+.status .quiet lc-icon { display: block; width: 15px; height: 15px; }
+
+/* The phone's navigation bar: the tag is display:contents, so these are its buttons. */
+.navbar { position: absolute; left: 0; right: 0; bottom: var(--navbar-inset); height: var(--navbar); display: flex; padding: 0 var(--navbar-side); background: transparent; z-index: 30; }
+.navbar carlos-nav-bar { display: contents; }
+.navbar carlos-nav-bar button { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.navbar carlos-nav-bar button:active { transform: scale(var(--motion-press)); }
+.navbar carlos-nav-bar button lc-icon, .navbar carlos-nav-bar button svg { width: 22px; height: 22px; }
+.navbar carlos-nav-bar button.nav-home lc-icon, .navbar carlos-nav-bar button.nav-home svg { width: 30px; height: 30px; }
+
+
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawkl.ttf"); font-weight: 300; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawksl.ttf"); font-weight: 350; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawk.ttf"); font-weight: 400; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawksb.ttf"); font-weight: 600; }
+@font-face { font-family: "Selawik"; src: url("../assets/fonts/selawkb.ttf"); font-weight: 700; }
+/* Album covers drawn in CSS (the mockups' music has no real art): .cover.c1 … .c12. */
+.cover { position: relative; overflow: hidden; }
+.cover::before, .cover::after { content: ""; position: absolute; border-radius: 50%; }
+.c1 { background: linear-gradient(160deg, #ff8a5c, #c02e68); }
+.c1::before { inset: 22% 22% auto auto; width: 44%; height: 44%; background: rgba(255, 230, 180, 0.9); }
+.c1::after { inset: auto -10% -24% auto; width: 80%; height: 50%; border-radius: 50% 50% 0 0; background: rgba(60, 10, 50, 0.6); }
+.c2 { background: linear-gradient(180deg, #0b1b3a, #2a4b8f); }
+.c2::before { inset: 12% 10%; border-radius: 0; border-top: 1px solid rgba(255,255,255,0.4); border-bottom: 1px solid rgba(255,255,255,0.4); }
+.c2::after { inset: 36% 30%; border-radius: 2px; background: rgba(255, 255, 255, 0.92); transform: rotate(12deg); }
+.c3 { background: radial-gradient(circle at 50% 50%, #1b1b1f 0 36%, #2b2b33 36.5% 48%, #1b1b1f 48.5%); }
+.c3::before { inset: 30%; width: 40%; height: 40%; border: 10px solid #e8d26a; }
+.c4 { background: linear-gradient(135deg, #f3e8d2, #d9c4a4); }
+.c4::before { inset: 18% auto auto 18%; width: 30%; height: 30%; background: #2b2a2a; }
+.c4::after { inset: auto 18% 18% auto; width: 30%; height: 30%; background: #c25a3a; }
+.c5 { background: linear-gradient(180deg, #0f0f12 0%, #0f0f12 60%, #1ed3b4 60%, #1ed3b4 100%); }
+.c5::before { inset: 22% auto auto 50%; width: 2px; height: 56%; border-radius: 0; background: #1ed3b4; }
+.c5::after { inset: auto auto 30% 20%; width: 60%; height: 2px; border-radius: 0; background: #0f0f12; }
+.c6 { background: linear-gradient(160deg, #a7d8f0, #4b7bb5); }
+.c6::before { inset: -20% -20% auto auto; width: 70%; height: 70%; background: rgba(255, 255, 255, 0.55); }
+.c6::after { inset: auto auto -10% -10%; width: 50%; height: 50%; background: rgba(20, 40, 90, 0.5); }
+.c7 { background: linear-gradient(135deg, #2a1a3e, #6b2d7a); }
+.c7::before { inset: 20%; border: 1px solid rgba(255,255,255,0.5); }
+.c7::after { inset: 34%; border: 1px solid rgba(255,255,255,0.5); }
+.c8 { background: linear-gradient(180deg, #e6e2da, #b9b3a7); }
+.c8::before { inset: 28% auto auto 28%; width: 44%; height: 44%; background: #1b1b1b; border-radius: 6px; transform: rotate(45deg); }
+.c9 { background: linear-gradient(160deg, #053b3b, #0f8f82); }
+.c9::before { inset: 10% auto auto 10%; width: 25%; height: 25%; background: #ffd166; }
+.c9::after { inset: auto 12% 12% auto; width: 50%; height: 50%; border: 2px solid rgba(255,255,255,0.6); }
+.c10 { background: linear-gradient(135deg, #ff3d6e, #ff9f43); }
+.c10::before { inset: 20% 20%; border-radius: 12%; background: rgba(0,0,0,0.25); }
+.c10::after { inset: 36% 36%; border-radius: 12%; background: rgba(255,255,255,0.85); }
+.c11 { background: url("../assets/covers/night-lines.jpg") center / cover; }
+.c12 { background: linear-gradient(135deg, #cfe8ff, #8fb3e0); }
+.c12::before { inset: auto 0 0 0; height: 45%; border-radius: 0; background: rgba(20, 40, 70, 0.75); }
+.c12::after { inset: 14% auto auto 60%; width: 20%; height: 20%; background: #fff6d6; }
+
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: var(--ground); color: var(--text); font: var(--type-body); -webkit-font-smoothing: antialiased; }
+.wall { background: linear-gradient(rgba(6, 8, 18, 0.25), rgba(6, 8, 18, 0.45)), url("../assets/wallpaper.png") center / cover; }
+.wall.dawn { background-image: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0)), url("../assets/wallpaper-dawn.png"); }
+.fill { position: absolute; inset: 0; }
+.col { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; }
+.grow { flex: 1; min-width: 0; min-height: 0; }
+.clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.display { font: var(--type-display); letter-spacing: var(--track-display); }
+.headline { font: var(--type-headline); letter-spacing: var(--track-headline); }
+.title { font: var(--type-title); }
+.label { font: var(--type-label); }
+.caption { font: var(--type-caption); color: var(--text2); }
+.eyebrow { font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; color: var(--text2); }
+.t2 { color: var(--text2); } .t3 { color: var(--text3); }
+
+/* App icon: the app's colour, its glyph in white at half the tile */
+.app-icon { display: grid; place-items: center; flex: none; color: #fff; }
+.app-icon svg { width: 50%; height: 50%; }
+
+/* Tiles: square, solid, the name at the bottom-left, a count at the bottom-right */
+.tiles { display: grid; grid-auto-flow: dense; gap: var(--tile-gap); }
+.tile { position: relative; overflow: hidden; color: #fff; }
+.tile.s1 { grid-column: span 1; grid-row: span 1; }
+.tile.s2 { grid-column: span 2; grid-row: span 1; }
+.tile.s4 { grid-column: span 2; grid-row: span 2; }
+.tile .g { position: absolute; left: 0; top: 0; bottom: 0; aspect-ratio: 1; display: grid; place-items: center; }
+.tile .g svg { width: 38%; height: 38%; }
+.tile .g.text { font-weight: 600; }
+.tile .name { position: absolute; left: 8px; bottom: 6px; font: var(--type-caption); z-index: 2; }
+.tile .count { position: absolute; right: 8px; bottom: 3px; font-size: 16px; font-weight: 300; z-index: 2; }
+.tile .live { position: absolute; top: 10px; right: 10px; bottom: 24px; display: flex; flex-direction: column; justify-content: flex-end; z-index: 2; }
+.tile .live .big { font-size: 26px; font-weight: 300; line-height: 1.05; }
+.tile .live .line { font: var(--type-caption); }
+.tile .live .dim { opacity: 0.75; }
+.tile .photo, .tile .cover { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.tile .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55)); z-index: 1; }
+.tile.ink { color: #15171c; }
+.tile.sel::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--accent); }
+
+/* Buttons and fields */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; font: var(--type-label); color: var(--text); background: var(--raised); white-space: nowrap; }
+.btn svg { color: var(--text2); }
+.btn.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary svg { color: var(--on-accent); }
+.btn.flat { background: transparent; }
+.btn.touch { height: 44px; padding: 0 20px; }
+.field { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; background: var(--field); color: var(--text3); font: var(--type-label); }
+.field.touch { height: 48px; padding: 0 16px; font: var(--type-body); }
+.field .v { color: var(--text); }
+.field .lock { color: var(--secure); }
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; background: var(--accent-soft); color: var(--accent-text); font: 600 12px/1 var(--font); }
+.toggle { position: relative; width: 44px; height: 22px; flex: none; background: var(--hover); }
+.toggle::after { content: ""; position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; background: var(--text2); }
+.toggle.on { background: var(--accent); }
+.toggle.on::after { left: auto; right: 4px; background: #fff; }
+.slider { display: flex; align-items: center; gap: 12px; }
+.slider .track, .progress { flex: 1; height: 4px; background: var(--hover); }
+.slider .track i, .progress i { display: block; height: 100%; background: var(--text); }
+.progress i { background: var(--accent); }
+
+/* Pivots: the places of an app, as words; the nav pane is their Expanded form */
+.pivots { display: flex; gap: 26px; white-space: nowrap; font: var(--type-headline); letter-spacing: var(--track-headline); }
+.pivots span { color: var(--text3); }
+.pivots span.on { color: var(--text); }
+.nav { display: flex; flex-direction: column; padding: 12px 0; background: var(--pane); }
+.nav .label { margin: 16px 20px 6px; }
+.nav .item { position: relative; display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 20px; color: var(--text2); }
+.nav .item.on { background: var(--hover); color: var(--text); }
+.nav .item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+
+/* Commands: circles with labels at the bottom on touch, a row of flat buttons with a pointer */
+.cmdbar { display: flex; align-items: center; }
+.cmdbar.touch { justify-content: space-around; height: 84px; padding-bottom: 20px; background: var(--bar); box-shadow: var(--shadow1); }
+.cmdbar.touch .cmd { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 72px; font: var(--type-caption); color: var(--text); }
+.cmdbar.touch .cmd .ring { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--text); }
+.cmdbar.pointer { gap: 2px; height: 50px; padding: 0 12px; background: var(--chrome); }
+.cmdbar.pointer .sp { flex: 1; }
+
+/* Lists: rich rows on touch, detail columns with a pointer */
+.rows { display: flex; flex-direction: column; }
+.lrow { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 var(--margin); }
+.lrow.rich { height: var(--row-rich); }
+.lrow.detail { height: 36px; display: grid; grid-template-columns: var(--cols); gap: 0; padding: 0 22px; }
+.lrow .kind { display: grid; place-items: center; flex: none; color: #fff; }
+.lrow.rich .kind { width: 48px; height: 48px; }
+.lrow.detail .kind { width: 22px; height: 22px; }
+.lrow .thumb { flex: none; width: 48px; height: 48px; background-size: cover; background-position: center; }
+.lrow .name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lrow .m { color: var(--text2); }
+.lrow.sel { background: var(--accent-soft); }
+.lrow.sel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+.lhead { display: grid; grid-template-columns: var(--cols); height: 34px; align-items: center; padding: 0 22px; color: var(--text2); font: var(--type-caption); }
+
+/* Windows: a solid title bar, caption buttons at the right; level 2 */
+.win { position: absolute; display: flex; flex-direction: column; background: var(--surface); box-shadow: var(--shadow2); overflow: hidden; }
+.win.max { box-shadow: none; }
+.titlebar { display: flex; align-items: center; gap: 10px; height: var(--titlebar); padding-left: 14px; background: var(--chrome); font: var(--type-label); flex: none; }
+.titlebar .app-icon { width: 20px; height: 20px; }
+.caption-btns { display: flex; height: 100%; margin-left: auto; }
+.caption-btns span { display: grid; place-items: center; width: 46px; color: var(--text2); }
+.win.blur .titlebar { color: var(--text2); }
+
+/* The system bars */
+.taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--taskbar); display: flex; align-items: stretch; background: var(--bar); box-shadow: var(--shadow1); z-index: 20; }
+.taskbar .start { display: grid; place-items: center; width: 56px; color: var(--text); }
+.taskbar .start.on { background: var(--accent); color: #fff; }
+.taskbar .search { display: flex; align-items: center; gap: 10px; width: 320px; flex: none; white-space: nowrap; margin: 8px 6px; padding: 0 14px; background: var(--field); color: var(--text3); font: var(--type-label); }
+.taskbar .slot { position: relative; display: grid; place-items: center; width: 56px; }
+.taskbar .slot .app-icon { width: 28px; height: 28px; }
+.taskbar .slot.run::after { content: ""; position: absolute; bottom: 0; left: 16px; right: 16px; height: 3px; background: var(--text3); }
+.taskbar .slot.on { background: var(--hover); }
+.taskbar .slot.on::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
+.taskbar .tray { display: flex; align-items: center; gap: 16px; margin-left: auto; padding: 0 16px; }
+.taskbar .clock { text-align: right; font: var(--type-caption); color: var(--text); line-height: 1.35; }
+.status { display: flex; align-items: center; height: var(--statusbar); padding: 0 var(--margin); font: 600 14px/1 var(--font); flex: none; }
+.status .icons { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.status .signal { display: flex; align-items: center; gap: 4px; }
+.status .bars { display: flex; align-items: flex-end; gap: 2px; height: 10px; }
+.status .bars i { width: 3px; background: currentColor; opacity: 0.35; }
+.status .bars i:nth-child(1) { height: 3px; } .status .bars i:nth-child(2) { height: 5px; } .status .bars i:nth-child(3) { height: 7px; } .status .bars i:nth-child(4) { height: 9px; }
+.status .bars i.on { opacity: 1; }
+.status .tech { font-size: 10px; letter-spacing: 0.02em; }
+.status .battery { display: flex; align-items: center; gap: 5px; }
+.status .gauge { position: relative; width: 20px; height: 10px; box-shadow: inset 0 0 0 1.5px currentColor; }
+.status .gauge i { position: absolute; left: 3px; top: 3px; bottom: 3px; background: currentColor; }
+.navbar { position: absolute; left: 0; right: 0; bottom: var(--navbar-inset); height: var(--navbar); display: flex; padding: 0 var(--navbar-side); background: transparent; z-index: 30; }
+.navbar .nb { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.navbar .nb:active { transform: scale(var(--motion-press)); }
+
+/* Floating: flyouts (level 3), dialogs over a scrim (level 4), notifications */
+.flyout { position: absolute; background: var(--chrome); box-shadow: var(--shadow3); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--chrome); box-shadow: var(--shadow4); }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
+.dialog { position: absolute; background: var(--chrome); box-shadow: var(--shadow4); padding: 24px; }
+.note { display: flex; gap: 12px; padding: 12px; background: var(--raised); }
+.note .kind { display: grid; place-items: center; width: 36px; height: 36px; flex: none; color: #fff; }
+.qtoggle { display: flex; flex-direction: column; justify-content: space-between; padding: 10px; background: var(--raised); font: var(--type-caption); color: var(--text); }
+.qtoggle.on { background: var(--accent); color: #fff; }
+
+/* A web page: what a site draws, never the system's style */
+.page { position: relative; overflow: hidden; background: #fff; }
+.page img { position: absolute; top: -83px; left: 50%; transform: translateX(-50%); height: calc(100% + 119px); }
+
+
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--text); padding-bottom: var(--navbar-clear); }
+.screen.nobar { padding-bottom: 0; }
+.head { padding: 4px 16px 0; flex: none; }
+.head .pivots { font-size: 34px; margin-top: 2px; }
+.scrim { z-index: 21; }
+.sheet { z-index: 22; }
+.sheet .grip { width: 36px; height: 4px; margin: 10px auto 14px; background: var(--text3); }
+.hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 136px; padding: 14px 16px; overflow: hidden; color: #fff; }
+.hero .art { position: absolute; right: 20px; top: 20px; opacity: 0.92; }
+.apphead { display: flex; flex-direction: column; justify-content: flex-end; height: 176px; padding: 0 16px 16px; color: #fff; flex: none; }
+.wide lc-button { width: 100%; height: 48px; }
+.fieldadd { width: 100%; }
+.fact { display: flex; gap: 14px; align-items: flex-start; padding: 9px 16px; }
+.fact svg { margin-top: 2px; color: var(--text2); }
+.optrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; }
+.kind { display: grid; place-items: center; flex: none; }
+/* A game's art: its colour fills the box, its motif drawn centred over it (an SVG on a 100 grid that
+   scales with the box). Art is content, like an album cover, so it may be as rich as the game is. */
+.art-box { position: relative; overflow: hidden; display: grid; place-items: center; }
+.art-box > svg { width: 100%; height: 100%; display: block; }
+/* A game as a tile on Start or a shelf: the art, its name 8 px from the bottom-left, a live line. */
+.gtile { position: relative; overflow: hidden; color: #fff; }
+.gtile .art-box { position: absolute; inset: 0; }
+.gtile .nm { position: absolute; left: 8px; bottom: 6px; right: 8px; font: var(--type-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
+.gtile.ink .nm { color: #15171c; }
+.gtile .live { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; }
+.gtile .live .ey { font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; opacity: 0.85; }
+.gtile .live .big { margin-top: 7px; font: 300 20px/1.15 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gtile .sub { position: absolute; right: 8px; bottom: 7px; z-index: 2; font: var(--type-caption); opacity: 0.9; }
+.gtile.ink { color: #15171c; }
+/* The two kinds of game, said plainly wherever a game is listed. */
+.gkind { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; font: 600 10px/1 var(--font); letter-spacing: 0.08em; text-transform: uppercase; background: var(--raised); color: var(--text2); }
+.gkind.carlos { background: #e51400; color: #fff; }
+.gkind svg { width: 12px; height: 12px; }
+/* The shell's keyboard, as the phone canvas draws it. */
+.keys { display: grid; grid-template-rows: auto repeat(4, 46px); gap: 7px; margin-bottom: calc(-1 * var(--navbar-clear)); padding: 8px 3px calc(8px + var(--navbar-clear)); background: var(--bar); flex: none; }
+.keys .kr { display: flex; gap: 4px; }
+.keys .sugg { display: flex; height: 38px; margin: -4px -3px 0; border-bottom: 1px solid var(--surface); }
+.keys .sugg span { flex: 1; display: grid; place-items: center; color: var(--text2); font: 400 16px/1 var(--font); }
+.keys .sugg span + span { border-left: 1px solid var(--surface); }
+.keys .kr.in { padding: 0 5%; }
+.keys .k { display: grid; place-items: center; flex: 1; background: var(--raised); font-size: 20px; }
+.keys .k.w { flex: 1.5; font-size: 13px; } .keys .k.sp { flex: 5; font-size: 14px; color: var(--text2); } .keys .k.go { flex: 1.5; background: var(--accent); }
+.keys .k svg { width: 20px; height: 20px; }
+
+
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 85px; gap: var(--tile-gap); padding: 6px 16px 0; }
+/* A 2 × 2 live tile: the words on the game's colour, its art in the lower half. */
+.big4 { position: relative; grid-column: span 2; grid-row: span 2; overflow: hidden; color: #fff; }
+.big4 .art-box { position: absolute; right: 0; bottom: 18px; width: 70%; height: 46%; background: transparent !important; }
+.msgt { position: relative; grid-column: span 2; background: var(--teal); color: #fff; }
+.msgt .ey { position: absolute; left: 10px; top: 10px; font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; opacity: 0.85; }
+.msgt .bg { position: absolute; left: 10px; top: 26px; font: 300 26px/1.1 var(--font); }
+.msgt .nm { position: absolute; left: 10px; bottom: 7px; font: var(--type-caption); }
+.big4 .ey { position: absolute; left: 10px; top: 10px; font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; opacity: 0.85; }
+.big4 .bg { position: absolute; left: 10px; right: 10px; top: 28px; font: 300 22px/1.12 var(--font); }
+.big4 .nm { position: absolute; left: 8px; bottom: 6px; font: var(--type-label); }
+.big4 .sub { position: absolute; right: 8px; bottom: 7px; font: var(--type-caption); }
+.gapp { position: relative; display: grid; place-items: center; background: #e51400; color: #fff; }
+.gapp .nm { position: absolute; left: 8px; bottom: 6px; font: var(--type-label); }
+/* Messages: the conversation, with Bruno's invite as a card of the game's. */
+.msgs { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; overflow: hidden; }
+.msg { max-width: 76%; padding: 9px 12px; font: var(--type-body); }
+.msg.them { align-self: flex-start; background: var(--raised); }
+.msg.me { align-self: flex-end; background: var(--teal); color: #fff; }
+.msgtime { font: var(--type-caption); color: var(--text3); padding: 0 2px 2px; }
+.icard { align-self: flex-start; width: 268px; background: var(--raised); }
+.icard .art-box { height: 112px; }
+.icard .b { padding: 10px 12px 12px; }
+.icard .acts { display: flex; gap: 8px; margin-top: 10px; }
+.compose { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--bar); flex: none; }
+.send { display: grid; place-items: center; width: 44px; height: 44px; flex: none; background: var(--teal); color: #fff; }
+.banner { position: absolute; left: 16px; right: 16px; top: var(--statusbar); z-index: 25; padding: 14px; background: var(--chrome); box-shadow: var(--shadow3); }
+.banner .top { display: flex; gap: 12px; align-items: flex-start; }
+.banner .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.banner .acts span { display: grid; place-items: center; height: 40px; background: var(--raised); font: var(--type-label); }
+.banner .acts span.p { background: #0b6b3a; color: #fff; }
+/* The install sheet, over the game's page. */
+.ghead { position: relative; height: 214px; overflow: hidden; color: #fff; flex: none; }
+.ghead .art-box { position: absolute; top: 0; bottom: 0; right: 0; }
+.ghead .txt { position: absolute; left: 16px; bottom: 16px; }
+/* Touch controls drawn by carlOS: the same squares in every game that declares its buttons. */
+.ctl { position: absolute; display: grid; place-items: center; background: rgba(8,10,20,0.42); color: #fff; }
+.ctl b { font: 300 30px/1 var(--font); }
+.ctl small { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font: var(--type-caption); color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.hint { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: rgba(8,10,20,0.72); color: #fff; font: var(--type-caption); white-space: nowrap; }
+/* The comparison: a reference board, the two kinds side by side. */
+.doc { position: absolute; inset: 0; padding: 40px 48px; background: var(--ground); }
+.doc .intro { max-width: 700px; margin: 10px 0 22px; color: var(--text2); font: var(--type-body); }
+.tbl { display: grid; grid-template-columns: 230px 1fr 1fr; }
+.tbl > div { display: flex; align-items: center; min-height: 30px; padding: 5px 12px; font: 13.5px/1.3 var(--font); }
+.tbl .h { min-height: 34px; font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; color: var(--text2); }
+.tbl .h.c { color: #fff; background: #e51400; }
+.tbl .r { color: var(--text); }
+.tbl .w { color: var(--text2); }
+.tbl .c { color: var(--text); }
+.tbl .odd { background: var(--surface); }
+.code { margin-top: 20px; padding: 14px 18px; background: var(--bar); font: 12.5px/1.6 "Noto Sans Mono", "DejaVu Sans Mono", monospace; color: var(--text); white-space: pre; }
+.code .cm { color: var(--text3); }
+
+</style>
+</head>
+<body class="">
+<div class="doc"><div class="eyebrow">Games · the API</div><div class="headline" style="margin-top:4px">two kinds of game</div>
+<div class="intro">Every web game works, because carlOS is the web. A game made for carlOS speaks the Games API, part of the host API over @lightstart/rpc, each call needing what was granted at install.</div>
+<div class="tbl"><div class="h"></div><div class="h">Web game · any site or PWA</div><div class="h c">Made for carlOS</div><div class="r odd">Install as an app</div><div class="w odd">Yes: a tile, a window, no address bar</div><div class="c odd">Yes</div><div class="r">Full screen, the bar hidden</div><div class="w">Yes</div><div class="c">Yes</div><div class="r odd">The game bar</div><div class="w odd">Screenshot, record, Do not disturb, quit</div><div class="c odd">The same, with Saved and Invite</div><div class="r">Controller</div><div class="w">The web's Gamepad API</div><div class="c">The same, its buttons mapped by carlOS</div><div class="r odd">Pause</div><div class="w odd">Freezes the frame</div><div class="c odd">The game is told, and saves</div><div class="r">Saves</div><div class="w">The site's storage, on this phone</div><div class="c">Files › Games, kept through a reinstall</div><div class="r odd">Back after closing</div><div class="w odd">From the start, unless the site saved</div><div class="c odd">Where you were</div><div class="r">Live tile</div><div class="w">Its art and name; an adapter may read a turn (Lichess)</div><div class="c">What the game sends: your turn, a streak</div><div class="r odd">Friends</div><div class="w odd">The site's own accounts</div><div class="c odd">People from Messages, the ones you pick</div><div class="r">Turns as notifications</div><div class="w">If the site asks, as a site</div><div class="c">As the game, on the lock screen's rules</div><div class="r odd">Touch controls</div><div class="w odd">The page's own</div><div class="c odd">Drawn by carlOS, moved where you like</div><div class="r">Vibration</div><div class="w">The web's vibrate, if allowed</div><div class="c">Named effects through feedbackd</div><div class="r odd">Progress</div><div class="w odd">On the site's own pages</div><div class="c odd">On its page in Games</div><div class="r">Offline</div><div class="w">If it is a PWA that caches</div><div class="c">Always: it is a bundle of files</div></div>
+<div class="code"><span class="cm">// A sketch, not the final API.</span>
+const games = await host.games();                <span class="cm">// granted at install</span>
+await games.save({ hand: 3, score: [11, 9] });    <span class="cm">// Files › Games › Truco</span>
+games.onPause(() => table.hold());               <span class="cm">// the game bar, a call, the screen off</span>
+await games.tile({ eyebrow: "Your turn", text: "Bruno called truco" });
+const match = await games.invite();              <span class="cm">// people from Messages, picked by the person</span>
+games.controls([{ id: "jump", label: "A" }, { id: "slide", label: "B" }]);
+games.vibrate("card");                           <span class="cm">// feedbackd's named effects</span></div></div>
+</body>
+</html>
