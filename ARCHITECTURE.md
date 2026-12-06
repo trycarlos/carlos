@@ -297,7 +297,8 @@ version. `Installed` adds what the person chose: what it may use, a tile on Star
 ## Next
 
 Planned, in this order; each ends tested, measured where it claims to save something, and checked
-on the phone.
+on the phone. The replaceable parts (the lock, the home, the keyboard and those to come) follow one
+model, proposed in [`docs/components.md`](docs/components.md), with its own order of work.
 
 1. **Lock screens and homes, by finger on the phone**: Mustache's slide, the PIN, the music block
    and the home's blocks checked on the device; the unlock as one movement when the lock and the
