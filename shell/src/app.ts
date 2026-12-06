@@ -1005,6 +1005,41 @@ export class ChromiumApp {
     await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "all" });
   }
 
+  /**
+   * Clear everything in a controlled frame's own partition: cookies, storage, cache and service
+   * workers. A briefly created frame with the same partition lets the page clear it even when the
+   * app's window is already gone, which CDP's origin-only clear does not reach.
+   * @param partition
+   * @param url
+   */
+  async clearPartition(partition: string, url: string): Promise<void> {
+    const script = `(async () => {
+      const partition = ${JSON.stringify(partition)};
+      const url = ${JSON.stringify(url)};
+      const frame = document.createElement("controlledframe");
+      frame.setAttribute("partition", partition);
+      frame.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;";
+      document.body.appendChild(frame);
+      const loaded = new Promise((resolve) => {
+        frame.addEventListener("loadstop", resolve, { once: true });
+        frame.addEventListener("loadabort", resolve, { once: true });
+      });
+      if (url.length > 0) frame.setAttribute("src", url);
+      await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, 500))]);
+      const types = { appcache: true, cache: true, cookies: true, fileSystems: true, indexedDB: true, localStorage: true, webSQL: true };
+      try {
+        await Promise.race([
+          frame.clearData({ since: 0 }, types),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("clearData timed out")), 10000)),
+        ]);
+      } finally {
+        frame.remove();
+      }
+      return true;
+    })()`;
+    await this.evaluate(script);
+  }
+
   /** @param cdp @param targetId */
   async fullscreen(cdp: Cdp, targetId: string): Promise<void> {
     try {

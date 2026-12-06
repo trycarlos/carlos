@@ -10,9 +10,9 @@ import { opensInFrame } from "../lib/browser.js";
 import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom } from "../lib/frame.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { attachFrame, frameTarget, hasControlledFrame, noMenuScripts } from "../attach/frame.js";
+import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn } from "../lib/installed.js";
-
 /** @import { Installed } from "../../../contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
 
@@ -104,6 +104,7 @@ class AppSite extends View {
   async _mount(frame, record) {
     if (this._mounted.has(frame)) return;
     this._mounted.add(frame);
+    attachFrameBlocking(frame, (host) => browser.isBlocked(host), (host) => this._log("info", "blocked " + host));
     try {
       const adapter = await apps.adapterOf(record.id);
       this._access(frame, record, originOfUrl(record.entry));

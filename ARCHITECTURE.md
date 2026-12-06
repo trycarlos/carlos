@@ -236,7 +236,10 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 - **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
   Start fill in order.
 - **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): web
-  permissions through the broker (below), new windows opened in the Browser. The backend pauses
+  permissions through the broker (below), new windows opened in the Browser, trackers blocked in
+  installed sites as in Browser tabs (`src/attach/frame-blocking.js`, the same list and switch);
+  uninstalling an app clears its own partition (`persist:app-<id>`, through a frame briefly made in
+  it, `clearPartition` in `src/app.ts`). The backend pauses
   every controlled frame as it starts and gives it Chrome's identity (user agent and client hints)
   before its first request.
 - **The permission broker** (`src/lib/permissions.js`, the `permissions` controller;
@@ -359,8 +362,7 @@ model, proposed in [`docs/components.md`](docs/components.md), with its own orde
 4. **The system's gaps.** The testing channel's first publish (`scripts/publish-packages
    --channel testing`); the Security page out until Alpine has an
    encryption story; Chromium's
-   managed policies in the package; host blocking for installed sites (it runs in the Browser's
-   frames only); uninstalling an app clears its own partition; downloads checked in an app's own
+   managed policies in the package; downloads checked in an app's own
    partition on the phone.
 5. **Later.** What the NixOS track had that Alpine could grow (`ROADMAP.md`, "Later, on Alpine").
 

@@ -81,6 +81,8 @@ export interface StoreOptions {
   emitInstalled?: (apps: Installed[]) => void;
   /** Clear a site's stored data; failures are logged, not thrown. */
   clearSiteData?: (origin: string) => Promise<void>;
+  /** Clear a controlled frame's own partition, loading url in it briefly; failures are logged, not thrown. */
+  clearPartition?: (partition: string, url: string) => Promise<void>;
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -766,6 +768,7 @@ export class Store {
   clock: () => number;
   private emitInstalled: ((apps: Installed[]) => void) | null;
   private clearSiteData: ((origin: string) => Promise<void>) | null;
+  private clearPartition: ((partition: string, url: string) => Promise<void>) | null;
   private apps: Installed[];
   private systemApps: App[];
   private cached: Catalogue | null;
@@ -783,6 +786,7 @@ export class Store {
     this.clock = options.clock ?? (() => Date.now());
     this.emitInstalled = options.emitInstalled ?? null;
     this.clearSiteData = options.clearSiteData ?? null;
+    this.clearPartition = options.clearPartition ?? null;
     this.apps = [];
     this.systemApps = this.loadSystem();
     this.cached = this.loadCatalogue();
@@ -1352,14 +1356,29 @@ export class Store {
     return this.announce();
   }
 
-  /** Remove an app and clear the site's stored data; a failed clear is logged, not thrown. */
+  /** Remove an app and clear the data its frame stored; a failed clear is logged, not thrown. */
   async uninstallApp(id: string): Promise<Installed[]> {
     if (this.systemApp(id) !== undefined) return this.list();
     const app = this.apps.find((entry) => entry.id === id);
     if (app === undefined) return this.list();
+    let url = "";
+    try {
+      url = new URL(app.entry).origin + "/";
+    } catch {
+      url = "";
+    }
+    if (url.length === 0) url = this.appOrigin(id);
     await installedModel.remove(id);
     await this.reload();
     rmSync(join(this.dir, "apps", id), { recursive: true, force: true });
+    const partition = "persist:app-" + id;
+    if (this.clearPartition !== null) {
+      try {
+        await this.clearPartition(partition, url);
+      } catch (error) {
+        process.stderr.write("carlos-shell: could not clear " + partition + ": " + messageOf(error) + "\n");
+      }
+    }
     if (this.clearSiteData !== null && (app.kind === "site" || app.kind === "pwa")) {
       let origin = "";
       try {

@@ -1426,6 +1426,51 @@ describe("store uninstallApp", () => {
     });
   });
 
+  it("clears the app's own partition after removing the record", async () => {
+    await withStore(async (harness) => {
+      const partitions: string[] = [];
+      const store = await harness.store({
+        clearPartition: async (partition, url) => {
+          partitions.push(partition + " " + url);
+        },
+      });
+      await store.installApp(validApp({ id: "gone", entry: "https://example.org/path" }), choiceOf());
+
+      await store.uninstallApp("gone");
+      assert.deepEqual(partitions, ["persist:app-gone https://example.org/"]);
+    });
+  });
+
+  it("clears a light app's partition too", async () => {
+    await withStore(async (harness) => {
+      const hash = setBundle(harness, "light", "1.0.0", [{ path: "index.html", body: "hi" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ id: "light", name: "Light", filesHash: hash })]));
+      const partitions: string[] = [];
+      const store = await harness.store({
+        clearPartition: async (partition) => {
+          partitions.push(partition);
+        },
+      });
+      await store.catalogue(false);
+      await store.installApp(lightRecord({ id: "light", name: "Light" }), choiceOf());
+
+      await store.uninstallApp("light");
+      assert.deepEqual(partitions, ["persist:app-light"]);
+    });
+  });
+
+  it("does not throw when clearing the app's partition rejects", async () => {
+    await withStore(async (harness) => {
+      const store = await harness.store({
+        clearPartition: async () => {
+          throw new Error("the partition cleaner failed");
+        },
+      });
+      await store.installApp(validApp({ id: "gone" }), choiceOf());
+
+      await assert.doesNotReject(() => store.uninstallApp("gone"));
+    });
+  });
   it("does not throw when clearing the site data rejects", async () => {
     await withStore(async (harness) => {
       const store = await harness.store({

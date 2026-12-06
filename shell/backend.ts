@@ -127,6 +127,7 @@ const store = new Store({
   port: iwaPort,
   emitInstalled: (apps) => route("store", "installed", apps),
   clearSiteData: (origin) => app.clearSiteData(origin),
+  clearPartition: (partition, url) => app.clearPartition(partition, url),
 });
 setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id) });
 
