@@ -11,7 +11,11 @@
  * the load's sag, and that voltage is read through a Li-ion curve. Every battery is then smoothed
  * between readings and kept from moving against the direction it is charging, so the number on the
  * page only creeps toward the truth instead of bouncing.
+ *
+ * A charger plugged in or out is a kernel event on its supply (a uevent), which `watchPower` passes
+ * on, so the page shows it at once rather than at the next 30-second reading.
  */
+import { type ChildProcess, spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Battery } from "../contract.ts";
@@ -178,5 +182,48 @@ export const gauge = (root: string, now: () => number = Date.now): (() => Batter
     next = reading.charging === "yes" ? Math.max(next, shown) : Math.min(next, shown);
     shown = next;
     return { ...reading, level: shown };
+  };
+};
+
+const UEVENTS = ["udevadm", "monitor", "--kernel", "--subsystem-match=power_supply"];
+
+/**
+ * Calls `changed` a moment after the kernel reports a change on any power supply (a charger plugged
+ * in or out, a battery's own event), once for a burst: a plug sends three in 0.1 s, and its online
+ * file holds the new value by the last. A monitor that ends comes back; one that cannot start (no
+ * udevadm) leaves the 30-second reading alone.
+ * @param changed what reads the battery again
+ * @param command the monitor (a test passes its own)
+ */
+export const watchPower = (changed: () => void, command: string[] = UEVENTS): (() => void) => {
+  let child: ChildProcess | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let stopped = false;
+  const start = (): void => {
+    const [file, ...args] = command;
+    if (stopped || file === undefined) return;
+    const current = spawn(file, args, { stdio: ["ignore", "pipe", "ignore"] });
+    child = current;
+    current.stdout?.on("data", (chunk: Buffer) => {
+      if (!/\(power_supply\)/.test(chunk.toString())) return;
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        changed();
+      }, 300);
+    });
+    let failed = false;
+    current.on("error", () => {
+      failed = true;
+    });
+    current.on("close", () => {
+      if (!failed && !stopped) setTimeout(start, 5000).unref();
+    });
+  };
+  start();
+  return () => {
+    stopped = true;
+    if (timer !== null) clearTimeout(timer);
+    child?.kill();
   };
 };

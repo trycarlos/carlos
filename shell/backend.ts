@@ -37,7 +37,7 @@ import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { carlosActions } from "./src/actions.ts";
 import { DeviceState } from "./src/device.ts";
-import { gauge } from "./src/power.ts";
+import { gauge, watchPower } from "./src/power.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
 
@@ -180,6 +180,8 @@ const device = new DeviceState({
   setBlocking: (on) => settings.setBlocking(on),
 });
 void device.start();
+// A charger plugged in or out shows at once, not at the next reading.
+watchPower(() => void device.refresh(["battery"]));
 
 /** carlOS's actions, the device's and the contract's methods (the services' on the app), one serve table. */
 const servedActions = (): Record<string, (payload: unknown) => unknown> => {

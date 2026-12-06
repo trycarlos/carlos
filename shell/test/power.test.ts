@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { battery, gauge } from "../src/power.ts";
+import { battery, gauge, watchPower } from "../src/power.ts";
 
 /** A power_supply folder: each supply a name and its files. @param supplies */
 const folder = (supplies: Record<string, Record<string, string>>): string => {
@@ -218,5 +218,30 @@ describe("the gauge", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the charger's events", () => {
+  const plug = 'printf "KERNEL[1.0] change /devices/typec/power_supply/tcpm (power_supply)\\n"';
+
+  it("reads the battery again once for a plug's burst of events", async () => {
+    let reads = 0;
+    const stop = watchPower(() => (reads += 1), ["sh", "-c", `${plug}; ${plug}; sleep 0.05; ${plug}; sleep 2`]);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    stop();
+    assert.equal(reads, 1);
+  });
+
+  it("leaves other subsystems' events alone", async () => {
+    let reads = 0;
+    const stop = watchPower(() => (reads += 1), ["sh", "-c", 'printf "KERNEL[1.0] change /devices/input (input)\\n"; sleep 2']);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    stop();
+    assert.equal(reads, 0);
+  });
+
+  it("does nothing without its monitor", () => {
+    const stop = watchPower(() => assert.fail("no monitor, no reads"), ["/nonexistent/udevadm"]);
+    stop();
   });
 });
