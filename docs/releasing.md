@@ -111,3 +111,40 @@ and the apk packages are built and signed there too. The release stops before th
 run the two commands it prints, then publish the GitHub release by hand. Keep the package key on
 the Mac and out of the repository (`scripts/make-package-key`); the public half is in
 [`keys/`](../keys).
+
+## The phone check
+
+`node phone/check.mjs [host] [--max-pss-mib 900]` is the scripted check on a real phone, run from
+the laptop. `host` is an ssh alias (default `pmos-wifi`; `CARLOS_PHONE_SSH` adds ssh options). It
+prints `ok` or `FAIL` with a detail for each step and ends with a summary, exiting 1 if any step
+failed:
+
+1. **Reach**: ssh works, `apk info -v carlos` names the installed version, and `rc-status` has no
+   crashed service.
+2. **Session up**: the backend and Chromium run, and the last 200 lines of
+   `~/.local/state/carlos/journal.log` have no `error`.
+3. **Debugging port**: the shell page's CDP target answers. If it does not, the check writes the
+   session's `chromium-flags` with `--remote-debugging-port=9222` (keeping any flags already
+   there), restarts greetd, and puts the flags back and restarts the normal session at the end,
+   even after a failure.
+4. **Lock**: locks and unlocks through `window.__shell`. With a PIN set it skips the step and never
+   types a PIN.
+5. **Home**: the home is drawn (its component frame says shown, or its tiles exist).
+6. **Type**: opens Search and types `carlos` with carlOS's keyboard through CDP touches, checks the
+   field, then clears it.
+7. **Open and close an app**: opens Settings and comes back home.
+8. **Sleep and wake**: turns the screen off and on with `swaymsg output '*' power`, as the session's
+   power key does, and checks the page still answers.
+9. **Permissions**: no permission prompt is open, and Settings › Privacy › Permissions renders.
+10. **Memory**: Chromium's summed `Pss:` stays under `--max-pss-mib` (default 900 MiB).
+
+The parsing (the apk version, `rc-status`, journal levels, PSS sums and the summary) is exported
+and tested on its own:
+
+```sh
+node --test phone/check.test.mjs
+```
+
+The check never sends a message or makes a call. It opens apps and types only into the shell's own
+search field; with a PIN set it leaves the lock alone. A keyboard package other than carlOS's own
+would make the typing step fail rather than change the person's keyboard choice.
