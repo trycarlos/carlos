@@ -79,7 +79,9 @@ scripts/release 0.3.0 --channel testing --publish
 7. **Packages.** Print the exact commands and stop, because `scripts/build-packages` runs **on the
    Mac** (inside its Alpine VM) and there is no wrapper for that over ssh:
    - on the Mac, in a checkout of this commit: `scripts/build-packages ~/carlos-packages/alpine/v3.24`;
-   - from the laptop: `CARLOS_MAC=user@host scripts/publish-packages`;
+   - from the laptop: `CARLOS_MAC=user@host scripts/publish-packages --channel testing` (the
+     channel `scripts/release` was given; `stable` publishes under `carlos/`, `testing` under
+     `carlos/testing/`);
    - then create the GitHub release `vVERSION` with the notes and both tarballs.
 
 Every step prints what it does. A failure stops and names the step it was in. Dry run is the
@@ -111,6 +113,28 @@ and the apk packages are built and signed there too. The release stops before th
 run the two commands it prints, then publish the GitHub release by hand. Keep the package key on
 the Mac and out of the repository (`scripts/make-package-key`); the public half is in
 [`keys/`](../keys).
+
+## Signing the catalogue
+
+The Store refuses a catalogue whose signature does not verify, and a bundle whose `files.json` or
+files do not match what the catalogue hashed. `python3 apps/catalogue.py` writes the hashes; the
+catalogue is signed with the same package key, on the Mac, and only the signature comes back:
+
+```sh
+# the Mac's checkout of carlos is synced to the commit with the new catalogue:
+ssh mac 'cd ~/Projects/carlos && scripts/sign-catalogue apps/catalogue.json' > apps/catalogue.json.sig
+git add apps/catalogue.json apps/catalogue.json.sig
+git commit -m "apps: sign the catalogue"
+```
+
+`scripts/sign-catalogue [FILE]` reads `FILE` (or stdin) and prints the base64 RSA-SHA256 signature
+to stdout; it never copies the key. Sign after every change to `apps/catalogue.json`, and commit
+the signed catalogue before tagging a release: until the first signed catalogue is published, the
+backend can be built with `allowUnsigned`, but a release does not ship that way.
+
+The phone checks the signature against `/etc/apk/keys/carlos-packages.rsa.pub`, the public half of
+the key in [`keys/`](../keys); a bad or missing signature leaves the Store with the last catalogue
+it checked and says so.
 
 ## The phone check
 

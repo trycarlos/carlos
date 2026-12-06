@@ -7,6 +7,7 @@ catalogue.json is for programs: an app store (carlOS's Store) or an installer re
 repository instead of every folder. It carries the catalogue's base address and every app record in
 the same shape as app.json, with `source` set to "catalogue".
 """
+import hashlib
 import json
 import pathlib
 import re
@@ -254,6 +255,10 @@ def light_file_path(value):
     return all(part not in ("", ".", "..") for part in value.split("/"))
 
 
+def sha256_of(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def validate_light(record, manifest):
     app_id = record["id"]
 
@@ -291,46 +296,56 @@ def validate_light(record, manifest):
         size = path.stat().st_size
         if size > LIGHT_MAX_FILE:
             refuse(f"files.json size of {relative}")
-        actual[relative] = size
+        actual[relative] = (size, sha256_of(path))
     if len(actual) > LIGHT_MAX_FILES:
         refuse("files.json files")
-    if sum(actual.values()) > LIGHT_MAX_TOTAL:
+    if sum(size for size, _digest in actual.values()) > LIGHT_MAX_TOTAL:
         refuse("files.json total size")
 
-    listed = {}
+    listed = []
     previous = None
+    seen = set()
     for item in listed_items:
         if not isinstance(item, dict):
             refuse("files.json files")
         relative = item.get("path")
         size = item.get("size")
+        digest = item.get("sha256")
         if not light_file_path(relative):
             refuse("files.json path")
         if isinstance(size, bool) or not isinstance(size, int) or size < 0:
             refuse(f"files.json size of {relative}")
-        if relative in listed:
+        if relative in seen:
             refuse(f"files.json duplicate {relative}")
         if previous is not None and relative <= previous:
             refuse("files.json order")
         previous = relative
+        seen.add(relative)
         if size > LIGHT_MAX_FILE:
             refuse(f"files.json size of {relative}")
-        listed[relative] = size
+        if digest is not None and (not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None):
+            refuse(f"files.json sha256 of {relative}")
+        if digest is not None and digest != actual.get(relative, (0, ""))[1]:
+            refuse(f"files.json sha256 of {relative}")
+        listed.append({"path": relative, "size": size, "sha256": actual.get(relative, (0, ""))[1]})
     if len(listed) > LIGHT_MAX_FILES:
         refuse("files.json files")
-    if sum(listed.values()) > LIGHT_MAX_TOTAL:
+    if sum(item["size"] for item in listed) > LIGHT_MAX_TOTAL:
         refuse("files.json total size")
 
-    missing = sorted(actual.keys() - listed.keys())
-    unexpected = sorted(listed.keys() - actual.keys())
-    changed = sorted(path for path in actual.keys() & listed.keys() if actual[path] != listed[path])
+    missing = sorted(actual.keys() - seen)
+    unexpected = sorted(seen - actual.keys())
+    changed = sorted(path for path in actual.keys() & seen if actual[path][0] != next(item["size"] for item in listed if item["path"] == path))
     if missing:
         refuse(f"files.json missing {missing[0]}")
     if unexpected:
         refuse(f"files.json unexpected {unexpected[0]}")
     if changed:
         refuse(f"files.json size of {changed[0]}")
-    return listed
+
+    listing_file.write_text(json.dumps({"version": record["version"], "files": listed}, indent=2) + "\n")
+    files_hash = hashlib.sha256(listing_file.read_bytes()).hexdigest()
+    return listed, files_hash
 
 
 def app_of(raw, where):
@@ -388,6 +403,7 @@ def app_of(raw, where):
         "adapter": adapter_of(item.get("adapter")),
         "uses": uses,
         "version": version,
+        "filesHash": "",
         "lock": lock,
         "home": home,
         "source": "catalogue",
@@ -396,18 +412,20 @@ def app_of(raw, where):
     if keyboard is not None:
         record["keyboard"] = keyboard
     if kind in ("light", "lockscreen", "home", "keyboard"):
-        listed = validate_light(record, where)
+        listed, files_hash = validate_light(record, where)
+        record["filesHash"] = files_hash
+        paths = {item["path"] for item in listed}
         if kind == "lockscreen":
             for field in ("mark", "preview"):
                 path = lock[field]
-                if path != "" and path not in listed:
+                if path != "" and path not in paths:
                     refuse(f"lock {field}")
-        if kind == "home" and home["preview"] != "" and home["preview"] not in listed:
+        if kind == "home" and home["preview"] != "" and home["preview"] not in paths:
             refuse("home preview")
         if kind == "keyboard":
             for field in ("layout", "preview"):
                 path = keyboard[field]
-                if path != "" and path not in listed:
+                if path != "" and path not in paths:
                     refuse(f"keyboard {field}")
     return record
 

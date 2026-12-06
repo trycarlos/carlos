@@ -143,13 +143,14 @@ begin() {
 # script prints the exact commands and stops rather than pretending to have run them.
 package_step() {
   _version=$1
+  _channel=$2
   begin "packages on the Mac"
   cat <<EOF
 The binaries are built. The apk packages are built and signed on the Mac, from this commit:
   on the Mac, in a checkout of this commit (and with its Light at \$(cat shell/LIGHT)):
     scripts/build-packages ~/carlos-packages/alpine/v3.24
   then, from this laptop:
-    CARLOS_MAC=\${CARLOS_MAC:-user@host} scripts/publish-packages
+    CARLOS_MAC=\${CARLOS_MAC:-user@host} scripts/publish-packages --channel $_channel
 Publish the release notes and attach the two tarballs to the GitHub release v$_version.
 This script stops here on purpose; the package build is not run over ssh.
 EOF
@@ -264,7 +265,7 @@ main() {
   notes_document "$version" "$( [ -n "$_tag" ] && printf '%s' "${_tag#v}" )" > "$root/dist/release-notes-$version.md"
   printf 'wrote dist/release-notes-%s.md\n' "$version"
 
-  package_step "$version"
+  package_step "$version" "$channel"
   exit 0
 }
 

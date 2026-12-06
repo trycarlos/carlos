@@ -4,19 +4,50 @@
 # (packages.trycarlos.dev). Run from the laptop. Each publish is the repository's one commit: the
 # packages are rebuilt and re-signed whole, so no history is kept.
 #
-#   scripts/publish-packages [MAC]      (default: $CARLOS_MAC)
+#   scripts/publish-packages [--channel testing|stable] [MAC]   (default: $CARLOS_MAC)
+#
+# Stable publishes under alpine/v3.24/carlos; testing publishes the same layout under
+# alpine/v3.24/carlos/testing (the path docs/updates.md names), so apk finds
+# <path>/<arch>/APKINDEX.tar.gz either way.
 set -eu
-mac=${1:-${CARLOS_MAC:?set CARLOS_MAC to the Mac that builds, user@host}}
+mac=${CARLOS_MAC:-}
+channel=stable
+while [ $# -gt 0 ]; do
+  case $1 in
+    --channel)
+      [ $# -ge 2 ] || { echo "--channel needs a value" >&2; exit 2; }
+      channel=$2
+      shift 2
+      ;;
+    --channel=*) channel=${1#*=}; shift ;;
+    -*) echo "unknown option: $1" >&2; exit 2 ;;
+    *) mac=$1; shift ;;
+  esac
+done
+case $channel in
+  testing|stable) ;;
+  *) echo "channel must be testing or stable, not '$channel'" >&2; exit 2 ;;
+esac
+[ -n "$mac" ] || { echo "set CARLOS_MAC to the Mac that builds, user@host" >&2; exit 2; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/site"
 ssh -o BatchMode=yes "$mac" 'COPYFILE_DISABLE=1 tar --no-xattrs -c -C carlos-packages .' | tar -x -C "$work/site"
-[ -f "$work/site/alpine/v3.24/carlos/aarch64/APKINDEX.tar.gz" ] || { echo "no repository in $mac:carlos-packages/alpine/v3.24" >&2; exit 1; }
+repo="$work/site/alpine/v3.24/carlos"
+[ -f "$repo/aarch64/APKINDEX.tar.gz" ] || { echo "no repository in $mac:carlos-packages/alpine/v3.24" >&2; exit 1; }
 cp "$work/site/alpine/v3.24/carlos-packages.rsa.pub" "$work/site/carlos-packages.rsa.pub"
+# Testing is the same repository under carlos/testing/, the path a phone's channel line uses.
+if [ "$channel" = testing ]; then
+  mkdir -p "$repo/testing"
+  for entry in "$repo"/*; do
+    [ "$entry" = "$repo/testing" ] && continue
+    [ -e "$entry" ] && mv "$entry" "$repo/testing/"
+  done
+fi
 # The repository by Alpine release (alpine/v3.24); postmarketOS v26.06 is Alpine 3.24, and phones
 # set up before the move still list v26.06/carlos: the same files, there too (Pages has no links).
 rm -rf "$work/site/v26.06" && mkdir -p "$work/site/v26.06"
-cp -R "$work/site/alpine/v3.24/carlos" "$work/site/v26.06/carlos"
+cp -R "$repo" "$work/site/v26.06/carlos"
 printf 'packages.trycarlos.dev\n' > "$work/site/CNAME"
 touch "$work/site/.nojekyll"
 cat > "$work/site/index.html" <<'HTML'
@@ -35,4 +66,8 @@ git init -q -b main
 git add -A
 git commit -q -m "Packages $(date -u +%Y-%m-%d)"
 git push -q -f git@github.com:trycarlos/packages.git main
-echo "published: https://packages.trycarlos.dev/"
+if [ "$channel" = testing ]; then
+  echo "published testing: https://packages.trycarlos.dev/alpine/v3.24/carlos/testing/"
+else
+  echo "published stable: https://packages.trycarlos.dev/alpine/v3.24/carlos/"
+fi

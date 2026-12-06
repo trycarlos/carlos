@@ -8,7 +8,7 @@ reads it, and `main` is what the Store fetches.
 - [The pull request](#the-pull-request)
 - [What reviewers check](#what-reviewers-check)
 - [Versions and updates](#versions-and-updates)
-- [Signing (coming)](#signing-coming)
+- [Signing](#signing)
 
 ## The pull request
 
@@ -51,9 +51,27 @@ that is not true about what the app does is refused.
 - Today an installed app gets a new version through **Update** in the Store's sheet. Per-app updates
   in the Store, and a rollback to the previous version (already kept), are coming.
 
-## Signing (coming)
+## Signing
 
-The catalogue is fetched from GitHub's `main` today, and the review is what makes it trustworthy.
-Signing the catalogue and its bundles with carlOS's key, so the backend refuses what does not
-verify, is coming. When it arrives, a published version will be signed once and never changed; a
-fix is a new version.
+The review is what decides what the catalogue lists; the signature is what makes the phone trust
+that the list is carlOS's. `python3 apps/catalogue.py` writes a `sha256` beside every file in each
+bundle's `files.json`, and puts the SHA-256 of that `files.json` in the catalogue's record as
+`filesHash`. The catalogue itself is signed with carlOS's package key, so one signature covers every
+file of every bundle.
+
+The key stays on the Mac. After `main` has the regenerated `apps/catalogue.json` (the Mac's checkout
+synced), sign it there and bring only the signature back:
+
+```sh
+ssh mac 'cd ~/Projects/carlos && scripts/sign-catalogue apps/catalogue.json' > apps/catalogue.json.sig
+```
+
+Commit `apps/catalogue.json` and `apps/catalogue.json.sig` together on the laptop. The backend
+fetches both from `main`, checks the signature against the public key in
+`/etc/apk/keys/carlos-packages.rsa.pub`, and refuses a catalogue that does not verify (or one whose
+`.sig` is missing, once every published catalogue is signed). A bundle's `files.json` must match the
+catalogue's `filesHash`, and each file its `sha256`, or the install is refused and nothing is kept.
+
+A published version is signed once and never changed; a fix is a new version. While the first signed
+catalogue is being published, the backend can accept an unsigned one only when it is built with
+`allowUnsigned`; that is a migration switch, not a way to run.

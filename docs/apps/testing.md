@@ -9,7 +9,7 @@ last.
 - [With light test](#with-light-test)
 - [Checking the record](#checking-the-record)
 - [On carlOS](#on-carlos)
-- [Installing from a folder (coming)](#installing-from-a-folder-coming)
+- [Installing from an address](#installing-from-an-address)
 
 ## In a tab, with the dev stand-in
 
@@ -76,8 +76,23 @@ install the app. The catalogue path is also how a lock screen, a home or a keybo
 Check the app on the phone before saying it works, and add a `tested` entry to its record: the date,
 the device and the system. That is what the catalogue's last column shows.
 
-## Installing from a folder (coming)
+## Installing from an address
 
-A developer install from a folder or an address, without a pull request, is being designed. This
-heading will hold it: how to point a phone at a bundle on your machine, and how to replace it while
-you work.
+To try an app on a phone without a pull request, serve its folder from your computer on the same
+Wi-Fi: it holds `app.json`, `files.json` and the app's files (for example
+`python3 -m http.server 8000`). Then on the phone open **Settings › About**, choose **Developer
+options** and confirm. The **Developer** page appears in Settings: type the folder's address
+(`http://192.168.1.5:8000/`) and choose **Install**. The backend fetches `app.json`, `files.json`
+and every file, and installs it like a catalogue app but marked **Developer** in the Store and the
+installed list. A developer build is not reviewed or signed; its `uses` are still asked for and
+granted as any app's.
+
+`files.json` names each file with its size and, when your build writes one, its `sha256`; the
+backend checks a hash that is there. Change a file, refresh the listing (in this repository the
+catalogue's build does it: `python3 apps/catalogue.py`), then choose **Reinstall** on the Developer
+page: it fetches again, which is the edit-reload loop. Raise `version` in `app.json` and
+`files.json` together for a change you keep. The phone speaks plain `http` to your computer, so do
+this only on a network you trust.
+
+This is for making apps, not for sharing them: an app for other people goes through the catalogue
+pull request and is signed.

@@ -3,7 +3,8 @@
   "files": [
     {
       "path": "layout.json",
-      "size": 243
+      "size": 243,
+      "sha256": "d36773280589a2875042a42e14c297a509f837365ffe9be063e2a25280fee1c1"
     }
   ]
 }
