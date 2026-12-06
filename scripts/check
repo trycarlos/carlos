@@ -90,4 +90,16 @@ if ! git diff --quiet -- apps shell/app/public/demo/catalogue.json; then
   exit 1
 fi
 
+# Phones refuse a catalogue whose signature does not match it (shell/src/store.ts): a catalogue
+# changed without signing it again (scripts/sign-catalogue, where the key is) fails here.
+begin "apps/catalogue.json.sig: matches the catalogue"
+signature=$(mktemp)
+openssl base64 -d -A < apps/catalogue.json.sig > "$signature" || fail
+if ! openssl dgst -sha256 -verify keys/carlos-packages.rsa.pub -signature "$signature" apps/catalogue.json >/dev/null; then
+  rm -f "$signature"
+  printf 'check: the catalogue changed since it was signed (sign it again: apps/README.md, step 6)\n' >&2
+  exit 1
+fi
+rm -f "$signature"
+
 printf '\ncheck: all steps passed%s\n' "$( [ "$quick" -eq 1 ] && printf ' (quick: browser and end-to-end tests skipped)' )"
