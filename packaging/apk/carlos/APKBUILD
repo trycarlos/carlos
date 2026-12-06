@@ -64,7 +64,11 @@ install="
 	$pkgname-autologin.post-install
 	$pkgname-autologin.pre-deinstall
 	"
+# StevenBlack's unified hosts list, pinned to one release: what "Block ads and trackers" blocks, in
+# the Browser's tabs and installed sites (the backend's --blocklist), updated with carlOS.
+_blocklist=3.16.135
 source="carlos-$pkgver-$CARCH.tar.gz::https://github.com/trycarlos/carlos/releases/download/v$pkgver/carlos-$pkgver-$CARCH.tar.gz
+	carlos-blocklist-$_blocklist.hosts::https://raw.githubusercontent.com/StevenBlack/hosts/$_blocklist/hosts
 	session.sh
 	carlos-session
 	carlos.desktop
@@ -86,6 +90,7 @@ package() {
 	mkdir -p "$pkgdir"/usr/lib/carlos
 	cp -R "$builddir"/bin "$builddir"/share "$builddir"/commit "$pkgdir"/usr/lib/carlos/
 	install -Dm755 "$srcdir"/session.sh "$pkgdir"/usr/lib/carlos/session.sh
+	install -Dm644 "$srcdir"/carlos-blocklist-$_blocklist.hosts "$pkgdir"/usr/share/carlos/blocklist.hosts
 	install -Dm755 "$srcdir"/autologin "$pkgdir"/usr/lib/carlos/autologin
 	install -Dm755 "$srcdir"/greeter "$pkgdir"/usr/lib/carlos/greeter
 	install -Dm755 "$srcdir"/carlos-session "$pkgdir"/usr/bin/carlos-session

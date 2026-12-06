@@ -210,6 +210,12 @@ BACKEND
 chmod +x "$runner"
 safe_env=""
 [ "$safe" -eq 1 ] && safe_env="CARLOS_SAFE=1 "
+# The hosts "Block ads and trackers" blocks: the carlos package's copy of StevenBlack's list (a /tmp
+# install's own, when it has one). Without the file the backend blocks nothing and says so.
+blocklist=""
+for list in "$prefix/share/carlos/blocklist.hosts" /usr/share/carlos/blocklist.hosts; do
+  if [ -f "$list" ]; then blocklist="--blocklist $list"; break; fi
+done
 config=$XDG_RUNTIME_DIR/carlos-sway.conf
 # A key the backend should know of: the script names it in carlos-key ("volume", or "screenshot"
 # and the file), then SIGUSR2 (shell/backend.ts). BusyBox's pkill -x compares the whole command
@@ -325,7 +331,7 @@ exec "$session_start"
 # Scrolling): a phone draws no scrollbar. Cameras come through PipeWire and the portal (libcamera),
 # not the raw V4L2 nodes, which on Qualcomm phones are the camera block's internal pieces.
 # One feature per flag: a comma ends a command in sway's config (the backend merges the flags).
-exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light --windowed -- --ozone-platform=wayland --no-startup-window --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
+exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist --windowed -- --ozone-platform=wayland --no-startup-window --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
 CONF
 # Settings of the system's own for sway, from packages (carlos-phone-screen: a phone's screen in a
 # virtual machine); only the files that exist, so sway never reports a missing one.
