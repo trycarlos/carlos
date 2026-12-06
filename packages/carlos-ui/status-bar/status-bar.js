@@ -34,7 +34,8 @@ export default defineComponent({
           <span class="tech" part="carlos-status-bar-tech">${cell.tech}</span>
         </span>`}
         ${this.wifi ? html`<span class="wifi" part="carlos-status-bar-wifi"><lc-icon name="os-wifi"></lc-icon></span>` : nothing}
-        ${battery === null ? nothing : html`<span part="carlos-status-bar-battery" class=${"battery" + (battery.charging ? " charging" : "") + (battery.low ? " low" : "")}>
+        ${battery === null ? nothing : html`<span part="carlos-status-bar-battery" class=${"battery" + (battery.charging ? " charging" : "") + (battery.low ? " low" : "")} aria-label=${"Battery " + battery.level + "%" + (battery.charging ? ", charging" : "")}>
+          ${battery.charging ? html`<span class="bolt" part="carlos-status-bar-bolt"><lc-icon name="os-bolt"></lc-icon></span>` : nothing}
           <span class="level" part="carlos-status-bar-level">${battery.level}%</span>
           <span class="gauge" part="carlos-status-bar-gauge"><i style=${"width:" + battery.level + "%"}></i></span>
         </span>`}
@@ -50,14 +51,15 @@ export default defineComponent({
  * @tag carlos-status-bar
  *
  * The phone's status bar: the time on the left, and on the right the do-not-disturb moon, the
- * mobile signal's four bars and technology, Wi-Fi, and the battery's level and gauge. It draws
- * only what it is handed; the view that owns it reads the clock and the device.
+ * mobile signal's four bars and technology, Wi-Fi, and the battery's level and gauge, with a bolt
+ * before the level while it charges. It draws only what it is handed; the view that owns it reads
+ * the clock and the device.
  *
  * @prop {string} time The clock's text.
  * @prop {boolean} quiet Draw the do-not-disturb moon.
  * @prop {Signal | null} signal The mobile signal, or null for no modem.
  * @prop {boolean} wifi Draw the Wi-Fi mark.
- * @prop {Battery | null} battery The battery, or null without one.
+ * @prop {Battery | null} battery The battery, or null without one; a charging one draws its bolt.
  *
  * @part carlos-status-bar-time - The clock.
  * @part carlos-status-bar-state - The readings' group.
@@ -67,6 +69,7 @@ export default defineComponent({
  * @part carlos-status-bar-tech - The mobile technology label.
  * @part carlos-status-bar-wifi - The Wi-Fi mark.
  * @part carlos-status-bar-battery - The battery level and gauge.
+ * @part carlos-status-bar-bolt - The charging bolt.
  * @part carlos-status-bar-level - The battery's percentage.
  * @part carlos-status-bar-gauge - The battery's outline and fill.
  */

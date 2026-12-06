@@ -98,6 +98,7 @@
         { "name": "carlos-status-bar-tech", "description": "The mobile technology label" },
         { "name": "carlos-status-bar-wifi", "description": "The Wi-Fi mark" },
         { "name": "carlos-status-bar-battery", "description": "The battery level and gauge" },
+        { "name": "carlos-status-bar-bolt", "description": "The charging bolt" },
         { "name": "carlos-status-bar-level", "description": "The battery's percentage" },
         { "name": "carlos-status-bar-gauge", "description": "The battery's outline and fill" }
       ],

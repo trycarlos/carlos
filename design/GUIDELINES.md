@@ -111,8 +111,9 @@ scrollbars, since a pointer needs them.
 
 44 px tall, 16 px in from the sides, 600 14 px: the time on the left as HH:MM (08:56, not 8:56);
 on the right, in this order, only what the system can back: the mobile signal as four bars with the
-network type (4G) beside them, Wi-Fi, a moon while Do not disturb is on, the battery's percentage and
-its gauge. Pulled down (or tapped), it opens quick settings. On the lock screen it leaves the time
+network type (4G) beside them, Wi-Fi, a moon while Do not disturb is on, a bolt before the
+percentage while the battery charges, and the battery's percentage and gauge. Pulled down (or
+tapped), it opens quick settings. On the lock screen it leaves the time
 out: the lock's own clock says it.
 
 ## Layout

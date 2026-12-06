@@ -2,7 +2,7 @@
   display: contents;
 }
 
-/* The status bar's state: Wi-Fi, then the battery's level and a small gauge. */
+/* The status bar's state: Wi-Fi, then the battery's charging bolt, level and small gauge. */
 [data-size="compact"] :where(carlos-status-bar) .statusbar-state {
   display: flex;
   align-items: center;
@@ -80,6 +80,12 @@
   display: flex;
   align-items: center;
   gap: 5px;
+}
+
+[data-size="compact"] :where(carlos-status-bar) .battery .bolt lc-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
 }
 
 [data-size="compact"] :where(carlos-status-bar) .battery .gauge {
