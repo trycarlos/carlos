@@ -26,6 +26,14 @@ const word = (key, english) => {
 export const primaryLabel = (step) => (step === 0 || step === STEP_COUNT - 1 ? word("onboarding.primary.start", "Start") : word("onboarding.primary.continue", "Continue"));
 
 /**
+ * The language the setup preselects: Portuguese for a browser that asks for it, else English.
+ * @param {string} [navigatorLanguage]
+ * @returns {"en" | "pt"}
+ */
+export const languageFrom = (navigatorLanguage) =>
+  typeof navigatorLanguage === "string" && navigatorLanguage.slice(0, 2).toLowerCase() === "pt" ? "pt" : "en";
+
+/**
  * The first letter of a name, capitalised; "" when there is no name.
  * @param {string} name
  * @returns {string}

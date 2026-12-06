@@ -4,6 +4,7 @@ import {
   STEP_COUNT,
   firstNameOf,
   initialOf,
+  languageFrom,
   primaryLabel,
   shouldStart,
 } from "../src/lib/onboarding.js";
@@ -14,6 +15,15 @@ test("the steps and their words are the old shell's", () => {
   assert.equal(primaryLabel(4), "Start");
   assert.equal(primaryLabel(3), "Continue");
   assert.equal(primaryLabel(2), "Continue");
+});
+
+test("a browser that asks for Portuguese preselects Portuguese, any other English", () => {
+  assert.equal(languageFrom("pt-BR"), "pt");
+  assert.equal(languageFrom("pt"), "pt");
+  assert.equal(languageFrom("en-GB"), "en");
+  assert.equal(languageFrom("fr-FR"), "en");
+  assert.equal(languageFrom(""), "en");
+  assert.equal(languageFrom(undefined), "en");
 });
 
 test("a name's initial and first word are trimmed", () => {

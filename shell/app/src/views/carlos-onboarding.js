@@ -7,7 +7,9 @@ import appearance from "../controllers/appearance.js";
 import onboarding from "../controllers/onboarding.js";
 import look from "../controllers/look.js";
 import pin from "../controllers/pin.js";
+import language from "../controllers/language.js";
 import { FONTS, backgroundFile } from "../lib/appearance.js";
+import { LANGUAGE_CHOICES } from "../lib/settings.js";
 import { localeOf } from "../lib/locale.js";
 import { LAYOUTS } from "../lib/layouts.js";
 import { THEMES } from "../lib/themes.js";
@@ -31,6 +33,7 @@ class OnboardingView extends View {
 
   connected() {
     this.classList.add("onboarding");
+    onboarding.preselectLanguage(navigator.language);
     this.setAttribute("role", "dialog");
     this.setAttribute("aria-modal", "true");
     this.setAttribute("aria-label", t("onboarding.aria", { name: NAME }));
@@ -108,13 +111,15 @@ class OnboardingView extends View {
     return html`<div class="onboarding-step" data-step="hello">
       <h1 class="onboarding-title">${NAME}</h1>
       <p class="onboarding-lead">${t("onboarding.hello.lead")}</p>
-      <div class="onboarding-line">
-        <button type="button" class="onboarding-quiet" @click=${(/** @type {Event} */ event) => {
-          const note = /** @type {HTMLElement} */ (event.currentTarget).parentElement?.nextElementSibling;
-          if (note instanceof HTMLElement) note.hidden = false;
-        }}>${t("onboarding.language")}</button>
+      <div class="onboarding-section">
+        <div class="onboarding-eyebrow">${t("onboarding.language")}</div>
+        <div class="onboarding-themes">${LANGUAGE_CHOICES.map(([id, name]) => {
+          const chosen = String(id) === language.current.value;
+          return html`
+          <button type="button" class=${"onboarding-theme" + (chosen ? " on" : "")} data-id=${String(id)}
+            aria-pressed=${chosen ? "true" : "false"} @click=${() => void language.set(String(id))}>${name}</button>`;
+        })}</div>
       </div>
-      <p class="onboarding-note" hidden>${t("onboarding.note.languages")}</p>
     </div>`;
   }
 

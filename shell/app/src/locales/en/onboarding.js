@@ -4,10 +4,7 @@ export default {
     start: "Start",
     continue: "Continue",
   },
-  language: "English · US keyboard · Change",
-  note: {
-    languages: "More languages come with the next update",
-  },
+  language: "Language",
   hello: {
     lead: "Let's make this phone yours.",
   },

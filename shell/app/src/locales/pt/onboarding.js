@@ -4,10 +4,7 @@ export default {
     start: "Começar",
     continue: "Continuar",
   },
-  language: "Inglês · teclado US · Alterar",
-  note: {
-    languages: "Mais idiomas chegam na próxima atualização",
-  },
+  language: "Idioma",
   hello: {
     lead: "Vamos deixar este celular com a sua cara.",
   },

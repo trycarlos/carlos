@@ -17,6 +17,7 @@ import { backend } from "../lib/backend/index.js";
 import { speaks } from "../lib/components.js";
 import { DEFAULT_LAYOUT, layoutOf } from "../lib/keyboard-layout.js";
 import keyboard from "./keyboard.js";
+import language from "./language.js";
 
 /** @import { App } from "../../../contract.ts" */
 
@@ -31,8 +32,16 @@ class KeyboardLook extends Controller {
   /** The height the shown package asked for, in pixels (0 until it says). */
   height = signal(0);
 
-  /** The chosen id: the address bar's, else the saved one, "" for carlOS's own (always "" in safe mode). */
-  chosenId = computed(() => (safeMode.on.value ? "" : app.args.string("keyboard") ?? preferences.saved.value?.keyboardLook ?? ""));
+  /** The chosen id: the address bar's, else the saved one, "" for carlOS's own (always "" in safe mode). Until a keyboard is chosen, Portuguese's is the default when its package is installed. */
+  chosenId = computed(() => {
+    if (safeMode.on.value) return "";
+    const tried = app.args.string("keyboard");
+    if (tried !== undefined) return tried;
+    const saved = preferences.saved.value?.keyboardLook;
+    if (saved !== undefined && saved !== "") return saved;
+    if (language.current.value === "pt" && this.keyboards.value.some((one) => one.id === "keyboard-abnt2")) return "keyboard-abnt2";
+    return "";
+  });
 
   /** The chosen package, null for the built-in keyboard (none chosen, not installed, or a contract carlOS does not serve). @type {import("@lightstart/light/signals").Computed<App | null>} */
   chosen = computed(() => {

@@ -9,7 +9,8 @@ import person from "./person.js";
 import { act } from "../lib/actions.js";
 import photo from "../models/photo.js";
 import { backend } from "../lib/backend/index.js";
-import { shouldStart, STEP_COUNT } from "../lib/onboarding.js";
+import { languageFrom, shouldStart, STEP_COUNT } from "../lib/onboarding.js";
+import language from "./language.js";
 
 /** @import { PhotoThumb } from "../../../contract.ts" */
 
@@ -32,6 +33,8 @@ class Onboarding extends Controller {
   photos = signal(/** @type {PhotoThumb[]} */ ([]));
   /** The last step is folding away. @type {import("@lightstart/light/signals").Signal<boolean>} */
   closing = signal(false);
+  /** The browser's language, which the view hands in before the steps start. @type {import("@lightstart/light/signals").Signal<string>} */
+  browserLanguage = signal("");
 
   /** @type {(() => void) | null} */
   _layer = null;
@@ -58,6 +61,11 @@ class Onboarding extends Controller {
     return null;
   }
 
+  /** @param {string} navigatorLanguage */
+  preselectLanguage(navigatorLanguage) {
+    this.browserLanguage.value = navigatorLanguage;
+  }
+
   /** Run the steps again from the person who is there; a forced run starts from an empty person. @returns {Promise<void>} */
   async start() {
     if (!this._initialized) {
@@ -66,6 +74,11 @@ class Onboarding extends Controller {
       return;
     }
     if (this.shown.value) return;
+    if (preferences.saved.value?.onboarded === false && languageFrom(this.browserLanguage.value) === "pt" && preferences.saved.value?.language !== "pt") {
+      try {
+        await language.set("pt");
+      } catch {}
+    }
     this.closing.value = false;
     this.step.value = 0;
     this.photoShown.value = false;
