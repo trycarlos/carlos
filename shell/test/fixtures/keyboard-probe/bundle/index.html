@@ -8,6 +8,8 @@
 <script>
 (async () => {
   await window.carlos.ready;
+  // A component reaches only its own origin: this request must be refused before it leaves.
+  fetch("http://network-probe.invalid/").catch(() => undefined);
   await window.carlos.request("keyboard.height", [280]);
   await window.carlos.request("keyboard.shown", []);
   const key = document.getElementById("k");

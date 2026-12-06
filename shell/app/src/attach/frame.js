@@ -111,3 +111,42 @@ export const runInFrames = async (frame, code) => {
  * @returns {import("../controllers/keyboard.js").KeyTarget}
  */
 export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) => runInFrames(frame, typeCode(op)) });
+
+/**
+ * A component's frame kept to its own origin (docs/components.md, "Trust"): every request to
+ * anywhere else, a page's or its parts', a socket's, is refused before it leaves, so a keyboard that
+ * sees every character typed, or a lock that sees what waits, has no way to send them out. Each host
+ * refused is logged once. False where the frame has no request interceptor (a tab's iframe).
+ * @param {FrameElement} frame
+ * @param {string} origin the package's own origin, "http://<id>.apps.localhost:<port>/"
+ * @param {(host: string) => void} refused
+ * @returns {boolean}
+ */
+export const confineToOrigin = (frame, origin, refused) => {
+  const request = frame.request;
+  if (request === undefined || typeof request.createWebRequestInterceptor !== "function") return false;
+  const own = origin.endsWith("/") ? origin : origin + "/";
+  /** @type {Set<string>} */
+  const told = new Set();
+  try {
+    const interceptor = request.createWebRequestInterceptor({ urlPatterns: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"], blocking: true });
+    interceptor.addEventListener("beforerequest", (event) => {
+      const ev = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (event));
+      const value = ev.request;
+      if (typeof value !== "object" || value === null) return;
+      const url = /** @type {Record<string, unknown>} */ (value).url;
+      if (typeof url !== "string" || url.startsWith(own)) return;
+      if (typeof ev.preventDefault === "function") /** @type {() => void} */ (ev.preventDefault)();
+      let host = url;
+      try {
+        host = new URL(url).host;
+      } catch {}
+      if (told.has(host)) return;
+      told.add(host);
+      refused(host);
+    });
+    return true;
+  } catch {
+    return false;
+  }
+};

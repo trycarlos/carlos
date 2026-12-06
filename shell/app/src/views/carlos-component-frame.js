@@ -1,11 +1,12 @@
 /**
- * @file A component's package in the frame the shell keeps for it (docs/components.md; the lock's
- * and the home's): a controlled frame at the package's own origin on carlOS, an iframe from the
- * copy of its bundle in the page's own build in a tab, with the host session its requests go
- * through. It runs the health check: a package that has not said its first frame is drawn within
- * its component's time, counted only while the screen is on (with the screen off Chromium draws no
- * frames, and a package waiting for one to say so cannot), asks its parent for the fallback. The
- * parent chooses the package and owns what the fallback is; this view only draws and wires it.
+ * @file A component's package in the frame the shell keeps for it (docs/components.md: the lock's,
+ * the home's, the keyboard's): a controlled frame at the package's own origin on carlOS, which
+ * reaches nothing beyond that origin (confineToOrigin), an iframe from the copy of its bundle in the
+ * page's own build in a tab, with the host session its requests go through. It runs the health
+ * check: a package that has not said its first frame is drawn within its component's time, counted
+ * only while the screen is on (with the screen off Chromium draws no frames, and a package waiting
+ * for one to say so cannot), asks its parent for the fallback. The parent chooses the package and
+ * owns what the fallback is; this view only draws and wires it.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -15,7 +16,7 @@ import apps from "../controllers/apps.js";
 import host from "../controllers/host-api.js";
 import journal from "../controllers/journal.js";
 import power from "../controllers/power.js";
-import { attachFrame, hasControlledFrame } from "../attach/frame.js";
+import { attachFrame, confineToOrigin, hasControlledFrame } from "../attach/frame.js";
 import { COMPONENTS, folderOf, installedOf, partitionOf, sourceOf } from "../lib/components.js";
 
 /** @import { App } from "../../../contract.ts" */
@@ -47,6 +48,8 @@ class ComponentFrame extends FrameProps {
   _attached = new WeakSet();
   /** @type {WeakSet<Document>} */
   _tabs = new WeakSet();
+  /** The frames already kept to their origin. @type {WeakSet<Element>} */
+  _confined = new WeakSet();
 
   connected() {
     const follow = effect(() => {
@@ -167,6 +170,11 @@ class ComponentFrame extends FrameProps {
     if (this._phase !== "controlled") return;
     const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
     if (frame === null) return;
+    if (!this._confined.has(/** @type {Element} */ (/** @type {unknown} */ (frame)))) {
+      this._confined.add(/** @type {Element} */ (/** @type {unknown} */ (frame)));
+      if (!confineToOrigin(frame, this._origin, (host) => this._log("warn", "refused a request to " + host + ": a component reaches only its own origin")))
+        this._log("warn", "could not keep its frame to its origin");
+    }
     void attachFrame(frame, installedOf(record), { origin: this._origin, attached: this._attached, log: (level, text) => this._log(level, text) });
   }
 

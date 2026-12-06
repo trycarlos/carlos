@@ -278,7 +278,11 @@ Each step ends tested, measured where it claims something, and checked on the ph
    "esta" to "está"), and a Backspace right after takes them away and keeps the word as typed.
    Portuguese and English suggestions were there already; emoji are to come.
 7. **Request blocking in a component's partition** (no network by default), before any component
-   that is not carlOS's own can be installed.
+   that is not carlOS's own can be installed. *Done for carlOS's own hosts (2026-12-06):* a
+   component's controlled frame reaches only its package's origin (`confineToOrigin`, the frame's
+   request interceptor refusing every other http, https and socket request before it leaves, each
+   host logged once); the lock's and the home's typeface and icons are on that origin already. The
+   hosts a package may name in its record are to come with the first one that needs them.
 
 ## Open questions
 

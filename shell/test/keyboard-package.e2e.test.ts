@@ -178,6 +178,7 @@ describe("a keyboard package end to end", () => {
       const framedTimes: number[] = [];
       for (let i = 0; i < SAMPLES; i += 1) framedTimes.push(await keyTime(centre[0], centre[1]));
 
+      assert.ok(logs.some((line) => line.includes("keyboard-probe: refused a request to network-probe.invalid")), "the probe's request outside its origin was refused");
       const fallback = await app.evaluate(`document.querySelector("carlos-keyboard button[data-base='k']") !== null`);
       assert.equal(fallback, false, "the probe stayed, the built-in keys did not stand in");
       const value = (await app.evaluate("window.__field.value")) as string;
