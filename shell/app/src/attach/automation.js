@@ -8,6 +8,7 @@ import apps from "../controllers/apps.js";
 import browser from "../controllers/browser.js";
 import desktop from "../controllers/desktop.js";
 import keyboard from "../controllers/keyboard.js";
+import keyboardLook from "../controllers/keyboard-look.js";
 import lock from "../controllers/lock.js";
 import notifications from "../controllers/notifications.js";
 import power from "../controllers/power.js";
@@ -46,6 +47,7 @@ import windows from "../controllers/windows.js";
  *   focus: (app: string) => void,
  *   switcher: () => void,
  *   keyboard: () => void,
+ *   useKeyboard: (id: string) => unknown,
  *   quick: () => void,
  *   notify: (options: Parameters<typeof notifications.notify>[0]) => string,
  *   clearNotifications: () => void,
@@ -105,6 +107,7 @@ export const attachAutomation = () => {
       focus: (app) => windows.focus(app),
       switcher: () => switcher.open(),
       keyboard: () => keyboard.toggle(),
+      useKeyboard: (id) => keyboardLook.setLook(id),
       quick: () => quick.toggle(),
       notify: (options) => notifications.notify(options),
       clearNotifications: () => notifications.clear(),

@@ -286,3 +286,25 @@ differences go both ways and stay well inside the spread between samples (a stan
 about 18 mA), so the cost is below what this measures, a few mA at most against the phone's 30 mA
 awake at rest. Asleep (s2idle) the question does not arise: the phone suspends and wakes with the
 rule in place.
+
+## A keyboard in a frame of its own, against the page's (2026-12-06)
+
+The decision step 4 of docs/components.md waits on: what a keyboard package in the keyboard
+component's frame costs a key, against carlOS's own keyboard in the shell's page. Measured end to
+end in Chromium on the laptop (Intel i7-1165G7, headless, carlOS's page installed as its isolated
+web app, the phone's width emulated): touches go in over CDP as a finger's, and the time runs from
+the touch's end leaving the test to the search field's input event, stamped in the page. The
+package is the probe fixture (`shell/test/fixtures/keyboard-probe`: one key, typed when the finger
+lifts, through `keyboard.type` over the host API, the shell typing it into the field); 40 keys each
+(`shell/test/keyboard-package.e2e.test.ts`).
+
+| | Median | p90 | Max |
+|---|---|---|---|
+| carlOS's keyboard, in the page | 2 ms | 3 ms | 4 ms |
+| A keyboard package, in its frame | 3 ms | 4 ms | 4 ms |
+
+The frame's hop (the key's request through the frame's console line, the shell's answer by
+`executeScript`) costs about a millisecond on the laptop; every key reached the field, and the
+package's first frame came 406 ms after it was chosen. The phone is several times slower: the same
+measurement on the Redmi Note 9 Pro Max decides the design (a budget of 50 ms from the touch to the
+text), with the memory of the keyboard's own renderer beside it.

@@ -5,6 +5,7 @@ import { worker } from "@lightstart/app/web/worker";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import keyboard from "../src/controllers/keyboard.js";
+import keyboardLook from "../src/controllers/keyboard-look.js";
 import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
 import { REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js";
@@ -399,6 +400,20 @@ describe("the on-screen keyboard, on the demo backend", () => {
     assert.equal(keyboard.layer.value, "pad");
     assert.equal(keyboard.padKey.value, "+");
     keyboard.fieldLeft();
+  });
+
+  it("shows a chosen keyboard package in its frame, and its own keys again when it never draws", async () => {
+    await focusField("m");
+    /** @type {import("../../contract.ts").App} */
+    const missing = { id: "keyboard-missing", kind: "keyboard", name: "Missing", description: "", icon: { name: "", url: "", file: "", text: "", ink: false }, color: "", categories: [], layouts: ["phone"], entry: "/test/fixtures/keyboard-missing/index.html", window: null, adapter: null, uses: [], version: "1.0.0", lock: null, home: null, keyboard: { api: 1, preview: "" }, source: "catalogue", tested: [] };
+    keyboardLook.keyboardLooks.mutate(() => [missing]);
+    await keyboardLook.setLook("keyboard-missing");
+    await until(() => document.querySelector("carlos-keyboard-package iframe") !== null);
+    assert.equal(document.querySelector('carlos-keyboard button[data-base="a"]'), null, "the package's frame stands where the keys were");
+    await until(() => keyboardLook.failedId.value === "keyboard-missing", 6000);
+    await until(() => document.querySelector('carlos-keyboard button[data-base="a"]') !== null);
+    await keyboardLook.setLook("");
+    await opened().settle();
   });
 
   it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {

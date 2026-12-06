@@ -53,7 +53,7 @@ const fieldOf = (field) => {
 
 class Root extends View {
   connected() {
-    keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op) });
+    keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op, this._lastField) });
     this.$own(() => keyboard.usePage(null));
     const page = document.documentElement;
     const body = document.body;
@@ -153,9 +153,17 @@ class Root extends View {
     }
   };
 
+  /** The shell's field focused last, which keys still reach while a keyboard package's frame has the focus. @type {Element | null} */
+  _lastField = null;
+
   /** @param {FocusEvent} event */
   _focusIn = (event) => {
-    if (event.target instanceof Element && event.target.matches(EDITABLE)) keyboard.fieldFocused(fieldOf(event.target));
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.matches(EDITABLE)) {
+      this._lastField = target;
+      keyboard.fieldFocused(fieldOf(target));
+    } else if (target.tagName === "CONTROLLEDFRAME" && target.closest("carlos-keyboard") !== null) keyboard.pressStarted();
   };
 
   _fieldChanged = () => {

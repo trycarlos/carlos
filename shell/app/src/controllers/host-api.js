@@ -31,6 +31,8 @@ import apps from "./apps.js";
 import boot, { CAP_MS } from "./boot.js";
 import device from "./device.js";
 import homeLook from "./home-look.js";
+import keyboard from "./keyboard.js";
+import keyboardLook from "./keyboard-look.js";
 import hub from "./hub.js";
 import lock from "./lock.js";
 import lockLook from "./lock-look.js";
@@ -63,6 +65,9 @@ import weather from "./weather.js";
 
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
 const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music"];
+const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
+/** A keyboard's keys go unlogged: a line a keystroke would be noise, and a record of the person's typing. */
+const UNLOGGED = new Set(["keyboard.type", "keyboard.key"]);
 
 class HostApi extends Controller {
   /** The heights a home keeps clear at the top and the bottom: the status bar's and the navigation bar's, which float over it (carlos-root reads them from the page). @type {Signal<{ top: number, bottom: number }>} */
@@ -79,6 +84,8 @@ class HostApi extends Controller {
     "home.lines": signal(/** @type {unknown} */ (null)),
     "home.apps": signal(/** @type {unknown} */ (null)),
     "home.music": signal(/** @type {unknown} */ (null)),
+    "keyboard.info": signal(/** @type {unknown} */ (null)),
+    "keyboard.field": signal(/** @type {unknown} */ (null)),
     "system.battery": signal(/** @type {unknown} */ (null)),
   };
 
@@ -124,6 +131,8 @@ class HostApi extends Controller {
     watch("home.lines", () => this._homeLinesValue());
     watch("home.apps", () => this._homeAppsValue());
     watch("home.music", () => this._homeMusicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
+    watch("keyboard.info", () => this._keyboardInfoValue());
+    watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
 
     const pinChanges = effect(() => {
@@ -192,7 +201,7 @@ class HostApi extends Controller {
       events: null,
     };
     session.stops.push(serve(port, this._handlers(session)));
-    const names = record.kind === "lockscreen" ? LOCK_MIRRORS : record.kind === "home" ? HOME_MIRRORS : refusal(record, "system.battery") === null ? ["system.battery"] : [];
+    const names = record.kind === "lockscreen" ? LOCK_MIRRORS : record.kind === "home" ? HOME_MIRRORS : record.kind === "keyboard" ? KEYBOARD_MIRRORS : refusal(record, "system.battery") === null ? ["system.battery"] : [];
     for (const name of names) {
       const value = this._values[name];
       if (value !== undefined) session.stops.push(mirror(port, name, value, { owner: true }));
@@ -258,6 +267,11 @@ class HostApi extends Controller {
       ground: look.theme.value.roles.ground,
       ink: look.theme.value.roles.text,
     });
+  }
+
+  /** What a keyboard package draws with: the system theme with the looks' typeface, and the screen's size class. */
+  _keyboardInfoValue() {
+    return { theme: look.packageTheme.value, size: system.size.value };
   }
 
   _homeInfoValue() {
@@ -410,6 +424,20 @@ class HostApi extends Controller {
     } else if (method === "home.shown") {
       homeLook.drawn(session.record.id);
       value = null;
+    } else if (method === "keyboard.info") value = this._keyboardInfoValue();
+    else if (method === "keyboard.field") value = keyboard.fieldState.value;
+    else if (method === "keyboard.type") {
+      await keyboard.typeText(/** @type {string} */ (args[0]));
+      return null;
+    } else if (method === "keyboard.key") {
+      await keyboard.pressNamed(/** @type {"Backspace" | "Enter"} */ (args[0]));
+      return null;
+    } else if (method === "keyboard.height") {
+      keyboardLook.setHeight(/** @type {number} */ (args[0]));
+      value = null;
+    } else if (method === "keyboard.shown") {
+      keyboardLook.drawn(session.record.id);
+      value = null;
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     this._log(session, method, "");
@@ -449,6 +477,7 @@ class HostApi extends Controller {
    * @param {string} reason
    */
   _log(session, method, reason) {
+    if (reason.length === 0 && UNLOGGED.has(method)) return;
     const text = "host " + session.record.id + ": " + method + (reason.length > 0 ? " (" + reason + ")" : "");
     void Promise.resolve(backend().log("info", text)).catch(() => {});
   }

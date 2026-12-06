@@ -44,6 +44,8 @@ class Keyboard extends Controller {
   enterKey = signal(/** @type {EnterKey} */ ("enter"));
   /** The key beside 0 on the number pad: + for a phone number, else a decimal point. */
   padKey = signal(".");
+  /** What a keyboard package is told of the focused field (keyboard.field): what it asks and whether it is empty; null while the keyboard is down. @type {import("@lightstart/light/signals").Signal<(FieldInfo & { empty: boolean }) | null>} */
+  fieldState = signal(/** @type {(FieldInfo & { empty: boolean }) | null} */ (null));
   typed = "";
   word = "";
   lastSpaceAt = 0;
@@ -121,6 +123,33 @@ class Keyboard extends Controller {
     this.padKey.value = info.kind === "tel" ? PAD_TEL : PAD_NUMBER;
     this.word = "";
     if (!info.suggest) this.offers.value = ["", "", ""];
+    this._publishField();
+  }
+
+  /** The focused field as a keyboard package hears it. */
+  _publishField() {
+    this.fieldState.value = this.shown.value ? { ...this._field.info, empty: this._field.empty } : null;
+  }
+
+  /**
+   * Text a keyboard package typed (keyboard.type): at the caret of the focused field, after the
+   * keys before it.
+   * @param {string} text
+   * @returns {Promise<unknown>}
+   */
+  typeText(text) {
+    this._beforeKey();
+    return this._insert(text);
+  }
+
+  /**
+   * A key a keyboard package pressed (keyboard.key).
+   * @param {"Backspace" | "Enter"} key
+   * @returns {Promise<unknown>}
+   */
+  pressNamed(key) {
+    this._beforeKey();
+    return this._press(key);
   }
 
   /**
@@ -181,6 +210,7 @@ class Keyboard extends Controller {
   /** The focused field changed (typed into, or its caret moved). @param {Field} field */
   fieldChanged(field) {
     this._field = field;
+    this._publishField();
     if (this.shown.value) this._showOffers(true);
   }
 
@@ -279,6 +309,7 @@ class Keyboard extends Controller {
   close() {
     if (!this.shown.value) return;
     this.shown.value = false;
+    this.fieldState.value = null;
     this._layer?.();
     this._layer = null;
     this.layer.value = "letters";

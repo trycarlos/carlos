@@ -26,6 +26,7 @@ import windows from "../src/controllers/windows.js";
  *   focus: (app: string) => void,
  *   switcher: () => void,
  *   keyboard: () => void,
+ *   useKeyboard: (id: string) => unknown,
  *   quick: () => void,
  *   notify: (options: unknown) => string,
  *   clearNotifications: () => void,
@@ -104,6 +105,7 @@ describe("the automation hooks", () => {
       "switcher:function",
       "toggleStart:function",
       "unlock:function",
+      "useKeyboard:function",
       "volumeKey:function",
       "windows:function",
     ]);

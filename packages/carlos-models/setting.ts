@@ -16,6 +16,8 @@ const setting = defineModel("setting", {
   lockMusic: T.boolean({ defaultValue: true }),
   homeLook: T.string({ defaultValue: "" }),
   homeOptions: T.object({ defaultValue: {} }),
+  /** The keyboard package chosen; "" for carlOS's own, built into the shell. */
+  keyboardLook: T.string({ defaultValue: "" }),
   onboarded: T.boolean({ defaultValue: false }),
   booted: T.boolean({ defaultValue: false }),
   quiet: T.boolean({ defaultValue: false }),

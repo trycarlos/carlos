@@ -262,6 +262,13 @@ Each step ends tested, measured where it claims something, and checked on the ph
 4. **The keyboard's contract, measured.** `keyboard.*` in the host API and `@carlos/host/keyboard`;
    the current keyboard moved into `apps/keyboard-carlos` behind it; the touch-to-text time measured
    on the phone against today's. The decision on the frame's cost is made here.
+   *Begun (2026-12-06):* the keyboard is the third component (kind `keyboard`, its record naming the
+   contract's version it speaks, refused when carlOS does not serve it); its contract version 1 is
+   in the host API (`keyboard.info` and `keyboard.field` mirrored; `keyboard.type`, `keyboard.key`,
+   `keyboard.height`, `keyboard.shown`, its keys unlogged); a chosen package shows in the keyboard's
+   frame (`carlos-keyboard-package`), carlOS's own keys its fallback; measured on the laptop, a key
+   costs about a millisecond more from a frame (measurements.md). Next: the phone's numbers, then
+   carlOS's keyboard as `apps/keyboard-carlos`.
 5. **The fallback keyboard and Settings › Keyboard.**
 6. **The base keyboard's gaps**: Portuguese, the field's own keys, the caret on the space bar,
    correction, emoji.

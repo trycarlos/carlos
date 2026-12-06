@@ -4,6 +4,7 @@ import { CLIENT_CODE, hostScripts } from "../src/lib/host-scripts.js";
 import {
   MAX_BODY,
   MAX_TITLE,
+  MAX_TYPED,
   argumentError,
   capabilityOf,
   isMethod,
@@ -166,6 +167,34 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(refusal(home, "notify"), "Mustache may only use the home's methods");
     assert.equal(refusal(notes, "home.apps"), "Notes is not a home");
     assert.equal(refusal(lock, "home.lines"), "Glance may only use the lock screen's methods");
+  });
+
+  it("keeps the keyboard's methods for a keyboard, and a keyboard out of everything else", () => {
+    const board = { name: "Probe", granted: [], kind: "keyboard" };
+    const notes = { name: "Notes", granted: ["notifications"], kind: "light" };
+    const home = { name: "Mustache", granted: [], kind: "home" };
+    for (const method of ["keyboard.info", "keyboard.field", "keyboard.type", "keyboard.key", "keyboard.height", "keyboard.shown", "app.info"])
+      assert.equal(refusal(board, method), null, method);
+    assert.equal(refusal(board, "notify"), "Probe may only use the keyboard's methods");
+    assert.equal(refusal(board, "home.apps"), "Probe may only use the keyboard's methods");
+    assert.equal(refusal(board, "system.network"), "Probe may only use the keyboard's methods");
+    assert.equal(refusal(notes, "keyboard.type"), "Notes is not a keyboard");
+    assert.equal(refusal(home, "keyboard.type"), "Mustache may only use the home's methods");
+  });
+
+  it("checks what a keyboard types, presses and asks for", () => {
+    assert.equal(argumentError("keyboard.type", ["a"]), null);
+    assert.equal(argumentError("keyboard.type", ["olá "]), null);
+    assert.equal(argumentError("keyboard.type", [""]), "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters");
+    assert.equal(argumentError("keyboard.type", ["x".repeat(MAX_TYPED + 1)]), "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters");
+    assert.equal(argumentError("keyboard.type", [7]), "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters");
+    assert.equal(argumentError("keyboard.key", ["Backspace"]), null);
+    assert.equal(argumentError("keyboard.key", ["Enter"]), null);
+    assert.equal(argumentError("keyboard.key", ["F12"]), "keyboard.key takes one of Backspace, Enter");
+    assert.equal(argumentError("keyboard.height", [280]), null);
+    assert.equal(argumentError("keyboard.height", [-1]), "keyboard.height takes its height in pixels, 0 to 1000");
+    assert.equal(argumentError("keyboard.height", ["280"]), "keyboard.height takes its height in pixels, 0 to 1000");
+    assert.equal(argumentError("keyboard.shown", []), null);
   });
 
   it("lets home.open take one app id and nothing else", () => {

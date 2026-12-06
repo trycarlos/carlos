@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { COMPONENTS, folderOf, installedOf, partitionOf, sourceOf } from "../src/lib/components.js";
+import { COMPONENTS, KEYBOARD_API, folderOf, installedOf, partitionOf, sourceOf, speaks } from "../src/lib/components.js";
 
 /** @import { App } from "../../contract.ts" */
 
@@ -8,9 +8,16 @@ import { COMPONENTS, folderOf, installedOf, partitionOf, sourceOf } from "../src
 const record = (extra) => /** @type {App} */ ({ id: "look-one", kind: "lockscreen", name: "One", entry: "bundle/", ...extra });
 
 describe("the components", () => {
-  it("define the lock and the home, each with its kind, its folder and its time to draw", () => {
-    assert.deepEqual(Object.values(COMPONENTS).map((one) => [one.name, one.kind, one.folder]), [["lock", "lockscreen", "locks"], ["home", "home", "homes"]]);
-    assert.ok(COMPONENTS.lock.shownWithin > 0 && COMPONENTS.home.shownWithin > 0);
+  it("define the lock, the home and the keyboard, each with its kind, its folder and its time to draw", () => {
+    assert.deepEqual(Object.values(COMPONENTS).map((one) => [one.name, one.kind, one.folder]), [["lock", "lockscreen", "locks"], ["home", "home", "homes"], ["keyboard", "keyboard", "keyboards"]]);
+    assert.ok(Object.values(COMPONENTS).every((one) => one.shownWithin > 0));
+  });
+
+  it("refuse a keyboard that needs a contract carlOS does not serve, or names none", () => {
+    assert.equal(speaks(record({ kind: "keyboard", keyboard: { api: 1, preview: "" } })), true);
+    assert.equal(speaks(record({ kind: "keyboard", keyboard: { api: KEYBOARD_API + 1, preview: "" } })), false);
+    assert.equal(speaks(record({ kind: "keyboard" })), false);
+    assert.equal(speaks(record({})), true, "the lock and the home have one version");
   });
 
   it("load a package in a tab from the page's own copy of its bundle, or an absolute entry as given", () => {

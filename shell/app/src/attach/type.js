@@ -11,15 +11,21 @@
 /** @import { FieldAttrs } from "../lib/keyboard.js" */
 
 /**
- * A key typed into the focused field of the document this runs in: true where a field took it,
- * false where none is focused. Enter submits a one-line field's form and breaks the line in a text
- * area or an editable element.
+ * A key typed into the focused field of the document this runs in (or `fallback`, the field last
+ * focused, when the focus has gone to something that is not one: a keyboard package's frame,
+ * touched): true where a field took it, false where none is there. Enter submits a one-line
+ * field's form and breaks the line in a text area or an editable element.
  * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
+ * @param {Element | null} [fallback]
  * @returns {boolean}
  */
-export function typeInto(op) {
+export function typeInto(op, fallback) {
+  /** @param {Element | null | undefined} node */
+  const editable = (node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || (node instanceof HTMLElement && node.isContentEditable);
+  /** @type {Element | null} */
   let el = document.activeElement;
   while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  if (!editable(el) && fallback && fallback.isConnected && editable(fallback)) el = fallback;
   const field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
   if (!(el instanceof HTMLElement) || (!field && !el.isContentEditable)) return false;
   if (field && (/** @type {HTMLInputElement} */ (el).readOnly || /** @type {HTMLInputElement} */ (el).disabled)) return false;

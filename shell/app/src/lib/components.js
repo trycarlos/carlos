@@ -14,11 +14,24 @@
  * @typedef {{ name: string, kind: string, folder: string, shownWithin: number }} Component
  */
 
-/** @type {Readonly<Record<"lock" | "home", Component>>} */
+/** @type {Readonly<Record<"lock" | "home" | "keyboard", Component>>} */
 export const COMPONENTS = Object.freeze({
   lock: Object.freeze({ name: "lock", kind: "lockscreen", folder: "locks", shownWithin: 3000 }),
   home: Object.freeze({ name: "home", kind: "home", folder: "homes", shownWithin: 4000 }),
+  keyboard: Object.freeze({ name: "keyboard", kind: "keyboard", folder: "keyboards", shownWithin: 3000 }),
 });
+
+/** The keyboard contract's versions carlOS serves: up to this one. */
+export const KEYBOARD_API = 1;
+
+/**
+ * Whether carlOS serves the contract version a package says it speaks (a keyboard's `keyboard.api`;
+ * the lock and the home have one version, unnamed): a package that needs a newer one is refused,
+ * named, instead of run half-working.
+ * @param {App} record
+ * @returns {boolean}
+ */
+export const speaks = (record) => record.kind !== "keyboard" || (typeof record.keyboard?.api === "number" && record.keyboard.api >= 1 && record.keyboard.api <= KEYBOARD_API);
 
 /**
  * Where a tab loads a package: an absolute entry as given (a test's package), else the copy of its

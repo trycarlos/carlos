@@ -7,6 +7,7 @@ import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import keyboard from "../controllers/keyboard.js";
+import keyboardLook from "../controllers/keyboard-look.js";
 import { REPEAT_DELAY, REPEAT_EVERY, VARIANT_DELAY } from "../lib/keyboard.js";
 import { animate } from "../attach/motion.js";
 import { elementOfKey, entryOfKey, nearestKey, pickVariant, popupOf, previewOf } from "./carlos-keyboard-keys.js";
@@ -222,6 +223,7 @@ class KeyboardView extends KeyboardBase {
   }
 
   render() {
+    if (keyboardLook.shown.value !== null) return html`<carlos-keyboard-package></carlos-keyboard-package>`;
     const shown = keyboard.shown.value;
     const layer = keyboard.layer.value;
     const shift = keyboard.shift.value;

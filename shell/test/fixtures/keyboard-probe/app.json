@@ -1,0 +1,17 @@
+{
+  "id": "keyboard-probe",
+  "kind": "keyboard",
+  "name": "Probe",
+  "description": "The measuring keyboard: one key, k, the whole frame, typed when the finger lifts.",
+  "icon": { "name": "", "url": "", "file": "", "text": "K", "ink": false },
+  "color": "",
+  "categories": [],
+  "layouts": ["phone"],
+  "entry": "bundle/",
+  "window": null,
+  "adapter": null,
+  "uses": [],
+  "version": "1.0.0",
+  "keyboard": { "api": 1, "preview": "" },
+  "tested": []
+}

@@ -44,6 +44,12 @@ export const CAPABILITIES = Object.freeze({
   "home.open": null,
   "home.search": null,
   "home.shown": null,
+  "keyboard.info": null,
+  "keyboard.field": null,
+  "keyboard.type": null,
+  "keyboard.key": null,
+  "keyboard.height": null,
+  "keyboard.shown": null,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -124,9 +130,22 @@ export const isLockMethod = (method) => method.startsWith("lock.");
 export const isHomeMethod = (method) => method.startsWith("home.");
 
 /**
+ * Whether the method belongs to a keyboard's API.
+ * @param {string} method
+ * @returns {boolean}
+ */
+export const isKeyboardMethod = (method) => method.startsWith("keyboard.");
+
+/** The keys a keyboard may press (version 1 of its contract): the rest is text, `keyboard.type`. */
+export const KEYBOARD_KEYS = Object.freeze(["Backspace", "Enter"]);
+/** The most text one `keyboard.type` carries: a key, a word, an emoji's sequence. */
+export const MAX_TYPED = 64;
+
+/**
  * Why the app may not call this method, or null when it may: carlos must offer it, a lockscreen
- * may use only the lock's methods and its info, a home only the home's, every other app none of
- * either, and the app must have been granted the method's capability.
+ * may use only the lock's methods and its info, a home only the home's, a keyboard only the
+ * keyboard's, every other app none of them, and the app must have been granted the method's
+ * capability.
  * @param {{ name: string, granted: string[], kind?: string }} app
  * @param {string} method
  * @returns {string | null}
@@ -137,8 +156,11 @@ export const refusal = (app, method) => {
     return method === "app.info" || isLockMethod(method) ? null : app.name + " may only use the lock screen's methods";
   if (app.kind === "home")
     return method === "app.info" || isHomeMethod(method) ? null : app.name + " may only use the home's methods";
+  if (app.kind === "keyboard")
+    return method === "app.info" || isKeyboardMethod(method) ? null : app.name + " may only use the keyboard's methods";
   if (isLockMethod(method)) return app.name + " is not a lock screen";
   if (isHomeMethod(method)) return app.name + " is not a home";
+  if (isKeyboardMethod(method)) return app.name + " is not a keyboard";
   const capability = capabilityOf(method);
   if (capability !== null && !app.granted.includes(capability)) return app.name + " may not use " + capability;
   return null;
@@ -178,6 +200,12 @@ export const argumentError = (method, args) => {
   }
   if (method === "home.open")
     return args.length === 1 && typeof args[0] === "string" && /^[a-z0-9-]{1,40}$/.test(args[0]) ? null : "home.open takes an app's id";
+  if (method === "keyboard.type")
+    return args.length === 1 && typeof args[0] === "string" && args[0].length > 0 && args[0].length <= MAX_TYPED ? null : "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters";
+  if (method === "keyboard.key")
+    return args.length === 1 && typeof args[0] === "string" && KEYBOARD_KEYS.includes(args[0]) ? null : "keyboard.key takes one of " + KEYBOARD_KEYS.join(", ");
+  if (method === "keyboard.height")
+    return args.length === 1 && typeof args[0] === "number" && Number.isFinite(args[0]) && args[0] >= 0 && args[0] <= 1000 ? null : "keyboard.height takes its height in pixels, 0 to 1000";
   return args.length === 0 ? null : method + " takes no arguments";
 };
 
