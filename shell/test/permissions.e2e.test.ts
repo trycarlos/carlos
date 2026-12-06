@@ -30,6 +30,7 @@ import type { FetchBytes, FetchText } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";
 import { pageDir } from "../tools/page.ts";
 import { serveModelsOn } from "./served-models.ts";
+import { filesJsonOf, recordWithFilesHash, signedCatalogue, type SignedCatalogue } from "./signed-catalogue.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const launcher = "/tmp/chromium-launch-permissions";
@@ -68,13 +69,14 @@ window.__ask();
 interface Probe {
   port: number;
   origin: string;
+  filesJson: string;
   close: () => Promise<void>;
 }
 
 /** The probe site on 127.0.0.1: the two bundles' files, which the Store fetches and installs. */
 const serveProbe = (): Promise<Probe> =>
   new Promise((resolve, reject) => {
-    const filesJson = JSON.stringify({ version: "1.0.0", files: [{ path: "index.html", size: Buffer.byteLength(probeHtml) }] });
+    const filesJson = filesJsonOf("1.0.0", [{ path: "index.html", body: probeHtml }]);
     const pages = new Map<string, string>([
       ["/mic-probe/bundle/index.html", probeHtml],
       ["/mic-probe/bundle/files.json", filesJson],
@@ -101,6 +103,7 @@ const serveProbe = (): Promise<Probe> =>
       resolve({
         port,
         origin: "http://127.0.0.1:" + String(port),
+        filesJson,
         close: () => new Promise<void>((done) => server.close(() => done())),
       });
     });
@@ -178,6 +181,7 @@ interface Started {
   app: ChromiumApp;
   store: Store;
   served: { dispose: () => Promise<void> };
+  catalogue: SignedCatalogue;
 }
 
 interface StartOptions {
@@ -202,8 +206,10 @@ const startApp = async (options: StartOptions): Promise<Started> => {
   app.handle("systemInfo", () => Promise.resolve({ hostname: "permissions", uptime: 0, kernel: "test" }));
 
   const origin = "http://127.0.0.1:" + String(options.port);
+  const catalogue = signedCatalogue({ base: origin + "/", apps: options.records, defaults: [] });
   const fetchText: FetchText = async (url, limit) => {
-    if (url === CATALOGUE_URL) return JSON.stringify({ base: origin + "/", apps: options.records, defaults: [] });
+    if (url === CATALOGUE_URL) return catalogue.text;
+    if (url === CATALOGUE_URL + ".sig") return catalogue.signature;
     const response = await fetch(url);
     if (!response.ok) throw new Error("HTTP " + String(response.status) + " for " + url);
     const body = await response.text();
@@ -223,6 +229,7 @@ const startApp = async (options: StartOptions): Promise<Started> => {
     cache: join(options.root, "catalogue.json"),
     fetchText,
     fetchBytes,
+    publicKey: catalogue.publicKey,
     emitInstalled: (apps) => app.emit("installed", apps),
   });
   new ServiceHost([storeService(store)]).register(app);
@@ -239,7 +246,7 @@ const startApp = async (options: StartOptions): Promise<Started> => {
   app.onConnect = () => ready();
   app.start();
   await connected;
-  return { app, store, served };
+  return { app, store, served, catalogue };
 };
 
 const portOf = async (app: ChromiumApp): Promise<number> => {
@@ -259,6 +266,7 @@ const stopApp = async (started: Started | null): Promise<void> => {
   const child = started.app.child;
   if (child !== null && child.exitCode === null) child.kill("SIGKILL");
   await started.served.dispose();
+  started.catalogue.dispose();
 };
 
 describe("the permission broker end to end", () => {
@@ -279,8 +287,8 @@ describe("the permission broker end to end", () => {
     let started: Started | null = null;
     try {
       const records = [
-        recordOf("mic-probe", "Mic Probe", ["microphone"]),
-        recordOf("mic-undeclared", "Mic Undeclared", []),
+        recordWithFilesHash(recordOf("mic-probe", "Mic Probe", ["microphone"]), probe.filesJson),
+        recordWithFilesHash(recordOf("mic-undeclared", "Mic Undeclared", []), probe.filesJson),
       ];
       started = await startApp({ root, port: probe.port, records, logs });
       const { app, store } = started;

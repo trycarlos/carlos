@@ -6,7 +6,7 @@
 import "./desktop-isolation.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,6 +19,7 @@ import type { FetchBytes, FetchText } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";
 import { pageDir } from "../tools/page.ts";
 import { serveModelsOn } from "./served-models.ts";
+import { filesJsonOf, recordWithFilesHash, signedCatalogue } from "./signed-catalogue.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const web = pageDir();
@@ -80,15 +81,6 @@ const relativeOf = (url: string): string => {
     throw new Error("outside the fixture: " + url);
   }
   return path;
-};
-
-const fetchText: FetchText = async (url, _limit) => {
-  if (url === CATALOGUE_URL) return JSON.stringify({ base: BASE, apps: [RECORD], defaults: [] });
-  return readFileSync(join(fixture, relativeOf(url)), "utf8");
-};
-
-const fetchBytes: FetchBytes = async (url, _limit) => {
-  return readFileSync(join(fixture, relativeOf(url)));
 };
 
 interface TargetRecord {
@@ -169,6 +161,19 @@ describe("a Light app end to end", () => {
     const state = join(root, "state");
     const userDataDir = join(root, "profile");
     const fixtureHtml = readFileSync(join(fixture, "bundle", "index.html"), "utf8");
+    const filesJson = filesJsonOf("1.0.0", [{ path: "index.html", body: fixtureHtml }]);
+    const record = recordWithFilesHash(RECORD, filesJson);
+    const catalogue = signedCatalogue({ base: BASE, apps: [record], defaults: [] });
+    const fetchText: FetchText = async (url, _limit) => {
+      if (url === CATALOGUE_URL) return catalogue.text;
+      if (url === CATALOGUE_URL + ".sig") return catalogue.signature;
+      if (url === BASE + "hello/bundle/files.json") return filesJson;
+      return readFileSync(join(fixture, relativeOf(url)), "utf8");
+    };
+    const fetchBytes: FetchBytes = async (url, _limit) => {
+      if (url === BASE + "hello/bundle/files.json") return Buffer.from(filesJson);
+      return readFileSync(join(fixture, relativeOf(url)));
+    };
     const app = new ChromiumApp({
       web,
       light: join(here, "..", "light", "packages", "light"),
@@ -190,6 +195,7 @@ describe("a Light app end to end", () => {
       cache: join(root, "catalogue.json"),
       fetchText,
       fetchBytes,
+      publicKey: catalogue.publicKey,
       emitInstalled: (apps) => app.emit("installed", apps),
     });
     new ServiceHost([storeService(store)]).register(app);
@@ -205,7 +211,7 @@ describe("a Light app end to end", () => {
       const origin = "http://hello.apps.localhost:" + String(port) + "/";
       assert.equal(store.appOrigin("hello"), "", "nothing is installed yet");
 
-      const installed = await store.installApp(RECORD, { granted: ["system:battery"] });
+      const installed = await store.installApp(record, { granted: ["system:battery"] });
       assert.equal(installed.length, 1);
       assert.equal(installed[0]?.id, "hello");
       assert.deepEqual(installed[0]?.granted, ["system:battery"], "only the battery was granted");
@@ -292,6 +298,55 @@ describe("a Light app end to end", () => {
       await delay(1000);
       if (app.child !== null && app.child.exitCode === null) app.child.kill("SIGKILL");
       await served.dispose();
+      catalogue.dispose();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a catalogue with a wrong signature and a file that is not its sha256", { timeout: 30000 }, async () => {
+    const root = mkdtempSync(join(tmpdir(), "carlos-light-refusals-"));
+    const fixtureHtml = readFileSync(join(fixture, "bundle", "index.html"));
+    const filesJson = filesJsonOf("1.0.0", [{ path: "index.html", body: fixtureHtml }]);
+    const record = recordWithFilesHash(RECORD, filesJson);
+    const good = signedCatalogue({ base: BASE, apps: [record], defaults: [] });
+    const wrong = signedCatalogue({ base: BASE, apps: [record], defaults: [] });
+    const bundleUrl = BASE + "hello/bundle/files.json";
+    const fetchTextFor = (catalogue: { text: string; signature: string }): FetchText => async (url) => {
+      if (url === CATALOGUE_URL) return catalogue.text;
+      if (url === CATALOGUE_URL + ".sig") return catalogue.signature;
+      throw new Error("unexpected text fetch: " + url);
+    };
+    try {
+      const wrongStore = new Store({
+        dir: join(root, "wrong-state"),
+        cache: join(root, "wrong-catalogue.json"),
+        publicKey: good.publicKey,
+        fetchText: fetchTextFor({ text: good.text, signature: wrong.signature }),
+        fetchBytes: async () => Buffer.from(filesJson),
+      });
+      const refused = await wrongStore.catalogue(true);
+      assert.equal(refused.offline, true, "a wrongly signed catalogue is not accepted");
+      assert.deepEqual(refused.apps, [], "a wrongly signed catalogue offers no apps");
+
+      const tampered = Buffer.from(fixtureHtml);
+      tampered[0] = tampered[0]! ^ 0xff;
+      const tamperedStore = new Store({
+        dir: join(root, "tampered-state"),
+        cache: join(root, "tampered-catalogue.json"),
+        publicKey: good.publicKey,
+        fetchText: fetchTextFor(good),
+        fetchBytes: async (url) => (url === bundleUrl ? Buffer.from(filesJson) : tampered),
+      });
+      await assert.rejects(
+        tamperedStore.installApp(record, { granted: [] }),
+        /does not match its sha256/,
+        "a file whose bytes do not match its sha256 is refused",
+      );
+      assert.equal(existsSync(join(root, "tampered-state", "apps", "hello")), false, "nothing of the refused bundle is kept");
+      assert.deepEqual(tamperedStore.list(), [], "the refused app is not installed");
+    } finally {
+      good.dispose();
+      wrong.dispose();
       rmSync(root, { recursive: true, force: true });
     }
   });
