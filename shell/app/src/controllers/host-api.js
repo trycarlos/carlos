@@ -11,6 +11,7 @@ import { backend } from "../lib/backend/index.js";
 import {
   CAPABILITIES,
   argumentError,
+  capabilityOf,
   messageCode,
   newToken,
   readChannelFrame,
@@ -39,6 +40,7 @@ import lockLook from "./lock-look.js";
 import look from "./look.js";
 import music from "./music.js";
 import notifications from "./notifications.js";
+import permissions from "./permissions.js";
 import person from "./person.js";
 import power from "./power.js";
 import start from "./start.js";
@@ -201,7 +203,7 @@ class HostApi extends Controller {
       events: null,
     };
     session.stops.push(serve(port, this._handlers(session)));
-    const names = record.kind === "lockscreen" ? LOCK_MIRRORS : record.kind === "home" ? HOME_MIRRORS : record.kind === "keyboard" ? KEYBOARD_MIRRORS : refusal(record, "system.battery") === null ? ["system.battery"] : [];
+    const names = record.kind === "lockscreen" ? LOCK_MIRRORS : record.kind === "home" ? HOME_MIRRORS : record.kind === "keyboard" ? KEYBOARD_MIRRORS : refusal(record, "system.battery") === null && record.granted.includes("system:battery") ? ["system.battery"] : [];
     for (const name of names) {
       const value = this._values[name];
       if (value !== undefined) session.stops.push(mirror(port, name, value, { owner: true }));
@@ -350,6 +352,12 @@ class HostApi extends Controller {
       this._log(session, method, bad);
       throw new Error(bad);
     }
+    const capability = capabilityOf(method);
+    if (capability !== null && !(await permissions.request({ app: session.record.id, permission: capability }))) {
+      const denied = session.record.name + " may not use " + capability;
+      this._log(session, method, denied);
+      throw new Error(denied);
+    }
     if (method === "notify") {
       const read = readNotify(args);
       if ("error" in read) {
@@ -373,7 +381,7 @@ class HostApi extends Controller {
         id: session.record.id,
         name: session.record.name,
         version: session.record.version,
-        capabilities: [...session.record.granted],
+        capabilities: [...(apps.byId(session.record.id)?.granted ?? session.record.granted)],
       };
     else if (method === "lock.info") {
       /** @type {boolean} */

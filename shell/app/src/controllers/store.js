@@ -9,6 +9,7 @@ import { signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import apps from "./apps.js";
 import { act } from "../lib/actions.js";
+import { installGrants } from "../lib/permissions.js";
 import { backend } from "../lib/backend/index.js";
 
 /** @import { App, Catalogue, InstallChoice, Installed } from "../../../contract.ts" */
@@ -18,7 +19,7 @@ import { backend } from "../lib/backend/index.js";
 /**
  * The install sheet's state: the app, the installed app it replaces (when updating), what the
  * person chose, and the message a refused install gave.
- * @typedef {{ app: App, existing: Installed | null, granted: string[], start: boolean, notifications: boolean, phone: boolean, error: string }} StoreSheet
+ * @typedef {{ app: App, existing: Installed | null, granted: string[], refused: string[], start: boolean, notifications: boolean, phone: boolean, error: string }} StoreSheet
  */
 
 /** @param {unknown} error @returns {string} */
@@ -175,12 +176,13 @@ class Store extends Controller {
    * @param {Installed | null} [existing]
    */
   openSheet(app, existing = null) {
-    const granted = existing === null ? [...app.uses] : [...existing.granted];
+    const granted = existing === null ? installGrants(app.uses) : [...existing.granted];
     this.error.value = "";
     this.sheet.value = {
       app,
       existing,
       granted,
+      refused: existing === null ? [] : [...existing.refused],
       start: existing === null ? true : existing.start,
       notifications: existing === null ? app.uses.includes("notifications") : existing.notifications,
       phone: app.adapter !== null,
@@ -214,7 +216,7 @@ class Store extends Controller {
     const granted = new Set(sheet.granted);
     if (sheet.notifications) granted.add("notifications");
     else granted.delete("notifications");
-    return { granted: [...granted], start: sheet.start, notifications: sheet.notifications };
+    return { granted: [...granted], refused: [...sheet.refused], start: sheet.start, notifications: sheet.notifications };
   }
 
   async confirmSheet() {

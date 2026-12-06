@@ -6,7 +6,7 @@
 
 /** @import { App, Installed } from "../../../contract.ts" */
 
-import { labelOf } from "./permissions.js";
+import { installGrants, labelOf } from "./permissions.js";
 
 /** The Store's places, in the order their pivots sit. */
 export const STORE_PLACES = Object.freeze([
@@ -101,18 +101,19 @@ export const weekPick = (apps) => {
 /** @typedef {{ use: string, label: string, caption: string }} UseSwitch */
 
 /**
- * The `uses` entries that become their own switches: everything but Notifications and the phone
- * layout, which have their own rows on the install sheet.
+ * The `uses` entries that become their own switches: the install-time permissions other than
+ * Notifications, which has its own row on the install sheet. Asked permissions are only named as
+ * "may ask for" and are never switched on there.
  * @param {App} app
  * @returns {UseSwitch[]}
  */
 export const useSwitches = (app) =>
-  app.uses
+  installGrants(app.uses)
     .filter((use) => use !== "notifications")
     .map((use) => ({
       use,
       label: labelOf(use),
-      caption: "The app asks when it needs it",
+      caption: "On by default; changeable later",
     }));
 
 /**

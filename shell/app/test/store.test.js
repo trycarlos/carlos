@@ -77,15 +77,11 @@ test("the week's pick is the most recently tested app, its name breaking a tie",
   assert.equal(weekPick([]), null);
 });
 
-test("uses become switches, except notifications and the phone layout", () => {
-  const switches = useSwitches(whatsapp);
-  assert.deepEqual(switches.map((entry) => entry.use), ["location"]);
-  assert.equal(switches[0]?.label, "Location");
-  assert.deepEqual(useSwitches(app({ uses: ["files:pictures"] }))[0], {
-    use: "files:pictures",
-    label: "Your pictures",
-    caption: "The app asks when it needs it",
-  });
+test("only install permissions other than notifications become switches", () => {
+  const switches = useSwitches(app({ uses: ["notifications", "system:battery", "camera", "system:network", "location"] }));
+  assert.deepEqual(switches.map((entry) => entry.use), ["system:battery", "system:network"]);
+  assert.equal(switches[0]?.label, "Battery");
+  assert.deepEqual(useSwitches(app({ uses: ["files:pictures", "camera"] })), []);
 });
 
 test("what an installed app got reads as its layout, notifications and grants", () => {

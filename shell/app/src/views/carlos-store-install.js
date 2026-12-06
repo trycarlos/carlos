@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import store from "../controllers/store.js";
+import { askedUses, labelOf } from "../lib/permissions.js";
 import { useSwitches } from "../lib/store.js";
 
 /** @typedef {ReturnType<typeof html>} Template */
@@ -24,6 +25,7 @@ class StoreInstall extends View {
     const app = sheet.app;
     const update = sheet.existing !== null;
     const uses = useSwitches(app);
+    const asked = askedUses(app.uses);
     return html`<carlos-sheet ?open=${true} ?grip=${true}
       title=${(update ? "Update " : "Install ") + app.name}
       caption=${update
@@ -39,6 +41,7 @@ class StoreInstall extends View {
         ? nothing
         : option("Phone layout", "The adapter from carlOS", sheet.phone, (on) => store.setSheetToggle("phone", on), "phone")}
       ${uses.map((use) => option(use.label, use.caption, sheet.granted.includes(use.use), (on) => store.setSheetUse(use.use, on), use.use))}
+      ${asked.length === 0 ? nothing : html`<p class="store-sheet-ask">May ask for: ${asked.map(labelOf).join(", ")}</p>`}
       ${sheet.error.length === 0 ? nothing : html`<div class="store-error">${sheet.error}</div>`}
       <div slot="actions" class="store-sheet-actions">
         <button type="button" class="store-btn" data-action="cancel" @click=${() => store.closeSheet()}>Cancel</button>

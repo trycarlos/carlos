@@ -144,9 +144,9 @@ export const MAX_TYPED = 64;
 /**
  * Why the app may not call this method, or null when it may: carlos must offer it, a lockscreen
  * may use only the lock's methods and its info, a home only the home's, a keyboard only the
- * keyboard's, every other app none of them, and the app must have been granted the method's
- * capability.
- * @param {{ name: string, granted: string[], kind?: string }} app
+ * keyboard's, and every other app none of them. A capability is not checked here: the broker
+ * decides those, and may ask the person.
+ * @param {{ name: string, kind?: string }} app
  * @param {string} method
  * @returns {string | null}
  */
@@ -161,8 +161,6 @@ export const refusal = (app, method) => {
   if (isLockMethod(method)) return app.name + " is not a lock screen";
   if (isHomeMethod(method)) return app.name + " is not a home";
   if (isKeyboardMethod(method)) return app.name + " is not a keyboard";
-  const capability = capabilityOf(method);
-  if (capability !== null && !app.granted.includes(capability)) return app.name + " may not use " + capability;
   return null;
 };
 

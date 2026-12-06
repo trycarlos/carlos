@@ -1,0 +1,92 @@
+/* The permission prompt: a sheet from the bottom of a phone (a centred dialog in a desktop window)
+   naming the app, the permission and the choice. Square, solid and quiet, as the other sheets are;
+   the app's name is bold, the three answers stack full width with Allow in the accent. */
+:where(carlos-permission-prompt, carlos-permission-prompt *) carlos-sheet {
+  --carlos-sheet-gap: 0;
+  --carlos-sheet-padding: 24px;
+  --carlos-sheet-max-width: calc(100% - 48px);
+  --carlos-sheet-max-height: calc(100% - 64px);
+  --carlos-sheet-max-width-compact: 100%;
+  --carlos-sheet-max-height-compact: 100%;
+  --carlos-sheet-margin-compact: 0;
+  --carlos-sheet-padding-compact: 0 var(--layout-margin) calc(var(--layout-navbar-clear) + 12px);
+  --carlos-sheet-grip-margin: 10px auto 14px;
+  --carlos-sheet-animation: carlos-sheet-in var(--motion-enter) var(--motion-ease);
+}
+
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 16px 0 0;
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *) .perm-icon carlos-app-mark {
+  --carlos-app-mark-size: 56px;
+  --carlos-app-mark-glyph-size: 50%;
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-globe {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  background: var(--color-surface);
+  color: var(--text-secondary);
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-ask {
+  margin: 0;
+  color: var(--text-color);
+  font: 300 26px/1.2 var(--font-family-base);
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-ask b {
+  font-weight: 600;
+}
+
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-raised);
+  color: var(--text-color);
+  font: var(--font-label);
+  text-align: left;
+  cursor: pointer;
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:active {
+  transform: scale(0.99);
+}
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(carlos-permission-prompt, carlos-permission-prompt *) carlos-sheet {
+    --carlos-sheet-animation: none;
+  }
+  :where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:active {
+    transform: none;
+  }
+}
+
+/* The install sheet's line for the permissions an app may ask for later. */
+:where(carlos-store-install, carlos-store-install *).store-sheet-ask {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}

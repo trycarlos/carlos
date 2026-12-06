@@ -136,11 +136,11 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("lock.lines"), null);
   });
 
-  it("refuses an ungranted capability and an unknown method in plain words", () => {
-    assert.equal(refusal({ name: "Notes", granted: [] }, "system.battery"), "Notes may not use system:battery");
-    assert.equal(refusal({ name: "Notes", granted: ["system:battery"] }, "system.battery"), null);
-    assert.equal(refusal({ name: "Notes", granted: [] }, "app.info"), null);
-    assert.equal(refusal({ name: "Notes", granted: [] }, "steal"), "carlos does not offer steal");
+  it("leaves capabilities to the broker and refuses an unknown method in plain words", () => {
+    assert.equal(refusal({ name: "Notes" }, "system.battery"), null);
+    assert.equal(refusal({ name: "Notes" }, "notify"), null);
+    assert.equal(refusal({ name: "Notes" }, "app.info"), null);
+    assert.equal(refusal({ name: "Notes" }, "steal"), "carlos does not offer steal");
   });
 
   it("keeps the lock's methods for a lockscreen and everything else for apps", () => {
