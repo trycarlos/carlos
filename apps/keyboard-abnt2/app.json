@@ -1,0 +1,17 @@
+{
+  "id": "keyboard-abnt2",
+  "kind": "keyboard",
+  "name": "Português (ABNT2)",
+  "description": "The Brazilian layout: ç on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard.",
+  "icon": { "name": "", "url": "", "file": "", "text": "Ç", "ink": false },
+  "color": "",
+  "categories": ["Keyboard"],
+  "layouts": ["phone"],
+  "entry": "bundle/",
+  "window": null,
+  "adapter": null,
+  "uses": [],
+  "version": "1.0.0",
+  "keyboard": { "api": 1, "mode": "layout", "layout": "layout.json", "preview": "" },
+  "tested": []
+}

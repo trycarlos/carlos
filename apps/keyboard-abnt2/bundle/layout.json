@@ -1,0 +1,6 @@
+{
+  "name": "Português (ABNT2)",
+  "letters": ["qwertyuiop", "asdfghjklç", "zxcvbnm"],
+  "symbols": ["1234567890", "@#$%&-+()/", "*\"':;!?"],
+  "variants": { "a": "áâãà", "e": "éê", "i": "í", "o": "óôõ", "u": "úü", "c": "ç" }
+}

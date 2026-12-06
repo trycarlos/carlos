@@ -18,7 +18,7 @@ base = "https://raw.githubusercontent.com/trycarlos/carlos/main/apps/"
 ID = re.compile(r'^[a-z0-9-]{1,40}$')
 COLOR = re.compile(r'^#[0-9a-f]{6}$')
 USE = re.compile(r'^[a-z]+(:[a-z*-]+)?$')
-KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home"}
+KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
 LIGHT_MAX_FILES = 500
 LIGHT_MAX_FILE = 5 * 1024 * 1024
 LIGHT_MAX_TOTAL = 30 * 1024 * 1024
@@ -167,6 +167,22 @@ def home_option_of(value):
     if default not in {choice["id"] for choice in choices}:
         return None
     return {"id": option_id, "name": name, "choices": choices, "default": default}
+
+
+def keyboard_of(value):
+    """A keyboard's own field: the keyboard contract's version it speaks, how it is drawn (its
+    layout file in its bundle, or its own page in a frame) and its preview; None when it does not fit."""
+    if not isinstance(value, dict):
+        return None
+    api = value.get("api")
+    if not isinstance(api, int) or isinstance(api, bool) or api < 1:
+        return None
+    mode = "frame" if value.get("mode") == "frame" else "layout"
+    layout = relative_of(value.get("layout", "layout.json")) if mode == "layout" else ""
+    preview = relative_of(value.get("preview"))
+    if layout is None or preview is None or (mode == "layout" and layout == ""):
+        return None
+    return {"api": api, "mode": mode, "layout": layout, "preview": preview}
 
 
 def home_of(value):
@@ -324,7 +340,7 @@ def app_of(raw, where):
     if entry is None:
         refuse("entry")
     version = text_of(item.get("version"))[:40]
-    if kind in ("light", "lockscreen", "home") and version == "":
+    if kind in ("light", "lockscreen", "home", "keyboard") and version == "":
         refuse("version")
     lock = None
     if kind == "lockscreen":
@@ -336,6 +352,11 @@ def app_of(raw, where):
         home = home_of(item.get("home"))
         if home is None:
             refuse("home")
+    keyboard = None
+    if kind == "keyboard":
+        keyboard = keyboard_of(item.get("keyboard"))
+        if keyboard is None:
+            refuse("keyboard")
     record = {
         "id": app_id,
         "kind": kind,
@@ -355,7 +376,9 @@ def app_of(raw, where):
         "source": "catalogue",
         "tested": tested_of(item.get("tested")),
     }
-    if kind in ("light", "lockscreen", "home"):
+    if keyboard is not None:
+        record["keyboard"] = keyboard
+    if kind in ("light", "lockscreen", "home", "keyboard"):
         listed = validate_light(record, where)
         if kind == "lockscreen":
             for field in ("mark", "preview"):
@@ -364,6 +387,11 @@ def app_of(raw, where):
                     refuse(f"lock {field}")
         if kind == "home" and home["preview"] != "" and home["preview"] not in listed:
             refuse("home preview")
+        if kind == "keyboard":
+            for field in ("layout", "preview"):
+                path = keyboard[field]
+                if path != "" and path not in listed:
+                    refuse(f"keyboard {field}")
     return record
 
 
