@@ -2,8 +2,11 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { element, html, nothing } from "@lightstart/light/html";
+import browser from "../controllers/browser.js";
+import windows from "../controllers/windows.js";
 import { hasControlledFrame, noMenuScripts } from "../attach/frame.js";
-import { fieldScripts } from "../lib/frame.js";
+import { attachFrameAccess } from "../attach/frame-access.js";
+import { accessScripts, fieldScripts } from "../lib/frame.js";
 import { hostOf } from "../lib/browser.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
@@ -31,6 +34,19 @@ import { hostOf } from "../lib/browser.js";
  *   text?: string,
  * }} FrameEvent
  */
+
+/**
+ * A page's origin, or "" when its address does not parse.
+ * @param {string} url
+ * @returns {string}
+ */
+const originOf = (url) => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "";
+  }
+};
 
 /** Reads a page's title and icon. @type {string} */
 export const META_CODE = `(() => {
@@ -97,6 +113,8 @@ class BrowserFrame extends View.props({
 }) {
   /** @type {FrameElement | null} */
   _installed = null;
+  /** @type {WeakSet<Element>} */
+  _accessed = new WeakSet();
 
   updated() {
     const tab = this.tab;
@@ -111,6 +129,26 @@ class BrowserFrame extends View.props({
     this._installed = frame;
     this._intercept(tab, frame);
     this._contentScripts(tab, frame);
+    this._access(tab, frame);
+  }
+
+  /** @param {BrowserTab} tab @param {FrameElement} frame */
+  _access(tab, frame) {
+    if (this._accessed.has(frame)) return;
+    this._accessed.add(frame);
+    const at = () => originOf((this.tab ?? tab).url);
+    const teardown = attachFrameAccess(frame, {
+      token: tab.token,
+      subject: () => ({ site: at() }),
+      appOrigin: at,
+      who: () => hostOf((this.tab ?? tab).url),
+      front: () => windows.front.value === "browser" && browser.activeId.value === (this.tab ?? tab).id,
+      log: (level, text) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level, text }),
+      onConsole: (event) => this.$emit("carlos-browser-frame", { type: "console", id: tab.id, event }),
+      setPermission: (origin, permission, setting) => browser.framePermission(origin, permission, setting),
+      forgetOnce: (origin) => browser.forgetSite(origin),
+    });
+    this.$own(teardown);
   }
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
@@ -146,7 +184,7 @@ class BrowserFrame extends View.props({
         runAt: "document-start",
         allFrames: true,
         matchAboutBlank: true,
-      }, ...fieldScripts(tab.token), ...noMenuScripts()]);
+      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...noMenuScripts()]);
       Promise.resolve(added).catch((error) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) }));
     } catch (error) {
       this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) });
@@ -169,9 +207,7 @@ class BrowserFrame extends View.props({
         "@loadstart": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadstart", id: tab.id, event }),
         "@loadstop": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "load", id: tab.id, event }),
         "@loadabort": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadabort", id: tab.id, event }),
-        "@consolemessage": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "console", id: tab.id, event }),
         "@newwindow": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "newwindow", id: tab.id, event }),
-        "@permissionrequest": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "permission", id: tab.id, event }),
       }, nothing);
     return element("iframe", {
       class: "view",

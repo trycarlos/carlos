@@ -4,6 +4,7 @@ import windows from "./windows.js";
 import apps from "./apps.js";
 import hub from "./hub.js";
 import notifications from "./notifications.js";
+import permissions from "./permissions.js";
 import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
 import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
@@ -149,6 +150,22 @@ class Browser extends Controller {
   /** @param {string} level @param {string} text */
   log(level, text) {
     void Promise.resolve(backend().log(level, "browser: " + text)).catch(() => {});
+  }
+
+  /**
+   * Set a tab's frame origin's web permission for the broker.
+   * @param {string} origin
+   * @param {string} permission
+   * @param {string} setting
+   * @returns {Promise<void>}
+   */
+  framePermission(origin, permission, setting) {
+    return backend().call.framePermission(origin, /** @type {"location" | "clipboard-read" | "notifications"} */ (permission), /** @type {"granted" | "denied"} */ (setting));
+  }
+
+  /** Forget what a tab allowed only this time on an origin it has left. @param {string} origin */
+  forgetSite(origin) {
+    if (origin.length > 0) permissions.forgetOnce("site:" + origin);
   }
 
   /** @param {string} host @returns {boolean} */

@@ -7,9 +7,9 @@ import windows from "../controllers/windows.js";
 import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
 import { opensInFrame } from "../lib/browser.js";
-import { FRAME_READY, adapterScripts, fieldEdit, fieldScripts, handlePermission, newWindowRequest, resetZoom } from "../lib/frame.js";
-import { frameTarget } from "../attach/frame.js";
-import { hasControlledFrame, noMenuScripts, attachFrame } from "../attach/frame.js";
+import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom } from "../lib/frame.js";
+import { attachFrameAccess } from "../attach/frame-access.js";
+import { attachFrame, frameTarget, hasControlledFrame, noMenuScripts } from "../attach/frame.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn } from "../lib/installed.js";
 
@@ -21,8 +21,9 @@ class AppSite extends View {
   _appId = null;
   /** @type {string | null} */
   _origin = null;
-  /** @type {WeakSet<Element>} */
+  /** The frames mounted. @type {WeakSet<Element>} */
   _mounted = new WeakSet();
+  _accessed = /** The frames wired to the broker. @type {WeakSet<Element>} */ (new WeakSet());
   /** The token each frame's field script signs its lines with. @type {WeakMap<Element, string>} */
   _fieldTokens = new WeakMap();
 
@@ -84,23 +85,31 @@ class AppSite extends View {
     else this._log("warn", "newwindow without a URL");
   }
 
-  /** @param {Event} event */
-  _permission(event) {
-    handlePermission(event, (level, text) => this._log(level, text));
+  /** @param {FrameElement} frame @param {Installed} record @param {string} origin */
+  _access(frame, record, origin) {
+    if (this._accessed.has(frame)) return;
+    this._accessed.add(frame);
+    const teardown = attachFrameAccess(frame, {
+      token: this._fieldToken(frame),
+      subject: { app: record.id },
+      appOrigin: originOfUrl(origin),
+      who: record.name,
+      log: (level, text) => this._log(level, text),
+      onConsole: (event) => this._console(event),
+      setPermission: (one, permission, setting) => browser.framePermission(one, permission, setting),
+    });
+    this.$own(teardown);
   }
 
-  /**
-   * @param {FrameElement} frame
-   * @param {Installed} record
-   * @returns {Promise<void>}
-   */
+  /** @param {FrameElement} frame @param {Installed} record @returns {Promise<void>} */
   async _mount(frame, record) {
     if (this._mounted.has(frame)) return;
     this._mounted.add(frame);
     try {
       const adapter = await apps.adapterOf(record.id);
+      this._access(frame, record, originOfUrl(record.entry));
       if (typeof frame.addContentScripts === "function") {
-        const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...noMenuScripts()];
+        const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...accessScripts(this._fieldToken(frame)), ...noMenuScripts()];
         if (scripts.length > 0) await Promise.resolve(frame.addContentScripts(scripts)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
       }
       resetZoom(/** @type {import("../lib/frame.js").FrameElement} */ (frame));
@@ -110,18 +119,14 @@ class AppSite extends View {
     if (frame.isConnected && !frame.hasAttribute("src")) frame.setAttribute("src", record.entry);
   }
 
-  /**
-   * A Light app: its token and content script before it navigates, then its origin.
-   * @param {FrameElement} frame
-   * @param {Installed} record
-   * @param {string} origin
-   * @returns {Promise<void>}
-   */
+  /** A Light app: its token and content script before it navigates, then its origin. @param {FrameElement} frame @param {Installed} record @param {string} origin @returns {Promise<void>} */
   async _mountLight(frame, record, origin) {
-    let fields = /** @type {unknown[]} */ ([]);
+    let patterns = ["http://*/*", "https://*/*"];
     try {
-      fields = fieldScripts(this._fieldToken(frame), [new URL(origin).origin + "/*"]);
+      patterns = [new URL(origin).origin + "/*"];
     } catch {}
+    const fields = [...fieldScripts(this._fieldToken(frame), patterns), ...accessScripts(this._fieldToken(frame), patterns)];
+    this._access(frame, record, origin);
     await attachFrame(frame, record, { origin, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields });
   }
 
@@ -207,9 +212,7 @@ class AppSite extends View {
         "@loadstart": () => this._log("info", "loading " + origin),
         "@loadstop": () => this._log("info", "loaded " + origin),
         "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
-        "@consolemessage": (/** @type {Event} */ event) => this._console(event),
         "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
-        "@permissionrequest": (/** @type {Event} */ event) => this._permission(event),
       }, nothing);
     }
     if (hasControlledFrame())
@@ -220,9 +223,7 @@ class AppSite extends View {
         "@loadstart": () => this._log("info", "loading " + record.entry),
         "@loadstop": () => this._log("info", "loaded " + record.entry),
         "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
-        "@consolemessage": (/** @type {Event} */ event) => this._console(event),
         "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
-        "@permissionrequest": (/** @type {Event} */ event) => this._permission(event),
       }, nothing);
     if (opensInFrame(record.entry, FRAMEABLE_HOSTS))
       return element("iframe", {
@@ -246,5 +247,4 @@ class AppSite extends View {
     void this._mount(frame, record);
   }
 }
-
 View.register("carlos-app-site", AppSite);

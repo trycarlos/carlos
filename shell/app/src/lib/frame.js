@@ -22,24 +22,40 @@
 export const FRAME_READY = "__carlos_frame_ready__";
 
 /**
- * A frame's permission request: a download is allowed, everything else denied, and it is logged.
+ * A URL's origin, or "" when it does not parse.
+ * @param {string} url
+ * @returns {string}
+ */
+export const originOfUrl = (url) => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "";
+  }
+};
+
+/**
+ * A frame's permission request: a download is allowed, media when the broker allowed that frame
+ * recently, everything else denied, and it is logged.
  * @param {Event} event
  * @param {(level: string, text: string) => void} log
+ * @param {() => boolean} [allowMedia]
  */
-export const handlePermission = (event, log) => {
+export const handlePermission = (event, log, allowMedia = () => false) => {
   const ev = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (event));
   const nested = typeof ev.permissionRequest === "object" && ev.permissionRequest !== null ? /** @type {Record<string, unknown>} */ (ev.permissionRequest) : {};
   const permission = typeof ev.permission === "string" ? ev.permission : typeof nested.permission === "string" ? nested.permission : "";
   const raw = ev.request ?? nested.request;
   const request = typeof raw === "object" && raw !== null ? /** @type {Record<string, unknown>} */ (raw) : null;
   const url = request !== null && typeof request.url === "string" ? request.url : typeof ev.url === "string" ? ev.url : "";
-  if (permission === "download" && request !== null && typeof request.allow === "function")
+  const wanted = permission === "download" || (permission === "media" && allowMedia());
+  if (wanted && request !== null && typeof request.allow === "function")
     try {
       /** @type {() => void} */ (request.allow)();
-      log("info", "permission allowed download " + url);
+      log("info", "permission allowed " + permission + " " + url);
       return;
     } catch (error) {
-      log("warn", "could not allow download: " + String(error));
+      log("warn", "could not allow " + permission + ": " + String(error));
     }
   try {
     if (request !== null && typeof request.deny === "function") /** @type {() => void} */ (request.deny)();
@@ -144,6 +160,100 @@ export const fieldScripts = (token, urlPatterns = ["http://*/*", "https://*/*"])
   allFrames: true,
   matchAboutBlank: true,
 }];
+
+/**
+ * The script that forwards the access shim's `carlos-access` events to the shell as a console line
+ * carrying the frame's token, the parsed detail and the frame's real origin: the page cannot read
+ * the token to speak for it (`docs/permissions.md`, "How a frame's web permission reaches the
+ * broker").
+ * @param {string} token
+ * @returns {string}
+ */
+export const accessScript = (token) => `(() => {
+  const token = ${JSON.stringify(token)};
+  addEventListener("carlos-access", (event) => {
+    const detail = event.detail;
+    if (typeof detail !== "string" || detail.length > 2000) return;
+    let access;
+    try { access = JSON.parse(detail); } catch (error) { return; }
+    console.log(token + JSON.stringify({ access, origin: location.origin }));
+  }, true);
+})();`;
+
+/**
+ * `accessScript` as the content script a controlled frame is given before it navigates.
+ * @param {string} token
+ * @param {string[]} [urlPatterns]
+ * @returns {unknown[]}
+ */
+export const accessScripts = (token, urlPatterns = ["http://*/*", "https://*/*"]) => [{
+  name: "carlos-access",
+  js: { code: accessScript(token) },
+  urlPatterns,
+  runAt: "document-start",
+  allFrames: true,
+  matchAboutBlank: true,
+}];
+
+/** The permissions an access ask may want. @type {string[]} */
+const ACCESS_WANT = ["camera", "microphone", "location", "clipboard-read"];
+
+/** The uses an access stop report may name. @type {string[]} */
+const ACCESS_STOP = ["camera", "microphone", "location"];
+
+/**
+ * What a frame's console line says about its access: an ask (`want`) or a use that ended
+ * (`stopped`), with the frame's real origin; null when the line is not the frame's token's or
+ * does not follow the shim's protocol.
+ * @param {string} token
+ * @param {unknown} message
+ * @returns {{ origin: string, ask: { id: string, want: string[] } } | { origin: string, stopped: { id: string, permission: string } } | null}
+ */
+export const accessLine = (token, message) => {
+  if (typeof message !== "string" || token.length === 0 || !message.startsWith(token)) return null;
+  let value;
+  try {
+    value = JSON.parse(message.slice(token.length));
+  } catch {
+    return null;
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = /** @type {Record<string, unknown>} */ (value);
+  const origin = record.origin;
+  if (typeof origin !== "string" || origin.length === 0 || origin.length > 2048) return null;
+  const access = record.access;
+  if (typeof access !== "object" || access === null || Array.isArray(access)) return null;
+  const detail = /** @type {Record<string, unknown>} */ (access);
+  if (JSON.stringify(detail).length > 2000) return null;
+  const id = detail.id;
+  if (typeof id !== "string" || id.length < 1 || id.length > 64) return null;
+  const want = detail.want;
+  const stopped = detail.stopped;
+  if (Array.isArray(want) && stopped === undefined) {
+    if (want.length === 0) return null;
+    /** @type {string[]} */
+    const list = [];
+    for (const item of want) {
+      if (typeof item !== "string" || !ACCESS_WANT.includes(item) || list.includes(item)) return null;
+      list.push(item);
+    }
+    return { origin, ask: { id, want: list } };
+  }
+  if (typeof stopped === "string" && want === undefined) {
+    if (!ACCESS_STOP.includes(stopped)) return null;
+    return { origin, stopped: { id, permission: stopped } };
+  }
+  return null;
+};
+
+/**
+ * The `executeScript` code that answers a frame's access ask with `carlos-access-answer`.
+ * @param {string} id
+ * @param {boolean} allowed
+ * @returns {string}
+ */
+export const answerCode = (id, allowed) =>
+  `(() => { window.dispatchEvent(new CustomEvent("carlos-access-answer", { detail: JSON.stringify({ id: ${JSON.stringify(id)}, allowed: ${allowed === true ? "true" : "false"} }) })); })();`;
 
 /**
  * What a frame's console line says about its fields: a field took the focus (with its attributes)
