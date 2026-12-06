@@ -42,6 +42,17 @@ export const blocksOf = (first, rest, size) => {
   return blocks;
 };
 
+/**
+ * The apps in blocks: the person's pinned ones first, the others straight after them, cut in
+ * blocks of `size`, so no block is left with holes where the pinned ones end.
+ * @template T
+ * @param {readonly T[]} pinned
+ * @param {readonly T[]} others
+ * @param {number} size
+ * @returns {T[][]}
+ */
+export const appBlocks = (pinned, others, size) => blocksOf([], [...pinned, ...others], size);
+
 /** @type {Readonly<Record<string, string>>} */
 const LINE_APPS = Object.freeze({ messages: "messages", next: "tasks", playing: "music", battery: "settings" });
 

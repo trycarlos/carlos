@@ -14,7 +14,7 @@ import home from "../controllers/home.js";
 import { SELAWIK, fontFace } from "@carlos/ui/look/face.js";
 import { NEXT, PAUSE, PLAY, PREVIOUS, songAt, timeLeft } from "@carlos/ui/look/music.js";
 import { dateText } from "@carlos/ui/look/words.js";
-import { BLOCK, WORDS, blocksOf, greeting, lineApp, lineWord } from "../lib/look.js";
+import { BLOCK, WORDS, appBlocks, blocksOf, greeting, lineApp, lineWord } from "../lib/look.js";
 
 /** @import { HomeApp } from "../controllers/home.js" */
 /** @import { Line, Music } from "@carlos/host" */
@@ -155,7 +155,7 @@ class HomeFace extends View {
           <div class="mh-hi">${greeting(now, home.name.value)}</div>
           ${layout === "words"
             ? this.words(lines, apps.pinned, apps.others)
-            : html`${this.glance(lines, home.music.value, now)}${this.blocks(blocksOf(apps.pinned, apps.others, BLOCK), marks)}`}
+            : html`${this.glance(lines, home.music.value, now)}${this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks)}`}
         </div>
         ${this.dock(apps.dock)}
       </div>

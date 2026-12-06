@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { BLOCK, blocksOf, contrast, greeting, lineApp, lineWord } from "../src/lib/look.js";
+import { BLOCK, appBlocks, blocksOf, contrast, greeting, lineApp, lineWord } from "../src/lib/look.js";
 
 const record = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 
@@ -22,6 +22,15 @@ describe("the apps in blocks", () => {
     assert.deepEqual(blocks.map((block) => block.length), [4, 10, 3]);
     assert.deepEqual(blocks[0], pinned);
     assert.equal(blocks[1]?.[0], "o0");
+  });
+
+  it("runs the apps on from the pinned ones, leaving no hole where they end", () => {
+    const pinned = Array.from({ length: 9 }, (_, i) => "p" + String(i));
+    const others = Array.from({ length: 5 }, (_, i) => "o" + String(i));
+    const blocks = appBlocks(pinned, others, BLOCK);
+    assert.deepEqual(blocks.map((block) => block.length), [10, 4]);
+    assert.deepEqual(blocks[0], [...pinned, "o0"]);
+    assert.deepEqual(appBlocks([], [], BLOCK), []);
   });
 
   it("moves a first block too long for one into the next, and has none for nothing", () => {
