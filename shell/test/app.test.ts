@@ -152,7 +152,7 @@ describe("ChromiumApp", () => {
       assert.equal(service.name, "shell");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["blocklist", "locationInUse", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "gpuInfo", "systemInfo"],
+        ["blocklist", "locationInUse", "locateOnce", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "gpuInfo", "systemInfo"],
       );
       assert.deepEqual(service.events, ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "tick"]);
 

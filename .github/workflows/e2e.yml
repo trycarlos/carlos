@@ -64,6 +64,11 @@ jobs:
         working-directory: carlos/packages/carlos-models
         run: pnpm install --frozen-lockfile
 
+      # Ubuntu 24.04's AppArmor forbids the unprivileged user namespaces Chromium's sandbox needs, so
+      # every test driving Chromium lost it at start ("CDP connection closed").
+      - name: Let Chromium's sandbox run
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Set up Chrome
         id: chrome
         uses: browser-actions/setup-chrome@v1
