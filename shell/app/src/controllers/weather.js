@@ -9,8 +9,10 @@ import { t } from "@lightstart/i18n";
 import { effect, signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { REFRESH, RETRY, forecastUrl, geocodeUrl, parseGeocodeResults, parseWeather, roundCoordinate } from "../lib/weather.js";
+import lock from "./lock.js";
 import permissions from "./permissions.js";
 import preferences from "./preferences.js";
+import windows from "./windows.js";
 
 /** @import { FoundPlace, Weather, WeatherPlace } from "../lib/weather.js" */
 /** @import { Setting } from "../models/setting.js" */
@@ -22,13 +24,24 @@ const SEARCH_DEBOUNCE = 400;
 const SEARCH_MIN = 2;
 
 /**
+ * Whether the weather is on automatic: a row that never picked a mode (its mode is "" or missing)
+ * reads the position when it may. An explicit "off", "city" or "here" stays what it is.
+ * @param {Setting | null | undefined} setting
+ * @returns {boolean}
+ */
+const automaticOf = (setting) => {
+  const mode = setting?.weather?.mode;
+  return mode !== "city" && mode !== "here" && mode !== "off";
+};
+
+/**
  * The weather setting, with its defaults standing in.
  * @param {Setting | null | undefined} setting
  * @returns {WeatherPlace}
  */
 const placeOf = (setting) => {
   const weather = setting?.weather;
-  const mode = weather?.mode === "city" || weather?.mode === "here" ? weather.mode : "off";
+  const mode = weather?.mode === "city" ? "city" : weather?.mode === "off" ? "off" : "here";
   return {
     mode,
     name: typeof weather?.name === "string" ? weather.name : "",
@@ -48,6 +61,8 @@ class WeatherController extends Controller {
   searchError = signal("");
   /** Whether the broker last allowed the weather to read the position. */
   locationAllowed = signal(true);
+  /** The person declined the automatic ask: Settings should say to set a place. */
+  needsPlace = signal(false);
 
   /** @type {ReturnType<typeof setTimeout> | null} */
   _timer = null;
@@ -56,7 +71,10 @@ class WeatherController extends Controller {
   _hiddenAt = 0;
   _generation = 0;
   _searchGeneration = 0;
-  /** The last rounded "here" position, kept while no fix comes. @type {{ latitude: number, longitude: number } | null} */
+  _autoAsking = false;
+  _suppressAuto = false;
+  _waitingForAnswer = false;
+  /** The last rounded "here" position, kept while no fix comes. @type {{ latitude: number; longitude: number } | null} */
   _lastHere = null;
 
   constructor() {
@@ -76,6 +94,20 @@ class WeatherController extends Controller {
       void this.refresh();
     });
     this.$own(() => follow.dispose());
+
+    let homeShown = false;
+    const home = effect(() => {
+      const saved = preferences.saved.value;
+      const ready = saved?.onboarded === true && windows.front.value === null && !lock.locked.value;
+      if (!ready) {
+        homeShown = false;
+        return;
+      }
+      if (homeShown) return;
+      homeShown = true;
+      void this._askAutomatically();
+    });
+    this.$own(() => home.dispose());
     void this.refresh();
     return null;
   }
@@ -122,9 +154,22 @@ class WeatherController extends Controller {
     const chosen = place.mode === "here" ? await this._here(generation) : place;
     if (generation !== this._generation) return;
     if (chosen === null) {
-      this._schedule(this.locationAllowed.value ? RETRY : REFRESH);
+      const waiting = this._waitingForAnswer;
+      this._waitingForAnswer = false;
+      if (!waiting) this._schedule(this.locationAllowed.value ? RETRY : REFRESH);
       return;
     }
+    await this._forecast(chosen, lang, generation);
+  }
+
+  /**
+   * The forecast for a place, kept and scheduled unless a newer refresh took over.
+   * @param {WeatherPlace} chosen
+   * @param {string} lang
+   * @param {number} generation
+   * @returns {Promise<void>}
+   */
+  async _forecast(chosen, lang, generation) {
     const url = forecastUrl(chosen, lang);
     if (url.length === 0) return;
     try {
@@ -145,12 +190,23 @@ class WeatherController extends Controller {
 
   /**
    * One position from the modem's GPS, rounded before it is used, with the status bar's sign up
-   * meanwhile; the last rounded position stands in when no fix comes. The broker is asked first:
-   * a scheduled reading may not prompt, so only a kept yes (or one allowed for this reading) reads.
+   * meanwhile; the last rounded position stands in when no fix comes. Nothing is read while the
+   * broker has no answer yet: the automatic ask waits for the home, and an explicit refusal or a
+   * taken-back grant leaves no reading.
    * @param {number} generation
    * @returns {Promise<WeatherPlace | null>}
    */
   async _here(generation) {
+    const answer = permissions.answerOf({ system: "weather" }, "location");
+    if (answer === "ask") {
+      this._waitingForAnswer = true;
+      return null;
+    }
+    if (answer === "refuse") {
+      this.locationAllowed.value = false;
+      this.current.value = null;
+      return null;
+    }
     const allowed = await permissions.request({ system: "weather", permission: "location", front: false });
     if (generation !== this._generation) return null;
     if (!allowed) {
@@ -158,6 +214,15 @@ class WeatherController extends Controller {
       this.current.value = null;
       return null;
     }
+    return this._read(generation);
+  }
+
+  /**
+   * Read one rounded position, with the sign up, after the broker allowed it.
+   * @param {number} generation
+   * @returns {Promise<WeatherPlace | null>}
+   */
+  async _read(generation) {
     this.locationAllowed.value = true;
     permissions.started("system:weather", t("settings.weather.name"), "location");
     try {
@@ -176,15 +241,58 @@ class WeatherController extends Controller {
     return at === null ? null : { mode: "here", name: t("settings.weather.here"), latitude: at.latitude, longitude: at.longitude };
   }
 
+  /**
+   * The automatic first ask: only on the home (unlocked, no app in front, setup done), only while
+   * the broker has no answer, and only once per showing of the home. Allowed, a reading follows and
+   * the kept grant carries on silently; refused or dismissed, the weather turns off and stops
+   * asking by itself.
+   * @returns {Promise<void>}
+   */
+  async _askAutomatically() {
+    if (this._autoAsking || this._suppressAuto) return;
+    const saved = preferences.saved.peek();
+    if (saved?.onboarded !== true || windows.front.peek() !== null || lock.locked.peek()) return;
+    if (!automaticOf(saved) || placeOf(saved).mode !== "here") return;
+    if (permissions.answerOf({ system: "weather" }, "location") !== "ask") return;
+    this._autoAsking = true;
+    let allowed = false;
+    try {
+      allowed = await permissions.request({ system: "weather", permission: "location", front: true });
+    } finally {
+      this._autoAsking = false;
+    }
+    if (!allowed) {
+      this.needsPlace.value = true;
+      this.locationAllowed.value = false;
+      this.current.value = null;
+      await preferences.save({ weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
+      return;
+    }
+    this.needsPlace.value = false;
+    this.locationAllowed.value = true;
+    const generation = ++this._generation;
+    const chosen = await this._read(generation);
+    if (generation !== this._generation) return;
+    if (chosen === null) {
+      this._schedule(RETRY);
+      return;
+    }
+    await this._forecast(chosen, preferences.saved.peek()?.language ?? "en", generation);
+  }
+
   /** Turn the weather off and keep that. @returns {Promise<void>} */
   async turnOff() {
     this.locationAllowed.value = true;
+    this.needsPlace.value = false;
+    this._suppressAuto = true;
     await preferences.save({ weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
   }
 
   /** Keep a city found through the geocoding search. @param {FoundPlace} found */
   async pickCity(found) {
     this.locationAllowed.value = true;
+    this.needsPlace.value = false;
+    this._suppressAuto = true;
     await preferences.save({ weather: { mode: "city", name: found.name, latitude: found.latitude, longitude: found.longitude } });
     this.query.value = "";
     this.results.value = [];
@@ -200,9 +308,12 @@ class WeatherController extends Controller {
     const allowed = await permissions.request({ system: "weather", permission: "location", front: true });
     if (!allowed) {
       this.locationAllowed.value = false;
+      this._suppressAuto = true;
       return;
     }
     this.locationAllowed.value = true;
+    this.needsPlace.value = false;
+    this._suppressAuto = false;
     const place = placeOf(preferences.saved.value);
     const last = this._lastHere;
     await preferences.save({
@@ -219,6 +330,8 @@ class WeatherController extends Controller {
   /** Show the city search for the place already kept, or an empty one. @returns {Promise<void>} */
   async chooseCity() {
     this.locationAllowed.value = true;
+    this.needsPlace.value = false;
+    this._suppressAuto = true;
     const place = placeOf(preferences.saved.value);
     await preferences.save({
       weather: {

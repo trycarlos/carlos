@@ -76,15 +76,22 @@ this time* and *Don't allow*. Settings › Privacy › Permissions lists a featu
 permission after the apps, under a small "carlOS" label, with the same Allowed / Asks / Not allowed
 choice.
 
-**Weather.** Choosing "Use my location" in Settings › Weather asks the broker first
-(`permissions.request({ system: "weather", permission: "location", front: true })`). Allowed, the
-mode is saved as "here" and the first reading happens; refused or dismissed, the mode stays as it
-was and the page says location was not allowed. Each 30-minute reading asks again with
-`front: false`: a kept answer passes without a prompt, and an *Only this time* grant lasts only for
-the reading right after the prompt (the weather forgets it with `forgetOnce("system:weather")`).
-Refused, no reading happens — no stale position is used — and the weather says "Location not
-allowed". Taking the permission back in Settings › Privacy › Permissions makes the next reading
-refuse. The status bar's location sign uses the key `system:weather`.
+**Weather.** A row whose weather mode was never chosen is automatic: it resolves to "here", the
+modem's GPS. (The setting's default mode is `""`; an explicit "off", "city" or "here" stays what it
+is.) The first time the weather would read the position and the broker has no answer, it does not
+read and does not prompt in the middle of anything: it waits until the home shows — setup done,
+unlocked, no app in front (`windows.front.value === null` and `!lock.locked.value`) — and asks once
+with `front: true`. Allowed, the reading follows and later 30-minute readings use the kept grant
+silently. *Don't allow*, or dismissing the prompt, saves the weather off, shows "Set a place for the
+weather" (Settings › Weather, where a city or a location can be chosen), and the weather does not
+ask by itself again. *Only this time* is one reading; the next time the home shows it asks again.
+Each 30-minute reading asks with `front: false`: a kept answer passes without a prompt, and an
+*Only this time* grant lasts only for the reading right after the prompt (the weather forgets it
+with `forgetOnce("system:weather")`). Refused, no reading happens — no stale position is used.
+Choosing "Use my location" in Settings › Weather asks immediately with `front: true`; refused or
+dismissed, the mode stays as it was and the page says location was not allowed. Taking the
+permission back in Settings › Privacy › Permissions makes the next reading refuse. The status bar's
+location sign uses the key `system:weather`.
 
 ## The permissions
 
@@ -262,5 +269,5 @@ PipeWire's capture streams and the camera device's users would catch what a page
    catches, those allowed notifications; each caught one is checked before it shows).
 8. Begun: WhatsApp, Telegram and Element declare the microphone and the camera. On the phone:
    WhatsApp records a voice note, a refused app is refused, a taken-back permission stops.
-9. Done: carlOS's own features ask the broker through `system:<id>`; Weather's "Use my location"
-   is the first, kept in the settings row's `systemPermissions`.
+9. Done: carlOS's own features ask the broker through `system:<id>`; Weather is the first, kept in
+   the settings row's `systemPermissions`. Its automatic "here" waits for the home and asks once.

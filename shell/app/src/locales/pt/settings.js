@@ -98,6 +98,7 @@ export default {
     hereNote: "A posição do telefone é arredondada para cerca de 11 km antes de ser enviada ao Open-Meteo.",
     locationNotAllowed: "Localização não permitida",
     locationNotAllowedNote: "O clima não vai ler sua posição. Permita aqui, ou em Configurações › Privacidade › Permissões.",
+    setPlace: "Defina um lugar para o clima",
     cityGroup: "Cidade",
     chosen: "{name}",
     searchPlaceholder: "Buscar uma cidade",

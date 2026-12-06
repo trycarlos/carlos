@@ -85,6 +85,8 @@ describe("Weather asks the permission broker for the location", () => {
   });
 
   it("shows the prompt naming Weather, and Allow saves the mode and the grant", async () => {
+    await weather.turnOff();
+    await until(() => preferences.saved.value?.weather?.mode === "off");
     (await option("carlos-settings-weather", "Weather", "Use my location")).click();
     await until(() => permissions.prompt.value !== null);
     assert.equal(permissions.prompt.value?.who, "Weather");

@@ -98,6 +98,7 @@ export default {
     hereNote: "The phone's position is rounded to about 11 km before it is sent to Open-Meteo.",
     locationNotAllowed: "Location not allowed",
     locationNotAllowedNote: "The weather will not read your position. Allow it here, or in Settings › Privacy › Permissions.",
+    setPlace: "Set a place for the weather",
     cityGroup: "City",
     chosen: "{name}",
     searchPlaceholder: "Search for a city",

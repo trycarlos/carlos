@@ -13,7 +13,7 @@ class SettingsWeather extends View {
   /** The chosen mode and place, with its defaults. */
   place() {
     const saved = preferences.saved.value?.weather;
-    const mode = saved?.mode === "city" || saved?.mode === "here" ? saved.mode : "off";
+    const mode = saved?.mode === "city" ? "city" : saved?.mode === "off" ? "off" : "here";
     return {
       mode,
       name: typeof saved?.name === "string" ? saved.name : "",
@@ -72,8 +72,12 @@ class SettingsWeather extends View {
     const denied = weather.locationAllowed.value
       ? nothing
       : html`<p class="settings-error">${t("settings.weather.locationNotAllowed")}</p><p class="settings-note">${t("settings.weather.locationNotAllowedNote")}</p>`;
+    const hint = weather.needsPlace.value
+      ? html`<p class="settings-note settings-weather-set-place">${t("settings.weather.setPlace")}</p>`
+      : nothing;
     return html`
       <div class="settings-weather-mode">${mode}</div>
+      ${hint}
       ${off}
       ${denied}
       ${place.mode === "city" ? this.citySection() : nothing}

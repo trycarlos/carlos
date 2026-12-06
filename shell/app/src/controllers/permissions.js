@@ -198,6 +198,23 @@ class Permissions extends Controller {
   }
 
   /**
+   * What a subject has kept for a permission, without asking: a kept yes (or one allowed only this
+   * time), a kept no, or nothing yet. Settings and carlOS's own features read it to wait.
+   * @param {{ app?: string, site?: string, system?: string }} ask
+   * @param {string} permission
+   * @returns {"allow" | "refuse" | "ask"}
+   */
+  answerOf(ask, permission) {
+    const subject = this._subject(ask);
+    if (subject === null) return "ask";
+    const key = subject.kind === "app" ? "app:" + subject.id : subject.kind === "system" ? "system:" + subject.id : "site:" + subject.origin;
+    if (subject.refused.includes(permission)) return "refuse";
+    if (subject.granted.includes(permission)) return "allow";
+    if (this._once.get(key)?.has(permission) === true) return "allow";
+    return "ask";
+  }
+
+  /**
    * The person's answer to the prompt on screen.
    * @param {"allow" | "once" | "refuse" | "dismiss"} choice
    * @returns {Promise<void>}
@@ -295,7 +312,7 @@ class Permissions extends Controller {
   /**
    * The subject for `decide()`, built from the current installed record or the saved site
    * settings; null when an app is not installed.
-   * @param {Ask} ask
+   * @param {{ app?: string, site?: string, system?: string }} ask
    * @returns {Subject | null}
    */
   _subject(ask) {
