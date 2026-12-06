@@ -276,7 +276,8 @@ Each step ends tested, measured where it claims something, and checked on the ph
    lift); @ beside the space bar in an email address, / in a web address; the space puts a word's
    accents back where the accented word is twenty times the commoner ("nao" to "não", never
    "esta" to "está"), and a Backspace right after takes them away and keeps the word as typed.
-   Portuguese and English suggestions were there already; emoji are to come.
+   Portuguese and English suggestions were there already; the emoji are a layer of their own,
+   reached from the symbols' bottom row (32 of the most sent, in four rows).
 7. **Request blocking in a component's partition** (no network by default), before any component
    that is not carlOS's own can be installed. *Done for carlOS's own hosts (2026-12-06):* a
    component's controlled frame reaches only its package's origin (`confineToOrigin`, the frame's

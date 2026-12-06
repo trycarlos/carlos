@@ -460,6 +460,19 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await until(() => input().value === "eu nao ", 2000).catch(() => assert.fail("corrected again: " + state()));
   });
 
+  it("reaches the emoji from the symbols, types one, and goes back to the letters", async () => {
+    await focusField("ok ");
+    await tap(keyOf("action:layer"));
+    await opened().settle();
+    await tap(keyOf("action:emoji"));
+    assert.equal(keyboard.layer.value, "emoji");
+    await opened().settle();
+    await tap(keyOf("char:👍"));
+    await until(() => input().value === "ok 👍");
+    await tap(keyOf("action:layer"));
+    assert.equal(keyboard.layer.value, "letters");
+  });
+
   it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {
     /** @type {unknown[]} */
     const ops = [];

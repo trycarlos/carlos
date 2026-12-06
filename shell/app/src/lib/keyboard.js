@@ -7,7 +7,7 @@
  * of the shell's own fields.
  */
 
-/** @typedef {"letters" | "symbols" | "pad"} Layer */
+/** @typedef {"letters" | "symbols" | "pad" | "emoji"} Layer */
 /** A key that is not text: deleting, Enter, and the caret moved a character. @typedef {"Backspace" | "Enter" | "ArrowLeft" | "ArrowRight"} KeyName */
 /** One edit a keyboard sends to the focused field: text at the caret, or a key. @typedef {{ text: string } | { key: KeyName }} KeyOp */
 /** @typedef {"text" | "password" | "email" | "number" | "tel" | "url" | "search"} FieldKind */
@@ -32,6 +32,13 @@ export const SYMBOLS = ["1234567890", "@#$%&-+()/", "*\"':;!?"];
 /** The number pad's rows, and the keys beside 0 for a number and for a phone number. @type {ReadonlyArray<string>} */
 export const PAD = ["123", "456", "789"];
 export const PAD_NUMBER = ".";
+/** The emoji layer's rows: the faces, hands and hearts people send most. @type {ReadonlyArray<ReadonlyArray<string>>} */
+export const EMOJI = [
+  ["😀", "😂", "🥹", "😊", "😍", "😘", "😎", "🤔"],
+  ["😅", "😭", "😡", "😴", "🥳", "😬", "🙄", "😢"],
+  ["👍", "👎", "👏", "🙏", "👋", "💪", "🤝", "✌️"],
+  ["❤️", "🔥", "✨", "🎉", "💯", "✅", "⭐", "☕"],
+];
 export const PAD_TEL = "+";
 export const EDITABLE = "input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], input[type=tel], textarea, [contenteditable=''], [contenteditable=true]";
 export const REPEAT_DELAY = 400;
@@ -64,7 +71,7 @@ const SYMBOL_VARIANTS = { "-": "–—", ".": "…", "?": "¿", "!": "¡", $: "�
  * @returns {string[]}
  */
 export const variantsFor = (layer, char, shift) => {
-  if (layer === "pad") return [];
+  if (layer === "pad" || layer === "emoji") return [];
   if (layer === "letters") {
     const list = LETTER_VARIANTS[char.toLowerCase()];
     if (list === undefined) return [];

@@ -137,6 +137,7 @@ class KeyboardKeys extends View.props({
   render() {
     const layer = this.layer;
     if (layer === "pad") return html`<carlos-keyboard-pad .extra=${this.extra} .enter=${this.enter} .down=${this.down}></carlos-keyboard-pad>`;
+    if (layer === "emoji") return html`<carlos-keyboard-emoji .enter=${this.enter} .down=${this.down}></carlos-keyboard-emoji>`;
     const chars = layer === "letters" ? LETTERS : SYMBOLS;
     const upper = layer === "letters" && this.shift !== "off";
     return html`

@@ -380,7 +380,7 @@ class Keyboard extends Controller {
   /** Letters and the numbers and symbols, in turn: a lock comes back with the letters (a password's capitals), a once shift goes. */
   toggleLayer() {
     this._beforeKey();
-    if (this.layer.value === "pad") this.layer.value = "letters";
+    if (this.layer.value === "pad" || this.layer.value === "emoji") this.layer.value = "letters";
     else if (this.layer.value === "letters") {
       this.layer.value = "symbols";
       if (this.shift.value !== "lock") {
@@ -400,6 +400,7 @@ class Keyboard extends Controller {
     else if (action === "backspace") this.pressBackspace();
     else if (action === "space") this.typeSpace();
     else if (action === "enter") this.pressEnter();
+    else if (action === "emoji") this.layer.value = "emoji";
   }
 
   /**

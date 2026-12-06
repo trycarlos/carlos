@@ -1,7 +1,7 @@
 /**
  * @file The keyboard's bottom row: the layer key, the side key (a comma, or @ for an email address
- * and / for a web address), space, period and Enter (labelled as the field asks), each marked down
- * while a finger holds it.
+ * and / for a web address; on the symbols, the key to the emoji), space, period and Enter (labelled
+ * as the field asks), each marked down while a finger holds it.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -34,7 +34,7 @@ class KeyboardBottom extends View.props({
   render() {
     return html`<div class="row">
       ${this._action("layer", this.layer === "letters" ? "&123" : "abc", "wide mod", "action:layer")}
-      ${this._key(this.side)}
+      ${this.layer === "symbols" ? this._action("emoji", "☺", "mod emoji-key", "action:emoji") : this._key(this.side)}
       ${this._action("space", "space", "space", "action:space")}
       ${this._key(".")}
       <carlos-keyboard-enter .enter=${this.enter} .down=${this.down}></carlos-keyboard-enter>

@@ -81,6 +81,11 @@
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.enter.word {
   font: var(--font-label);
 }
+/* The emoji: eight a row, drawn in the system's colour emoji at the size of a letter. */
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.emoji {
+  font-size: 24px;
+  background: transparent;
+}
 /* The number pad: three wide keys a row, its digits larger than the letters'. */
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.pad {
   font-size: 24px;
