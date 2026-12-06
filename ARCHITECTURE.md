@@ -285,8 +285,7 @@ version. `Installed` adds what the person chose: what it was allowed and refused
   lists them.
 - **Installing** (the Store's backend, `shell/src/store.ts`) writes the record to the installed list
   and fetches the app's adapter from the catalogue into the state folder; uninstalling removes both
-  and asks Chromium to clear the site's data by origin, which does not yet reach the app's own
-  partition ([Next](#next)).
+  and erases the app's own partition and the site's data by origin.
 - **An installed site** opens in its own window, in a controlled frame with a partition of its own
   (`persist:app-<id>`): its own storage and sign-in, apart from the Browser's and every other
   app's. Its adapter is injected as content scripts on its origin.

@@ -195,7 +195,7 @@ What holds: no telemetry, no account, no cloud; sites blocked from trackers in t
 and keyboards kept from the network; the lock's privacy choices.
 
 What is missing: tracker blocking for installed sites (Browser frames only today), uninstalling
-clears the app's own partition (it does not yet: ARCHITECTURE.md, Next, item 4), the permission
+clears the app's own partition (now done), the permission
 broker and its indicators above, and a plain privacy statement of what carlOS stores and where.
 
 ## Language and accessibility

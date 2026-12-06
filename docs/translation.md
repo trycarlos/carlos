@@ -64,8 +64,9 @@ month or weekday names or a number separator by hand.
 
 The person's `setting` row has `language: "en" | "pt"`, chosen in **Settings › Display › Language**.
 `controllers/language.js` applies it with `setLanguage` at start and whenever it changes, and
-`carlos-root` sets `document.documentElement.lang`. The first-use setup does not yet offer the
-language; it starts in English and the choice can be made in Settings.
+`carlos-root` sets `document.documentElement.lang`. The first-use setup's first screen offers
+the language (preselected from the browser's own), and the keyboard follows it until the person
+picks one: Portuguese uses the ABNT2 layout.
 
 ## Adding a language
 
