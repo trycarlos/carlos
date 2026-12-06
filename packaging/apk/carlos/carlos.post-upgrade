@@ -1,0 +1,40 @@
+#!/bin/sh
+# An upgrade does what an install does: apk runs post-install only on a first install, so a carlOS
+# updated from a version before carlos-root (0.2.0) would get the helper's files without its group,
+# its folders or its service, and Settings › Updates would have nothing behind it. Everything below
+# is safe to run again.
+# What carlOS's session needs running (OpenRC): the system bus and elogind (seats, power,
+# brightness), and greetd to start the session.
+for service in dbus elogind greetd; do rc-update add "$service" default >/dev/null 2>&1; done
+# udev as the device manager, as Alpine's desktops have it (setup-devd udev): elogind hands the
+# session the screen and the input only once udev has tagged them for the seat, which Alpine's
+# default, mdev, does not. It takes over at the next boot.
+for service in mdev mdevd hwdrivers; do rc-update del "$service" sysinit >/dev/null 2>&1; done
+for service in udev udev-trigger udev-settle; do rc-update add "$service" sysinit >/dev/null 2>&1; done
+rc-update add udev-postmount default >/dev/null 2>&1
+# The device's user in feedbackd's group, so the ringtone's vibration reaches the motor (the image's
+# user gets it from pmbootstrap): postmarketOS's (uid 10000), else the first ordinary user.
+user=$(getent passwd 10000 | cut -d: -f1)
+[ -n "$user" ] || user=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }' /etc/passwd)
+[ -n "$user" ] && addgroup "$user" feedbackd >/dev/null 2>&1
+# carlos-root: the root helper's group. Only the device's user may leave requests for it, in
+# /run/carlos-root/requests (root:carlos-root 0770, made at each boot by the service). The previous
+# carlos package kept for a rollback lives under /var/lib/carlos-root, root only.
+addgroup -S carlos-root >/dev/null 2>&1
+[ -n "$user" ] && addgroup "$user" carlos-root >/dev/null 2>&1
+rc-update add carlos-root default >/dev/null 2>&1
+mkdir -p /run/carlos-root/requests
+chmod 0755 /run/carlos-root
+chown root:carlos-root /run/carlos-root/requests 2>/dev/null
+chmod 0770 /run/carlos-root/requests
+[ -f /run/carlos-root/state.json ] ||
+  printf '{"state":"idle","available":"","message":"","checked":0,"previous":"","changes":[]}\n' > /run/carlos-root/state.json
+chmod 0644 /run/carlos-root/state.json
+mkdir -p /var/lib/carlos-root/previous
+chmod 0700 /var/lib/carlos-root/previous
+# Running now, on a running system (not in an image being built): an update must not wait for a
+# reboot, and a new handler is picked up by a restart.
+if [ -e /run/openrc/softlevel ]; then
+	rc-service carlos-root restart >/dev/null 2>&1 || rc-service carlos-root start >/dev/null 2>&1 || :
+fi
+exit 0

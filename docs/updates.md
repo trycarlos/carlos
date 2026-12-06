@@ -49,6 +49,11 @@ PIN; a `$y$` (yescrypt) hash it cannot reproduce is refused with a message. The 
 `/run/carlos-root/pin.json`, written the same way as `state.json`:
 `{ "state": "idle"|"done"|"error", "message": "…", "at": 1765000000000 }`, with no digits.
 
+The `carlos` package sets the helper up in `carlos.post-install` and again in `carlos.post-upgrade`
+(apk runs post-install only on a first install, so a phone updated from 0.2.0 needs the second),
+and starts it at once on a running system. The person's session gets the `carlos-root` group at its
+next start: until then its requests are refused (the first update to 0.3.0 asks for a restart).
+
 ## The state file
 
 Every verb writes `/run/carlos-root/state.json` atomically (a temporary file in the same directory,

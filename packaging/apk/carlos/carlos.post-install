@@ -28,4 +28,9 @@ chmod 0770 /run/carlos-root/requests
 chmod 0644 /run/carlos-root/state.json
 mkdir -p /var/lib/carlos-root/previous
 chmod 0700 /var/lib/carlos-root/previous
+# Running now, on a running system (not in an image being built): an update must not wait for a
+# reboot, and a new handler is picked up by a restart.
+if [ -e /run/openrc/softlevel ]; then
+	rc-service carlos-root restart >/dev/null 2>&1 || rc-service carlos-root start >/dev/null 2>&1 || :
+fi
 exit 0
