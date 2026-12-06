@@ -430,7 +430,7 @@ class HostApi extends Controller {
       await keyboard.typeText(/** @type {string} */ (args[0]));
       return null;
     } else if (method === "keyboard.key") {
-      await keyboard.pressNamed(/** @type {"Backspace" | "Enter"} */ (args[0]));
+      await keyboard.pressNamed(/** @type {import("../lib/keyboard.js").KeyName} */ (args[0]));
       return null;
     } else if (method === "keyboard.height") {
       keyboardLook.setHeight(/** @type {number} */ (args[0]));

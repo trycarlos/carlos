@@ -24,7 +24,7 @@ class BrowserApp extends View {
       frames?.focusFrame(id);
     }));
     browser.useRunner((id, op) => {
-      const frames = /** @type {{ typeIn: (id: string, op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+      const frames = /** @type {{ typeIn: (id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
       return frames === null ? Promise.resolve(false) : frames.typeIn(id, op);
     });
     this.$own(() => browser.useRunner(null));

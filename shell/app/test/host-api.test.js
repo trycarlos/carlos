@@ -190,7 +190,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("keyboard.type", [7]), "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters");
     assert.equal(argumentError("keyboard.key", ["Backspace"]), null);
     assert.equal(argumentError("keyboard.key", ["Enter"]), null);
-    assert.equal(argumentError("keyboard.key", ["F12"]), "keyboard.key takes one of Backspace, Enter");
+    assert.equal(argumentError("keyboard.key", ["ArrowLeft"]), null);
+    assert.equal(argumentError("keyboard.key", ["F12"]), "keyboard.key takes one of Backspace, Enter, ArrowLeft, ArrowRight");
     assert.equal(argumentError("keyboard.height", [280]), null);
     assert.equal(argumentError("keyboard.height", [-1]), "keyboard.height takes its height in pixels, 0 to 1000");
     assert.equal(argumentError("keyboard.height", ["280"]), "keyboard.height takes its height in pixels, 0 to 1000");

@@ -185,7 +185,7 @@ The first component designed in full, and the first that is not a look: it is an
 | `keyboard.field` (value) | The focused field as above; null when none |
 | `keyboard.show`, `keyboard.hide` (occurrences) | The system shows or hides the keyboard |
 | `keyboard.type(text)` | Text at the caret (a character, a word, an emoji) |
-| `keyboard.key(name)` | `Backspace`, `Enter`, `Left`, `Right`, `Up`, `Down`, `Home`, `End`, `Tab` |
+| `keyboard.key(name)` | `Backspace`, `Enter`, `ArrowLeft`, `ArrowRight` in version 1; `ArrowUp`, `ArrowDown`, `Home`, `End`, `Tab` to come |
 | `keyboard.replace(before, text)` | The word before the caret replaced (a suggestion, a correction) |
 | `keyboard.suggest(word)` | Up to three suggestions for the word being typed; none in a password |
 | `keyboard.height(px)` | The room it takes, so the app above it is given the rest |
@@ -271,7 +271,12 @@ Each step ends tested, measured where it claims something, and checked on the ph
    carlOS's keyboard as `apps/keyboard-carlos`.
 5. **The fallback keyboard and Settings › Keyboard.**
 6. **The base keyboard's gaps**: Portuguese, the field's own keys, the caret on the space bar,
-   correction, emoji.
+   correction, emoji. *Begun (2026-12-06), in carlOS's keyboard before it moves:* a slide along the
+   space bar moves the caret a character every 14 px (a tap still types the space, on the finger's
+   lift); @ beside the space bar in an email address, / in a web address; the space puts a word's
+   accents back where the accented word is twenty times the commoner ("nao" to "não", never
+   "esta" to "está"), and a Backspace right after takes them away and keeps the word as typed.
+   Portuguese and English suggestions were there already; emoji are to come.
 7. **Request blocking in a component's partition** (no network by default), before any component
    that is not carlOS's own can be installed.
 

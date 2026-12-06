@@ -14,8 +14,9 @@
  * A key typed into the focused field of the document this runs in (or `fallback`, the field last
  * focused, when the focus has gone to something that is not one: a keyboard package's frame,
  * touched): true where a field took it, false where none is there. Enter submits a one-line
- * field's form and breaks the line in a text area or an editable element.
- * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
+ * field's form and breaks the line in a text area or an editable element; an arrow moves the caret
+ * a character.
+ * @param {import("../lib/keyboard.js").KeyOp} op
  * @param {Element | null} [fallback]
  * @returns {boolean}
  */
@@ -33,10 +34,26 @@ export function typeInto(op, fallback) {
   const name = "key" in op ? op.key : op.text;
   const single = "key" in op || [...op.text].length === 1;
   /** @type {Record<string, number>} */
-  const codes = { Backspace: 8, Enter: 13 };
+  const codes = { Backspace: 8, Enter: 13, ArrowLeft: 37, ArrowRight: 39 };
   /** @param {string} type */
   const keyEvent = (type) => target.dispatchEvent(new KeyboardEvent(type, { key: name, code: "key" in op ? name : "", keyCode: codes[name] ?? 0, which: codes[name] ?? 0, bubbles: true, cancelable: true, composed: true }));
   if (single && !keyEvent("keydown")) {
+    keyEvent("keyup");
+    return true;
+  }
+  if ("key" in op && (op.key === "ArrowLeft" || op.key === "ArrowRight")) {
+    const back = op.key === "ArrowLeft";
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      try {
+        const start = target.selectionStart ?? 0;
+        const end = target.selectionEnd ?? start;
+        const at = start !== end ? (back ? start : end) : Math.max(0, Math.min(target.value.length, start + (back ? -1 : 1)));
+        target.setSelectionRange(at, at);
+      } catch {}
+    } else {
+      const selection = target.ownerDocument.getSelection();
+      if (selection) selection.modify("move", back ? "backward" : "forward", "character");
+    }
     keyEvent("keyup");
     return true;
   }
@@ -94,7 +111,7 @@ export function typeInto(op, fallback) {
 
 /**
  * `typeInto` as code a frame runs (`executeScript`) in each of its frames.
- * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
+ * @param {import("../lib/keyboard.js").KeyOp} op
  * @returns {string}
  */
 export const typeCode = (op) => "(" + typeInto.toString() + ")(" + JSON.stringify(op) + ")";

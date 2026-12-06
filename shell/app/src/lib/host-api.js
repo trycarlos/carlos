@@ -137,7 +137,7 @@ export const isHomeMethod = (method) => method.startsWith("home.");
 export const isKeyboardMethod = (method) => method.startsWith("keyboard.");
 
 /** The keys a keyboard may press (version 1 of its contract): the rest is text, `keyboard.type`. */
-export const KEYBOARD_KEYS = Object.freeze(["Backspace", "Enter"]);
+export const KEYBOARD_KEYS = Object.freeze(["Backspace", "Enter", "ArrowLeft", "ArrowRight"]);
 /** The most text one `keyboard.type` carries: a key, a word, an emoji's sequence. */
 export const MAX_TYPED = 64;
 

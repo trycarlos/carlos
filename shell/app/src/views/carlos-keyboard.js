@@ -8,14 +8,18 @@ import { html } from "@lightstart/light/html";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import keyboard from "../controllers/keyboard.js";
 import keyboardLook from "../controllers/keyboard-look.js";
-import { REPEAT_DELAY, REPEAT_EVERY, VARIANT_DELAY } from "../lib/keyboard.js";
-import { animate } from "../attach/motion.js";
+import { CARET_STEP, REPEAT_DELAY, REPEAT_EVERY, VARIANT_DELAY } from "../lib/keyboard.js";
+import { attachKeyboardSlide } from "../attach/keyboard-slide.js";
 import { elementOfKey, entryOfKey, nearestKey, pickVariant, popupOf, previewOf } from "./carlos-keyboard-keys.js";
 
 /** @import { Preview } from "./carlos-keyboard-preview.js" */
 /** @import { Popup } from "./carlos-keyboard-variants.js" */
 
-/** @typedef {{ id: number, key: string, base: string, char: string | null, action: string | null, repeat: boolean, variants: string[], timer: number | null, preview: Preview | null, popup: Popup | null }} Press */
+/**
+ * A finger on the keyboard. On the space bar, where it landed and how many characters its slide has
+ * moved the caret (a slide types no space).
+ * @typedef {{ id: number, key: string, base: string, char: string | null, action: string | null, repeat: boolean, variants: string[], timer: number | null, preview: Preview | null, popup: Popup | null, origin: number, steps: number }} Press
+ */
 
 const KeyboardBase = View.createClass("carlos-keyboard", { mixins: [withPointerDrag({ multiple: true })] });
 
@@ -25,7 +29,7 @@ class KeyboardView extends KeyboardBase {
 
   /** @type {Map<number, Press>} */
   _presses = new Map();
-  /** @type {Animation | null} */
+  /** @type {{ to: (shown: boolean) => void, stop: () => void } | null} */
   _slide = null;
   _lastShown = false;
 
@@ -34,9 +38,11 @@ class KeyboardView extends KeyboardBase {
     this.id = "keyboard";
     this.hidden = !keyboard.shown.value;
     this._lastShown = keyboard.shown.value;
+    const slide = attachKeyboardSlide(this);
+    this._slide = slide;
     this.$own(() => {
       this._clearPresses();
-      this._slide?.cancel();
+      slide.stop();
     });
   }
 
@@ -44,25 +50,7 @@ class KeyboardView extends KeyboardBase {
     const shown = keyboard.shown.value;
     if (shown === this._lastShown) return;
     this._lastShown = shown;
-    this._slide?.cancel();
-    this._slide = null;
-    if (shown) {
-      this.hidden = false;
-      this._slide = animate(this, [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { easing: "spring:snappy", fill: "backwards" });
-      const rise = this._slide;
-      rise.finished.then(() => {
-        if (this._slide === rise) this._slide = null;
-      }, () => undefined);
-      return;
-    }
-    const fall = animate(this, [{ transform: "translateY(0)" }, { transform: "translateY(100%)" }], { duration: "leave", easing: "ease-in", fill: "forwards" });
-    this._slide = fall;
-    fall.finished.then(() => {
-      if (this._slide !== fall) return;
-      this._slide = null;
-      this.hidden = true;
-      fall.cancel();
-    }, () => undefined);
+    this._slide?.to(shown);
   }
 
   _paint() {
@@ -87,14 +75,6 @@ class KeyboardView extends KeyboardBase {
     this._paint();
   }
 
-  /** @param {string | null} action */
-  _act(action) {
-    if (action === "shift") keyboard.tapShift();
-    else if (action === "layer") keyboard.toggleLayer();
-    else if (action === "backspace") keyboard.pressBackspace();
-    else if (action === "space") keyboard.typeSpace();
-    else if (action === "enter") keyboard.pressEnter();
-  }
 
   /** @param {Press} press */
   _endPress(press) {
@@ -168,13 +148,19 @@ class KeyboardView extends KeyboardBase {
       timer: null,
       preview: null,
       popup: null,
+      origin: x,
+      steps: 0,
     });
     this._presses.set(pointerId, press);
+    if (entry.action === "space") {
+      this._paint();
+      return;
+    }
     if (entry.char === null) {
-      this._act(entry.action);
+      keyboard.act(entry.action);
       if (entry.repeat)
         press.timer = window.setTimeout(() => {
-          press.timer = window.setInterval(() => this._act(entry.action), REPEAT_EVERY);
+          press.timer = window.setInterval(() => keyboard.act(entry.action), REPEAT_EVERY);
         }, REPEAT_DELAY);
 
       this._paint();
@@ -187,7 +173,14 @@ class KeyboardView extends KeyboardBase {
   /** @param {{ x: number, y: number, pointerId: number }} move */
   onDragMove({ x, y, pointerId }) {
     const press = this._presses.get(pointerId);
-    if (press === undefined || press.char === null) return;
+    if (press === undefined) return;
+    if (press.action === "space") {
+      const steps = Math.trunc((x - press.origin) / CARET_STEP);
+      for (; press.steps < steps; press.steps += 1) keyboard.moveCaret(false);
+      for (; press.steps > steps; press.steps -= 1) keyboard.moveCaret(true);
+      return;
+    }
+    if (press.char === null) return;
     if (press.popup !== null) {
       const next = pickVariant(this, press.id, x, y);
       if (next !== press.popup.over) {
@@ -206,6 +199,12 @@ class KeyboardView extends KeyboardBase {
   onDragEnd({ x, y, cancelled, pointerId }) {
     const press = this._presses.get(pointerId);
     if (press === undefined) return;
+    if (press.action === "space") {
+      const slid = press.steps !== 0 || Math.abs(x - press.origin) >= CARET_STEP;
+      this._endPress(press);
+      if (!cancelled && !slid) keyboard.typeSpace();
+      return;
+    }
     if (cancelled || press.char === null) {
       this._endPress(press);
       return;
@@ -238,7 +237,7 @@ class KeyboardView extends KeyboardBase {
     });
     return html`
       <carlos-keyboard-strip .offers=${offers} .shown=${shown}></carlos-keyboard-strip>
-      <carlos-keyboard-keys .layer=${layer} .shift=${shift} .enter=${keyboard.enterKey.value} .extra=${keyboard.padKey.value} .down=${down}></carlos-keyboard-keys>
+      <carlos-keyboard-keys .layer=${layer} .shift=${shift} .enter=${keyboard.enterKey.value} .extra=${keyboard.padKey.value} .side=${keyboard.sideKey.value} .down=${down}></carlos-keyboard-keys>
       <carlos-keyboard-preview .items=${previews}></carlos-keyboard-preview>
       <carlos-keyboard-variants .items=${popups}></carlos-keyboard-variants>
     `;

@@ -39,7 +39,7 @@ import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon,
 class Browser extends Controller {
   /** @type {import("@lightstart/light/signals").Emitter<string>} */
   focusFrame = event();
-  /** Types a key in a tab's frames, as the Browser's view registers it. @type {((id: string, op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown>) | null} */
+  /** Types a key in a tab's frames, as the Browser's view registers it. @type {((id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown>) | null} */
   _runner = null;
   /** @type {Signal<BrowserTab[]>} */
   tabs = signal(/** @type {BrowserTab[]} */ ([]));
@@ -563,7 +563,7 @@ class Browser extends Controller {
 
   /**
    * How keys reach a tab's frames, from the view that holds them; null when it goes.
-   * @param {((id: string, op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown>) | null} runner
+   * @param {((id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown>) | null} runner
    */
   useRunner(runner) {
     this._runner = runner;

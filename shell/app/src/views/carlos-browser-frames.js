@@ -81,7 +81,7 @@ class BrowserFrames extends View.props({
   /**
    * Types a key in each frame of a tab's page (the keyboard's), answering what they returned.
    * @param {string} id
-   * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
+   * @param {import("../lib/keyboard.js").KeyOp} op
    * @returns {Promise<unknown>}
    */
   async typeIn(id, op) {

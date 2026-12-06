@@ -1,7 +1,8 @@
 /**
  * @file Word suggestions for the keyboard: Portuguese and English by frequency (keyboard/words-*.txt,
  * CC BY-SA 4.0, see keyboard/NOTICE.md) and the person's own words as they type them. A prefix
- * matches without its accents ("nao" finds "não"), so a missing accent is suggested back.
+ * matches without its accents ("nao" finds "não"), so a missing accent is suggested back, and put
+ * back at the space where the letters typed are no word themselves (`accented`).
  */
 
 /**
@@ -17,6 +18,8 @@ const LISTS = [
 ];
 const OWN_KEY = "carlos.keyboard.words";
 const OWN_MAX = 2000;
+/** How much commoner an accented word must be than its letters typed bare for the space to put its accents back. */
+export const ACCENT_ODDS = 20;
 
 /**
  * Without accents and in lower case: what a prefix is compared on.
@@ -147,6 +150,33 @@ export const createSuggest = (options = {}) => {
   };
 
   /**
+   * The typed word with its accents put back ("nao" to "não", "voce" to "você"), in the case it was
+   * typed in, where the accented word is far the more common (ACCENT_ODDS times or more: the lists,
+   * taken from what people write, have "nao" too, but "esta" and "está", "e" and "é" are both
+   * words and both common); null when it has accents already, is one of the person's own, or has no
+   * accented form that much commoner.
+   * @param {string} typed
+   * @returns {string | null}
+   */
+  const accented = (typed) => {
+    const key = typed.toLowerCase();
+    if (key.length < 2 || plain(key) !== key || typeof own[key] === "number") return null;
+    /** @type {string | null} */
+    let best = null;
+    let bestScore = 0;
+    let literal = 0;
+    for (let i = lowerBound(key); i < entries.length && entries[i][0] === key; i++) {
+      const [, word, score] = entries[i];
+      if (word === key) literal = score;
+      else if (score > bestScore) {
+        best = word;
+        bestScore = score;
+      }
+    }
+    return best !== null && bestScore >= literal * ACCENT_ODDS ? shaped(best, typed) : null;
+  };
+
+  /**
    * A word typed whole (letters only, two or more): it counts as the person's own from now on.
    * @param {string} word
    */
@@ -165,5 +195,5 @@ export const createSuggest = (options = {}) => {
     }
   };
 
-  return { load, suggest, learn };
+  return { load, suggest, learn, accented };
 };

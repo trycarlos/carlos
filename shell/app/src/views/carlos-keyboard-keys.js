@@ -131,6 +131,7 @@ class KeyboardKeys extends View.props({
   shift: T.string({ defaultValue: "off" }),
   enter: T.string({ defaultValue: "enter" }),
   extra: T.string({ defaultValue: "." }),
+  side: T.string({ defaultValue: "," }),
   down: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
 }) {
   render() {
@@ -142,7 +143,7 @@ class KeyboardKeys extends View.props({
       <carlos-keyboard-row .chars=${chars[0]} .upper=${upper} .down=${this.down}></carlos-keyboard-row>
       <carlos-keyboard-row .chars=${chars[1]} .upper=${upper} .down=${this.down} .inset=${chars[1].length < 10}></carlos-keyboard-row>
       <carlos-keyboard-third .chars=${chars[2]} .layer=${layer} .shift=${this.shift} .upper=${upper} .down=${this.down}></carlos-keyboard-third>
-      <carlos-keyboard-bottom .layer=${layer} .upper=${upper} .enter=${this.enter} .down=${this.down}></carlos-keyboard-bottom>
+      <carlos-keyboard-bottom .layer=${layer} .upper=${upper} .enter=${this.enter} .side=${layer === "letters" ? this.side : ","} .down=${this.down}></carlos-keyboard-bottom>
     `;
   }
 }

@@ -8,6 +8,8 @@
  */
 
 /** @typedef {"letters" | "symbols" | "pad"} Layer */
+/** A key that is not text: deleting, Enter, and the caret moved a character. @typedef {"Backspace" | "Enter" | "ArrowLeft" | "ArrowRight"} KeyName */
+/** One edit a keyboard sends to the focused field: text at the caret, or a key. @typedef {{ text: string } | { key: KeyName }} KeyOp */
 /** @typedef {"text" | "password" | "email" | "number" | "tel" | "url" | "search"} FieldKind */
 /** @typedef {"enter" | "done" | "go" | "next" | "previous" | "search" | "send"} EnterKey */
 /** @typedef {"sentences" | "words" | "characters" | "none"} Capitalize */
@@ -36,6 +38,8 @@ export const REPEAT_DELAY = 400;
 export const REPEAT_EVERY = 60;
 export const VARIANT_DELAY = 400;
 export const DOUBLE_SPACE_MS = 400;
+/** How far a finger slides on the space bar to move the caret one character. */
+export const CARET_STEP = 14;
 /** @type {ReadonlyArray<string>} */
 export const SENTENCE_ENDS = [". ", "! ", "? "];
 

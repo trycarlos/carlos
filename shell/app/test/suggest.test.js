@@ -77,3 +77,24 @@ describe("createSuggest", () => {
     assert.deepEqual(suggest.suggest("a"), ["", "a", ""]);
   });
 });
+
+describe("accented", () => {
+  /** The words by rank: "não" second and "nao" far down; "está" and "esta" both near the top. */
+  const LIST = ["de", "não", "que", "você", "um", "está", "para"].join("\n") + "\n" + Array.from({ length: 100 }, (_, i) => "filler" + String(i)).join("\n") + "\nesta\n" + Array.from({ length: 1500 }, (_, i) => "more" + String(i)).join("\n") + "\nnao\nvoce\n";
+
+  it("puts the accents back where the accented word is far the commoner", async () => {
+    const suggest = await suggestWith(LIST);
+    assert.equal(suggest.accented("nao"), "não");
+    assert.equal(suggest.accented("voce"), "você");
+    assert.equal(suggest.accented("Nao"), "Não", "in the case it was typed");
+  });
+
+  it("leaves a word that is common without them, one with accents, an unknown one and the person's own", async () => {
+    const suggest = await suggestWith(LIST);
+    assert.equal(suggest.accented("esta"), null, "esta and está are both words");
+    assert.equal(suggest.accented("não"), null);
+    assert.equal(suggest.accented("xyz"), null);
+    suggest.learn("nao");
+    assert.equal(suggest.accented("nao"), null, "once the person keeps it");
+  });
+});

@@ -19,7 +19,7 @@ import {
 import { createSuggest } from "../lib/suggest.js";
 import { typedInFrame } from "../lib/frame.js";
 
-/** @import { EnterKey, FieldAttrs, FieldInfo, Layer, Shift } from "../lib/keyboard.js" */
+/** @import { EnterKey, FieldAttrs, FieldInfo, KeyName, KeyOp, Layer, Shift } from "../lib/keyboard.js" */
 /** @import { Offers } from "../lib/suggest.js" */
 
 /**
@@ -29,7 +29,7 @@ import { typedInFrame } from "../lib/frame.js";
  * Where the keys go: the shell's own page, or a page's frame (`focus` gives the frame element the
  * focus back). `type` types one key into the focused field there and answers whether a field took
  * it (true, or a frame's answers, one a frame).
- * @typedef {{ focus: () => void, type: (op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown> }} KeyTarget
+ * @typedef {{ focus: () => void, type: (op: KeyOp) => Promise<unknown> }} KeyTarget
  */
 
 class Keyboard extends Controller {
@@ -44,6 +44,8 @@ class Keyboard extends Controller {
   enterKey = signal(/** @type {EnterKey} */ ("enter"));
   /** The key beside 0 on the number pad: + for a phone number, else a decimal point. */
   padKey = signal(".");
+  /** The key left of the space bar: @ for an email address, / for a web address, else a comma. */
+  sideKey = signal(",");
   /** What a keyboard package is told of the focused field (keyboard.field): what it asks and whether it is empty; null while the keyboard is down. @type {import("@lightstart/light/signals").Signal<(FieldInfo & { empty: boolean }) | null>} */
   fieldState = signal(/** @type {(FieldInfo & { empty: boolean }) | null} */ (null));
   typed = "";
@@ -51,6 +53,8 @@ class Keyboard extends Controller {
   lastSpaceAt = 0;
   /** Whether a "once" shift came from a tap on shift (a second tap locks it), not a sentence's start. */
   _shiftTapped = false;
+  /** The accents the space just put back, which a Backspace right after takes away again. @type {{ typed: string, fixed: string } | null} */
+  _undo = null;
   /** @type {(() => void) | null} */
   beforeKey = null;
   /** A page's frame whose field the keys go to. @type {KeyTarget | null} */
@@ -121,6 +125,7 @@ class Keyboard extends Controller {
     this._shiftTapped = false;
     this.enterKey.value = info.enter;
     this.padKey.value = info.kind === "tel" ? PAD_TEL : PAD_NUMBER;
+    this.sideKey.value = info.kind === "email" ? "@" : info.kind === "url" ? "/" : ",";
     this.word = "";
     if (!info.suggest) this.offers.value = ["", "", ""];
     this._publishField();
@@ -144,7 +149,7 @@ class Keyboard extends Controller {
 
   /**
    * A key a keyboard package pressed (keyboard.key).
-   * @param {"Backspace" | "Enter"} key
+   * @param {KeyName} key
    * @returns {Promise<unknown>}
    */
   pressNamed(key) {
@@ -229,7 +234,7 @@ class Keyboard extends Controller {
    * One edit, after those before it, in the focused field: a frame's when one is the target, then
    * the shell's own page's; through the backend (Chromium's own input) only when neither had a
    * field to take it.
-   * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
+   * @param {KeyOp} op
    * @returns {Promise<unknown>}
    */
   _send(op) {
@@ -253,7 +258,7 @@ class Keyboard extends Controller {
     return this._send({ text });
   }
 
-  /** @param {"Backspace" | "Enter"} key */
+  /** @param {KeyName} key */
   _press(key) {
     return this._send({ key });
   }
@@ -326,6 +331,7 @@ class Keyboard extends Controller {
 
   /** @param {string} char */
   typeChar(char) {
+    this._undo = null;
     this._beforeKey();
     this._insert(char);
     this.typed = (this.typed + char).slice(-2);
@@ -338,7 +344,16 @@ class Keyboard extends Controller {
   }
 
   typeSpace() {
+    this._undo = null;
     this._beforeKey();
+    const word = this.word;
+    const fixed = this._field.info.suggest && word.length >= 2 ? this._suggest.accented(word) : null;
+    if (fixed !== null) {
+      for (let i = 0; i < word.length; i++) void this._press("Backspace");
+      void this._insert(fixed);
+      this.word = fixed;
+      this.typed = fixed.slice(-2);
+    }
     this._endWord();
     const now = Date.now();
     if (isDoubleSpace(this.typed, now, this.lastSpaceAt)) {
@@ -352,6 +367,7 @@ class Keyboard extends Controller {
     this.lastSpaceAt = now;
     this.shift.value = shiftAfterSpace(this.shift.value, this.typed, this._field.info.capitalize);
     if (this.shift.value !== "lock") this._shiftTapped = false;
+    if (fixed !== null) this._undo = { typed: word, fixed };
   }
 
   tapShift() {
@@ -374,8 +390,44 @@ class Keyboard extends Controller {
     } else this.layer.value = "letters";
   }
 
+  /**
+   * A key that is not a character, by its name on the board.
+   * @param {string | null} action
+   */
+  act(action) {
+    if (action === "shift") this.tapShift();
+    else if (action === "layer") this.toggleLayer();
+    else if (action === "backspace") this.pressBackspace();
+    else if (action === "space") this.typeSpace();
+    else if (action === "enter") this.pressEnter();
+  }
+
+  /**
+   * The caret moved a character (a finger sliding on the space bar): the word being typed is over.
+   * @param {boolean} back left, else right
+   */
+  moveCaret(back) {
+    this._undo = null;
+    this._beforeKey();
+    void this._press(back ? "ArrowLeft" : "ArrowRight");
+    this.word = "";
+    this._showOffers();
+  }
+
   pressBackspace() {
     this._beforeKey();
+    const undo = this._undo;
+    this._undo = null;
+    if (undo !== null) {
+      for (let i = 0; i <= undo.fixed.length; i++) void this._press("Backspace");
+      void this._insert(undo.typed);
+      this.word = undo.typed;
+      this.typed = undo.typed.slice(-2);
+      this.lastSpaceAt = 0;
+      this._suggest.learn(undo.typed);
+      this._showOffers();
+      return;
+    }
     this._press("Backspace");
     if (this.word.length > 0) {
       this.word = this.word.slice(0, -1);
@@ -384,6 +436,7 @@ class Keyboard extends Controller {
   }
 
   pressEnter() {
+    this._undo = null;
     this._beforeKey();
     this._endWord();
     this._press("Enter");
@@ -394,6 +447,7 @@ class Keyboard extends Controller {
    * @param {number} index
    */
   async acceptOffer(index) {
+    this._undo = null;
     const choice = this.offers.value[index];
     if (!choice) return;
     const known = this._fieldWord();

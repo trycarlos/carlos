@@ -1,6 +1,7 @@
 /**
- * @file The keyboard's bottom row: the layer key, comma, space, period and Enter (labelled as the
- * field asks), each marked down while a finger holds it.
+ * @file The keyboard's bottom row: the layer key, the side key (a comma, or @ for an email address
+ * and / for a web address), space, period and Enter (labelled as the field asks), each marked down
+ * while a finger holds it.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -10,6 +11,7 @@ class KeyboardBottom extends View.props({
   layer: T.string({ defaultValue: "letters" }),
   upper: T.boolean({ defaultValue: false }),
   enter: T.string({ defaultValue: "enter" }),
+  side: T.string({ defaultValue: "," }),
   down: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
 }) {
   /** @param {string} base */
@@ -32,7 +34,7 @@ class KeyboardBottom extends View.props({
   render() {
     return html`<div class="row">
       ${this._action("layer", this.layer === "letters" ? "&123" : "abc", "wide mod", "action:layer")}
-      ${this._key(",")}
+      ${this._key(this.side)}
       ${this._action("space", "space", "space", "action:space")}
       ${this._key(".")}
       <carlos-keyboard-enter .enter=${this.enter} .down=${this.down}></carlos-keyboard-enter>

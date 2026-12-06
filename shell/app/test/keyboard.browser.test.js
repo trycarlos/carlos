@@ -8,8 +8,9 @@ import keyboard from "../src/controllers/keyboard.js";
 import keyboardLook from "../src/controllers/keyboard-look.js";
 import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
-import { REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js";
+import { CARET_STEP, REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js";
 import { typeCode, typeInto } from "../src/attach/type.js";
+import { createSuggest } from "../src/lib/suggest.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
@@ -382,6 +383,19 @@ describe("the on-screen keyboard, on the demo backend", () => {
     box.remove();
   });
 
+  it("gives an email address @ and a web address / beside the space bar", async () => {
+    const email = await ownField({ type: "email" });
+    await opened().settle();
+    await tap(keyOf("char:@"));
+    await until(() => email.value === "@");
+    email.remove();
+    const url = await ownField({ type: "url" });
+    await opened().settle();
+    await tap(keyOf("char:/"));
+    await until(() => url.value === "/");
+    url.remove();
+  });
+
   it("labels Enter as the field asks", async () => {
     const box = await ownField({ enterkeyhint: "send" });
     await opened().settle();
@@ -414,6 +428,36 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await until(() => document.querySelector('carlos-keyboard button[data-base="a"]') !== null);
     await keyboardLook.setLook("");
     await opened().settle();
+  });
+
+  it("types a space at a tap on the space bar, and moves the caret along a slide on it instead", async () => {
+    await focusField("hello");
+    await tap(keyOf("action:space"));
+    await until(() => input().value === "hello ");
+    await focusField("hello");
+    const at = down(keyOf("action:space"));
+    point(keyboardElement(), "pointermove", { x: at.x - CARET_STEP * 2 - 2, y: at.y, id: at.id });
+    point(keyboardElement(), "pointerup", { x: at.x - CARET_STEP * 2 - 2, y: at.y, id: at.id });
+    await until(() => input().selectionStart === 3);
+    assert.equal(input().value, "hello", "a slide types no space");
+    await tap(keyOf("char:x"));
+    await until(() => input().value === "helxlo");
+  });
+
+  it("puts a word's accents back at the space, and a Backspace right after takes them away", async () => {
+    const lists = { pt: "eu\nnão\nque\n" + Array.from({ length: 1000 }, (_, i) => "w" + String(i)).join("\n") + "\nnao\n", en: "" };
+    keyboard._suggest = createSuggest({ fetchText: async (url) => (url.includes("pt") ? lists.pt : lists.en) });
+    await keyboard._suggest.load();
+    await focusField("eu ");
+    for (const key of ["char:n", "char:a", "char:o"]) await tap(keyOf(key));
+    const state = () => JSON.stringify({ value: input().value, offers: keyboard.offers.value, word: keyboard.word });
+    await until(() => keyboard.offers.value.includes("não"), 6000).catch(() => assert.fail("no não offered: " + state()));
+    await tap(keyOf("action:space"));
+    await until(() => input().value === "eu não ").catch(() => assert.fail("not corrected: " + state()));
+    await tap(keyOf("action:backspace"));
+    await until(() => input().value === "eu nao").catch(() => assert.fail("not undone: " + state()));
+    await tap(keyOf("action:space"));
+    await until(() => input().value === "eu nao ", 2000).catch(() => assert.fail("corrected again: " + state()));
   });
 
   it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {
@@ -542,6 +586,24 @@ describe("typing in a page's field (typeInto)", () => {
     type({ text: "@" });
     assert.equal(email.value, "a@");
     email.remove();
+  });
+
+  it("moves the caret a character with an arrow, collapsing a selection to its side", () => {
+    const box = document.createElement("input");
+    document.body.append(box);
+    box.value = "abcd";
+    box.focus();
+    box.setSelectionRange(2, 2);
+    type({ key: "ArrowLeft" });
+    assert.equal(box.selectionStart, 1);
+    type({ key: "ArrowRight" });
+    type({ key: "ArrowRight" });
+    assert.equal(box.selectionStart, 3);
+    box.setSelectionRange(1, 3);
+    type({ key: "ArrowLeft" });
+    assert.deepEqual([box.selectionStart, box.selectionEnd], [1, 1]);
+    assert.equal(box.value, "abcd", "nothing typed");
+    box.remove();
   });
 
   it("answers false where no field has the focus", () => {
