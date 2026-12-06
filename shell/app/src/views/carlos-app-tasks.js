@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import tasks from "../controllers/tasks.js";
 import { todayString } from "../lib/tasks.js";
 
@@ -32,21 +33,21 @@ class TasksApp extends View {
     const view = tasks.view.value;
     if (view === "today")
       return [
-        { id: "add", icon: "os-plus", short: "add", long: "Add task", primary: true },
-        { id: "plan", icon: "os-list", short: "plan", long: "Plan the day" },
+        { id: "add", icon: "os-plus", short: t("tasks.command.add"), long: t("tasks.command.add"), primary: true },
+        { id: "plan", icon: "os-list", short: t("tasks.command.plan"), long: t("tasks.command.plan") },
       ];
 
     if (view === "projects")
-      return [{ id: "new-project", icon: "os-plus", short: "new project", long: "New project", primary: true }];
+      return [{ id: "new-project", icon: "os-plus", short: t("tasks.command.newProject"), long: t("tasks.command.newProject"), primary: true }];
 
     if (view === "duties")
-      return [{ id: "add-duty", icon: "os-plus", short: "add duty", long: "Add duty", primary: true }];
+      return [{ id: "add-duty", icon: "os-plus", short: t("tasks.command.addDuty"), long: t("tasks.command.addDuty"), primary: true }];
 
     const id = tasks.currentProject.value;
     if (view === "project" && id !== null)
       return [
-        { id: "add", icon: "os-plus", short: "add", long: "Add task", primary: true },
-        { id: "edit", icon: "os-settings", short: "edit", long: "Edit" },
+        { id: "add", icon: "os-plus", short: t("tasks.command.add"), long: t("tasks.command.add"), primary: true },
+        { id: "edit", icon: "os-settings", short: t("tasks.command.edit"), long: t("tasks.command.edit") },
       ];
 
     return [];
@@ -115,9 +116,9 @@ class TasksApp extends View {
     return html`
       <div class="tasks-head" ?hidden=${!rootView}>
         ${rootView ? html`
-          <div class="tasks-eyebrow">Tasks</div>
+          <div class="tasks-eyebrow">${t("tasks.eyebrow")}</div>
           <lc-segmented class="pivots tasks-pivots" block
-            .options=${[{ value: "today", label: "today" }, { value: "projects", label: "projects" }, { value: "duties", label: "duties" }]}
+            .options=${[{ value: "today", label: t("tasks.view.today") }, { value: "projects", label: t("tasks.view.projects") }, { value: "duties", label: t("tasks.view.duties") }]}
             value=${view}
             @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => tasks.setView(/** @type {"today" | "projects" | "duties"} */ (event.detail.value))}></lc-segmented>
         ` : nothing}
@@ -130,9 +131,9 @@ class TasksApp extends View {
     if (project === null) return html`<div class="tasks-phead" ?hidden=${true}></div>`;
     return html`
       <div class="tasks-phead" style=${"background:" + project.color}>
-        <div class="tasks-phead-eyebrow">Project</div>
+        <div class="tasks-phead-eyebrow">${t("tasks.project.eyebrow")}</div>
         <div class="tasks-phead-name">${project.name}</div>
-        <div class="tasks-phead-caption">${open + " open \u00b7 " + done + " done"}</div>
+        <div class="tasks-phead-caption">${t("tasks.project.caption", { open, done })}</div>
       </div>
     `;
   }
@@ -142,7 +143,7 @@ class TasksApp extends View {
     const done = tasks.done.value;
     return html`
       <span class="tasks-bar"><i style=${"width:" + (total > 0 ? Math.round((done / total) * 100) : 0) + "%"}></i></span>
-      <span>${done + " of " + total + " done"}</span>
+      <span>${t("tasks.progress", { done, total })}</span>
     `;
   }
 
@@ -168,7 +169,7 @@ class TasksApp extends View {
           <div class="tasks-main">
             ${this._head(view)}
             ${this._phead(project, openTasks.length, doneCount)}
-            <div class="tasks-title" ?hidden=${view !== "today"}>today</div>
+            <div class="tasks-title" ?hidden=${view !== "today"}>${t("tasks.heading.today")}</div>
             <div class="tasks-progress" ?hidden=${view !== "today"}>${this._progress()}</div>
             <div class="tasks-content" data-cascade>
               ${view === "today"

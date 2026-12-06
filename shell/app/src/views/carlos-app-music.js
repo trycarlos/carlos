@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { withSwipeThreshold } from "@lightstart/components/mixins/swipe-threshold.js";
 import music from "../controllers/music.js";
 import windows from "../controllers/windows.js";
@@ -87,21 +88,22 @@ class MusicApp extends MusicBase {
 
   render() {
     const place = music.place.value;
+    const labelOf = (/** @type {"now" | "collection"} */ id) => t("music.place." + id);
     return html`<div class="music-app" data-place=${place}>
       <aside class="music-nav">
-        <div class="music-eyebrow">Music</div>
+        <div class="music-eyebrow">${t("music.eyebrow")}</div>
         <div class="music-nav-list">
           ${PLACES.map((item) => html`<button type="button" data-place=${item.id} class=${item.id === place ? "on" : ""} @click=${() => music.setPlace(/** @type {"now" | "collection"} */ (item.id))}>
             <lc-icon name=${"os-" + (item.id === "now" ? "volume" : "gridview")} size="20"></lc-icon>
-            <span>${item.label}</span>
+            <span>${labelOf(/** @type {"now" | "collection"} */ (item.id))}</span>
           </button>`)}
         </div>
       </aside>
       <main class="music-main">
         <div class="music-head">
-          <div class="music-eyebrow">Music</div>
+          <div class="music-eyebrow">${t("music.eyebrow")}</div>
           <lc-segmented class="pivots music-pivots" block scrollable
-            .options=${PLACES.map((item) => ({ value: item.id, label: item.label }))}
+            .options=${PLACES.map((item) => ({ value: item.id, label: labelOf(/** @type {"now" | "collection"} */ (item.id)) }))}
             value=${place}
             @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => music.setPlace(/** @type {"now" | "collection"} */ (event.detail.value))}></lc-segmented>
         </div>

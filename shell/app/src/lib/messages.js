@@ -6,8 +6,7 @@
 
 /** @import { Contact, Conversation } from "../../../contract.ts" */
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import { dayShortMonth, dayWord, weekdayShort } from "./locale.js";
 
 const COLOURS = [
   "var(--color-teal)",
@@ -41,9 +40,9 @@ export const formatTime = (at) => {
   const day = new Date(then.getFullYear(), then.getMonth(), then.getDate()).getTime();
   const time = pad(then.getHours()) + ":" + pad(then.getMinutes());
   if (day === today) return time;
-  if (day === today - 86400000) return "Yesterday";
-  if (day < today && today - day < 7 * 86400000) return WEEKDAYS[then.getDay()] || "";
-  return pad(then.getDate()) + " " + (MONTHS[then.getMonth()] || "");
+  if (day === today - 86400000) return dayWord(-1);
+  if (day < today && today - day < 7 * 86400000) return weekdayShort(then.getDay());
+  return dayShortMonth(then);
 };
 
 /**

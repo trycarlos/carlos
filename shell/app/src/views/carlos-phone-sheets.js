@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @import { Contact } from "../../../contract.ts" */
 
@@ -60,7 +61,7 @@ class PhoneSheets extends View.props({
         <carlos-sheet ?open=${true} class="phone-letters-sheet" @close=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>
           <div class="phone-letters">
             ${overlay.letters.map((letter) => html`
-              <button class="phone-letterbtn" type="button" aria-label=${"Jump to " + letter} @click=${() => this.$emit("carlos-phone-sheets", { type: "letters-jump", letter })}>${letter.toLowerCase()}</button>
+              <button class="phone-letterbtn" type="button" aria-label=${t("phone.people.jump", { letter })} @click=${() => this.$emit("carlos-phone-sheets", { type: "letters-jump", letter })}>${letter.toLowerCase()}</button>
             `)}
           </div>
         </carlos-sheet>
@@ -68,44 +69,44 @@ class PhoneSheets extends View.props({
 
     if (overlay.kind === "import")
       return html`
-        <carlos-sheet ?open=${true} ?grip=${true} title="Import contacts" caption="A .vcf file under your home, as Google Contacts and Android export one." @close=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>
-          <lc-input class="phone-field" type="text" autocomplete="off" spellcheck="false" placeholder="Downloads/contacts.vcf" aria-label="Path to the .vcf file" .value=${this.importPath} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "import-path", value: event.detail.value })}></lc-input>
+        <carlos-sheet ?open=${true} ?grip=${true} title=${t("phone.sheets.importTitle")} caption=${t("phone.sheets.importCaption")} @close=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>
+          <lc-input class="phone-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("phone.sheets.pathPlaceholder")} aria-label=${t("phone.sheets.pathLabel")} .value=${this.importPath} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "import-path", value: event.detail.value })}></lc-input>
           <div class="phone-sheet-status" ?hidden=${!this.importStatusShown}>${this.importStatus}</div>
           <div slot="actions" class="phone-actions">
-            <button class="phone-btn" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>Cancel</button>
-            <button class="phone-btn primary" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "import-run" })}>Import</button>
+            <button class="phone-btn" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>${t("phone.sheets.cancel")}</button>
+            <button class="phone-btn primary" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "import-run" })}>${t("phone.sheets.import")}</button>
           </div>
         </carlos-sheet>
       `;
 
     if (overlay.kind === "delete")
       return html`
-        <carlos-sheet ?open=${true} ?grip=${true} title=${"Delete “" + overlay.person.name + "”?"} caption="The calls in recents stay." @close=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>
+        <carlos-sheet ?open=${true} ?grip=${true} title=${t("phone.sheets.deleteTitle", { name: overlay.person.name })} caption=${t("phone.sheets.deleteCaption")} @close=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>
           <div slot="actions" class="phone-actions">
-            <button class="phone-btn" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>Cancel</button>
-            <button class="phone-btn danger" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "delete" })}>Delete</button>
+            <button class="phone-btn" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>${t("phone.sheets.cancel")}</button>
+            <button class="phone-btn danger" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "delete" })}>${t("phone.sheets.delete")}</button>
           </div>
         </carlos-sheet>
       `;
 
     return html`
-      <carlos-sheet ?open=${true} ?grip=${true} title=${overlay.person === null ? "New person" : "Edit person"} @close=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>
-        <lc-input class="phone-field" type="text" autocomplete="off" spellcheck="false" placeholder="Name" aria-label="Name" .value=${this.contactName} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "name", value: event.detail.value })}></lc-input>
-        <div class="phone-eyebrow">Numbers</div>
+      <carlos-sheet ?open=${true} ?grip=${true} title=${overlay.person === null ? t("phone.sheets.newPerson") : t("phone.sheets.editPerson")} @close=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>
+        <lc-input class="phone-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("phone.sheets.namePlaceholder")} aria-label=${t("phone.sheets.nameLabel")} .value=${this.contactName} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "name", value: event.detail.value })}></lc-input>
+        <div class="phone-eyebrow">${t("phone.sheets.numbers")}</div>
         <div class="phone-numberrows">
           ${this.contactRows.map((row, index) => html`
             <lc-list-row static>
-              <lc-input slot="label" class="phone-field" type="text" autocomplete="off" spellcheck="false" placeholder="+55 21 5550-0100" aria-label="Number" .value=${row.number} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "number", index, value: event.detail.value })}></lc-input>
-              <lc-input slot="label" class="phone-field phone-kindfield" type="text" autocomplete="off" spellcheck="false" placeholder="mobile" aria-label="Kind" .value=${row.kind} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "kind", index, value: event.detail.value })}></lc-input>
-              <button slot="trailing" class="phone-numremove" type="button" aria-label="Remove number" @click=${() => this.$emit("carlos-phone-sheets", { type: "remove-number", index })}><lc-icon name="os-x"></lc-icon></button>
+              <lc-input slot="label" class="phone-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("phone.sheets.numberPlaceholder")} aria-label=${t("phone.sheets.numberLabel")} .value=${row.number} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "number", index, value: event.detail.value })}></lc-input>
+              <lc-input slot="label" class="phone-field phone-kindfield" type="text" autocomplete="off" spellcheck="false" placeholder=${t("phone.sheets.kindPlaceholder")} aria-label=${t("phone.sheets.kindLabel")} .value=${row.kind} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-phone-sheets", { type: "kind", index, value: event.detail.value })}></lc-input>
+              <button slot="trailing" class="phone-numremove" type="button" aria-label=${t("phone.sheets.removeNumber")} @click=${() => this.$emit("carlos-phone-sheets", { type: "remove-number", index })}><lc-icon name="os-x"></lc-icon></button>
             </lc-list-row>
           `)}
         </div>
-        <button class="phone-addnumber" type="button" aria-label="Add number" @click=${() => this.$emit("carlos-phone-sheets", { type: "add-number" })}><lc-icon name="os-plus"></lc-icon><span>Add number</span></button>
+        <button class="phone-addnumber" type="button" aria-label=${t("phone.sheets.addNumber")} @click=${() => this.$emit("carlos-phone-sheets", { type: "add-number" })}><lc-icon name="os-plus"></lc-icon><span>${t("phone.sheets.addNumber")}</span></button>
         <div class="phone-error" ?hidden=${this.contactError.length === 0}>${this.contactError}</div>
         <div slot="actions" class="phone-actions">
-          <button class="phone-btn" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>Cancel</button>
-          <button class="phone-btn primary" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "save" })}>Save</button>
+          <button class="phone-btn" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "close" })}>${t("phone.sheets.cancel")}</button>
+          <button class="phone-btn primary" type="button" @click=${() => this.$emit("carlos-phone-sheets", { type: "save" })}>${t("phone.sheets.save")}</button>
         </div>
       </carlos-sheet>
     `;

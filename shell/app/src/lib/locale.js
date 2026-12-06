@@ -72,3 +72,53 @@ export const shortDate = (date, lang = language()) => {
  */
 export const dayMonth = (date, lang = language()) =>
   new Intl.DateTimeFormat(localeOf(lang), { day: "numeric", month: "long", timeZone: "UTC" }).format(date);
+
+/**
+ * The word a day heading uses for today or yesterday.
+ * @param {number} offset
+ * @param {string} [lang]
+ * @returns {string}
+ */
+export const dayWord = (offset, lang = language()) => {
+  const pt = lang.slice(0, 2).toLowerCase() === "pt";
+  if (offset === 0) return pt ? "Hoje" : "Today";
+  return pt ? "Ontem" : "Yesterday";
+};
+
+/**
+ * A day in the long form: "Monday 12 January", or "segunda-feira, 12 de janeiro".
+ * @param {Date} date
+ * @param {boolean} [withYear]
+ * @param {string} [lang]
+ * @returns {string}
+ */
+export const longDay = (date, withYear = false, lang = language()) => {
+  const locale = localeOf(lang);
+  /** @type {Intl.DateTimeFormatOptions} */
+  const options = withYear
+    ? { weekday: "long", day: "numeric", month: "long", year: "numeric" }
+    : { weekday: "long", day: "numeric", month: "long" };
+  if (locale.startsWith("pt")) return new Intl.DateTimeFormat(locale, options).format(date);
+  const parts = new Intl.DateTimeFormat(locale, options).formatToParts(date);
+  /** @type {(type: string) => string} */
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  return [value("weekday"), value("day"), value("month"), ...(withYear ? [value("year")] : [])].filter((part) => part.length > 0).join(" ");
+};
+
+/**
+ * A weekday as its short name, from its index with Sunday at 0.
+ * @param {number} day
+ * @param {string} [lang]
+ * @returns {string}
+ */
+export const weekdayShort = (day, lang = language()) =>
+  new Intl.DateTimeFormat(localeOf(lang), { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 7 + day)));
+
+/**
+ * A day and its short month: "05 Jan", or "05 de jan.".
+ * @param {Date} date
+ * @param {string} [lang]
+ * @returns {string}
+ */
+export const dayShortMonth = (date, lang = language()) =>
+  new Intl.DateTimeFormat(localeOf(lang), { day: "2-digit", month: "short" }).format(date);

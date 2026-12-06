@@ -7,6 +7,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { keyedResource } from "@lightstart/light/controller/resource";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, effect, signal } from "@lightstart/light/signals";
+import { t } from "@lightstart/i18n";
 import windows from "./windows.js";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
@@ -16,6 +17,17 @@ import conversation from "../models/conversation.js";
 /** @import { Contact, Conversation, Message } from "../../../contract.ts" */
 
 const POLL = 15000;
+
+/**
+ * A key's text, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @returns {string}
+ */
+const label = (key, fallback) => {
+  const value = t(key);
+  return value === key ? fallback : value;
+};
 
 class Messages extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<"list" | "conversation" | "new">} */
@@ -97,7 +109,7 @@ class Messages extends Controller {
       this.listError.value = "";
       if (this.view.value === "conversation" && this.currentNumber.value.length > 0) await this.loadConversation();
     } catch {
-      this.listError.value = "Could not read messages";
+      this.listError.value = label("messages.errors.list", "Could not read messages");
     }
   }
 
@@ -131,7 +143,7 @@ class Messages extends Controller {
     try {
       await this.thread.get(number).refresh();
     } catch {
-      this.convError.value = "Could not read this conversation";
+      this.convError.value = label("messages.errors.conversation", "Could not read this conversation");
     }
   }
 
@@ -170,10 +182,10 @@ class Messages extends Controller {
         this.convError.value = "";
         await this.loadConversation();
       } else
-        this.convError.value = result !== null && typeof result.error === "string" && result.error.length > 0 ? result.error : "Could not send";
+        this.convError.value = result !== null && typeof result.error === "string" && result.error.length > 0 ? result.error : label("messages.errors.send", "Could not send");
 
     } catch {
-      this.convError.value = "Could not send";
+      this.convError.value = label("messages.errors.send", "Could not send");
     }
   }
 
@@ -189,10 +201,10 @@ class Messages extends Controller {
         this.newError.value = "";
         await this.openConversation(number);
       } else
-        this.newError.value = result !== null && typeof result.error === "string" && result.error.length > 0 ? result.error : "Could not send";
+        this.newError.value = result !== null && typeof result.error === "string" && result.error.length > 0 ? result.error : label("messages.errors.send", "Could not send");
 
     } catch {
-      this.newError.value = "Could not send";
+      this.newError.value = label("messages.errors.send", "Could not send");
     }
   }
 

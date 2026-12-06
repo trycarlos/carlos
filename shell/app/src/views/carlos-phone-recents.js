@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { collapseLog } from "../lib/phone.js";
 
 /** @import { CallLogEntry, Contact } from "../../../contract.ts" */
@@ -15,7 +16,7 @@ class PhoneRecents extends View.props({
 }) {
   render() {
     const rows = collapseLog(this.log);
-    if (rows.length === 0) return html`<lc-empty-state description="No calls"></lc-empty-state>`;
+    if (rows.length === 0) return html`<lc-empty-state description=${t("phone.recents.empty")}></lc-empty-state>`;
     return rows.map((entry) => key(entry.id, html`<carlos-phone-call-row .entry=${entry} .contacts=${this.contacts}
       @carlos-phone-call-row=${(/** @type {CustomEvent<CallRowEvent>} */ event) => this.$emit("carlos-phone-recents", event.detail)}></carlos-phone-call-row>`));
   }

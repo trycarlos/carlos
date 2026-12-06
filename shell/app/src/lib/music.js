@@ -5,8 +5,8 @@
 
 /** The app's places, in the order their pivots sit. */
 export const PLACES = Object.freeze([
-  { id: "now", label: "now playing" },
-  { id: "collection", label: "collection" },
+  { id: "now" },
+  { id: "collection" },
 ]);
 
 /** @param {number} value */

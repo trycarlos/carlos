@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { withSwipeThreshold } from "@lightstart/components/mixins/swipe-threshold.js";
 import phone from "../controllers/phone.js";
 import system from "../controllers/system.js";
@@ -123,10 +124,10 @@ class PhoneApp extends PhoneBase {
     return html`
       <div class="phone-app" data-view=${view}>
         <div class="phone-head">
-          <div class="phone-eyebrow">Phone</div>
+          <div class="phone-eyebrow">${t("phone.eyebrow")}</div>
           ${view === "person" ? nothing : html`
             <lc-segmented class="pivots phone-pivots" block
-              .options=${PIVOTS.map((id) => ({ value: id, label: id }))}
+              .options=${PIVOTS.map((id) => ({ value: id, label: t("phone.pivot." + id) }))}
               value=${view}
               @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => phone.setView(event.detail.value)}></lc-segmented>
           `}

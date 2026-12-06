@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { avatarColour, initialOf } from "../lib/phone.js";
 
 /** @import { Contact } from "../../../contract.ts" */
@@ -25,8 +26,8 @@ class PhonePeople extends View.props({
     const people = [...this.people].sort((left, right) => left.name.localeCompare(right.name));
     if (people.length === 0)
       return html`
-        <lc-empty-state description="No people yet. People come from a .vcf file (Google Contacts and Android export one) or are added here."></lc-empty-state>
-        <lc-list-row size="sm" label="Import contacts" @select=${() => this.$emit("carlos-phone-people", { type: "import" })}>
+        <lc-empty-state description=${t("phone.people.empty")}></lc-empty-state>
+        <lc-list-row size="sm" label=${t("phone.people.import")} @select=${() => this.$emit("carlos-phone-people", { type: "import" })}>
           <lc-icon slot="leading" name="os-download"></lc-icon>
           <lc-icon slot="trailing" name="os-chevron"></lc-icon>
         </lc-list-row>
@@ -42,7 +43,7 @@ class PhonePeople extends View.props({
     }
     const letters = [...groups.keys()];
     return [...groups].map(([letter, list]) => key(letter, html`
-      <button class="phone-letter" type="button" aria-label=${"Jump to " + letter} data-letter=${letter} @click=${() => this.$emit("carlos-phone-people", { type: "letters", letters })}>${letter.toLowerCase()}</button>
+      <button class="phone-letter" type="button" aria-label=${t("phone.people.jump", { letter })} data-letter=${letter} @click=${() => this.$emit("carlos-phone-people", { type: "letters", letters })}>${letter.toLowerCase()}</button>
       ${list.map((person) => key(person.id, this._personRow(person)))}
     `));
   }

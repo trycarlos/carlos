@@ -1,1 +1,111 @@
-export default {};
+export default {
+  eyebrow: "Tasks",
+  command: {
+    add: "Add task",
+    plan: "Plan the day",
+    newProject: "New project",
+    addDuty: "Add duty",
+    edit: "Edit",
+  },
+  view: {
+    today: "today",
+    projects: "projects",
+    duties: "duties",
+  },
+  nav: {
+    today: "Today",
+    projects: "Projects",
+    duties: "Duties",
+    projectsLabel: "Projects",
+  },
+  heading: {
+    today: "today",
+  },
+  progress: "{done} of {total} done",
+  project: {
+    eyebrow: "Project",
+    caption: "{open} open · {done} done",
+    done: {
+      one: "{count} done",
+      other: "{count} done",
+    },
+    lockRow: "On the lock screen",
+  },
+  today: {
+    empty: "Nothing for today",
+    done: "Done",
+  },
+  projects: {
+    empty: "No projects",
+    next: "next: {title}",
+    nothingOpen: "nothing open",
+    lock: {
+      titles: "Titles",
+      counts: "Counts",
+      hidden: "Hidden",
+    },
+  },
+  duties: {
+    empty: "No duties",
+    boxDone: "Done",
+    boxMark: "Mark done",
+    streak: {
+      one: "{count} day in a row",
+      other: "{count} days in a row",
+    },
+  },
+  side: {
+    eyebrow: "Projects",
+    card: "{open} open",
+    cardNext: "{open} open · next: {title}",
+  },
+  days: {
+    every: "every day",
+    weekdays: "weekdays",
+  },
+  sheet: {
+    addTitle: "Add a task",
+    planTitle: "Plan the day",
+    newProjectTitle: "New project",
+    editProjectTitle: "Edit project",
+    deleteProjectTitle: "Delete “{name}”?",
+    addDutyTitle: "Add a duty",
+    lockTitle: "On the lock screen",
+    planCaption: "Open tasks in your projects, not planned for today.",
+    deleteCaption: "Its tasks stay, with no project.",
+    lockCaption: "Anyone holding the phone can see the lock screen.",
+    titlePlaceholder: "Title",
+    timePlaceholder: "Time",
+    timeLabel: "Time, HH:MM",
+    when: "When",
+    project: "Project",
+    days: "Days",
+    namePlaceholder: "Name",
+    nameLabel: "Project name",
+    inbox: "Inbox",
+    today: "Today",
+    tomorrow: "Tomorrow",
+    noDate: "No date",
+    nothingToPlan: "Nothing left to plan",
+    lockChoices: {
+      titles: {
+        title: "Titles",
+        caption: "The open count, and the next task by its name",
+      },
+      counts: {
+        title: "Counts",
+        caption: "Only how many are open",
+      },
+      hidden: {
+        title: "Hidden",
+        caption: "Nothing of this project",
+      },
+    },
+    cancel: "Cancel",
+    add: "Add",
+    addProject: "Add project",
+    save: "Save",
+    delete: "Delete",
+    addDuty: "Add duty",
+  },
+};

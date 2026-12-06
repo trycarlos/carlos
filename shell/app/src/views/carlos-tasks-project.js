@@ -2,7 +2,8 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing, svg } from "@lightstart/light/html";
-import { LOCK_WORDS, timeOf } from "../lib/tasks.js";
+import { t } from "@lightstart/i18n";
+import { timeOf } from "../lib/tasks.js";
 
 /** @import { Task } from "../../../contract.ts" */
 
@@ -20,7 +21,7 @@ class TasksProject extends View.props({
   /** @param {Task} task */
   _box(task) {
     return html`
-      <button slot="leading" type="button" class="tasks-box" aria-label=${task.done ? "Done" : "Mark done"} @click=${(/** @type {Event} */ event) => {
+      <button slot="leading" type="button" class="tasks-box" aria-label=${task.done ? t("tasks.duties.boxDone") : t("tasks.duties.boxMark")} @click=${(/** @type {Event} */ event) => {
         event.stopPropagation();
         this.$emit("carlos-tasks-project", { type: "toggle", id: task.id });
       }}>${task.done ? checkIcon() : nothing}</button>
@@ -43,12 +44,12 @@ class TasksProject extends View.props({
     if (project === null) return nothing;
     return html`
       ${this.open.map((task) => this._row(task))}
-      <lc-list-row static class="tasks-donerow" label=${this.doneCount + " done"}>
+      <lc-list-row static class="tasks-donerow" label=${t("tasks.project.done", { count: this.doneCount })}>
         <span slot="leading" class="tasks-doneicon">${checkIcon()}</span>
       </lc-list-row>
-      <lc-list-row class="tasks-lockrow" label="On the lock screen" @select=${() => this.$emit("carlos-tasks-project", { type: "lock", id: project.id })}>
+      <lc-list-row class="tasks-lockrow" label=${t("tasks.project.lockRow")} @select=${() => this.$emit("carlos-tasks-project", { type: "lock", id: project.id })}>
         <lc-icon slot="leading" name="os-lock"></lc-icon>
-        <span slot="trailing" class="tasks-tm">${LOCK_WORDS[project.lock] ?? project.lock}<lc-icon name="os-chevron"></lc-icon></span>
+        <span slot="trailing" class="tasks-tm">${t("tasks.projects.lock." + project.lock)}<lc-icon name="os-chevron"></lc-icon></span>
       </lc-list-row>
     `;
   }

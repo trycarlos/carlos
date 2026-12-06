@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { fullDate, megabytes, sizeText } from "../lib/photos.js";
 
 /** @import { PhotoEntry } from "../../../contract.ts" */
@@ -39,18 +40,18 @@ class PhotosSheet extends View.props({
       const camera = typeof photo.camera === "string" ? photo.camera : "";
       return html`<carlos-sheet ?open=${true} ?grip=${true} title=${photo.name} @close=${() => this.$emit("carlos-photos-sheet", { type: "close" })}>
         <div class="pv-info">
-          ${this._infoRow("Taken", fullDate(photo.takenAt))}
-          ${camera.length > 0 ? this._infoRow("Camera", camera) : nothing}
-          ${this._infoRow("Size", sizeText(photo))}
-          ${this._infoRow("File", megabytes(photo.bytes) + " MB")}
+          ${this._infoRow(t("photos.info.taken"), fullDate(photo.takenAt))}
+          ${camera.length > 0 ? this._infoRow(t("photos.info.camera"), camera) : nothing}
+          ${this._infoRow(t("photos.info.size"), sizeText(photo))}
+          ${this._infoRow(t("photos.info.file"), megabytes(photo.bytes) + " MB")}
         </div>
-        <div slot="actions" class="pv-actions">${this._sheetButton("Done", false, { type: "close" })}</div>
+        <div slot="actions" class="pv-actions">${this._sheetButton(t("photos.info.done"), false, { type: "close" })}</div>
       </carlos-sheet>`;
     }
-    return html`<carlos-sheet ?open=${true} ?grip=${true} title="Delete this photo?" caption="It stays in Trash for 30 days, then goes for good." @close=${() => this.$emit("carlos-photos-sheet", { type: "close" })}>
+    return html`<carlos-sheet ?open=${true} ?grip=${true} title=${t("photos.delete.title")} caption=${t("photos.delete.caption")} @close=${() => this.$emit("carlos-photos-sheet", { type: "close" })}>
       <div slot="actions" class="pv-actions">
-        ${this._sheetButton("Cancel", false, { type: "close" })}
-        ${this._sheetButton("Delete", true, { type: "delete" })}
+        ${this._sheetButton(t("photos.delete.cancel"), false, { type: "close" })}
+        ${this._sheetButton(t("photos.delete.confirm"), true, { type: "delete" })}
       </div>
     </carlos-sheet>`;
   }

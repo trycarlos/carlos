@@ -5,12 +5,25 @@
  * `shell/call.js` used these inline.
  */
 import { digitsOf } from "./messages.js";
+import { t } from "@lightstart/i18n";
 
 /** @import { CallLogEntry, Contact } from "../../../contract.ts" */
 /** @typedef {CallLogEntry & { count: number }} CollapsedCall */
 /** @typedef {{ contact: Contact, kind: string, number: string }} ContactMatch */
 
 export { digitsOf, formatTime } from "./messages.js";
+
+/**
+ * A key's text, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const text = (key, fallback, params) => {
+  const value = t(key, params);
+  return value === key ? fallback : value;
+};
 
 const AVATAR_COLOURS = ["cobalt", "violet", "amber", "crimson", "emerald", "mauve", "orange", "magenta", "steel"];
 
@@ -155,7 +168,8 @@ export const matchText = (contacts, keypadText) => {
   const names = matchingPeople(contacts, keypadText).map((person) => person.name);
   if (names.length === 0) return "";
   if (names.length <= 2) return names.join(" · ");
-  return names.slice(0, 2).join(" · ") + " · " + String(names.length - 2) + " more";
+  const more = names.length - 2;
+  return names.slice(0, 2).join(" · ") + " · " + text("phone.keypad.more", String(more) + " more", { count: more });
 };
 
 /**
@@ -179,9 +193,9 @@ export const elapsed = (ms) => {
  */
 export const callStateText = (call, now) => {
   if (call === null) return "";
-  if (call.state === "ended") return "Call ended";
-  if (call.state === "ringing") return "Incoming call";
-  if (call.state === "dialing") return "Calling…";
+  if (call.state === "ended") return text("phone.callscreen.state.ended", "Call ended");
+  if (call.state === "ringing") return text("phone.callscreen.state.ringing", "Incoming call");
+  if (call.state === "dialing") return text("phone.callscreen.state.dialing", "Calling…");
   const from = typeof call.answeredAt === "number" && call.answeredAt > 0 ? call.answeredAt : call.startedAt;
   return elapsed(now - from);
 };

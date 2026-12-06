@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing, svg } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { timeOf } from "../lib/tasks.js";
 
 /** @import { TodayItem } from "../../../contract.ts" */
@@ -19,7 +20,7 @@ class TasksToday extends View.props({
   /** @param {TodayItem} item */
   _box(item) {
     return html`
-      <button slot="leading" type="button" class="tasks-box" aria-label=${item.done ? "Done" : "Mark done"} @click=${(/** @type {Event} */ event) => {
+      <button slot="leading" type="button" class="tasks-box" aria-label=${item.done ? t("tasks.duties.boxDone") : t("tasks.duties.boxMark")} @click=${(/** @type {Event} */ event) => {
         event.stopPropagation();
         this.$emit("carlos-tasks-today", { type: "toggle", id: item.id });
       }}>${item.done ? checkIcon() : nothing}</button>
@@ -48,9 +49,9 @@ class TasksToday extends View.props({
     const open = items.filter((item) => !item.done);
     const done = items.filter((item) => item.done);
     return html`
-      ${items.length === 0 ? html`<lc-empty-state description="Nothing for today"></lc-empty-state>` : nothing}
+      ${items.length === 0 ? html`<lc-empty-state description=${t("tasks.today.empty")}></lc-empty-state>` : nothing}
       ${open.map((item) => this._row(item))}
-      ${done.length > 0 ? html`<div class="tasks-done">Done</div>${done.map((item) => this._row(item))}` : nothing}
+      ${done.length > 0 ? html`<div class="tasks-done">${t("tasks.today.done")}</div>${done.map((item) => this._row(item))}` : nothing}
     `;
   }
 }

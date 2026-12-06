@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { groupByDay } from "../lib/photos.js";
 
 /** @import { PhotoEntry } from "../../../contract.ts" */
@@ -20,7 +21,7 @@ class PhotosGrid extends View.props({
     let start = 0;
     return html`<div class="photos-scroll" data-cascade>
       ${this.photos.length === 0
-        ? html`<lc-empty-state description="No photos yet. The Camera app saves here."></lc-empty-state>`
+        ? html`<lc-empty-state description=${t("photos.empty")}></lc-empty-state>`
         : groupByDay(this.photos).map((group) => {
           const offset = start;
           start += group.photos.length;

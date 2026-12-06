@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { digitsOf, formatDial, matchText } from "../lib/phone.js";
 
 /** @import { Contact } from "../../../contract.ts" */
@@ -76,10 +77,10 @@ class PhoneKeypad extends View.props({
         `))}
       </div>
       <div class="phone-dialgo">
-        <button class="phone-callbtn" type="button" aria-label="Call" @click=${() => {
+        <button class="phone-callbtn" type="button" aria-label=${t("phone.keypad.call")} @click=${() => {
           if (digitsOf(text).length > 0) this.$emit("carlos-phone-keypad", { type: "call", number: text });
         }}><lc-icon name="os-phone"></lc-icon></button>
-        <button class="phone-back" type="button" aria-label="Backspace" @click=${() => this.$emit("carlos-phone-keypad", { type: "backspace" })}><lc-icon name="os-left"></lc-icon></button>
+        <button class="phone-back" type="button" aria-label=${t("phone.keypad.backspace")} @click=${() => this.$emit("carlos-phone-keypad", { type: "backspace" })}><lc-icon name="os-left"></lc-icon></button>
       </div>
     `;
   }

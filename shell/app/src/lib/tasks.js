@@ -5,11 +5,21 @@
 
 /** @import { Project, Task, TodayItem } from "../../../contract.ts" */
 
-export const WEEKDAYS = Object.freeze(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+import { t } from "@lightstart/i18n";
+import { weekdayShort } from "./locale.js";
 
 export const COLORS = Object.freeze(["#4f46e5", "#0f766e", "#c2410c", "#475569", "#be185d", "#0369a1", "#4d7c0f", "#7c3aed"]);
 
-export const LOCK_WORDS = Object.freeze({ titles: "Titles", counts: "Counts", hidden: "Hidden" });
+/**
+ * A key's text, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @returns {string}
+ */
+const text = (key, fallback) => {
+  const value = t(key);
+  return value === key ? fallback : value;
+};
 
 /**
  * @param {number} value
@@ -49,9 +59,9 @@ export const tomorrowString = (now = new Date()) => {
  */
 export const daysWords = (days) => {
   const list = Array.isArray(days) ? [...new Set(days)].sort((left, right) => left - right) : [];
-  if (list.length === 7) return "every day";
-  if (list.length === 5 && list.every((day, index) => day === index + 1)) return "weekdays";
-  return list.map((day) => WEEKDAYS[day] || "").filter((word) => word.length > 0).join(", ");
+  if (list.length === 7) return text("tasks.days.every", "every day");
+  if (list.length === 5 && list.every((day, index) => day === index + 1)) return text("tasks.days.weekdays", "weekdays");
+  return list.filter((day) => day >= 0 && day <= 6).map((day) => weekdayShort(day)).filter((word) => word.length > 0).join(", ");
 };
 
 /**

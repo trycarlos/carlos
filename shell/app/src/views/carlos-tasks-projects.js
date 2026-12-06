@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { nextOf } from "../lib/tasks.js";
 
 /** @import { Task } from "../../../contract.ts" */
@@ -18,16 +19,16 @@ class TasksProjects extends View.props({
   _row(project) {
     const next = nextOf(this.tasks, project.id);
     return html`
-      <lc-list-row class="tasks-prow" label=${project.name} hint=${next.length > 0 ? "next: " + next : "nothing open"} @select=${() => this.$emit("carlos-tasks-projects", { type: "select", id: project.id })}>
+      <lc-list-row class="tasks-prow" label=${project.name} hint=${next.length > 0 ? t("tasks.projects.next", { title: next }) : t("tasks.projects.nothingOpen")} @select=${() => this.$emit("carlos-tasks-projects", { type: "select", id: project.id })}>
         <span slot="leading" class="tasks-psq" style=${"background:" + project.color}>${project.open}</span>
-        <span slot="trailing" class="tasks-projlock"><lc-icon name="os-lock"></lc-icon><span>${project.lock}</span></span>
+        <span slot="trailing" class="tasks-projlock"><lc-icon name="os-lock"></lc-icon><span>${t("tasks.projects.lock." + project.lock)}</span></span>
       </lc-list-row>
     `;
   }
 
   render() {
     return html`
-      ${this.projects.length === 0 ? html`<lc-empty-state description="No projects"></lc-empty-state>` : nothing}
+      ${this.projects.length === 0 ? html`<lc-empty-state description=${t("tasks.projects.empty")}></lc-empty-state>` : nothing}
       ${this.projects.map((project) => this._row(project))}
     `;
   }

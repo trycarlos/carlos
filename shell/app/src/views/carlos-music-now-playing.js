@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import { timeText, yearText } from "../lib/music.js";
 
@@ -70,8 +71,8 @@ class MusicNowPlaying extends NowPlayingBase {
     if (!this.hasTrack)
       return html`<div class="music-now">
         <div class="music-cover empty"><lc-icon name="os-music" size="48"></lc-icon></div>
-        <div class="music-title">Nothing playing</div>
-        <div class="music-eyebrow">Pick an album from the collection</div>
+        <div class="music-title">${t("music.now.nothing")}</div>
+        <div class="music-eyebrow">${t("music.now.pick")}</div>
         <div class="music-scrub">
           <span class="music-time">0:00</span>
           <div class="music-progress"></div>
@@ -91,7 +92,7 @@ class MusicNowPlaying extends NowPlayingBase {
       <div class="music-eyebrow">${this.artist + (year.length > 0 ? " · " + year : "")}</div>
       <div class="music-scrub">
         <span class="music-time">${timeText(this.position)}</span>
-        <button type="button" class="music-progress" aria-label="Seek">
+        <button type="button" class="music-progress" aria-label=${t("music.now.seek")}>
           <span class="music-progress-fill" style=${"width:" + String(percent) + "%"}></span>
         </button>
         <span class="music-time">${timeText(duration)}</span>

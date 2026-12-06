@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { avatarColour, contactFor, formatTime, initialOf } from "../lib/phone.js";
 
 /** @import { CallLogEntry, Contact } from "../../../contract.ts" */
@@ -19,7 +20,7 @@ class PhoneCallRow extends View.props({
     const name = typeof entry.name === "string" && entry.name.length > 0 ? entry.name : known !== null ? known.contact.name : "";
     const who = name.length > 0 ? name : entry.number;
     const count = typeof entry.count === "number" ? entry.count : 0;
-    const how = entry.missed ? "Missed" : entry.direction === "out" ? "Outgoing" : "Incoming";
+    const how = entry.missed ? t("phone.call.missed") : entry.direction === "out" ? t("phone.call.outgoing") : t("phone.call.incoming");
     return html`
       <lc-list-row static @click=${() => {
         if (known !== null) this.$emit("carlos-phone-call-row", { type: "open", person: known.contact });
@@ -34,10 +35,10 @@ class PhoneCallRow extends View.props({
         </div>
         <div slot="label" class="phone-how">
           <lc-icon name=${"os-" + (entry.missed ? "callin" : entry.direction === "out" ? "callout" : "callin")}></lc-icon>
-          <span>${how + " · " + (name.length > 0 ? "mobile" : "Rio de Janeiro")}</span>
+          <span>${how + " · " + (name.length > 0 ? t("phone.call.mobile") : t("phone.call.location"))}</span>
         </div>
         <span slot="trailing" class="phone-time">${formatTime(entry.at)}</span>
-        <button slot="trailing" class="phone-dial" type="button" aria-label=${"Call " + who} @click=${(/** @type {Event} */ event) => {
+        <button slot="trailing" class="phone-dial" type="button" aria-label=${t("phone.call.call", { name: who })} @click=${(/** @type {Event} */ event) => {
           event.stopPropagation();
           this.$emit("carlos-phone-call-row", { type: "call", number: entry.number });
         }}><lc-icon name="os-phone"></lc-icon></button>

@@ -12,6 +12,7 @@ import preferences from "./preferences.js";
 import messages from "./messages.js";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
+import { t } from "@lightstart/i18n";
 import { contactById } from "../lib/phone.js";
 import call from "../models/call.js";
 import contact from "../models/contact.js";
@@ -153,7 +154,10 @@ class Phone extends Controller {
     void act("contacts.import", { path }).then(
       (result) => {
         const added = result !== null && typeof result === "object" && typeof result.added === "number" ? result.added : 0;
-        this.importStatus.value = added === 1 ? "Added 1 contact." : "Added " + String(added) + " contacts.";
+        const fallback = added === 1 ? "Added 1 contact." : "Added " + String(added) + " contacts.";
+        const key = "phone.status.added";
+        const translated = t(key, { count: added });
+        this.importStatus.value = translated === key ? fallback : translated;
         this.importStatusShown.value = true;
       },
       (error) => {

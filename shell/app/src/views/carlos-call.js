@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import call from "../controllers/call.js";
 import { avatarColour, callStateText, initialOf } from "../lib/phone.js";
 
@@ -35,8 +36,8 @@ class CallScreen extends View {
       return html`
         <div class="actions">
           <div class="callend">
-            ${this.action("decline", "Decline", "hangup", () => call.hangup())}
-            ${this.action("answer", "Answer", "phone", () => call.answer())}
+            ${this.action("decline", t("phone.callscreen.decline"), "hangup", () => call.hangup())}
+            ${this.action("answer", t("phone.callscreen.answer"), "phone", () => call.answer())}
           </div>
         </div>
       `;
@@ -44,7 +45,7 @@ class CallScreen extends View {
     if (callInfo.state === "dialing")
       return html`
         <div class="actions">
-          <div class="callend">${this.action("end", "End call", "hangup", () => call.hangup())}</div>
+          <div class="callend">${this.action("end", t("phone.callscreen.end"), "hangup", () => call.hangup())}</div>
         </div>
       `;
 
@@ -63,11 +64,11 @@ class CallScreen extends View {
             </div>
           ` : nothing}
           <div class="callbtns">
-            ${this.action(audio.speaker ? "on" : "", "Speaker", "volume", () => call.setAudio(!audio.speaker, audio.muted))}
-            ${this.action(audio.muted ? "on" : "", "Mute", "micoff", () => call.setAudio(audio.speaker, !audio.muted))}
-            ${this.action(keypadOpen ? "on" : "", "Keypad", "keypad", () => call.toggleKeypad())}
+            ${this.action(audio.speaker ? "on" : "", t("phone.callscreen.speaker"), "volume", () => call.setAudio(!audio.speaker, audio.muted))}
+            ${this.action(audio.muted ? "on" : "", t("phone.callscreen.mute"), "micoff", () => call.setAudio(audio.speaker, !audio.muted))}
+            ${this.action(keypadOpen ? "on" : "", t("phone.callscreen.keypad"), "keypad", () => call.toggleKeypad())}
           </div>
-          <div class="callend">${this.action("end", "End call", "hangup", () => call.hangup())}</div>
+          <div class="callend">${this.action("end", t("phone.callscreen.end"), "hangup", () => call.hangup())}</div>
         </div>
       `;
     }
@@ -82,7 +83,7 @@ class CallScreen extends View {
       <div class=${"callscreen" + (call.keypadOpen.value ? " keypad-open" : "")}>
         <div class="state">${callStateText(callInfo, call.now.value)}</div>
         <div class="caller">${name.length > 0 ? name : callInfo.number}</div>
-        <div class="line">${"mobile · " + callInfo.number}</div>
+        <div class="line">${t("phone.callscreen.mobile") + " · " + callInfo.number}</div>
         ${name.length > 0
           ? html`<div class="photo" style=${"background:" + avatarColour(name)}>${initialOf(name)}</div>`
           : html`<div class="photo" style="background:var(--color-surface)"><lc-icon name="os-user"></lc-icon></div>`}

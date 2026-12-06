@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @import { Contact } from "../../../contract.ts" */
 
@@ -15,14 +16,14 @@ class PhoneCommands extends View.props({
   _items() {
     if (this.view === "person" && this.person !== null)
       return [
-        { id: "edit", icon: "os-settings", short: "edit", long: "Edit" },
-        { id: "delete", icon: "os-trash", short: "delete", long: "Delete" },
+        { id: "edit", icon: "os-settings", short: t("phone.commands.edit"), long: t("phone.commands.edit") },
+        { id: "delete", icon: "os-trash", short: t("phone.commands.delete"), long: t("phone.commands.delete") },
       ];
 
     if (this.view === "people")
       return [
-        { id: "new-person", icon: "os-plus", short: "new person", long: "New person" },
-        { id: "import", icon: "os-download", short: "import contacts", long: "Import contacts" },
+        { id: "new-person", icon: "os-plus", short: t("phone.commands.newPerson"), long: t("phone.commands.newPerson") },
+        { id: "import", icon: "os-download", short: t("phone.commands.import"), long: t("phone.commands.import") },
       ];
 
     return [];

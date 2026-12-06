@@ -1,1 +1,111 @@
-export default {};
+export default {
+  eyebrow: "Tarefas",
+  command: {
+    add: "Adicionar tarefa",
+    plan: "Planejar o dia",
+    newProject: "Novo projeto",
+    addDuty: "Adicionar tarefa fixa",
+    edit: "Editar",
+  },
+  view: {
+    today: "hoje",
+    projects: "projetos",
+    duties: "fixas",
+  },
+  nav: {
+    today: "Hoje",
+    projects: "Projetos",
+    duties: "Fixas",
+    projectsLabel: "Projetos",
+  },
+  heading: {
+    today: "hoje",
+  },
+  progress: "{done} de {total} concluídas",
+  project: {
+    eyebrow: "Projeto",
+    caption: "{open} abertas · {done} concluídas",
+    done: {
+      one: "{count} concluída",
+      other: "{count} concluídas",
+    },
+    lockRow: "Na tela de bloqueio",
+  },
+  today: {
+    empty: "Nada para hoje",
+    done: "Concluídas",
+  },
+  projects: {
+    empty: "Nenhum projeto",
+    next: "próxima: {title}",
+    nothingOpen: "nada aberto",
+    lock: {
+      titles: "Títulos",
+      counts: "Contagens",
+      hidden: "Oculto",
+    },
+  },
+  duties: {
+    empty: "Nenhuma tarefa fixa",
+    boxDone: "Concluída",
+    boxMark: "Marcar como concluída",
+    streak: {
+      one: "{count} dia seguido",
+      other: "{count} dias seguidos",
+    },
+  },
+  side: {
+    eyebrow: "Projetos",
+    card: "{open} abertas",
+    cardNext: "{open} abertas · próxima: {title}",
+  },
+  days: {
+    every: "todos os dias",
+    weekdays: "dias úteis",
+  },
+  sheet: {
+    addTitle: "Adicionar uma tarefa",
+    planTitle: "Planejar o dia",
+    newProjectTitle: "Novo projeto",
+    editProjectTitle: "Editar projeto",
+    deleteProjectTitle: "Excluir “{name}”?",
+    addDutyTitle: "Adicionar uma tarefa fixa",
+    lockTitle: "Na tela de bloqueio",
+    planCaption: "Tarefas abertas nos seus projetos, não planejadas para hoje.",
+    deleteCaption: "As tarefas dela ficam, sem projeto.",
+    lockCaption: "Qualquer pessoa com o celular pode ver a tela de bloqueio.",
+    titlePlaceholder: "Título",
+    timePlaceholder: "Hora",
+    timeLabel: "Hora, HH:MM",
+    when: "Quando",
+    project: "Projeto",
+    days: "Dias",
+    namePlaceholder: "Nome",
+    nameLabel: "Nome do projeto",
+    inbox: "Caixa de entrada",
+    today: "Hoje",
+    tomorrow: "Amanhã",
+    noDate: "Sem data",
+    nothingToPlan: "Nada mais para planejar",
+    lockChoices: {
+      titles: {
+        title: "Títulos",
+        caption: "A contagem de abertas e a próxima tarefa pelo nome",
+      },
+      counts: {
+        title: "Contagens",
+        caption: "Só quantas estão abertas",
+      },
+      hidden: {
+        title: "Oculto",
+        caption: "Nada deste projeto",
+      },
+    },
+    cancel: "Cancelar",
+    add: "Adicionar",
+    addProject: "Adicionar projeto",
+    save: "Salvar",
+    delete: "Excluir",
+    addDuty: "Adicionar tarefa fixa",
+  },
+};

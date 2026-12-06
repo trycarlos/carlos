@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @import { MusicAlbum } from "../../../contract.ts" */
 
@@ -36,7 +37,7 @@ class AlbumGrid extends View.props({
   render() {
     const albums = this.albums;
     return html`<div class="music-collection">
-      ${albums.length === 0 ? html`<lc-empty-state description=${this.loading ? "Looking in Music…" : "No music yet. Put albums in the Music folder."}></lc-empty-state>` : nothing}
+      ${albums.length === 0 ? html`<lc-empty-state description=${this.loading ? t("music.empty.loading") : t("music.empty.none")}></lc-empty-state>` : nothing}
       <div class="music-grid" data-cascade>
         ${albums.map((album) => {
           const cover = this._cover(album.id);

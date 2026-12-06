@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @typedef {"shuffle" | "previous" | "toggle" | "next" | "repeat"} ControlAction */
 /** @typedef {{ type: ControlAction }} ControlsEvent */
@@ -27,11 +28,11 @@ class MusicControls extends View.props({
 
   render() {
     return html`<div class="music-controls">
-      ${this._control("shuffle", "Shuffle", this.shuffle, "shuffle")}
-      ${this._control("prev", "Previous", false, "previous")}
-      ${this._control(this.playing ? "pause" : "play", this.playing ? "Pause" : "Play", false, "toggle", true, 28)}
-      ${this._control("next", "Next", false, "next")}
-      ${this._control("repeat", "Repeat", this.repeat, "repeat")}
+      ${this._control("shuffle", t("music.controls.shuffle"), this.shuffle, "shuffle")}
+      ${this._control("prev", t("music.controls.previous"), false, "previous")}
+      ${this._control(this.playing ? "pause" : "play", this.playing ? t("music.controls.pause") : t("music.controls.play"), false, "toggle", true, 28)}
+      ${this._control("next", t("music.controls.next"), false, "next")}
+      ${this._control("repeat", t("music.controls.repeat"), this.repeat, "repeat")}
     </div>`;
   }
 }

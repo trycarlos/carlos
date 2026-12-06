@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { avatarColour, initialOf, personCalls } from "../lib/phone.js";
 
 /** @import { CallLogEntry, Contact } from "../../../contract.ts" */
@@ -29,25 +30,25 @@ class PhonePerson extends View.props({
       <div class="phone-contact-name">${person.name}</div>
       <div class="phone-photo" style=${"background:" + avatarColour(person.name)}>${initialOf(person.name)}</div>
       ${(person.numbers || []).map((entry) => html`
-        <button class="phone-lrow" type="button" aria-label=${"Call " + entry.kind} @click=${() => this.$emit("carlos-phone-person", { type: "call", number: entry.number })}>
+        <button class="phone-lrow" type="button" aria-label=${t("phone.call.kind", { kind: entry.kind })} @click=${() => this.$emit("carlos-phone-person", { type: "call", number: entry.number })}>
           <span class="phone-kind" style="background:var(--color-lime)"><lc-icon name="os-phone"></lc-icon></span>
           <div class="phone-grow">
-            <div class="phone-lrow-title">${"Call " + (entry.kind || "mobile")}</div>
+            <div class="phone-lrow-title">${t("phone.call.kind", { kind: entry.kind || t("phone.call.mobile") })}</div>
             <div class="phone-lrow-caption">${entry.number}</div>
           </div>
         </button>
       `)}
       ${first === undefined ? nothing : html`
-        <button class="phone-lrow" type="button" aria-label="Text" @click=${() => this.$emit("carlos-phone-person", { type: "text", number: first.number })}>
+        <button class="phone-lrow" type="button" aria-label=${t("phone.call.text")} @click=${() => this.$emit("carlos-phone-person", { type: "text", number: first.number })}>
           <span class="phone-kind" style="background:var(--color-teal)"><lc-icon name="os-message"></lc-icon></span>
           <div class="phone-grow">
-            <div class="phone-lrow-title">Text</div>
-            <div class="phone-lrow-caption">In Messages</div>
+            <div class="phone-lrow-title">${t("phone.call.text")}</div>
+            <div class="phone-lrow-caption">${t("phone.call.inMessages")}</div>
           </div>
         </button>
       `}
       ${recent.length === 0 ? nothing : html`
-        <div class="phone-eyebrow phone-recent-eyebrow">Recent</div>
+        <div class="phone-eyebrow phone-recent-eyebrow">${t("phone.call.recent")}</div>
         ${recent.slice(0, 6).map((entry) => key(entry.id, html`<carlos-phone-call-row .entry=${{ ...entry, name: person.name, count: 0 }} .contacts=${this.contacts}
           @carlos-phone-call-row=${(/** @type {CustomEvent<CallRowEvent>} */ event) => this._row(event.detail)}></carlos-phone-call-row>`))}
       `}

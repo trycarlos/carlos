@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing, svg } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { daysWords } from "../lib/tasks.js";
 
 /** @import { Duty } from "../../../contract.ts" */
@@ -17,7 +18,7 @@ class TasksDuties extends View.props({
   /** @param {Duty} duty @param {boolean} done */
   _box(duty, done) {
     return html`
-      <button slot="leading" type="button" class="tasks-box" aria-label=${done ? "Done" : "Mark done"} @click=${(/** @type {Event} */ event) => {
+      <button slot="leading" type="button" class="tasks-box" aria-label=${done ? t("tasks.duties.boxDone") : t("tasks.duties.boxMark")} @click=${(/** @type {Event} */ event) => {
         event.stopPropagation();
         this.$emit("carlos-tasks-duties", { type: "toggle", id: duty.id });
       }}>${done ? checkIcon() : nothing}</button>
@@ -29,7 +30,7 @@ class TasksDuties extends View.props({
     const done = duty.doneOn === this.today;
     let caption = daysWords(duty.days);
     if (duty.time !== null && duty.time !== undefined && duty.time !== "") caption += " \u00b7 " + duty.time;
-    caption += " \u00b7 " + String(duty.streak) + (duty.streak === 1 ? " day" : " days") + " in a row";
+    caption += " \u00b7 " + t("tasks.duties.streak", { count: duty.streak });
     return html`
       <lc-list-row static class=${done ? "done" : ""} label=${duty.title} hint=${caption}>
         ${this._box(duty, done)}
@@ -39,7 +40,7 @@ class TasksDuties extends View.props({
 
   render() {
     return html`
-      ${this.duties.length === 0 ? html`<lc-empty-state description="No duties"></lc-empty-state>` : nothing}
+      ${this.duties.length === 0 ? html`<lc-empty-state description=${t("tasks.duties.empty")}></lc-empty-state>` : nothing}
       ${this.duties.map((duty) => this._row(duty))}
     `;
   }

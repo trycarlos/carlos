@@ -2,7 +2,9 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
-import { COLORS, WEEKDAYS } from "../lib/tasks.js";
+import { t } from "@lightstart/i18n";
+import { weekdayShort } from "../lib/locale.js";
+import { COLORS } from "../lib/tasks.js";
 
 /** @import { Task } from "../../../contract.ts" */
 
@@ -43,24 +45,24 @@ class TasksSheet extends View.props({
   _title() {
     const sheet = this.sheet;
     if (sheet === null) return "";
-    if (sheet.kind === "add") return "Add a task";
-    if (sheet.kind === "plan") return "Plan the day";
-    if (sheet.kind === "newProject") return "New project";
-    if (sheet.kind === "edit") return "Edit project";
+    if (sheet.kind === "add") return t("tasks.sheet.addTitle");
+    if (sheet.kind === "plan") return t("tasks.sheet.planTitle");
+    if (sheet.kind === "newProject") return t("tasks.sheet.newProjectTitle");
+    if (sheet.kind === "edit") return t("tasks.sheet.editProjectTitle");
     if (sheet.kind === "delete") {
       const project = this._project(sheet.projectId);
-      return "Delete \u201c" + (project === undefined ? "" : project.name) + "\u201d?";
+      return t("tasks.sheet.deleteProjectTitle", { name: project === undefined ? "" : project.name });
     }
-    if (sheet.kind === "duty") return "Add a duty";
-    return "On the lock screen";
+    if (sheet.kind === "duty") return t("tasks.sheet.addDutyTitle");
+    return t("tasks.sheet.lockTitle");
   }
 
   _caption() {
     const sheet = this.sheet;
     if (sheet === null) return "";
-    if (sheet.kind === "plan") return "Open tasks in your projects, not planned for today.";
-    if (sheet.kind === "delete") return "Its tasks stay, with no project.";
-    if (sheet.kind === "lock") return "Anyone holding the phone can see the lock screen.";
+    if (sheet.kind === "plan") return t("tasks.sheet.planCaption");
+    if (sheet.kind === "delete") return t("tasks.sheet.deleteCaption");
+    if (sheet.kind === "lock") return t("tasks.sheet.lockCaption");
     return "";
   }
 
@@ -98,16 +100,16 @@ class TasksSheet extends View.props({
   _addBody() {
     const sheet = this.sheet;
     if (sheet === null) return nothing;
-    const whens = /** @type {Array<["today" | "tomorrow" | "none", string]>} */ ([["today", "Today"], ["tomorrow", "Tomorrow"], ["none", "No date"]]);
-    const projects = [{ id: /** @type {string | null} */ (null), name: "Inbox", color: /** @type {string | null} */ (null) }, ...this.projects.map((project) => ({ id: /** @type {string | null} */ (project.id), name: project.name, color: /** @type {string | null} */ (project.color) }))];
+    const whens = /** @type {Array<["today" | "tomorrow" | "none", string]>} */ ([["today", t("tasks.sheet.today")], ["tomorrow", t("tasks.sheet.tomorrow")], ["none", t("tasks.sheet.noDate")]]);
+    const projects = [{ id: /** @type {string | null} */ (null), name: t("tasks.sheet.inbox"), color: /** @type {string | null} */ (null) }, ...this.projects.map((project) => ({ id: /** @type {string | null} */ (project.id), name: project.name, color: /** @type {string | null} */ (project.color) }))];
     return html`
-      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder="Title" aria-label="Title" .value=${sheet.title} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { title: inputValue(event) } })}></lc-input>
-      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder="Time" aria-label="Time, HH:MM" .value=${sheet.time} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { time: inputValue(event) } })}></lc-input>
-      <div class="tasks-eyebrow">When</div>
+      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("tasks.sheet.titlePlaceholder")} aria-label=${t("tasks.sheet.titlePlaceholder")} .value=${sheet.title} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { title: inputValue(event) } })}></lc-input>
+      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("tasks.sheet.timePlaceholder")} aria-label=${t("tasks.sheet.timeLabel")} .value=${sheet.time} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { time: inputValue(event) } })}></lc-input>
+      <div class="tasks-eyebrow">${t("tasks.sheet.when")}</div>
       <div class="tasks-chips">
         ${whens.map(([id, label]) => html`<button type="button" class=${"tasks-chip" + (sheet.when === id ? " on" : "")} aria-label=${label} @click=${() => this.$emit("carlos-tasks-sheet", { type: "field", patch: { when: id } })}><span>${label}</span></button>`)}
       </div>
-      <div class="tasks-eyebrow">Project</div>
+      <div class="tasks-eyebrow">${t("tasks.sheet.project")}</div>
       <div class="tasks-chips">${this._chips(projects, sheet.project, (id) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { project: typeof id === "string" ? id : null } }))}</div>
       ${this._error()}
     `;
@@ -116,11 +118,11 @@ class TasksSheet extends View.props({
   _planBody() {
     return html`
       ${this.candidates.length === 0
-        ? html`<lc-empty-state description="Nothing left to plan"></lc-empty-state>`
+        ? html`<lc-empty-state description=${t("tasks.sheet.nothingToPlan")}></lc-empty-state>`
         : this.candidates.map((task) => {
             const project = task.project !== null ? this._project(task.project) : undefined;
             return html`
-              <lc-list-row class="tasks-planrow" label=${task.title} hint=${project === undefined ? "Inbox" : project.name} @select=${() => this.$emit("carlos-tasks-sheet", { type: "plan-task", id: task.id })}>
+              <lc-list-row class="tasks-planrow" label=${task.title} hint=${project === undefined ? t("tasks.sheet.inbox") : project.name} @select=${() => this.$emit("carlos-tasks-sheet", { type: "plan-task", id: task.id })}>
                 <span slot="leading" class="tasks-dot" style=${"background:" + (project === undefined ? "var(--text-muted)" : project.color)}></span>
               </lc-list-row>
             `;
@@ -132,7 +134,7 @@ class TasksSheet extends View.props({
     const sheet = this.sheet;
     if (sheet === null) return nothing;
     return html`
-      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder="Name" aria-label="Project name" .value=${sheet.name} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { name: inputValue(event) } })}></lc-input>
+      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("tasks.sheet.namePlaceholder")} aria-label=${t("tasks.sheet.nameLabel")} .value=${sheet.name} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { name: inputValue(event) } })}></lc-input>
       <div class="tasks-chips">
         ${COLORS.map((value) => html`<button type="button" class=${"tasks-swatch" + (value.toLowerCase() === sheet.color.toLowerCase() ? " on" : "")} aria-label=${value} style=${"background:" + value} @click=${() => this.$emit("carlos-tasks-sheet", { type: "field", patch: { color: value } })}></button>`)}
       </div>
@@ -144,11 +146,11 @@ class TasksSheet extends View.props({
     const sheet = this.sheet;
     if (sheet === null) return nothing;
     return html`
-      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder="Title" aria-label="Title" .value=${sheet.title} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { title: inputValue(event) } })}></lc-input>
-      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder="Time" aria-label="Time, HH:MM" .value=${sheet.time} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { time: inputValue(event) } })}></lc-input>
-      <div class="tasks-eyebrow">Days</div>
+      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("tasks.sheet.titlePlaceholder")} aria-label=${t("tasks.sheet.titlePlaceholder")} .value=${sheet.title} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { title: inputValue(event) } })}></lc-input>
+      <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("tasks.sheet.timePlaceholder")} aria-label=${t("tasks.sheet.timeLabel")} .value=${sheet.time} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { time: inputValue(event) } })}></lc-input>
+      <div class="tasks-eyebrow">${t("tasks.sheet.days")}</div>
       <div class="tasks-chips">
-        ${WEEKDAYS.map((label, day) => html`<button type="button" class=${"tasks-chip" + (sheet.days.includes(day) ? " on" : "")} aria-label=${label} @click=${() => this.$emit("carlos-tasks-sheet", { type: "toggle-day", day })}><span>${label}</span></button>`)}
+        ${[0, 1, 2, 3, 4, 5, 6].map((day) => { const label = weekdayShort(day); return html`<button type="button" class=${"tasks-chip" + (sheet.days.includes(day) ? " on" : "")} aria-label=${label} @click=${() => this.$emit("carlos-tasks-sheet", { type: "toggle-day", day })}><span>${label}</span></button>`; })}
       </div>
       ${this._error()}
     `;
@@ -159,9 +161,9 @@ class TasksSheet extends View.props({
     if (sheet === null) return nothing;
     const project = this._project(sheet.projectId);
     const choices = /** @type {Array<["titles" | "counts" | "hidden", string, string]>} */ ([
-      ["titles", "Titles", "The open count, and the next task by its name"],
-      ["counts", "Counts", "Only how many are open"],
-      ["hidden", "Hidden", "Nothing of this project"],
+      ["titles", t("tasks.sheet.lockChoices.titles.title"), t("tasks.sheet.lockChoices.titles.caption")],
+      ["counts", t("tasks.sheet.lockChoices.counts.title"), t("tasks.sheet.lockChoices.counts.caption")],
+      ["hidden", t("tasks.sheet.lockChoices.hidden.title"), t("tasks.sheet.lockChoices.hidden.caption")],
     ]);
     return html`
       ${choices.map(([id, title, caption]) => html`
@@ -187,27 +189,27 @@ class TasksSheet extends View.props({
     const sheet = this.sheet;
     if (sheet === null) return nothing;
     if (sheet.kind === "add")
-      return this._actions({ label: "Cancel", action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) }, { label: "Add", action: () => this.$emit("carlos-tasks-sheet", { type: "submit-add" }) });
+      return this._actions({ label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) }, { label: t("tasks.sheet.add"), action: () => this.$emit("carlos-tasks-sheet", { type: "submit-add" }) });
     if (sheet.kind === "newProject")
       return this._actions(
-        { label: "Cancel", action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) },
-        { label: "Add project", action: () => this.$emit("carlos-tasks-sheet", { type: "submit-project" }) },
+        { label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) },
+        { label: t("tasks.sheet.addProject"), action: () => this.$emit("carlos-tasks-sheet", { type: "submit-project" }) },
       );
     if (sheet.kind === "edit")
       return html`
         ${this._actions(
-          { label: "Cancel", action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) },
-          { label: "Save", action: () => this.$emit("carlos-tasks-sheet", { type: "submit-project" }) },
+          { label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) },
+          { label: t("tasks.sheet.save"), action: () => this.$emit("carlos-tasks-sheet", { type: "submit-project" }) },
         )}
-        <div slot="actions" class="tasks-actions"><button type="button" class="tasks-btn danger" aria-label="Delete" @click=${() => this.$emit("carlos-tasks-sheet", { type: "delete-project", id: sheet.projectId })}><span>Delete</span></button></div>
+        <div slot="actions" class="tasks-actions"><button type="button" class="tasks-btn danger" aria-label=${t("tasks.sheet.delete")} @click=${() => this.$emit("carlos-tasks-sheet", { type: "delete-project", id: sheet.projectId })}><span>${t("tasks.sheet.delete")}</span></button></div>
       `;
     if (sheet.kind === "delete")
       return this._actions(
-        { label: "Cancel", action: () => this.$emit("carlos-tasks-sheet", { type: "back-edit", id: sheet.projectId }) },
-        { label: "Delete", action: () => this.$emit("carlos-tasks-sheet", { type: "confirm-delete" }), danger: true },
+        { label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "back-edit", id: sheet.projectId }) },
+        { label: t("tasks.sheet.delete"), action: () => this.$emit("carlos-tasks-sheet", { type: "confirm-delete" }), danger: true },
       );
     if (sheet.kind === "duty")
-      return this._actions({ label: "Cancel", action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) }, { label: "Add duty", action: () => this.$emit("carlos-tasks-sheet", { type: "submit-duty" }) });
+      return this._actions({ label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) }, { label: t("tasks.sheet.addDuty"), action: () => this.$emit("carlos-tasks-sheet", { type: "submit-duty" }) });
     return nothing;
   }
 

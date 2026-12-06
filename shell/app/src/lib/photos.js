@@ -5,8 +5,7 @@
 
 /** @import { PhotoEntry } from "../../../contract.ts" */
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+import { dayWord, longDay } from "./locale.js";
 
 /** @param {number} value */
 const pad = (value) => String(value).padStart(2, "0");
@@ -31,10 +30,9 @@ export const dayLabel = (ms, now = Date.now()) => {
   const current = new Date(now);
   const today = new Date(current.getFullYear(), current.getMonth(), current.getDate()).getTime();
   const day = dayStart(ms);
-  if (day === today) return "Today";
-  if (day === today - 86400000) return "Yesterday";
-  const then = new Date(ms);
-  return WEEKDAYS[then.getDay()] + " " + String(then.getDate()) + " " + MONTHS[then.getMonth()];
+  if (day === today) return dayWord(0);
+  if (day === today - 86400000) return dayWord(-1);
+  return longDay(new Date(ms));
 };
 
 /**
@@ -56,7 +54,7 @@ export const timeLabel = (ms) => {
 export const fullDate = (ms) => {
   const then = new Date(ms);
   if (Number.isNaN(then.getTime())) return "";
-  return WEEKDAYS[then.getDay()] + " " + String(then.getDate()) + " " + MONTHS[then.getMonth()] + " " + String(then.getFullYear()) + ", " + timeLabel(ms);
+  return longDay(then, true) + ", " + timeLabel(ms);
 };
 
 /**

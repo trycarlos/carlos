@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import { effect } from "@lightstart/light/signals";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import photos from "../controllers/photos.js";
 import windows from "../controllers/windows.js";
 import { dayLabel, photoCaption, timeLabel } from "../lib/photos.js";
@@ -53,8 +54,8 @@ class PhotosApp extends View {
     const sheet = photos.sheet.value;
     return html`<div class="photos-app" data-view=${photos.viewerOpen.value ? "viewer" : "grid"}>
       <div class="photos-head">
-        <div class="photos-eyebrow">Photos</div>
-        <div class="photos-title">photos</div>
+        <div class="photos-eyebrow">${t("photos.eyebrow")}</div>
+        <div class="photos-title">${t("photos.title")}</div>
       </div>
       <carlos-photos-grid .photos=${photos.photos.value} .thumbs=${photos.thumbs.value}
         @carlos-photos-grid=${(/** @type {CustomEvent<GridEvent>} */ event) => this._onGrid(event.detail)}></carlos-photos-grid>

@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @typedef {{ id: string, icon: string, short: string, long: string }} CommandItem */
 /** @typedef {{ id: string }} BandEvent */
@@ -16,8 +17,8 @@ class PhotosBand extends View.props({
   /** @returns {CommandItem[]} */
   commandItems() {
     return [
-      { id: "info", icon: "os-info", short: "Info", long: "Info" },
-      { id: "delete", icon: "os-trash", short: "Delete", long: "Delete" },
+      { id: "info", icon: "os-info", short: t("photos.command.info"), long: t("photos.command.info") },
+      { id: "delete", icon: "os-trash", short: t("photos.command.delete"), long: t("photos.command.delete") },
     ];
   }
 

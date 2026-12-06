@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { nextOf } from "../lib/tasks.js";
 
 /** @import { Task } from "../../../contract.ts" */
@@ -19,14 +20,14 @@ class TasksSide extends View.props({
     const next = nextOf(this.tasks, project.id);
     return html`
       <div class="tasks-pcard" style=${"background:" + project.color} @click=${() => this.$emit("carlos-tasks-side", { type: "project", id: project.id })}>
-        <div class="tasks-pcard-caption">${project.open + " open" + (next.length > 0 ? " \u00b7 next: " + next : "")}</div>
+        <div class="tasks-pcard-caption">${next.length > 0 ? t("tasks.side.cardNext", { open: project.open, title: next }) : t("tasks.side.card", { open: project.open })}</div>
         <div class="tasks-pcard-name">${project.name}</div>
       </div>
     `;
   }
 
   render() {
-    return html`<div class="tasks-eyebrow">Projects</div>${this.projects.map((project) => this._card(project))}`;
+    return html`<div class="tasks-eyebrow">${t("tasks.side.eyebrow")}</div>${this.projects.map((project) => this._card(project))}`;
   }
 }
 
