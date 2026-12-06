@@ -37,7 +37,7 @@ import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { carlosActions } from "./src/actions.ts";
 import { DeviceState } from "./src/device.ts";
-import { battery } from "./src/power.ts";
+import { gauge } from "./src/power.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
 
@@ -159,8 +159,9 @@ host.register(app);
 const emitShell = host.emitter("shell", (name, value) => app.emit(name, value));
 
 // The device's state: the backend reads it and the page mirrors it (@carlos/models/device.ts).
+const readBattery = gauge("/sys/class/power_supply");
 const device = new DeviceState({
-  battery: () => Promise.resolve(battery("/sys/class/power_supply")),
+  battery: () => Promise.resolve(readBattery()),
   modem: () => modem({}),
   network: () => settings.network(),
   wifi: () => devices.wifi(),
