@@ -5,34 +5,75 @@
  * saved choice from an older or newer shell never leaves the page unstyled.
  */
 
+import { t } from "@lightstart/i18n";
+
+/**
+ * A key's text in the current language, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @returns {string}
+ */
+const text = (key, fallback) => {
+  const value = t(key);
+  return value === key ? fallback : value;
+};
+
+/**
+ * A tile style whose name is read in the current language.
+ * @param {string} id
+ * @param {string} fallback
+ */
+const tileStyle = (id, fallback) => ({
+  id,
+  get name() {
+    return text("looks.tiles." + id, fallback);
+  },
+});
+
 /** Metro's tile styles: solid colours, glass over the background, or the theme's ink on its ground. */
 export const TILE_STYLES = Object.freeze([
-  { id: "solid", name: "Solid" },
-  { id: "glass", name: "Glass" },
-  { id: "tinted", name: "Tinted" },
-  { id: "dark", name: "Dark glass" },
-  { id: "themed", name: "Themed" },
+  tileStyle("solid", "Solid"),
+  tileStyle("glass", "Glass"),
+  tileStyle("tinted", "Tinted"),
+  tileStyle("dark", "Dark glass"),
+  tileStyle("themed", "Themed"),
 ]);
 
 export const DEFAULT_TILES = "solid";
 export const DEFAULT_BACKGROUND = "dunes-mist";
 export const DEFAULT_FONT = "selawik";
 
+/**
+ * A background whose name is read in the current language.
+ * @param {string} id
+ * @param {string} fallback
+ * @param {string} file
+ * @param {string} credit
+ */
+const background = (id, fallback, file, credit) => ({
+  id,
+  file,
+  credit,
+  get name() {
+    return text("looks.backgrounds." + id, fallback);
+  },
+});
+
 export const BACKGROUNDS = Object.freeze([
-  { id: "aurora", name: "Aurora", file: "aurora.jpg", credit: "carlOS" },
-  { id: "aurora-peak", name: "Aurora over Grøtfjorden", file: "aurora-peak.jpg", credit: "Alexandros Kournoutis, Pexels" },
-  { id: "aurora-hills", name: "Aurora over mountains", file: "aurora-hills.jpg", credit: "Monica Oprea, Pexels" },
-  { id: "aurora-pillar", name: "Aurora pillar", file: "aurora-pillar.jpg", credit: "Stijn Dijkstra, Pexels" },
-  { id: "veil-nebula", name: "Veil Nebula", file: "veil-nebula.jpg", credit: "NASA/JPL-Caltech" },
-  { id: "cosmic-cliffs", name: "Cosmic Cliffs", file: "cosmic-cliffs.jpg", credit: "NASA, ESA, CSA, STScI" },
-  { id: "earth-limb", name: "Earth's limb", file: "earth-limb.jpg", credit: "NASA/JSC" },
-  { id: "earth-horizon", name: "Earth's horizon", file: "earth-horizon.jpg", credit: "NASA/JSC" },
-  { id: "mountains-dawn", name: "Mountains at dawn", file: "mountains-dawn.jpg", credit: "Radomir Moysia, Unsplash" },
-  { id: "dunes-mist", name: "Dunes in mist", file: "dunes-mist.jpg", credit: "Junel Mujar, Unsplash" },
-  { id: "red-dune-fog", name: "Red dune in fog", file: "red-dune-fog.jpg", credit: "alex, Unsplash" },
-  { id: "fluted-glass", name: "Fluted glass", file: "fluted-glass.jpg", credit: "Rick Barrett, Unsplash" },
-  { id: "golden-waves", name: "Golden waves", file: "golden-waves.jpg", credit: "Daniel Olah, Unsplash" },
-  { id: "ice-drop", name: "Ice drop", file: "ice-drop.jpg", credit: "Maxence Pira, Unsplash" },
+  background("aurora", "Aurora", "aurora.jpg", "carlOS"),
+  background("aurora-peak", "Aurora over Grøtfjorden", "aurora-peak.jpg", "Alexandros Kournoutis, Pexels"),
+  background("aurora-hills", "Aurora over mountains", "aurora-hills.jpg", "Monica Oprea, Pexels"),
+  background("aurora-pillar", "Aurora pillar", "aurora-pillar.jpg", "Stijn Dijkstra, Pexels"),
+  background("veil-nebula", "Veil Nebula", "veil-nebula.jpg", "NASA/JPL-Caltech"),
+  background("cosmic-cliffs", "Cosmic Cliffs", "cosmic-cliffs.jpg", "NASA, ESA, CSA, STScI"),
+  background("earth-limb", "Earth's limb", "earth-limb.jpg", "NASA/JSC"),
+  background("earth-horizon", "Earth's horizon", "earth-horizon.jpg", "NASA/JSC"),
+  background("mountains-dawn", "Mountains at dawn", "mountains-dawn.jpg", "Radomir Moysia, Unsplash"),
+  background("dunes-mist", "Dunes in mist", "dunes-mist.jpg", "Junel Mujar, Unsplash"),
+  background("red-dune-fog", "Red dune in fog", "red-dune-fog.jpg", "alex, Unsplash"),
+  background("fluted-glass", "Fluted glass", "fluted-glass.jpg", "Rick Barrett, Unsplash"),
+  background("golden-waves", "Golden waves", "golden-waves.jpg", "Daniel Olah, Unsplash"),
+  background("ice-drop", "Ice drop", "ice-drop.jpg", "Maxence Pira, Unsplash"),
 ]);
 
 export const FONTS = Object.freeze([

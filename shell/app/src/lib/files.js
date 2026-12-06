@@ -5,7 +5,21 @@
 
 /** @import { Entry } from "../../../contract.ts" */
 
+import { t } from "@lightstart/i18n";
+
 /** @typedef {"name" | "modified" | "size" | "kind"} SortKey */
+
+/**
+ * A key's text in the current language, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const text = (key, fallback, params) => {
+  const value = t(key, params);
+  return value === key ? fallback : value;
+};
 
 /** The icon and colour of each place, by the place's id. */
 export const PLACE_ICONS = Object.freeze({
@@ -16,13 +30,34 @@ export const PLACE_ICONS = Object.freeze({
   pictures: "image",
 });
 
+/**
+ * A place's name in the current language, else the backend's name.
+ * @param {string} id
+ * @param {string} [fallback]
+ * @returns {string}
+ */
+export const placeName = (id, fallback = "") =>
+  text("files.places." + id, fallback.length > 0 ? fallback : id);
+
+/**
+ * A sort choice whose label is read in the current language.
+ * @param {SortKey} id
+ * @param {string} key
+ * @param {string} fallback
+ * @returns {readonly [SortKey, string]}
+ */
+const sortChoice = (id, key, fallback) => {
+  const row = [id, fallback];
+  Object.defineProperty(row, 1, { enumerable: true, get: () => text(key, fallback) });
+  return /** @type {readonly [SortKey, string]} */ (/** @type {unknown} */ (row));
+};
+
 /** The ways the list can be ordered, as the sort sheet shows them. */
-/** @type {ReadonlyArray<readonly [SortKey, string]>} */
 export const SORT_CHOICES = Object.freeze([
-  ["name", "Name"],
-  ["modified", "Date modified"],
-  ["size", "Size"],
-  ["kind", "Kind"],
+  sortChoice("name", "files.sort.name", "Name"),
+  sortChoice("modified", "files.sort.modified", "Date modified"),
+  sortChoice("size", "files.sort.size", "Size"),
+  sortChoice("kind", "files.sort.kind", "Kind"),
 ]);
 
 /**
@@ -88,8 +123,8 @@ export const dateText = (milliseconds, now = new Date()) => {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const day = new Date(then.getFullYear(), then.getMonth(), then.getDate()).getTime();
   const time = pad(then.getHours()) + ":" + pad(then.getMinutes());
-  if (day === start) return "Today, " + time;
-  if (day === start - 86400000) return "Yesterday, " + time;
+  if (day === start) return text("files.row.today", "Today, " + time, { time });
+  if (day === start - 86400000) return text("files.row.yesterday", "Yesterday, " + time, { time });
   return pad(then.getDate()) + "/" + pad(then.getMonth() + 1) + "/" + then.getFullYear() + " " + time;
 };
 

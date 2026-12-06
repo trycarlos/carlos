@@ -6,38 +6,72 @@
 
 /** @import { App, Installed } from "../../../contract.ts" */
 
+import { t } from "@lightstart/i18n";
 import { installGrants, labelOf } from "./permissions.js";
 import { dayMonth } from "./locale.js";
 
+/**
+ * A key's text in the current language, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const text = (key, fallback, params) => {
+  const value = t(key, params);
+  return value === key ? fallback : value;
+};
+
+/**
+ * A Store place with its words read in the current language.
+ * @param {string} id
+ * @param {string} labelKey
+ * @param {string} titleKey
+ * @param {string} label
+ * @param {string} title
+ * @param {string} icon
+ */
+const place = (id, labelKey, titleKey, label, title, icon) => ({
+  id,
+  icon,
+  get label() {
+    return text(labelKey, label);
+  },
+  get title() {
+    return text(titleKey, title);
+  },
+});
+
 /** The Store's places, in the order their pivots sit. */
 export const STORE_PLACES = Object.freeze([
-  { id: "discover", label: "discover", title: "Discover", icon: "app-store" },
-  { id: "categories", label: "categories", title: "Categories", icon: "gridview" },
-  { id: "installed", label: "installed", title: "Installed", icon: "download" },
+  place("discover", "store.nav.discover", "store.nav.discover", "discover", "Discover", "app-store"),
+  place("categories", "store.nav.categories", "store.nav.categories", "categories", "Categories", "gridview"),
+  place("installed", "store.nav.installed", "store.nav.installed", "installed", "Installed", "download"),
 ]);
 
+/** @type {Readonly<Record<string, readonly [string, string]>>} */
 const CATEGORY_LABELS = Object.freeze({
-  InstantMessaging: "Messaging",
-  Messaging: "Messaging",
-  Network: "Network",
-  Game: "Play",
-  BoardGame: "Play",
-  Play: "Play",
-  AI: "AI",
-  ArtificialIntelligence: "AI",
-  News: "Read",
-  Read: "Read",
-  Books: "Read",
-  Development: "Make",
-  Make: "Make",
-  Productivity: "Make",
-  Utility: "Tools",
-  Tools: "Tools",
-  Social: "Social",
-  Music: "Music",
-  Video: "Video",
-  Photo: "Photos",
-  Photos: "Photos",
+  InstantMessaging: ["store.categories.messaging", "Messaging"],
+  Messaging: ["store.categories.messaging", "Messaging"],
+  Network: ["store.categories.network", "Network"],
+  Game: ["store.categories.play", "Play"],
+  BoardGame: ["store.categories.play", "Play"],
+  Play: ["store.categories.play", "Play"],
+  AI: ["store.categories.ai", "AI"],
+  ArtificialIntelligence: ["store.categories.ai", "AI"],
+  News: ["store.categories.read", "Read"],
+  Read: ["store.categories.read", "Read"],
+  Books: ["store.categories.read", "Read"],
+  Development: ["store.categories.make", "Make"],
+  Make: ["store.categories.make", "Make"],
+  Productivity: ["store.categories.make", "Make"],
+  Utility: ["store.categories.tools", "Tools"],
+  Tools: ["store.categories.tools", "Tools"],
+  Social: ["store.categories.social", "Social"],
+  Music: ["store.categories.music", "Music"],
+  Video: ["store.categories.video", "Video"],
+  Photo: ["store.categories.photos", "Photos"],
+  Photos: ["store.categories.photos", "Photos"],
 });
 
 /**
@@ -45,7 +79,10 @@ const CATEGORY_LABELS = Object.freeze({
  * @param {string} category
  * @returns {string}
  */
-export const categoryLabel = (category) => CATEGORY_LABELS[/** @type {keyof typeof CATEGORY_LABELS} */ (category)] ?? category.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+export const categoryLabel = (category) => {
+  const entry = CATEGORY_LABELS[category];
+  return entry === undefined ? category.replace(/([a-z0-9])([A-Z])/g, "$1 $2") : text(entry[0], entry[1]);
+};
 
 /**
  * The shelf an app belongs on: its last category, which is its most specific one, in the Store's
@@ -55,7 +92,7 @@ export const categoryLabel = (category) => CATEGORY_LABELS[/** @type {keyof type
  */
 export const categoryOf = (app) => {
   const last = app.categories[app.categories.length - 1];
-  return typeof last === "string" && last.length > 0 ? categoryLabel(last) : "Other";
+  return typeof last === "string" && last.length > 0 ? categoryLabel(last) : text("store.categories.other", "Other");
 };
 
 /** @typedef {{ label: string, apps: App[] }} Shelf */
@@ -114,7 +151,7 @@ export const useSwitches = (app) =>
     .map((use) => ({
       use,
       label: labelOf(use),
-      caption: "On by default; changeable later",
+      caption: text("store.install.onByDefault", "On by default; changeable later"),
     }));
 
 /**
@@ -126,16 +163,16 @@ export const useSwitches = (app) =>
  */
 export const gotText = (app) => {
   const parts = [];
-  if (app.adapter !== null) parts.push("Phone layout");
-  if (app.notifications) parts.push("notifications");
+  if (app.adapter !== null) parts.push(text("store.got.phoneLayout", "Phone layout"));
+  if (app.notifications) parts.push(text("store.got.notifications", "notifications"));
   for (const use of app.granted) {
     if (use === "notifications") continue;
     parts.push(labelOf(use).toLowerCase());
   }
   if (parts.length === 0) {
-    if (app.kind === "pwa") return "Works offline";
-    if (app.kind === "shell") return "A carlOS app";
-    return "A site";
+    if (app.kind === "pwa") return text("store.got.offline", "Works offline");
+    if (app.kind === "shell") return text("store.got.carlosApp", "A carlOS app");
+    return text("store.got.site", "A site");
   }
   return parts.join(" · ");
 };
@@ -151,7 +188,7 @@ export const testedLine = (app) => {
   const device = test.device.replace(/\s*\([^)]*\)/g, "").replace(/^Xiaomi\s+/i, "").trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(test.date);
   const when = match === null ? test.date : dayMonth(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))));
-  return [device, when, "works"].filter((part) => part.length > 0).join(" · ");
+  return [device, when, text("store.tested.works", "works")].filter((part) => part.length > 0).join(" · ");
 };
 
 /**

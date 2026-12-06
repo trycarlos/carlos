@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { colourFor, hostForTab, letterFor } from "../lib/browser.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
@@ -37,13 +38,13 @@ class BrowserTabsPage extends View.props({
       <div class=${"tab-card" + (tab.id === this.activeId ? " on" : "")} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "activate", id: tab.id })}>
         <div class="tab-card-head">
           ${this._favicon(tab)}
-          <span class="title">${tab.title.length > 0 ? tab.title : "New tab"}</span>
-          <button type="button" class="tab-card-close" aria-label="Close tab" @click=${(/** @type {Event} */ event) => {
+          <span class="title">${tab.title.length > 0 ? tab.title : t("browser.newTab")}</span>
+          <button type="button" class="tab-card-close" aria-label=${t("browser.tab.close")} @click=${(/** @type {Event} */ event) => {
             event.stopPropagation();
             this.$emit("carlos-browser-tabs-page", { type: "close", id: tab.id });
           }}>×</button>
         </div>
-        <div class="tab-card-body">${tab.url.length > 0 ? hostForTab(tab.url) : "New tab"}</div>
+        <div class="tab-card-body">${tab.url.length > 0 ? hostForTab(tab.url) : t("browser.newTab")}</div>
       </div>
     `;
   }
@@ -51,15 +52,15 @@ class BrowserTabsPage extends View.props({
   render() {
     return html`
       <div class="tabs-page" ?hidden=${!this.open}>
-        <lc-segmented class="pivots" block .options=${[{ value: "tabs", label: "tabs" }, { value: "downloads", label: "downloads" }]} value=${this.view}
+        <lc-segmented class="pivots" block aria-label=${t("browser.toolbar.tabs")} .options=${[{ value: "tabs", label: t("browser.toolbar.tabs") }, { value: "downloads", label: t("browser.downloads.title") }]} value=${this.view}
           @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-browser-tabs-page", { type: "view", view: /** @type {"tabs" | "downloads"} */ (event.detail.value) })}></lc-segmented>
         <div class="tab-cards" ?hidden=${this.view !== "tabs"}>${this.tabs.map((tab) => key(tab.id, this._card(tab)))}</div>
         <div class="downloads-list" ?hidden=${this.view !== "downloads"}>
           ${this.downloads.length === 0
-            ? html`<lc-empty-state description="No downloads"></lc-empty-state>`
+            ? html`<lc-empty-state description=${t("browser.downloads.emptyShort")}></lc-empty-state>`
             : this.downloads.map((item) => key(item.id, html`<carlos-browser-download-row .item=${item}></carlos-browser-download-row>`))}
         </div>
-        <button type="button" class="tabs-new" ?hidden=${this.view !== "tabs"} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "new" })}><lc-icon name="os-plus"></lc-icon>New tab</button>
+        <button type="button" class="tabs-new" ?hidden=${this.view !== "tabs"} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "new" })}><lc-icon name="os-plus"></lc-icon>${t("browser.newTab")}</button>
       </div>
     `;
   }

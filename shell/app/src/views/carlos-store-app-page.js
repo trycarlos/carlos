@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import store from "../controllers/store.js";
 import { hostOf } from "../lib/catalog.js";
 import { categoryOf, testedLine } from "../lib/store.js";
@@ -25,11 +26,11 @@ const fact = (glyph, label, caption) => html`<div class="store-fact">
 
 /** @param {App} app @returns {string} */
 const sourceLine = (app) => {
-  if (app.source === "catalogue") return "carlOS/apps, reviewed in the open";
-  if (app.source === "site") return "Added by you in the Store";
-  if (app.source === "made") return "Made by you in the Workshop";
-  if (app.source === "developer") return "Developer";
-  return "carlOS";
+  if (app.source === "catalogue") return t("store.source.catalogue");
+  if (app.source === "site") return t("store.source.site");
+  if (app.source === "made") return t("store.source.made");
+  if (app.source === "developer") return t("store.source.developer");
+  return t("store.source.carlos");
 };
 
 class StoreAppPage extends View {
@@ -39,7 +40,7 @@ class StoreAppPage extends View {
       <button type="button" class="store-btn primary wide" data-action="primary" @click=${() => {
         if (installed) store.openInstalled(app.id);
         else store.openSheet(app, null);
-      }}>${installed ? "Open" : "Install"}</button>
+      }}>${installed ? t("store.app.open") : t("store.app.install")}</button>
     </div>`;
   }
 
@@ -61,14 +62,14 @@ class StoreAppPage extends View {
       <div class="store-appbody">
         ${this._action(app, installed)}
         ${app.source === "developer"
-          ? html`<div class="store-appdesc" style="color:var(--color-warning)">Developer build: installed from an address, not reviewed or signed.</div>`
+          ? html`<div class="store-appdesc" style="color:var(--color-warning)">${t("store.app.developerBuild")}</div>`
           : nothing}
         <div class="store-appdesc">${app.description}</div>
         <div class="store-facts">
-          ${app.adapter === null ? nothing : fact("phone", "Phone layout", "An adapter lays it out for a phone: one pane at a time, a back button. Layout only.")}
-          ${app.uses.includes("notifications") ? fact("message", "Notifications", "Alerts on its tile and in quick settings.") : nothing}
-          ${tested.length === 0 ? nothing : fact("shield", "Tested", tested)}
-          ${fact("github", "From", sourceLine(app))}
+          ${app.adapter === null ? nothing : fact("phone", t("store.app.phoneLayout"), t("store.app.phoneLayoutCaption"))}
+          ${app.uses.includes("notifications") ? fact("message", t("store.app.notifications"), t("store.app.notificationsCaption")) : nothing}
+          ${tested.length === 0 ? nothing : fact("shield", t("store.app.tested"), tested)}
+          ${fact("github", t("store.app.from"), sourceLine(app))}
         </div>
       </div>
     </div>`;

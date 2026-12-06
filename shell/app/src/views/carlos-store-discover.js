@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import store from "../controllers/store.js";
 import { matchApps, shelves, weekPick } from "../lib/store.js";
 import { markOf } from "../lib/mark.js";
@@ -16,7 +17,7 @@ class StoreDiscover extends View {
     return html`<button type="button" class=${"store-hero" + (icon.ink ? " ink" : "")} style=${"background:" + icon.color}
       data-app-id=${app.id} @click=${() => store.openApp(app)}>
       <span class="store-hero-art"><carlos-app-mark bare .app=${app}></carlos-app-mark></span>
-      <span class="store-eyebrow">This week</span>
+      <span class="store-eyebrow">${t("store.week")}</span>
       <span class="store-hero-name">${app.name}</span>
       <span class="store-hero-caption">${app.description}</span>
     </button>`;
@@ -29,20 +30,20 @@ class StoreDiscover extends View {
     if (query.length > 0) {
       const found = matchApps(query, apps);
       return html`<div class="store-page">
-        <div class="store-eyebrow">Results</div>
+        <div class="store-eyebrow">${t("store.results")}</div>
         ${found.length === 0
-          ? html`<lc-empty-state description=${'No apps match "' + query + '".'}></lc-empty-state>`
+          ? html`<lc-empty-state description=${t("store.noMatch", { query })}></lc-empty-state>`
           : html`<div class="store-row">${found.map(tile)}</div>`}
       </div>`;
     }
     if (catalogue === null)
-      return html`<div class="store-page"><lc-empty-state description=${store.loading.value ? "Looking in the catalogue…" : store.error.value}></lc-empty-state></div>`;
-    if (apps.length === 0) return html`<div class="store-page"><lc-empty-state description="The catalogue is empty."></lc-empty-state></div>`;
+      return html`<div class="store-page"><lc-empty-state description=${store.loading.value ? t("store.looking") : store.error.value}></lc-empty-state></div>`;
+    if (apps.length === 0) return html`<div class="store-page"><lc-empty-state description=${t("store.emptyCatalogue")}></lc-empty-state></div>`;
     const pick = weekPick(apps);
     return html`<div class="store-page">
       ${catalogue.offline ? html`<div class="store-offline">
-        <span>The catalogue could not be checked; showing the last one checked.</span>
-        <button type="button" class="store-btn small" @click=${() => void store.refresh()}>Refresh</button>
+        <span>${t("store.offline.note")}</span>
+        <button type="button" class="store-btn small" @click=${() => void store.refresh()}>${t("store.offline.refresh")}</button>
       </div>` : nothing}
       ${pick === null ? nothing : this._hero(pick)}
       <div class="store-shelves">

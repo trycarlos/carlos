@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { colourFor, hostOf, letterFor, siteForHost } from "../lib/browser.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
@@ -25,9 +26,9 @@ class BrowserOutside extends View.props({
           ${entry === null
             ? html`<span class="outside-mark" style=${"background:" + colourFor(tab.url) + ";color:#fff"}><b>${letterFor(tab.url)}</b></span>`
             : html`<carlos-app-mark class="outside-mark" .app=${entry}></carlos-app-mark>`}
-          <h2>${name} opens in a new tab</h2>
-          <p>On a carlOS phone it opens right here. In a browser tab, ${host} doesn't allow being shown inside another page.</p>
-          <button type="button" class="outside-open" @click=${() => window.open(tab.url, "_blank", "noopener")}>Open ${host}</button>
+          <h2>${t("browser.outside.opens", { name })}</h2>
+          <p>${t("browser.outside.body", { host })}</p>
+          <button type="button" class="outside-open" @click=${() => window.open(tab.url, "_blank", "noopener")}>${t("browser.outside.open", { host })}</button>
         </div>
       </div>
     `;

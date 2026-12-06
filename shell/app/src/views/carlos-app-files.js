@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import files from "../controllers/files.js";
 import system from "../controllers/system.js";
 
@@ -88,8 +89,8 @@ class FilesApp extends View {
     const shown = files.visible.value;
     const selection = files.selection.value;
     const selected = files.selected.value;
-    const searchLabel = "Search " + files.folderName.value;
-    const crumb = ["home", ...files.path.value.split("/").filter((part) => part.length > 0)].join(" \u203a ") + " \u00b7 " + shown.length + (shown.length === 1 ? " item" : " items");
+    const searchLabel = t("files.search.folder", { name: files.folderName.value });
+    const crumb = [t("files.crumb.home"), ...files.path.value.split("/").filter((part) => part.length > 0)].join(" \u203a ") + " \u00b7 " + t("files.items", { count: shown.length });
     return html`
       <div class="files-app">
         <carlos-files-head .places=${files.places.value} .path=${files.path.value} .searching=${files.searching.value}

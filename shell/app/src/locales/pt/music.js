@@ -1,5 +1,6 @@
 export default {
   eyebrow: "Música",
+  placeLabel: "Seções da música",
   place: {
     now: "tocando agora",
     collection: "coleção",

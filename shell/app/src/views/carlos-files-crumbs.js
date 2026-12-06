@@ -4,6 +4,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @typedef {{ type: "navigate", path: string }} CrumbsEvent */
 
@@ -14,7 +15,7 @@ class FilesCrumbs extends View.props({
     let walked = "";
     const segments = this.path.split("/").filter((part) => part.length > 0);
     return html`
-      <button type="button" class="crumb home" @click=${() => this.$emit("carlos-files-crumbs", { type: "navigate", path: "" })}>Home</button>
+      <button type="button" class="crumb home" @click=${() => this.$emit("carlos-files-crumbs", { type: "navigate", path: "" })}>${t("files.crumb.home")}</button>
       ${segments.map((segment) => {
         walked = walked.length > 0 ? walked + "/" + segment : segment;
         const target = walked;

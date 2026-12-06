@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { markOf } from "../lib/mark.js";
 
 /** @import { Installed } from "../../../contract.ts" */
@@ -32,7 +33,7 @@ class BrowserNewTab extends View.props({
       <div class="newtab" ?hidden=${!this.empty}>
         <div class="nt-search">
           <lc-icon name="os-search"></lc-icon>
-          <input type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter a URL" aria-label="Search or enter a URL"
+          <input type="text" spellcheck="false" autocomplete="off" placeholder=${t("browser.address.placeholder")} aria-label=${t("browser.address.placeholder")}
             @keydown=${(/** @type {KeyboardEvent} */ event) => {
               if (event.key !== "Enter") return;
               event.preventDefault();

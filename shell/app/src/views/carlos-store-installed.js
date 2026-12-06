@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import apps from "../controllers/apps.js";
 import permissions from "../controllers/permissions.js";
 import search from "../controllers/search.js";
@@ -13,7 +14,7 @@ import { gotText } from "../lib/store.js";
 class StoreInstalled extends View {
   /** @param {Installed} entry */
   _row(entry) {
-    const hint = entry.source === "developer" ? "Developer" : gotText(entry);
+    const hint = entry.source === "developer" ? t("store.source.developer") : gotText(entry);
     return html`<lc-list-row static class="store-rowitem" data-app-id=${entry.id} label=${entry.name} hint=${hint}
       style=${entry.source === "developer" ? "color:var(--color-warning)" : nothing} role="button" tabindex="0"
       @click=${() => apps.open(entry.id)}
@@ -27,7 +28,7 @@ class StoreInstalled extends View {
         store.openMenu(entry.id);
       }}>
       <carlos-app-mark slot="leading" class="store-kind" .app=${entry}></carlos-app-mark>
-      <button slot="trailing" type="button" class="store-more" aria-label=${"More for " + entry.name} @click=${(/** @type {Event} */ event) => {
+      <button slot="trailing" type="button" class="store-more" aria-label=${t("store.installed.more", { name: entry.name })} @click=${(/** @type {Event} */ event) => {
         event.stopPropagation();
         store.openMenu(entry.id);
       }}><lc-icon name="os-more" size="20"></lc-icon></button>
@@ -41,9 +42,9 @@ class StoreInstalled extends View {
     const asked = askedUses(record.uses);
     return html`<div class="store-menu-scrim" @click=${() => store.closeMenu()}></div>
       <div class="store-menu" role="menu" aria-label=${entry.name}>
-        <button type="button" role="menuitem" @click=${() => store.openInstalled(entry.id)}>Open</button>
-        <button type="button" role="menuitem" @click=${() => void store.toggleNotifications(record)}>Notifications ${record.notifications ? "off" : "on"}</button>
-        ${installs.length === 0 && asked.length === 0 ? nothing : html`<div class="store-menu-label">Permissions</div>`}
+        <button type="button" role="menuitem" @click=${() => store.openInstalled(entry.id)}>${t("store.installed.open")}</button>
+        <button type="button" role="menuitem" @click=${() => void store.toggleNotifications(record)}>${record.notifications ? t("store.installed.notificationsOff") : t("store.installed.notificationsOn")}</button>
+        ${installs.length === 0 && asked.length === 0 ? nothing : html`<div class="store-menu-label">${t("store.installed.permissions")}</div>`}
         ${installs.map((permission) => html`<div class="store-menu-perm">
           <span class="store-menu-perm-label">${labelOf(permission)}</span>
           <lc-switch ?checked=${record.granted.includes(permission)} aria-label=${labelOf(permission)}
@@ -53,18 +54,30 @@ class StoreInstalled extends View {
           const state = record.granted.includes(permission) ? "allow" : record.refused.includes(permission) ? "refuse" : "ask";
           return html`<div class="store-menu-perm">
             <span class="store-menu-perm-label">${labelOf(permission)} · ${PERMISSION_STATE_WORDS[state]}</span>
-            <lc-segmented .options=${PERMISSION_ANSWERS.map(([value, label]) => ({ value, label }))} value=${state}
+            <lc-segmented aria-label=${labelOf(permission)} .options=${PERMISSION_ANSWERS.map(([value, label]) => ({ value, label }))} value=${state}
               @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => void permissions.set("app:" + record.id, permission, /** @type {"allow" | "ask" | "refuse"} */ (event.detail.value))}></lc-segmented>
           </div>`;
         })}
-        <button type="button" role="menuitem" class="danger" @click=${() => void store.uninstall(entry.id)}>Remove</button>
+        <button type="button" role="menuitem" class="danger" @click=${() => store.askRemove(entry.id)}>${t("store.installed.remove")}</button>
       </div>`;
+  }
+
+  _confirmRemove() {
+    const entry = store.remove.value;
+    if (entry === null) return nothing;
+    return html`<carlos-sheet ?open=${true} ?grip=${true} title=${t("store.remove.title", { name: entry.name })} caption=${t("store.remove.body")}
+      @close=${() => store.cancelRemove()}>
+      <div slot="actions" class="store-sheet-actions">
+        <button type="button" class="store-btn" data-action="cancel-remove" @click=${() => store.cancelRemove()}>${t("store.remove.cancel")}</button>
+        <button type="button" class="store-btn primary" data-action="confirm-remove" @click=${() => void store.confirmRemove()}>${t("store.remove.remove")}</button>
+      </div>
+    </carlos-sheet>`;
   }
 
   commandItems() {
     return [
-      { id: "add-site", icon: "os-plus", short: "add a site", long: "add a site" },
-      { id: "search", icon: "os-search", short: "search", long: "search" },
+      { id: "add-site", icon: "os-plus", short: t("store.command.addSite"), long: t("store.command.addSite") },
+      { id: "search", icon: "os-search", short: t("store.command.search"), long: t("store.command.search") },
     ];
   }
 
@@ -79,10 +92,11 @@ class StoreInstalled extends View {
     const menu = store.menu.value;
     return html`<div class="store-page store-installed">
       ${installed.length === 0
-        ? html`<lc-empty-state description="Nothing installed yet. Add a site, or pick one in the catalogue."></lc-empty-state>`
+        ? html`<lc-empty-state description=${t("store.installed.empty")}></lc-empty-state>`
         : html`<div class="store-rows">${installed.map((entry) => this._row(entry))}</div>`}
       <carlos-command-bar .items=${this.commandItems()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.command(event)}></carlos-command-bar>
       ${menu === null ? nothing : this._menu(menu)}
+      ${this._confirmRemove()}
     </div>`;
   }
 }

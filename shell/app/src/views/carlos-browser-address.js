@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { splitAddress } from "../lib/address.js";
 
 /**
@@ -35,17 +36,17 @@ class BrowserAddress extends View.props({
           ${parts !== null && parts.secure
             ? html`<lc-icon name="os-lock"></lc-icon>`
             : insecure
-              ? "Not secure"
+              ? t("browser.address.notSecure")
               : parts !== null
                 ? parts.scheme
                 : nothing}
         </span>
         <div class="addr-display" ?hidden=${this.focused}>
-          <span class=${"addr-host" + (url.length === 0 ? " placeholder" : "")}>${url.length === 0 ? "Search or enter a URL" : parts !== null ? parts.host : url}</span>
+          <span class=${"addr-host" + (url.length === 0 ? " placeholder" : "")}>${url.length === 0 ? t("browser.address.placeholder") : parts !== null ? parts.host : url}</span>
           <span class="addr-rest">${parts !== null ? parts.rest : ""}</span>
         </div>
-        <lc-search class="addr-field" ?hidden=${!this.focused} .query=${this.text} placeholder="Search or enter a URL"
-          aria-label="Address" spellcheck="false"
+        <lc-search class="addr-field" ?hidden=${!this.focused} .query=${this.text} placeholder=${t("browser.address.placeholder")}
+          aria-label=${t("browser.address.aria")} spellcheck="false"
           @search-input=${(/** @type {CustomEvent<string>} */ event) => this.$emit("carlos-browser-address", { type: "input", value: event.detail })}
           @focusin=${(/** @type {FocusEvent} */ event) => {
             if (!this.focused) this.$emit("carlos-browser-address", { type: "focus" });

@@ -117,7 +117,7 @@ class TasksApp extends View {
       <div class="tasks-head" ?hidden=${!rootView}>
         ${rootView ? html`
           <div class="tasks-eyebrow">${t("tasks.eyebrow")}</div>
-          <lc-segmented class="pivots tasks-pivots" block
+          <lc-segmented class="pivots tasks-pivots" block label=${t("tasks.viewLabel")}
             .options=${[{ value: "today", label: t("tasks.view.today") }, { value: "projects", label: t("tasks.view.projects") }, { value: "duties", label: t("tasks.view.duties") }]}
             value=${view}
             @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => tasks.setView(/** @type {"today" | "projects" | "duties"} */ (event.detail.value))}></lc-segmented>

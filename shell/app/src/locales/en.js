@@ -14,5 +14,6 @@ import tasks from "./en/tasks.js";
 import camera from "./en/camera.js";
 import onboarding from "./en/onboarding.js";
 import permissions from "./en/permissions.js";
+import looks from "./en/looks.js";
 
-export default { shell, lock, home, keyboard, settings, store, browser, files, photos, music, phone, messages, tasks, camera, onboarding, permissions };
+export default { shell, lock, home, keyboard, settings, store, browser, files, photos, music, phone, messages, tasks, camera, onboarding, permissions, looks };

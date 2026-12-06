@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { colourFor, letterFor } from "../lib/browser.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
@@ -25,10 +26,10 @@ class BrowserTabstrip extends View.props({
   /** @param {BrowserTab} tab */
   _tab(tab) {
     return html`
-      <button type="button" class=${"tab" + (tab.id === this.activeId ? " on" : "")} title=${tab.url.length > 0 ? tab.url : "New tab"} @click=${() => this.$emit("carlos-browser-tabstrip", { type: "select", id: tab.id })}>
+      <button type="button" class=${"tab" + (tab.id === this.activeId ? " on" : "")} title=${tab.url.length > 0 ? tab.url : t("browser.newTab")} @click=${() => this.$emit("carlos-browser-tabstrip", { type: "select", id: tab.id })}>
         ${this._favicon(tab)}
-        <span class="title">${tab.title.length > 0 ? tab.title : "New tab"}</span>
-        <span class="tab-close" role="button" aria-label="Close tab" title="Close tab" @click=${(/** @type {Event} */ event) => {
+        <span class="title">${tab.title.length > 0 ? tab.title : t("browser.newTab")}</span>
+        <span class="tab-close" role="button" aria-label=${t("browser.tab.close")} title=${t("browser.tab.close")} @click=${(/** @type {Event} */ event) => {
           event.stopPropagation();
           this.$emit("carlos-browser-tabstrip", { type: "close", id: tab.id });
         }}>×</span>
@@ -40,7 +41,7 @@ class BrowserTabstrip extends View.props({
     return html`
       <div class="titlebar tabbar" style="height:var(--layout-titlebar)">
         ${this.tabs.map((tab) => key(tab.id, this._tab(tab)))}
-        <button type="button" class="new" style="height:100%" aria-label="New tab" title="New tab" @click=${() => this.$emit("carlos-browser-tabstrip", { type: "new" })}><lc-icon name="os-plus"></lc-icon></button>
+        <button type="button" class="new" style="height:100%" aria-label=${t("browser.tab.newTab")} title=${t("browser.tab.newTab")} @click=${() => this.$emit("carlos-browser-tabstrip", { type: "new" })}><lc-icon name="os-plus"></lc-icon></button>
       </div>
     `;
   }

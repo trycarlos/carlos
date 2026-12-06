@@ -4,7 +4,8 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
-import { PLACE_ICONS, gigabytes } from "../lib/files.js";
+import { t } from "@lightstart/i18n";
+import { PLACE_ICONS, gigabytes, placeName } from "../lib/files.js";
 
 /** @import { Place, Storage } from "../../../contract.ts" */
 
@@ -21,11 +22,11 @@ class FilesPlaces extends View.props({
     const free = storage !== null && typeof storage.free === "number" ? storage.free : 0;
     const used = total > 0 ? Math.max(0, Math.min(100, ((total - free) / total) * 100)) : 0;
     const sections = [{
-      label: "Places",
+      label: t("files.places.label"),
       items: this.places.map((place) => ({
         id: place.path,
         icon: "os-" + (PLACE_ICONS[place.id] ?? "folder"),
-        text: place.name,
+        text: placeName(place.id, place.name),
         on: place.path === this.path,
       })),
     }];
@@ -33,11 +34,11 @@ class FilesPlaces extends View.props({
       <carlos-nav-pane class="places" .sections=${sections}
         @navigate=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.$emit("carlos-files-places", { type: "navigate", path: event.detail.id })}>
         <div>
-          <div class="label">Storage</div>
+          <div class="label">${t("files.storage.label")}</div>
           <div class="drive">
-            <div><b>Data</b><span>${total > 0 ? " \u00b7 " + gigabytes(free) + " free of " + gigabytes(total) : " \u00b7 unknown"}</span></div>
+            <div><b>${t("files.storage.data")}</b><span>${total > 0 ? t("files.storage.freeOf", { free: gigabytes(free), total: gigabytes(total) }) : t("files.storage.unknown")}</span></div>
             <div class="bar"><i style=${"width:" + used + "%"}></i></div>
-            <div class="drive-note">The system is sealed apart.</div>
+            <div class="drive-note">${t("files.storage.note")}</div>
           </div>
         </div>
       </carlos-nav-pane>

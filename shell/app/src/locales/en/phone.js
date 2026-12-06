@@ -1,5 +1,6 @@
 export default {
   eyebrow: "Phone",
+  pivotLabel: "Phone sections",
   pivot: {
     recents: "recents",
     people: "people",

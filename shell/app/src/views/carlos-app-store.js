@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import store from "../controllers/store.js";
 import windows from "../controllers/windows.js";
 import { STORE_PLACES, shelves } from "../lib/store.js";
@@ -16,9 +17,10 @@ class StoreApp extends View {
     const place = store.place.value;
     const selected = store.category.value;
     const app = store.app.value;
+    const placeTitle = STORE_PLACES.find((entry) => entry.id === place)?.title ?? place;
     return html`<div class="store-app" data-place=${place}>
-      <aside class="store-nav" aria-label="Store">
-        <div class="store-nav-eyebrow">Store</div>
+      <aside class="store-nav" aria-label=${t("store.nav.aria")}>
+        <div class="store-nav-eyebrow">${t("store.nav.eyebrow")}</div>
         <div class="store-nav-items">
           ${STORE_PLACES.map((item) => html`<button type="button" class=${"store-nav-item" + (item.id === place && selected === null ? " on" : "")}
             data-place=${item.id} @click=${() => store.setPlace(/** @type {"discover" | "categories" | "installed"} */ (item.id))}>
@@ -26,7 +28,7 @@ class StoreApp extends View {
             <span>${item.title}</span>
           </button>`)}
         </div>
-        <div class="store-nav-label">Categories</div>
+        <div class="store-nav-label">${t("store.nav.categories")}</div>
         <div class="store-nav-items">
           ${groups.map((group) => html`<button type="button" class=${"store-nav-item" + (place === "categories" && selected === group.label ? " on" : "")}
             data-category=${group.label} @click=${() => store.setCategory(group.label)}>
@@ -39,15 +41,15 @@ class StoreApp extends View {
         ${app === null ? html`
           <div class="store-head">
             <div class="store-head-left">
-              <div class="store-eyebrow">Store</div>
-              <lc-segmented class="pivots store-pivots" block
+              <div class="store-eyebrow">${t("store.nav.eyebrow")}</div>
+              <lc-segmented class="pivots store-pivots" block aria-label=${t("store.nav.aria")}
                 .options=${STORE_PLACES.map((item) => ({ value: item.id, label: item.label }))}
                 value=${place}
                 @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => store.setPlace(/** @type {"discover" | "categories" | "installed"} */ (event.detail.value))}></lc-segmented>
-              <h1 class="store-headline">${place}</h1>
+              <h1 class="store-headline">${placeTitle}</h1>
             </div>
-            <lc-search class="store-field" .query=${store.query.value} placeholder="Search apps and sites"
-              aria-label="Search apps and sites" spellcheck="false"
+            <lc-search class="store-field" .query=${store.query.value} placeholder=${t("store.search.placeholder")}
+              aria-label=${t("store.search.aria")} spellcheck="false"
               @search-input=${(/** @type {CustomEvent<string>} */ event) => store.setQuery(event.detail)}></lc-search>
           </div>` : nothing}
         ${app !== null

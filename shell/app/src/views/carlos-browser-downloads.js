@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @import { DownloadItem } from "../lib/browser.js" */
 
@@ -16,13 +17,13 @@ class BrowserDownloads extends View.props({
     return html`
       <div class="fly" ?hidden=${!this.open}>
         <div class="fly-head">
-          <span>Downloads</span>
-          <span class="fly-open" role="button" @click=${() => this.$emit("carlos-browser-downloads", { type: "open-folder" })}>Open folder</span>
+          <span>${t("browser.downloads.title")}</span>
+          <span class="fly-open" role="button" @click=${() => this.$emit("carlos-browser-downloads", { type: "open-folder" })}>${t("browser.downloads.openFolder")}</span>
         </div>
         ${items.length === 0
-          ? html`<lc-empty-state description="No downloads yet."></lc-empty-state>`
+          ? html`<lc-empty-state description=${t("browser.downloads.empty")}></lc-empty-state>`
           : items.map((item) => key(item.id, html`<carlos-browser-download-row .item=${item}></carlos-browser-download-row>`))}
-        <div class="fly-foot">Downloads land in Home › Downloads.</div>
+        <div class="fly-foot">${t("browser.downloads.foot")}</div>
       </div>
     `;
   }

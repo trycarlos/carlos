@@ -4,6 +4,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { SORT_CHOICES } from "../lib/files.js";
 
 /** @import { SortKey } from "../lib/files.js" */
@@ -34,15 +35,15 @@ class FilesSheets extends View.props({
     if (prompt === null) return nothing;
     return html`
       <carlos-sheet class="prompt" ?open=${true} ?grip=${true} title=${prompt.title} @close=${() => this.$emit("carlos-files-sheets", { type: "prompt-close" })}>
-        ${prompt.value !== undefined ? html`<lc-input class="prompt-input" spellcheck="false" .value=${prompt.value} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-files-sheets", { type: "prompt-value", value: event.detail.value })} @keydown=${(/** @type {KeyboardEvent} */ event) => {
+        ${prompt.value !== undefined ? html`<lc-input class="prompt-input" spellcheck="false" aria-label=${prompt.title} .value=${prompt.value} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-files-sheets", { type: "prompt-value", value: event.detail.value })} @keydown=${(/** @type {KeyboardEvent} */ event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
           this.$emit("carlos-files-sheets", { type: "prompt-finish", value: prompt.value });
         }}></lc-input>` : nothing}
         ${typeof prompt.note === "string" && prompt.note.length > 0 ? html`<div class="prompt-note">${prompt.note}</div>` : nothing}
         <div slot="actions" class="prompt-actions">
-          <button type="button" class="fbtn" @click=${() => this.$emit("carlos-files-sheets", { type: "prompt-close" })}>Cancel</button>
-          <button type="button" class="fbtn primary" @click=${() => this.$emit("carlos-files-sheets", { type: "prompt-finish", value: prompt.value === undefined ? true : prompt.value })}>${prompt.confirm ?? "OK"}</button>
+          <button type="button" class="fbtn" @click=${() => this.$emit("carlos-files-sheets", { type: "prompt-close" })}>${t("files.prompt.cancel")}</button>
+          <button type="button" class="fbtn primary" @click=${() => this.$emit("carlos-files-sheets", { type: "prompt-finish", value: prompt.value === undefined ? true : prompt.value })}>${prompt.confirm ?? t("files.prompt.ok")}</button>
         </div>
       </carlos-sheet>
     `;
@@ -51,7 +52,7 @@ class FilesSheets extends View.props({
   _sort() {
     if (!this.sortOpen) return nothing;
     return html`
-      <carlos-sheet class="files-sort" ?open=${true} ?grip=${true} title="Sort by" @close=${() => this.$emit("carlos-files-sheets", { type: "sort-close" })}>
+      <carlos-sheet class="files-sort" ?open=${true} ?grip=${true} title=${t("files.sort.title")} @close=${() => this.$emit("carlos-files-sheets", { type: "sort-close" })}>
         <div class="sort-options">
           ${SORT_CHOICES.map(([id, label]) => html`
             <button type="button" class=${"sort-option" + (this.sortKey === id ? " on" : "")} @click=${() => this.$emit("carlos-files-sheets", { type: "sort-key", key: id })}>
@@ -61,7 +62,7 @@ class FilesSheets extends View.props({
           `)}
         </div>
         <div class="sort-directions">
-          ${/** @type {Array<[boolean, string]>} */ ([[true, "Ascending"], [false, "Descending"]]).map(([ascending, label]) => html`
+          ${/** @type {Array<[boolean, string]>} */ ([[true, t("files.sort.ascending")], [false, t("files.sort.descending")]]).map(([ascending, label]) => html`
             <button type="button" class=${"sort-direction" + (this.sortAscending === ascending ? " on" : "")} @click=${() => this.$emit("carlos-files-sheets", { type: "sort-ascending", ascending })}>${label}</button>
           `)}
         </div>

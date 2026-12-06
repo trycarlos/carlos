@@ -1,1 +1,87 @@
-export default {};
+export default {
+  eyebrow: "Arquivos",
+  places: {
+    label: "Locais",
+    home: "Início",
+    downloads: "Downloads",
+    documents: "Documentos",
+    music: "Músicas",
+    pictures: "Imagens",
+  },
+  storage: {
+    label: "Armazenamento",
+    data: "Dados",
+    freeOf: " · {free} livres de {total}",
+    unknown: " · desconhecido",
+    note: "O sistema fica selado à parte.",
+  },
+  crumb: {
+    home: "Início",
+  },
+  items: {
+    one: "{count} item",
+    other: "{count} itens",
+  },
+  columns: {
+    name: "Nome",
+    modified: "Data de modificação",
+    type: "Tipo",
+    size: "Tamanho",
+  },
+  commands: {
+    newFolder: "Nova pasta",
+    rename: "Renomear",
+    delete: "Apagar",
+    search: "Buscar",
+    sort: "Ordenar",
+    select: "Selecionar",
+    open: "Abrir",
+    cancel: "Cancelar",
+  },
+  selected: "{count} selecionados",
+  sort: {
+    title: "Ordenar por",
+    name: "Nome",
+    modified: "Data de modificação",
+    size: "Tamanho",
+    kind: "Tipo",
+    ascending: "Crescente",
+    descending: "Decrescente",
+  },
+  prompt: {
+    cancel: "Cancelar",
+    ok: "OK",
+    create: "Criar",
+    newFolderTitle: "Nova pasta",
+    newFolderValue: "Nova pasta",
+    renameTitle: "Renomear",
+    deleteOne: "Apagar \u201c{name}\u201d?",
+    deleteMany: "Apagar {count} itens?",
+    goesNow: "Vai direto: ainda não há lixeira.",
+    goNow: "Vão direto: ainda não há lixeira.",
+  },
+  status: {
+    selected: "1 item selecionado, {size}",
+    selectedFolder: "1 item selecionado, Pasta",
+  },
+  search: {
+    folder: "Buscar em {name}",
+    thisFolder: "Buscar nesta pasta",
+    close: "Fechar busca",
+  },
+  empty: {
+    noMatch: "Nenhum arquivo corresponde",
+  },
+  address: {
+    back: "Voltar",
+    forward: "Avançar",
+    up: "Acima",
+    refresh: "Atualizar",
+  },
+  row: {
+    folder: "Pasta",
+    file: "Arquivo",
+    today: "Hoje, {time}",
+    yesterday: "Ontem, {time}",
+  },
+};

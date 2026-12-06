@@ -2,6 +2,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { downloadIcon, downloadMeta } from "../lib/browser.js";
 
 /** @import { DownloadItem } from "../lib/browser.js" */
@@ -19,7 +20,7 @@ class BrowserDownloadRow extends View.props({
       <lc-list-row static class="dl">
         <span slot="leading" class="k" style=${"background:" + colour}><lc-icon name=${"os-" + (glyph)}></lc-icon></span>
         <div slot="label">
-          <div class="n" title=${item.state === "failed" ? item.url + " (failed)" : item.url}>${name}</div>
+          <div class="n" title=${item.state === "failed" ? t("browser.outside.failed", { url: item.url }) : item.url}>${name}</div>
           <div class="m">${downloadMeta(item)}</div>
           ${item.state === "progress" && item.total > 0 ? html`<div class="bar"><i style=${"width:" + percent + "%"}></i></div>` : nothing}
         </div>

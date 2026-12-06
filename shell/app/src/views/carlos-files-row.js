@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { dateText, formatBytes, kindOf } from "../lib/files.js";
 
 /** @import { Entry } from "../../../contract.ts" */
@@ -63,7 +64,8 @@ class FilesRow extends View.props({
   }
 
   _sub() {
-    const details = [this.entry.type || (this.entry.kind === "folder" ? "Folder" : "File")];
+    const fallback = this.entry.kind === "folder" ? t("files.row.folder") : t("files.row.file");
+    const details = [this.entry.type || fallback];
     if (this.entry.kind !== "folder") details.push(formatBytes(this.entry.size));
     const when = dateText(this.entry.modified);
     if (when.length > 0) details.push(when);
@@ -73,7 +75,7 @@ class FilesRow extends View.props({
   render() {
     const entry = this.entry;
     const [iconName, color] = kindOf(entry);
-    const type = entry.type || (entry.kind === "folder" ? "Folder" : "File");
+    const type = entry.type || (entry.kind === "folder" ? t("files.row.folder") : t("files.row.file"));
     return html`
       <div
         class=${"row" + (this.selected ? " on" : "")}

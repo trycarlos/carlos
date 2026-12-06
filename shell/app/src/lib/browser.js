@@ -7,6 +7,20 @@
 
 /** @import { Installed } from "../../../contract.ts" */
 
+import { t } from "@lightstart/i18n";
+
+/**
+ * A key's text in the current language, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const text = (key, fallback, params) => {
+  const value = t(key, params);
+  return value === key ? fallback : value;
+};
+
 /**
  * @typedef {{
  *   id: string,
@@ -77,7 +91,7 @@ export const opensInFrame = (url, hosts) => {
 export const hostForTab = (url) => {
   const host = hostOf(url);
   if (host.length > 0) return host;
-  return url.length > 0 ? url : "New tab";
+  return url.length > 0 ? url : text("browser.newTab", "New tab");
 };
 
 /**
@@ -217,11 +231,18 @@ export const formatBytes = (value) => {
  * @returns {string}
  */
 export const downloadMeta = (item) => {
-  if (item.state === "done") return formatBytes(item.total > 0 ? item.total : item.received) + " · Saved";
-  if (item.state === "failed") return "Failed";
-  if (item.total > 0) return formatBytes(item.received) + " of " + formatBytes(item.total);
-  if (item.state === "progress") return formatBytes(item.received) + " · Downloading";
-  return "Starting…";
+  if (item.state === "done") return formatBytes(item.total > 0 ? item.total : item.received) + " · " + text("browser.download.saved", "Saved");
+  if (item.state === "failed") return text("browser.download.failed", "Failed");
+  if (item.total > 0) {
+    const done = formatBytes(item.received);
+    const total = formatBytes(item.total);
+    return text("browser.download.of", done + " of " + total, { done, total });
+  }
+  if (item.state === "progress") {
+    const done = formatBytes(item.received);
+    return done + " · " + text("browser.download.downloading", "Downloading");
+  }
+  return text("browser.download.starting", "Starting…");
 };
 
 /**
@@ -230,11 +251,18 @@ export const downloadMeta = (item) => {
  * @returns {string}
  */
 export const downloadState = (item) => {
-  if (item.state === "done") return "done";
-  if (item.state === "failed") return "failed";
-  if (item.total > 0) return "progress " + formatBytes(item.received) + " / " + formatBytes(item.total);
-  if (item.state === "progress") return "progress " + formatBytes(item.received);
-  return "started";
+  if (item.state === "done") return text("browser.download.done", "done");
+  if (item.state === "failed") return text("browser.download.failedState", "failed");
+  if (item.total > 0) {
+    const done = formatBytes(item.received);
+    const total = formatBytes(item.total);
+    return text("browser.download.progressOf", "progress " + done + " / " + total, { done, total });
+  }
+  if (item.state === "progress") {
+    const done = formatBytes(item.received);
+    return text("browser.download.progress", "progress " + done, { done });
+  }
+  return text("browser.download.started", "started");
 };
 
 /**

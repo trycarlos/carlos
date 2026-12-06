@@ -7,6 +7,7 @@ export default {
     addDuty: "Adicionar tarefa fixa",
     edit: "Editar",
   },
+  viewLabel: "Visões das tarefas",
   view: {
     today: "hoje",
     projects: "projetos",

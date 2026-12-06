@@ -1,1 +1,87 @@
-export default {};
+export default {
+  eyebrow: "Files",
+  places: {
+    label: "Places",
+    home: "Home",
+    downloads: "Downloads",
+    documents: "Documents",
+    music: "Music",
+    pictures: "Pictures",
+  },
+  storage: {
+    label: "Storage",
+    data: "Data",
+    freeOf: " · {free} free of {total}",
+    unknown: " · unknown",
+    note: "The system is sealed apart.",
+  },
+  crumb: {
+    home: "Home",
+  },
+  items: {
+    one: "{count} item",
+    other: "{count} items",
+  },
+  columns: {
+    name: "Name",
+    modified: "Date modified",
+    type: "Type",
+    size: "Size",
+  },
+  commands: {
+    newFolder: "New folder",
+    rename: "Rename",
+    delete: "Delete",
+    search: "Search",
+    sort: "Sort",
+    select: "Select",
+    open: "Open",
+    cancel: "Cancel",
+  },
+  selected: "{count} selected",
+  sort: {
+    title: "Sort by",
+    name: "Name",
+    modified: "Date modified",
+    size: "Size",
+    kind: "Kind",
+    ascending: "Ascending",
+    descending: "Descending",
+  },
+  prompt: {
+    cancel: "Cancel",
+    ok: "OK",
+    create: "Create",
+    newFolderTitle: "New folder",
+    newFolderValue: "New folder",
+    renameTitle: "Rename",
+    deleteOne: "Delete \u201c{name}\u201d?",
+    deleteMany: "Delete {count} items?",
+    goesNow: "It goes straight away: there is no trash yet.",
+    goNow: "They go straight away: there is no trash yet.",
+  },
+  status: {
+    selected: "1 item selected, {size}",
+    selectedFolder: "1 item selected, Folder",
+  },
+  search: {
+    folder: "Search {name}",
+    thisFolder: "Search this folder",
+    close: "Close search",
+  },
+  empty: {
+    noMatch: "No files match",
+  },
+  address: {
+    back: "Back",
+    forward: "Forward",
+    up: "Up",
+    refresh: "Refresh",
+  },
+  row: {
+    folder: "Folder",
+    file: "File",
+    today: "Today, {time}",
+    yesterday: "Yesterday, {time}",
+  },
+};

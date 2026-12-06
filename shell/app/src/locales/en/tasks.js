@@ -7,6 +7,7 @@ export default {
     addDuty: "Add duty",
     edit: "Edit",
   },
+  viewLabel: "Task views",
   view: {
     today: "today",
     projects: "projects",

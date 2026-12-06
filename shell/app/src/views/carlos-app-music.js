@@ -102,7 +102,7 @@ class MusicApp extends MusicBase {
       <main class="music-main">
         <div class="music-head">
           <div class="music-eyebrow">${t("music.eyebrow")}</div>
-          <lc-segmented class="pivots music-pivots" block scrollable
+          <lc-segmented class="pivots music-pivots" block scrollable label=${t("music.placeLabel")}
             .options=${PLACES.map((item) => ({ value: item.id, label: labelOf(/** @type {"now" | "collection"} */ (item.id)) }))}
             value=${place}
             @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => music.setPlace(/** @type {"now" | "collection"} */ (event.detail.value))}></lc-segmented>

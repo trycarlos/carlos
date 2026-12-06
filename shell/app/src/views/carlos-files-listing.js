@@ -4,6 +4,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @import { Entry } from "../../../contract.ts" */
 /** @import { RowEvent } from "./carlos-files-row.js" */
@@ -35,13 +36,13 @@ class FilesListing extends View.props({
     return html`
       <main class="file-list">
         <div class="cols">
-          <span>Name</span><span>Date modified</span><span>Type</span><span>Size</span>
+          <span>${t("files.columns.name")}</span><span>${t("files.columns.modified")}</span><span>${t("files.columns.type")}</span><span>${t("files.columns.size")}</span>
         </div>
         <div class="rows" data-cascade>
           ${this.entries.map((entry) => key(entry.name, html`<carlos-files-row .entry=${entry} .selected=${this._selected(entry)}
             .compact=${this.compact} .selectMode=${this.selectMode}
             @carlos-files-row=${(/** @type {CustomEvent<RowEvent>} */ event) => this._row(entry, event.detail)}></carlos-files-row>`))}
-          ${this.compact && this.entries.length === 0 && this.filter.trim().length > 0 ? html`<lc-empty-state description="No files match"></lc-empty-state>` : nothing}
+          ${this.compact && this.entries.length === 0 && this.filter.trim().length > 0 ? html`<lc-empty-state description=${t("files.empty.noMatch")}></lc-empty-state>` : nothing}
         </div>
       </main>
     `;

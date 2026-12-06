@@ -126,7 +126,7 @@ class PhoneApp extends PhoneBase {
         <div class="phone-head">
           <div class="phone-eyebrow">${t("phone.eyebrow")}</div>
           ${view === "person" ? nothing : html`
-            <lc-segmented class="pivots phone-pivots" block
+            <lc-segmented class="pivots phone-pivots" block label=${t("phone.pivotLabel")}
               .options=${PIVOTS.map((id) => ({ value: id, label: t("phone.pivot." + id) }))}
               value=${view}
               @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => phone.setView(event.detail.value)}></lc-segmented>

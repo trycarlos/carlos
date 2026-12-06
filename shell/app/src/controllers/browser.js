@@ -1,4 +1,5 @@
 import { Controller } from "@lightstart/light/controller/class";
+import { t } from "@lightstart/i18n";
 import { computed, event, signal } from "@lightstart/light/signals";
 import windows from "./windows.js";
 import apps from "./apps.js";
@@ -67,9 +68,9 @@ class Browser extends Controller {
   /** @type {import("@lightstart/light/signals").Computed<string>} */
   activeTitle = computed(() => {
     const tab = this.activeTab();
-    if (tab === null) return "No tabs";
+    if (tab === null) return t("browser.noTabs");
     if (tab.pageTitle.length > 0) return tab.pageTitle;
-    return tab.url.length > 0 ? tab.url : "New tab";
+    return tab.url.length > 0 ? tab.url : t("browser.newTab");
   });
 
   /** @type {Set<(event: SiteNotificationEvent) => void>} */
@@ -277,7 +278,7 @@ class Browser extends Controller {
     if (tab === null) return;
     const raw = typeof title === "string" ? title.trim() : "";
     const host = hostOf(tab.url).replace(/^www\./, "");
-    const label = raw.length > 0 ? raw : host.length > 0 ? host : "New tab";
+    const label = raw.length > 0 ? raw : host.length > 0 ? host : t("browser.newTab");
     const iconUrl = resolveIcon(icon, tab.url);
     if (tab.title === label && tab.pageTitle === raw && tab.iconUrl === iconUrl) return;
     const changed = raw !== tab.pageTitle;
@@ -371,7 +372,7 @@ class Browser extends Controller {
     const tab = {
       id: "tab-" + String(++this._next),
       url: resolved,
-      title: resolved.length > 0 ? hostForTab(resolved) : "New tab",
+      title: resolved.length > 0 ? hostForTab(resolved) : t("browser.newTab"),
       pageTitle: "",
       loading: resolved.length > 0 && !attachable,
       blocked: 0,

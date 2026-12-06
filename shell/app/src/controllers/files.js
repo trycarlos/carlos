@@ -1,12 +1,26 @@
 import { Controller } from "@lightstart/light/controller/class";
+import { t } from "@lightstart/i18n";
 import system from "./system.js";
 import { computed, signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { formatBytes, joinPath, parentOf, visibleEntries } from "../lib/files.js";
+import { formatCount } from "../lib/locale.js";
 import windows from "./windows.js";
 
 /** @import { Entry, Listing, Place, Storage } from "../../../contract.ts" */
 /** @import { SortKey } from "../lib/files.js" */
+
+/**
+ * A key's text in the current language, or the English fallback when the page has no dictionary.
+ * @param {string} key
+ * @param {string} fallback
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const text = (key, fallback, params) => {
+  const value = t(key, params);
+  return value === key ? fallback : value;
+};
 
 /**
  * The inline prompt: a name field for New folder and Rename, a question for Delete.
@@ -55,16 +69,20 @@ class Files extends Controller {
   visible = computed(() => visibleEntries(this.entries.value, this.filter.value, this.sortKey.value, this.sortAscending.value));
   folderName = computed(() => {
     const path = this.path.value;
-    return path.length > 0 ? path.split("/").pop() ?? "Home" : "Home";
+    const home = text("files.places.home", "Home");
+    return path.length > 0 ? path.split("/").pop() ?? home : home;
   });
   statusItems = computed(() => {
     const count = this.visible.value.length;
-    return String(count) + (count === 1 ? " item" : " items");
+    return text("files.items", formatCount(count) + (count === 1 ? " item" : " items"), { count });
   });
   statusRight = computed(() => {
     if (this.error.value.length > 0) return this.error.value;
     const selected = this.selected.value;
-    return selected === null ? "" : "1 item selected, " + (selected.kind === "folder" ? "Folder" : formatBytes(selected.size));
+    if (selected === null) return "";
+    if (selected.kind === "folder") return text("files.status.selectedFolder", "1 item selected, Folder");
+    const size = formatBytes(selected.size);
+    return text("files.status.selected", "1 item selected, " + size, { size });
   });
   canBack = computed(() => this.position.value > 0);
   canForward = computed(() => this.position.value < this.history.value.length - 1);
@@ -321,7 +339,11 @@ class Files extends Controller {
   }
 
   async newFolder() {
-    const name = await this.promptFor({ title: "New folder", value: "New folder", confirm: "Create" });
+    const name = await this.promptFor({
+      title: text("files.prompt.newFolderTitle", "New folder"),
+      value: text("files.prompt.newFolderValue", "New folder"),
+      confirm: text("files.prompt.create", "Create"),
+    });
     if (typeof name !== "string" || name.trim().length === 0) return;
     try {
       this.applyListing(await backend().call.makeDir(joinPath(this.path.value, name)), this.path.value);
@@ -333,7 +355,11 @@ class Files extends Controller {
   /** @param {Entry | null} target */
   async renameTarget(target) {
     if (target === null) return;
-    const name = await this.promptFor({ title: "Rename", value: target.name, confirm: "Rename" });
+    const name = await this.promptFor({
+      title: text("files.prompt.renameTitle", "Rename"),
+      value: target.name,
+      confirm: text("files.commands.rename", "Rename"),
+    });
     if (typeof name !== "string" || name.trim().length === 0 || name === target.name) return;
     try {
       this.applyListing(await backend().call.rename(joinPath(this.path.value, target.name), name), this.path.value);
@@ -352,11 +378,11 @@ class Files extends Controller {
    */
   async removeTarget(target) {
     const compact = system.size.value === "compact";
-    const note = (target.kind === "folder" ? "" : formatBytes(target.size) + ". ") + "It goes straight away: there is no trash yet.";
+    const note = (target.kind === "folder" ? "" : formatBytes(target.size) + ". ") + text("files.prompt.goesNow", "It goes straight away: there is no trash yet.");
     const answer = await this.promptFor({
-      title: "Delete \u201c" + target.name + "\u201d?",
+      title: text("files.prompt.deleteOne", "Delete \u201c" + target.name + "\u201d?", { name: target.name }),
       note: compact ? note : undefined,
-      confirm: compact ? "Delete" : "OK",
+      confirm: compact ? text("files.commands.delete", "Delete") : text("files.prompt.ok", "OK"),
     });
     if (answer !== true) return;
     try {
@@ -378,12 +404,14 @@ class Files extends Controller {
     const compact = system.size.value === "compact";
     const single = targets[0];
     const note = count === 1
-      ? (single.kind === "folder" ? "" : formatBytes(single.size) + ". ") + "It goes straight away: there is no trash yet."
-      : "They go straight away: there is no trash yet.";
+      ? (single.kind === "folder" ? "" : formatBytes(single.size) + ". ") + text("files.prompt.goesNow", "It goes straight away: there is no trash yet.")
+      : text("files.prompt.goNow", "They go straight away: there is no trash yet.");
     const answer = await this.promptFor({
-      title: count === 1 ? "Delete \u201c" + single.name + "\u201d?" : "Delete " + count + " items?",
+      title: count === 1
+        ? text("files.prompt.deleteOne", "Delete \u201c" + single.name + "\u201d?", { name: single.name })
+        : text("files.prompt.deleteMany", "Delete " + formatCount(count) + " items?", { count }),
       note: compact ? note : undefined,
-      confirm: compact ? "Delete" : "OK",
+      confirm: compact ? text("files.commands.delete", "Delete") : text("files.prompt.ok", "OK"),
     });
     if (answer !== true) return;
     try {

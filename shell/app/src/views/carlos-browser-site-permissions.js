@@ -7,6 +7,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import browser from "../controllers/browser.js";
 import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
@@ -40,7 +41,7 @@ class BrowserSitePermissions extends View.props({
     const kept = all[origin] ?? { granted: [], refused: [] };
     const asked = Object.values(PERMISSIONS).filter((permission) => permission.kind === "asked");
     return html`<carlos-sheet class="site-permissions-sheet" ?open=${true} ?grip=${true}
-      title="Site permissions" caption=${host}
+      title=${t("browser.sitePermissions.title")} caption=${host}
       @close=${() => this.$emit("carlos-browser-site-permissions", { type: "close" })}>
       ${asked.map((permission) => {
         const state = stateOf(kept, permission.id);
@@ -53,7 +54,7 @@ class BrowserSitePermissions extends View.props({
         </div>`;
       })}
       <div slot="actions" class="site-perm-actions">
-        <button type="button" class="site-perm-forget" ?disabled=${origin.length === 0} @click=${() => void browser.forgetSitePermissions(origin)}>Forget this site</button>
+        <button type="button" class="site-perm-forget" ?disabled=${origin.length === 0} @click=${() => void browser.forgetSitePermissions(origin)}>${t("browser.sitePermissions.forget")}</button>
       </div>
     </carlos-sheet>`;
   }

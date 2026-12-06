@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import store from "../controllers/store.js";
 import { askedUses, labelOf } from "../lib/permissions.js";
 import { useSwitches } from "../lib/store.js";
@@ -27,25 +28,23 @@ class StoreInstall extends View {
     const uses = useSwitches(app);
     const asked = askedUses(app.uses);
     return html`<carlos-sheet ?open=${true} ?grip=${true}
-      title=${(update ? "Update " : "Install ") + app.name}
-      caption=${update
-        ? "The same app, with what you choose here."
-        : "It opens as an app of its own, with its own sign-in: nothing it keeps is shared with the browser."}
+      title=${update ? t("store.install.updateTitle", { name: app.name }) : t("store.install.installTitle", { name: app.name })}
+      caption=${update ? t("store.install.updateCaption") : t("store.install.installCaption")}
       @close=${() => store.closeSheet()}>
       <div class="store-sheet-tile"><carlos-store-tile .app=${app} .interactive=${false}></carlos-store-tile></div>
-      ${option("Pin to Start", "Its tile, live with new messages", sheet.start, (on) => store.setSheetToggle("start", on), "start")}
+      ${option(t("store.install.pinToStart"), t("store.install.pinToStartCaption"), sheet.start, (on) => store.setSheetToggle("start", on), "start")}
       ${app.uses.includes("notifications")
-        ? option("Notifications", "Banners, and the list in quick settings", sheet.notifications, (on) => store.setSheetToggle("notifications", on), "notifications")
+        ? option(t("store.install.notifications"), t("store.install.notificationsCaption"), sheet.notifications, (on) => store.setSheetToggle("notifications", on), "notifications")
         : nothing}
       ${app.adapter === null
         ? nothing
-        : option("Phone layout", "The adapter from carlOS", sheet.phone, (on) => store.setSheetToggle("phone", on), "phone")}
+        : option(t("store.install.phoneLayout"), t("store.install.phoneLayoutCaption"), sheet.phone, (on) => store.setSheetToggle("phone", on), "phone")}
       ${uses.map((use) => option(use.label, use.caption, sheet.granted.includes(use.use), (on) => store.setSheetUse(use.use, on), use.use))}
-      ${asked.length === 0 ? nothing : html`<p class="store-sheet-ask">May ask for: ${asked.map(labelOf).join(", ")}</p>`}
+      ${asked.length === 0 ? nothing : html`<p class="store-sheet-ask">${t("store.install.mayAsk", { list: asked.map(labelOf).join(", ") })}</p>`}
       ${sheet.error.length === 0 ? nothing : html`<div class="store-error">${sheet.error}</div>`}
       <div slot="actions" class="store-sheet-actions">
-        <button type="button" class="store-btn" data-action="cancel" @click=${() => store.closeSheet()}>Cancel</button>
-        <button type="button" class="store-btn primary" data-action="confirm" @click=${() => void store.confirmSheet()}>${update ? "Update" : "Install"}</button>
+        <button type="button" class="store-btn" data-action="cancel" @click=${() => store.closeSheet()}>${t("store.install.cancel")}</button>
+        <button type="button" class="store-btn primary" data-action="confirm" @click=${() => void store.confirmSheet()}>${update ? t("store.install.update") : t("store.install.install")}</button>
       </div>
     </carlos-sheet>`;
   }

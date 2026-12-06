@@ -5,6 +5,7 @@
  * failed install gives, without dressing it up.
  */
 import { Controller } from "@lightstart/light/controller/class";
+import { t } from "@lightstart/i18n";
 import { signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import apps from "./apps.js";
@@ -26,7 +27,8 @@ import { backend } from "../lib/backend/index.js";
 const messageOf = (error) => {
   if (error instanceof Error && error.message.length > 0) return error.message;
   const text = String(error);
-  return text === "[object Object]" ? "The Store could not do that." : text;
+  if (text === "[object Object]") return t("store.error");
+  return text;
 };
 
 class Store extends Controller {
@@ -44,6 +46,8 @@ class Store extends Controller {
   sheet = signal(/** @type {StoreSheet | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<Installed | null>} */
   menu = signal(/** @type {Installed | null} */ (null));
+  /** The installed app the Remove sheet is confirming, if any. @type {import("@lightstart/light/signals").Signal<Installed | null>} */
+  remove = signal(/** @type {Installed | null} */ (null));
   addSiteOpen = signal(false);
   addSiteText = signal("");
   error = signal("");
@@ -67,6 +71,10 @@ class Store extends Controller {
           this.closeAddSite();
           return true;
         }
+        if (this.remove.value !== null) {
+          this.cancelRemove();
+          return true;
+        }
         if (this.menu.value !== null) {
           this.closeMenu();
           return true;
@@ -77,6 +85,7 @@ class Store extends Controller {
         this.sheet.value = null;
         this.addSiteOpen.value = false;
         this.menu.value = null;
+        this.remove.value = null;
       },
     }));
     return null;
@@ -148,6 +157,10 @@ class Store extends Controller {
     }
     if (this.addSiteOpen.value) {
       this.closeAddSite();
+      return true;
+    }
+    if (this.remove.value !== null) {
+      this.cancelRemove();
       return true;
     }
     if (this.menu.value !== null) {
@@ -251,6 +264,21 @@ class Store extends Controller {
       this.error.value = message;
       void backend().log("warn", "store: " + message);
     }
+  }
+
+  /** @param {string} id The Remove sheet's two-step ask: the app's data on this phone goes with it. */
+  askRemove(id) {
+    this.remove.value = this.installedFor(id);
+  }
+
+  cancelRemove() {
+    this.remove.value = null;
+  }
+
+  async confirmRemove() {
+    const entry = this.remove.value;
+    this.remove.value = null;
+    if (entry !== null) await this.uninstall(entry.id);
   }
 
   /** @param {string} id */
