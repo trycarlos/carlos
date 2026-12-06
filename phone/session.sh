@@ -519,8 +519,19 @@ SLEEP
   # the console, sent to syslog (logread on postmarketOS, /var/log/messages on Alpine).
   set -- elogind-inhibit --what=handle-power-key --who=carlos --why="the shell handles the power key" sway --config "$config"
   [ -n "$bus" ] && set -- "$bus" -- "$@"
-  "$@" 2>&1 | logger -t carlos-session
+  # Not a pipe into logger: what sway starts (the backend) inherits the output and outlives sway, so
+  # a pipe's logger never saw its end, the script never went on, and greetd never saw the session
+  # end (a crashed sway left the phone black). A fifo carries the output instead, and the script goes
+  # on as soon as sway is gone: it stops what sway left, and greetd logs the user straight back in.
+  log=$XDG_RUNTIME_DIR/carlos-session.log
+  rm -f "$log"
+  mkfifo "$log"
+  logger -t carlos-session < "$log" &
+  logger_pid=$!
+  "$@" > "$log" 2>&1 || true
   stop_old_session
+  kill "$logger_pid" 2>/dev/null || true
+  rm -f "$log"
   exit 0
 fi
 
@@ -532,4 +543,9 @@ if [ "$nested" -eq 1 ]; then
   # nested client): 4/3 makes it 540 logical pixels, as on the phone's own screen.
   echo 'output * scale 1.333333' >> "$config"
 fi
-exec sway --config "$config"
+# Not exec: when sway ends (a crash, Restart now, the phone check), this script stops what sway's
+# exec lines started (the backend, the auto-suspend loop), which would outlive it and keep the
+# session from ending; greetd then sees the session end and logs the user straight back in.
+sway --config "$config" || true
+stop_old_session
+exit 0
