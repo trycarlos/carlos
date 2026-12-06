@@ -1,5 +1,6 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { effect, signal } from "@lightstart/light/signals";
+import { t } from "@lightstart/i18n";
 import { backend } from "../lib/backend/index.js";
 import { cameraLabel, nextCamera } from "../lib/camera.js";
 import photos from "./photos.js";
@@ -99,7 +100,7 @@ class Camera extends Controller {
       this._saved(photo);
     } catch (error) {
       await this._log("warn", "camera: " + String(error));
-      this._toast("Could not save");
+      this._toast(t("camera.saveFailed"));
     } finally {
       this.saving.value = false;
     }
@@ -135,7 +136,7 @@ class Camera extends Controller {
   /** @param {Photo} photo */
   _saved(photo) {
     if (typeof photo.preview === "string" && photo.preview.length > 0) this.lastPreview.value = photo.preview;
-    this._toast("Saved to Pictures");
+    this._toast(t("camera.saved"));
     void this._log("info", "photo saved to " + String(photo.path));
   }
 

@@ -6,6 +6,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 class KeyboardBottom extends View.props({
   layer: T.string({ defaultValue: "letters" }),
@@ -26,16 +27,17 @@ class KeyboardBottom extends View.props({
    * @param {import("@lightstart/light/html").TemplateValue} content
    * @param {string} className
    * @param {string} key
+   * @param {string} [label]
    */
-  _action(action, content, className, key) {
-    return html`<button type="button" tabindex="-1" class=${"key " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"}>${content}</button>`;
+  _action(action, content, className, key, label = "") {
+    return html`<button type="button" tabindex="-1" class=${"key " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"} aria-label=${label === "" ? null : label}>${content}</button>`;
   }
 
   render() {
     return html`<div class="row">
       ${this._action("layer", this.layer === "letters" ? "&123" : "abc", "wide mod", "action:layer")}
-      ${this.layer === "symbols" ? this._action("emoji", "☺", "mod emoji-key", "action:emoji") : this._key(this.side)}
-      ${this._action("space", "space", "space", "action:space")}
+      ${this.layer === "symbols" ? this._action("emoji", "☺", "mod emoji-key", "action:emoji", t("keyboard.emoji")) : this._key(this.side)}
+      ${this._action("space", t("keyboard.space"), "space", "action:space")}
       ${this._key(".")}
       <carlos-keyboard-enter .enter=${this.enter} .down=${this.down}></carlos-keyboard-enter>
     </div>`;

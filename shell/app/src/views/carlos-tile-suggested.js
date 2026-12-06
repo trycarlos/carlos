@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import T from "@lightstart/light/types";
+import { t } from "@lightstart/i18n";
 import start from "../controllers/start.js";
 
 /** @import { HomeTile } from "../lib/home.js" */
@@ -45,29 +46,29 @@ class SuggestedTile extends View.props({
       this.dataset.role = "live";
       this.style.setProperty("--carlos-tile", "var(--color-primary)");
       this.style.removeProperty("--carlos-mark");
-      this.setAttribute("aria-label", "Suggested");
+      this.setAttribute("aria-label", t("home.tile.suggested"));
       return html`
-        <carlos-tile class="ai" .role=${"content"} name="Suggested">
-          <span class="eyebrow">${suggested.from !== undefined && suggested.from.length > 0 ? "From " + suggested.from : "Suggested"}</span>
+        <carlos-tile class="ai" .role=${"content"} name=${t("home.tile.suggested")}>
+          <span class="eyebrow">${suggested.from !== undefined && suggested.from.length > 0 ? t("home.tile.from", { name: suggested.from }) : t("home.tile.suggested")}</span>
           <span class="q">${suggested.offer}</span>
           <span class="why">${suggested.why ?? ""}</span>
         </carlos-tile>
       `;
     }
     this.classList.remove("ai");
-    this.setAttribute("aria-label", "Photos");
+    this.setAttribute("aria-label", t("home.tile.photos"));
     const photo = start.latestPhoto.value;
     if (photo.length > 0) {
       this.classList.remove("has-glyph");
       this.dataset.role = "content";
       this.style.removeProperty("--carlos-mark");
-      return html`<carlos-tile .role=${"content"} name="Photos"><div slot="cover" class="photo" style=${'background-image:url("' + photo + '")'}></div><div class="shade"></div></carlos-tile>`;
+      return html`<carlos-tile .role=${"content"} name=${t("home.tile.photos")}><div slot="cover" class="photo" style=${'background-image:url("' + photo + '")'}></div><div class="shade"></div></carlos-tile>`;
     }
     this.classList.add("has-glyph");
     this.dataset.role = "door";
     this.style.setProperty("--carlos-tile", "var(--color-app-photos)");
     this.style.setProperty("--carlos-mark", "#3ccf6e");
-    return html`<carlos-tile .role=${"door"} name="Photos"><span slot="glyph"><lc-icon name="os-app-photos"></lc-icon></span></carlos-tile>`;
+    return html`<carlos-tile .role=${"door"} name=${t("home.tile.photos")}><span slot="glyph"><lc-icon name="os-app-photos"></lc-icon></span></carlos-tile>`;
   }
 }
 

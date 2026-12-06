@@ -4,6 +4,7 @@ import app from "../app.js";
 import navigation from "./navigation.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
+import { t } from "@lightstart/i18n";
 import { PIN_MAX, PIN_MIN, PIN_PAUSE, pinAppend, pinBackspace, waitText } from "../lib/lock.js";
 
 /** @import { Unlock } from "../../../contract.ts" */
@@ -264,7 +265,7 @@ class Lock extends Controller {
   }
 
   _wrong() {
-    this.pinError.value = "Wrong PIN";
+    this.pinError.value = t("lock.pin.wrong");
     this.pinWrong.value = true;
     this._emitPin("wrong");
     this._shake = setTimeout(() => {

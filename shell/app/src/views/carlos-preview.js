@@ -5,9 +5,11 @@
 
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { appUrl } from "@lightstart/app";
 import appearance from "../controllers/appearance.js";
 import { FONTS, backgroundFile } from "../lib/appearance.js";
+import { localeOf } from "../lib/locale.js";
 import { PREVIEW_HEIGHT, PREVIEW_WIDTH, previewLayout } from "../lib/settings-preview.js";
 
 /**
@@ -38,7 +40,7 @@ class CarlosPreview extends View.props({
           <div class="st"><span>14:32</span><span>4G · 82%</span></div>
           ${layout.tiles.map((tile) => key(tile.id, this.tile(tile.id, place(tile.box, "--carlos-pos:" + tile.pos), picture)))}
           ${layout.dock.map((entry) => key(entry.id, entry.id === "field"
-            ? html`<div class="fld" data-id="field" style=${place(entry.box)}>Search or ask</div>`
+            ? html`<div class="fld" data-id="field" style=${place(entry.box)}>${t("home.preview.searchOrAsk")}</div>`
             : this.dockDoor(entry.id, place(entry.box))))}
           <div class="nav"><i></i><i></i><i class="recents"></i></div>
         </div>
@@ -55,27 +57,27 @@ class CarlosPreview extends View.props({
     if (id === "me") return html`
       <div class="t me" data-id="me" style=${style}>
         <div style=${"position:absolute;inset:0;background-image:" + picture + ";background-size:cover;background-position:center"}></div>
-        <span class="greet">Good afternoon</span>
+        <span class="greet">${t("home.preview.greet")}</span>
         <span class="huge">${this.name}</span>
-        <span class="when">Sunday 22 November · 27°</span>
+        <span class="when">${new Intl.DateTimeFormat(localeOf(), { weekday: "long", day: "numeric", month: "long" }).format(new Date(2026, 10, 22))} · 27°</span>
       </div>
     `;
     if (id === "messages") return html`
       <div class="t live" data-id="messages" style=${style + "--carlos-c:#00aba9"}>
-        <span class="eb">Messages</span>
-        <span class="big spaced">6 new</span>
+        <span class="eb">${t("home.preview.messages")}</span>
+        <span class="big spaced">${t("home.preview.newCount", { count: 6 })}</span>
         <span class="small-line">Mãe, Ana, Bruno</span>
       </div>
     `;
     if (id === "today") return html`
       <div class="t live" data-id="today" style=${style + "--carlos-c:#a20025"}>
-        <span class="eb">Today</span>
+        <span class="eb">${t("home.preview.today")}</span>
         <div class="items">
           <div class="it"><i class="bx"></i><span>Book the flat</span><span class="m">Lisbon trip</span></div>
           <div class="it"><i class="bx"></i><span>Dentist</span><span class="m">16:00 · leave 15:20</span></div>
           <div class="it"><i class="bx"></i><span>Read 30 minutes</span><span class="m">21:00</span></div>
         </div>
-        <div class="prog"><i><b></b></i><span>3 of 7 done</span></div>
+        <div class="prog"><i><b></b></i><span>${t("home.preview.done", { done: 3, total: 7 })}</span></div>
       </div>
     `;
     if (id === "player") return html`
@@ -91,29 +93,29 @@ class CarlosPreview extends View.props({
     if (id === "runs") return html`
       <div class="t live" data-id="runs" style=${style + "--carlos-c:#1ba1e2"}>
         <span class="big" style="font-size:26px">12.4</span>
-        <span class="small-line">km · week</span>
-        <span class="nm">Runs</span>
+        <span class="small-line">${"km · " + t("home.preview.week")}</span>
+        <span class="nm">${t("home.preview.runs")}</span>
       </div>
     `;
     if (id === "suggested") return html`
       <div class="t live" data-id="suggested" style=${style + "--carlos-c:#2d7dff"}>
-        <span class="eb">From Messages</span>
+        <span class="eb">${t("home.preview.from", { name: t("home.preview.messages") })}</span>
         <span class="suggest-line">Make an app for the Lisbon bills?</span>
-        <span class="nm">Suggested</span>
+        <span class="nm">${t("home.preview.suggested")}</span>
       </div>
     `;
-    if (id === "browser") return this.door("browser", "Browser", "#0050ef", "#7aa7ff", "app-browser", "", style);
+    if (id === "browser") return this.door("browser", t("home.preview.browser"), "#0050ef", "#7aa7ff", "app-browser", "", style);
     if (id === "hn") return this.door("hn", "Hacker News", "#ff6600", "#ff8a3d", "", "Y", style);
     if (id === "github") return this.door("github", "GitHub", "#24292f", "#ffffff", "github", "", style);
-    if (id === "files") return this.door("files", "Files", "#f0a30a", "#f6c454", "folder", "", style);
-    if (id === "workshop") return this.door("workshop", "Workshop", "#4b5563", "#d7dde8", "wrench", "", style);
+    if (id === "files") return this.door("files", t("home.preview.files"), "#f0a30a", "#f6c454", "folder", "", style);
+    if (id === "workshop") return this.door("workshop", t("home.preview.workshop"), "#4b5563", "#d7dde8", "wrench", "", style);
     return nothing;
   }
 
   /** @param {string} id @param {string} style */
   dockDoor(id, style) {
-    if (id === "phone") return this.door("phone", "Phone", "#60a917", "#8fdc4a", "phone", "", style, "dk");
-    return this.door("camera", "Camera", "#fa6800", "#ff9a4d", "camera", "", style, "dk");
+    if (id === "phone") return this.door("phone", t("home.preview.phone"), "#60a917", "#8fdc4a", "phone", "", style, "dk");
+    return this.door("camera", t("home.preview.camera"), "#fa6800", "#ff9a4d", "camera", "", style, "dk");
   }
 
   /**

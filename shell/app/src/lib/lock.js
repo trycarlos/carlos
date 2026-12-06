@@ -5,20 +5,25 @@
 
 /** @import { Project, TasksState, TodayItem } from "../../../contract.ts" */
 
+import { t } from "@lightstart/i18n";
+import { localeOf } from "./locale.js";
+
 /** How long the keypad waits after a digit before trying the PIN. */
 export const PIN_PAUSE = 400;
 export const PIN_MIN = 4;
 export const PIN_MAX = 16;
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
 /**
- * The lock's date: "Tuesday, 1 December", as the clock tile writes it.
+ * The lock's date in the person's language: "Tuesday, 1 December", "terça-feira, 1 de dezembro".
  * @param {Date} date
  * @returns {string}
  */
-export const lockDate = (date) => WEEKDAYS[date.getDay()] + ", " + date.getDate() + " " + MONTHS[date.getMonth()];
+export const lockDate = (date) => {
+  const parts = new Intl.DateTimeFormat(localeOf(), { weekday: "long", day: "numeric", month: "long" }).formatToParts(date);
+  /** @param {string} type */
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  return value("weekday") + ", " + value("day") + " " + value("month");
+};
 
 /**
  * One more digit, unless the PIN is already at its longest.
@@ -40,7 +45,12 @@ export const pinBackspace = (digits) => digits.slice(0, -1);
  * @param {number} seconds
  * @returns {string}
  */
-export const waitText = (seconds) => "Try again in " + String(Math.max(1, Math.ceil(seconds))) + " s";
+export const waitText = (seconds) => {
+  const count = Math.max(1, Math.ceil(seconds));
+  const key = "lock.pin.wait";
+  const text = t(key, { seconds: count });
+  return text === key ? "Try again in " + String(count) + " s" : text;
+};
 
 /**
  * @typedef {{ title: string, project: { name: string, color: string } | null }} LockNext

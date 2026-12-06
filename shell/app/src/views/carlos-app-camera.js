@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import camera from "../controllers/camera.js";
 import windows from "../controllers/windows.js";
 
@@ -58,9 +59,9 @@ class CameraApp extends View {
       </div>
       <div class="camtoast" ?hidden=${camera.toast.value === ""}>${camera.toast.value}</div>
       <div class="camband">
-        <button type="button" class=${"lastshot" + (preview.length > 0 ? " filled" : "")} style=${preview.length > 0 ? 'background-image:url("' + preview + '")' : ""} aria-label="Last photo" title="Photos" @click=${() => camera.openPhotos()}></button>
-        <button type="button" class=${"shutter" + (camera.saving.value ? " pressed" : "")} aria-label="Take a photo" title="Take a photo" @click=${() => void camera.shoot()}><i></i></button>
-        <button type="button" class=${"camside" + (camera.switching.value ? " turning" : "")} aria-label="Switch camera" title="Switch camera" ?disabled=${list.cameras.length < 2} @click=${() => void camera.switchCamera()}><lc-icon name="os-reload" size="24"></lc-icon></button>
+        <button type="button" class=${"lastshot" + (preview.length > 0 ? " filled" : "")} style=${preview.length > 0 ? 'background-image:url("' + preview + '")' : ""} aria-label=${t("camera.lastPhoto")} title=${t("camera.photos")} @click=${() => camera.openPhotos()}></button>
+        <button type="button" class=${"shutter" + (camera.saving.value ? " pressed" : "")} aria-label=${t("camera.take")} title=${t("camera.take")} @click=${() => void camera.shoot()}><i></i></button>
+        <button type="button" class=${"camside" + (camera.switching.value ? " turning" : "")} aria-label=${t("camera.switch")} title=${t("camera.switch")} ?disabled=${list.cameras.length < 2} @click=${() => void camera.switchCamera()}><lc-icon name="os-reload" size="24"></lc-icon></button>
       </div>
     </div>`;
   }

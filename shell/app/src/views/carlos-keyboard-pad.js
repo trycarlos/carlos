@@ -7,6 +7,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { PAD } from "../lib/keyboard.js";
 
 class KeyboardPad extends View.props({
@@ -24,10 +25,11 @@ class KeyboardPad extends View.props({
    * @param {string} action
    * @param {import("@lightstart/light/html").TemplateValue} content
    * @param {string} className
+   * @param {string} [label]
    */
-  _action(action, content, className) {
+  _action(action, content, className, label = "") {
     const key = "action:" + action;
-    return html`<button type="button" tabindex="-1" class=${"key pad " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"}>${content}</button>`;
+    return html`<button type="button" tabindex="-1" class=${"key pad " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"} aria-label=${label === "" ? null : label}>${content}</button>`;
   }
 
   render() {
@@ -37,7 +39,7 @@ class KeyboardPad extends View.props({
         ${this._action("layer", "abc", "mod")}
         ${this._key(this.extra)}
         ${this._key("0")}
-        ${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "mod")}
+        ${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "mod", t("keyboard.backspace"))}
         <carlos-keyboard-enter .enter=${this.enter} .down=${this.down}></carlos-keyboard-enter>
       </div>
     `;

@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import clock from "../controllers/clock.js";
 import person from "../controllers/person.js";
 import weather from "../controllers/weather.js";
@@ -17,7 +18,7 @@ class PersonTile extends View.props({
     this.classList.add("tile", "w", "tall", "person");
     this.dataset.role = "content";
     this.style.setProperty("--carlos-tile", "var(--color-primary)");
-    this.setAttribute("aria-label", "Me");
+    this.setAttribute("aria-label", t("home.tile.me"));
   }
 
   render() {

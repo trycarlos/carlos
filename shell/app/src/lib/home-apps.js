@@ -8,6 +8,7 @@
 
 /** @import { App } from "../../../contract.ts" */
 
+import { t } from "@lightstart/i18n";
 import { inkOn, markOf } from "./mark.js";
 import { markOn, markTone } from "./theme.js";
 
@@ -85,6 +86,18 @@ export const homeApps = (input) => {
 };
 
 /**
+ * A dictionary word, or the English it ships with when the page has no dictionary yet.
+ * @param {string} key
+ * @param {string} english
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const word = (key, english, params = {}) => {
+  const text = t(key, params);
+  return text === key ? english : text;
+};
+
+/**
  * What each app has to say on a home, in a few words: new messages (the hub's count per app),
  * missed calls, the tasks left today.
  * @param {{ hub: readonly { id: string, count: number }[], missed: number, tasksLeft: number }} input
@@ -93,8 +106,8 @@ export const homeApps = (input) => {
 export const homeLive = (input) => {
   /** @type {Record<string, string>} */
   const live = {};
-  for (const entry of input.hub) if (entry.count > 0) live[entry.id] = String(entry.count) + " new";
-  if (input.missed > 0) live.phone = String(input.missed) + " missed";
-  if (input.tasksLeft > 0) live.tasks = String(input.tasksLeft) + " left";
+  for (const entry of input.hub) if (entry.count > 0) live[entry.id] = word("home.hub.new", String(entry.count) + " new", { count: entry.count });
+  if (input.missed > 0) live.phone = word("home.hub.missed", String(input.missed) + " missed", { count: input.missed });
+  if (input.tasksLeft > 0) live.tasks = word("home.hub.left", String(input.tasksLeft) + " left", { count: input.tasksLeft });
   return live;
 };

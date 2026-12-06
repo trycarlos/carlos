@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 class KeyboardThird extends View.props({
   chars: T.string({ defaultValue: "" }),
@@ -25,19 +26,20 @@ class KeyboardThird extends View.props({
    * @param {import("@lightstart/light/html").TemplateValue} content
    * @param {string} className
    * @param {string} key
+   * @param {string} [label]
    */
-  _action(action, content, className, key) {
-    return html`<button type="button" tabindex="-1" class=${"key " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"}>${content}</button>`;
+  _action(action, content, className, key, label = "") {
+    return html`<button type="button" tabindex="-1" class=${"key " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"} aria-label=${label === "" ? null : label}>${content}</button>`;
   }
 
   render() {
     const shift = this.shift;
     const shiftClass = "wide mod shift" + (shift === "once" ? " on" : shift === "lock" ? " on lock" : "");
     const lead = this.layer === "letters"
-      ? this._action("shift", html`<lc-icon name="os-shift"></lc-icon>`, shiftClass, "action:shift")
+      ? this._action("shift", html`<lc-icon name="os-shift"></lc-icon>`, shiftClass, "action:shift", t("keyboard.shift"))
       : this._action("layer", "abc", "wide mod", "action:layer");
     return html`<div class="row">
-      ${lead}${[...this.chars].map((base) => this._key(base))}${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "wide mod", "action:backspace")}
+      ${lead}${[...this.chars].map((base) => this._key(base))}${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "wide mod", "action:backspace", t("keyboard.backspace"))}
     </div>`;
   }
 }

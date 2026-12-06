@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import T from "@lightstart/light/types";
+import { t } from "@lightstart/i18n";
 import start from "../controllers/start.js";
 import tasks from "../controllers/tasks.js";
 
@@ -66,19 +67,19 @@ class TodayTile extends View.props({
     return html`
       <carlos-tile class="today" .role=${"content"} .color=${"var(--color-crimson)"}>
         <div class="hd">
-          <span class="eyebrow">Today</span>
-          <button type="button" class="add" aria-label="New task" @click=${(/** @type {Event} */ e) => { e.stopPropagation(); start.launch("tasks"); }}><lc-icon name="os-plus"></lc-icon></button>
+          <span class="eyebrow">${t("home.tile.today")}</span>
+          <button type="button" class="add" aria-label=${t("home.tile.newTask")} @click=${(/** @type {Event} */ e) => { e.stopPropagation(); start.launch("tasks"); }}><lc-icon name="os-plus"></lc-icon></button>
         </div>
         <div class="items">${items.filter((item) => !item.done).slice(0, 3).map((item) => {
           const project = projectOf(item.project);
           return html`<div class="it">
-            <button type="button" class="box" aria-label=${"Mark " + item.title + " done"} @click=${(/** @type {Event} */ e) => { e.stopPropagation(); void tasks.toggle(item.id); }}></button>
+            <button type="button" class="box" aria-label=${t("home.tile.markDone", { title: item.title })} @click=${(/** @type {Event} */ e) => { e.stopPropagation(); void tasks.toggle(item.id); }}></button>
             <span class="t">${item.title}</span>
             <span class="m">${item.time !== null && item.time.length > 0 ? item.time : project === null ? nothing : html`<span class="pdot" style=${"background:" + project.color}></span><span>${project.name}</span>`}</span>
           </div>`;
         })}</div>
         <div class="projs">${projects.map((project) => html`<span class="proj"><span class="pdot" style=${"background:" + project.color}></span><span>${project.name}</span><b>${project.open}</b></span>`)}</div>
-        <div class="ft"><span class="bar"><i style=${"width:" + (total > 0 ? Math.round((done / total) * 100) : 0) + "%"}></i></span><span>${done} of ${total} done</span></div>
+        <div class="ft"><span class="bar"><i style=${"width:" + (total > 0 ? Math.round((done / total) * 100) : 0) + "%"}></i></span><span>${t("home.tile.done", { done, total })}</span></div>
       </carlos-tile>
     `;
   }

@@ -4,6 +4,8 @@
  * after five minutes when a fetch fails.
  */
 
+import { localeOf } from "./locale.js";
+
 export const PLACE = Object.freeze({ place: "Rio de Janeiro", latitude: -22.9068, longitude: -43.1729 });
 export const REFRESH = 30 * 60 * 1000;
 export const RETRY = 5 * 60 * 1000;
@@ -40,11 +42,14 @@ export const parseWeather = (data) => {
   return { temp: Math.round(temperature), code, icon: iconFor(code), place: PLACE.place };
 };
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
 /**
- * "Tuesday 1 December".
+ * "Tuesday 1 December", "terça-feira 1 de dezembro".
  * @param {Date} date
+ * @returns {string}
  */
-export const longDate = (date) => WEEKDAYS[date.getDay()] + " " + date.getDate() + " " + MONTHS[date.getMonth()];
+export const longDate = (date) => {
+  const parts = new Intl.DateTimeFormat(localeOf(), { weekday: "long", day: "numeric", month: "long" }).formatToParts(date);
+  /** @param {string} type */
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  return [value("weekday"), value("day"), value("month")].filter((part) => part.length > 0).join(" ");
+};

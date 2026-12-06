@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { withClickOutside } from "@lightstart/components/mixins/click-outside.js";
 import { withEscapeKey } from "@lightstart/components/mixins/escape-key.js";
 import { withKeyTap } from "@lightstart/components/mixins/key-tap.js";
@@ -141,7 +142,7 @@ class DesktopStartView extends StartBase {
     const date = dateParts(clock.now.value);
     return html`
       <div class="desktop-group">
-        <h2>Everyday</h2>
+        <h2>${t("home.desktop.everyday")}</h2>
         <div class="tiles">
           ${EVERYDAY.map((id) => appById(id)).map((app) => (app === null ? nothing : this.appTile(app)))}
           ${this.tile({
@@ -176,7 +177,7 @@ class DesktopStartView extends StartBase {
   pinned() {
     return html`
       <div class="desktop-group">
-        <h2>Pinned sites</h2>
+        <h2>${t("home.desktop.pinnedSites")}</h2>
         <div class="tiles">${apps.installed.value.filter((record) => record.start === true).map((record) => this.pinnedTile(record))}</div>
       </div>
     `;
@@ -205,7 +206,7 @@ class DesktopStartView extends StartBase {
   list() {
     const groups = groupByLetter(filterEntries(start.listEntries(), desktop.filter.value));
     return html`<div class="list">
-      <div class="head">All apps</div>
+      <div class="head">${t("home.desktop.allApps")}</div>
       ${groups.map((group) => html`<div class="letter">${group.letter}</div>${group.entries.map((entry) => key(entry.name, this.row(entry)))}`)}
     </div>`;
   }

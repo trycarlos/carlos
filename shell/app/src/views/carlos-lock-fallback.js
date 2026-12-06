@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import clock from "../controllers/clock.js";
 import lock from "../controllers/lock.js";
 import { lockDate } from "../lib/lock.js";
@@ -17,7 +18,7 @@ class LockFallback extends View {
       <div class="lock-fallback">
         <div class="lock-fallback-time">${clockText(now)}</div>
         <div class="lock-fallback-date">${lockDate(now)}</div>
-        <button type="button" class="lock-fallback-unlock" @click=${() => void unlock()}>Unlock</button>
+        <button type="button" class="lock-fallback-unlock" @click=${() => void unlock()}>${t("lock.fallback.unlock")}</button>
       </div>
     `;
   }

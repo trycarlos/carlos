@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import { attachBackdrop } from "../attach/backdrop.js";
 import { element, html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import homeLook from "../controllers/home-look.js";
 import look from "../controllers/look.js";
 import hub from "../controllers/hub.js";
@@ -80,14 +81,14 @@ class StartView extends View {
     const unread = hub.summary.value.apps.find((entry) => entry.id === "messages")?.count ?? 0;
     return html`
       <div class="dock4" slot="dock">
-        <button type="button" class="sq" data-role="door" style="--carlos-mark:#8fdc4a" aria-label=${missed > 0 ? "Phone, " + missed + " missed call" + (missed === 1 ? "" : "s") : "Phone"} @click=${() => start.launch("phone")}>
+        <button type="button" class="sq" data-role="door" style="--carlos-mark:#8fdc4a" aria-label=${missed > 0 ? t("home.start.missedCall", { count: missed }) : t("home.start.phone")} @click=${() => start.launch("phone")}>
           <carlos-tile .role=${"door"} style="--carlos-tile-glyph-size:28px;--carlos-tile-glyph-inset:0"><span slot="glyph"><lc-icon name="os-phone"></lc-icon></span>${missed > 0 ? html`<span class="n">${missed}</span>` : nothing}</carlos-tile>
         </button>
-        <button type="button" class="sq" data-role="door" style="--carlos-mark:#7aa7ff" aria-label="Browser" @click=${() => start.launch("browser")}><carlos-tile .role=${"door"} style="--carlos-tile-glyph-size:28px;--carlos-tile-glyph-inset:0"><span slot="glyph"><lc-icon name="os-globe"></lc-icon></span></carlos-tile></button>
-        <button type="button" class="sq" data-role="door" style="--carlos-mark:#4fd2c8" aria-label=${unread > 0 ? "Messages, " + unread + " new" : "Messages"} @click=${() => start.launch("messages")}>
+        <button type="button" class="sq" data-role="door" style="--carlos-mark:#7aa7ff" aria-label=${t("home.start.browser")} @click=${() => start.launch("browser")}><carlos-tile .role=${"door"} style="--carlos-tile-glyph-size:28px;--carlos-tile-glyph-inset:0"><span slot="glyph"><lc-icon name="os-globe"></lc-icon></span></carlos-tile></button>
+        <button type="button" class="sq" data-role="door" style="--carlos-mark:#4fd2c8" aria-label=${unread > 0 ? t("home.start.messagesNew", { count: unread }) : t("home.start.messages")} @click=${() => start.launch("messages")}>
           <carlos-tile .role=${"door"} style="--carlos-tile-glyph-size:28px;--carlos-tile-glyph-inset:0"><span slot="glyph"><lc-icon name="os-message"></lc-icon></span>${unread > 0 ? html`<span class="n">${unread}</span>` : nothing}</carlos-tile>
         </button>
-        <button type="button" class="sq" data-role="door" style="--carlos-mark:#ff9a4d" aria-label="Camera" @click=${() => start.launch("camera")}><carlos-tile .role=${"door"} style="--carlos-tile-glyph-size:28px;--carlos-tile-glyph-inset:0"><span slot="glyph"><lc-icon name="os-camera"></lc-icon></span></carlos-tile></button>
+        <button type="button" class="sq" data-role="door" style="--carlos-mark:#ff9a4d" aria-label=${t("home.start.camera")} @click=${() => start.launch("camera")}><carlos-tile .role=${"door"} style="--carlos-tile-glyph-size:28px;--carlos-tile-glyph-inset:0"><span slot="glyph"><lc-icon name="os-camera"></lc-icon></span></carlos-tile></button>
       </div>
     `;
   }
@@ -112,7 +113,7 @@ class StartView extends View {
         }}></carlos-component-frame>`;
     return html`
       <div class="start-pages" @pointerdown=${(/** @type {PointerEvent} */ e) => this._down(e)} @pointerup=${(/** @type {PointerEvent} */ e) => this._up(e)} @pointercancel=${() => { this._drag = null; }}>
-        <div class="start-page start-page-list"><div class="list"><div class="head">All apps</div>${this.list()}</div></div>
+        <div class="start-page start-page-list"><div class="list"><div class="head">${t("home.start.allApps")}</div>${this.list()}</div></div>
         <div class="start-page start-page-tiles">
           <lc-tile-grid class="home-grid" fit columns="4" gap="6" @grid-layout=${(/** @type {CustomEvent<{ unit: number, step: number, out: number }>} */ e) => this._layout(e)}>
             ${start.tiles.value.map((entry, index) => this.tile(entry, index))}

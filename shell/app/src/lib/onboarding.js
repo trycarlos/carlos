@@ -3,14 +3,27 @@
  * one shows. Pure, so the controller and the view agree.
  */
 
+import { t } from "@lightstart/i18n";
+
 export const STEP_COUNT = 5;
+
+/**
+ * A dictionary word, or the English it ships with when the page has no dictionary yet.
+ * @param {string} key
+ * @param {string} english
+ * @returns {string}
+ */
+const word = (key, english) => {
+  const text = t(key);
+  return text === key ? english : text;
+};
 
 /**
  * The label of the one button in the foot of a step.
  * @param {number} step
  * @returns {string}
  */
-export const primaryLabel = (step) => (step === 0 || step === STEP_COUNT - 1 ? "Start" : "Continue");
+export const primaryLabel = (step) => (step === 0 || step === STEP_COUNT - 1 ? word("onboarding.primary.start", "Start") : word("onboarding.primary.continue", "Continue"));
 
 /**
  * The first letter of a name, capitalised; "" when there is no name.

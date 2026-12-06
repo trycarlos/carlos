@@ -5,12 +5,20 @@
 
 /** @import { Cameras } from "../../../contract.ts" */
 
+import { t } from "@lightstart/i18n";
+
 /**
  * The label of the camera in use, or "Camera" when the backend names none.
  * @param {Cameras} cameras
  * @returns {string}
  */
-export const cameraLabel = (cameras) => cameras.cameras.find((camera) => camera.id === cameras.current)?.label ?? "Camera";
+export const cameraLabel = (cameras) => {
+  const label = cameras.cameras.find((camera) => camera.id === cameras.current)?.label;
+  if (label !== undefined) return label;
+  const key = "camera.label";
+  const text = t(key);
+  return text === key ? "Camera" : text;
+};
 
 /**
  * The camera after the one in use, wrapping to the first; null when there is only one (or none).

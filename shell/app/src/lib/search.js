@@ -4,6 +4,19 @@
  * Portuguese) read out of the title into a caption: "Dentist tomorrow at 3pm" is "Dentist",
  * "Tomorrow · 15:00 · a task".
  */
+
+import { t } from "@lightstart/i18n";
+
+/**
+ * A dictionary word, or the English it ships with when the page has no dictionary yet.
+ * @param {string} key
+ * @param {string} english
+ * @returns {string}
+ */
+const word = (key, english) => {
+  const text = t(key);
+  return text === key ? english : text;
+};
 /**
  * @param {string} value
  * @returns {boolean}
@@ -20,15 +33,15 @@ export const looksLikeAddress = (value) => {
   return host.includes(".") && !host.startsWith(".") && !host.includes("..") && !host.endsWith(".");
 };
 const DAY_WORDS = [
-  { re: /\b(?:today|hoje)\b/gi, label: "Today" },
-  { re: /\b(?:tomorrow|amanh[aã])(?![a-zà-ú])/gi, label: "Tomorrow" },
-  { re: /\b(?:sunday|domingo)\b/gi, label: "Sunday" },
-  { re: /\b(?:monday|segunda(?:-feira)?)\b/gi, label: "Monday" },
-  { re: /\b(?:tuesday|ter[cç]a(?:-feira)?)\b/gi, label: "Tuesday" },
-  { re: /\b(?:wednesday|quarta(?:-feira)?)\b/gi, label: "Wednesday" },
-  { re: /\b(?:thursday|quinta(?:-feira)?)\b/gi, label: "Thursday" },
-  { re: /\b(?:friday|sexta(?:-feira)?)\b/gi, label: "Friday" },
-  { re: /\b(?:saturday|s[aá]bado)\b/gi, label: "Saturday" },
+  { re: /\b(?:today|hoje)\b/gi, key: "today", label: "Today" },
+  { re: /\b(?:tomorrow|amanh[aã])(?![a-zà-ú])/gi, key: "tomorrow", label: "Tomorrow" },
+  { re: /\b(?:sunday|domingo)\b/gi, key: "sunday", label: "Sunday" },
+  { re: /\b(?:monday|segunda(?:-feira)?)\b/gi, key: "monday", label: "Monday" },
+  { re: /\b(?:tuesday|ter[cç]a(?:-feira)?)\b/gi, key: "tuesday", label: "Tuesday" },
+  { re: /\b(?:wednesday|quarta(?:-feira)?)\b/gi, key: "wednesday", label: "Wednesday" },
+  { re: /\b(?:thursday|quinta(?:-feira)?)\b/gi, key: "thursday", label: "Thursday" },
+  { re: /\b(?:friday|sexta(?:-feira)?)\b/gi, key: "friday", label: "Friday" },
+  { re: /\b(?:saturday|s[aá]bado)\b/gi, key: "saturday", label: "Saturday" },
 ];
 
 const TIME_PATTERNS = [
@@ -51,13 +64,13 @@ export const readTask = (text) => {
   /** @type {string | null} */
   let day = null;
   let dayAt = -1;
-  for (const word of DAY_WORDS)
-    for (const match of text.matchAll(word.re)) {
+  for (const entry of DAY_WORDS)
+    for (const match of text.matchAll(entry.re)) {
       const start = match.index ?? 0;
       spans.push({ start, end: start + match[0].length });
       if (start > dayAt) {
         dayAt = start;
-        day = word.label;
+        day = word("home.search.day." + entry.key, entry.label);
       }
     }
 
@@ -99,5 +112,6 @@ export const readTask = (text) => {
   const parts = [];
   if (day !== null) parts.push(day);
   if (time !== null) parts.push(time);
-  return { title, caption: parts.length > 0 ? parts.join(" · ") + " · a task" : "a task" };
+  const task = word("home.search.task", "a task");
+  return { title, caption: parts.length > 0 ? parts.join(" · ") + " · " + task : task };
 };

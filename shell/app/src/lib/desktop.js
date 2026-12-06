@@ -4,10 +4,9 @@
  * of All apps. No DOM: the views and `window-drag` keep the pointers and the elements.
  */
 
+import { t } from "@lightstart/i18n";
+import { localeOf } from "./locale.js";
 import { pad } from "./time.js";
-
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export const MIN_WIDTH = 420;
 export const MIN_HEIGHT = 260;
@@ -34,11 +33,12 @@ export const clockParts = (date) => ({
  * @param {Date} date
  * @returns {{ day: string, weekday: string, month: string }}
  */
-export const dateParts = (date) => ({
-  day: String(date.getDate()),
-  weekday: WEEKDAYS[date.getDay()],
-  month: MONTHS[date.getMonth()],
-});
+export const dateParts = (date) => {
+  const parts = new Intl.DateTimeFormat(localeOf(), { weekday: "long", month: "long" }).formatToParts(date);
+  /** @param {string} type */
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  return { day: String(date.getDate()), weekday: value("weekday"), month: value("month") };
+};
 
 /**
  * Where a drag of a title bar puts the window: it follows the pointer but keeps a strip of its
@@ -109,4 +109,8 @@ export const groupByLetter = (entries) => {
  * @param {number} count
  * @returns {string}
  */
-export const tabLabel = (count) => String(count) + (count === 1 ? " tab" : " tabs");
+export const tabLabel = (count) => {
+  const key = "home.desktop.tabs";
+  const text = t(key, { count });
+  return text === key ? String(count) + (count === 1 ? " tab" : " tabs") : text;
+};

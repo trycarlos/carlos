@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import files from "../controllers/files.js";
 import windows from "../controllers/windows.js";
 
@@ -26,11 +27,11 @@ class DesktopIconsView extends View {
     return html`
       <button type="button" class="ic" @click=${() => this.home()}>
         <span class="app-icon files"><lc-icon name="os-app-files"></lc-icon></span>
-        <span>Home</span>
+        <span>${t("home.desktop.home")}</span>
       </button>
       <button type="button" class="ic" @click=${() => this.downloads()}>
         <span class="app-icon" style="background:#3d8bf2"><lc-icon name="os-download"></lc-icon></span>
-        <span>Downloads</span>
+        <span>${t("home.desktop.downloads")}</span>
       </button>
     `;
   }

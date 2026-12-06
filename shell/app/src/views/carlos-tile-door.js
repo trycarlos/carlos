@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import start from "../controllers/start.js";
 import apps from "../controllers/apps.js";
 
@@ -18,6 +19,15 @@ class DoorTile extends View.props({
     this.addEventListener("click", () => this.open());
   }
 
+  /** @param {{ name: string, app?: string }} door @returns {string} */
+  _nameOf(door) {
+    if (door.app === "store") return t("home.tile.store");
+    if (door.app === "files") return t("home.tile.files");
+    if (door.app === "settings") return t("home.tile.settings");
+    if (door.name === "Workshop") return t("home.tile.workshop");
+    return door.name;
+  }
+
   open() {
     const door = this.entry?.door;
     if (door === undefined) return;
@@ -29,12 +39,13 @@ class DoorTile extends View.props({
   render() {
     const door = this.entry?.door;
     if (door === undefined) return nothing;
+    const name = this._nameOf(door);
     this.style.setProperty("--carlos-tile", door.color);
     this.style.setProperty("--carlos-mark", door.mark);
     this.classList.toggle("ink", door.ink === true);
-    this.setAttribute("aria-label", door.name);
+    this.setAttribute("aria-label", name);
     return html`
-      <carlos-tile .role=${"door"} name=${door.name} ?ink=${door.ink === true}>
+      <carlos-tile .role=${"door"} name=${name} ?ink=${door.ink === true}>
         <span slot="glyph">${door.image !== undefined ? html`<img src=${door.image} alt="" />` : door.glyph !== undefined ? html`<lc-icon name=${"os-" + door.glyph}></lc-icon>` : door.text !== undefined ? html`<span style="font:600 40px 'Noto Sans', sans-serif">${door.text}</span>` : html`<lc-icon name="os-apps"></lc-icon>`}</span>
       </carlos-tile>
     `;

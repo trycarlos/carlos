@@ -6,6 +6,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { EMOJI } from "../lib/keyboard.js";
 
 class KeyboardEmoji extends View.props({
@@ -22,10 +23,11 @@ class KeyboardEmoji extends View.props({
    * @param {string} action
    * @param {import("@lightstart/light/html").TemplateValue} content
    * @param {string} className
+   * @param {string} [label]
    */
-  _action(action, content, className) {
+  _action(action, content, className, label = "") {
     const key = "action:" + action;
-    return html`<button type="button" tabindex="-1" class=${"key " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"}>${content}</button>`;
+    return html`<button type="button" tabindex="-1" class=${"key " + className + (this.down.includes(key) ? " down" : "")} data-action=${action} data-key=${key} data-repeat=${action === "backspace" ? "true" : "false"} aria-label=${label === "" ? null : label}>${content}</button>`;
   }
 
   render() {
@@ -33,8 +35,8 @@ class KeyboardEmoji extends View.props({
       ${EMOJI.map((row) => html`<div class="row">${row.map((glyph) => this._key(glyph))}</div>`)}
       <div class="row">
         ${this._action("layer", "abc", "wide mod")}
-        ${this._action("space", "space", "space")}
-        ${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "wide mod")}
+        ${this._action("space", t("keyboard.space"), "space")}
+        ${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "wide mod", t("keyboard.backspace"))}
         <carlos-keyboard-enter .enter=${this.enter} .down=${this.down}></carlos-keyboard-enter>
       </div>
     `;

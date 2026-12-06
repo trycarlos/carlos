@@ -1,6 +1,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
+import { t } from "@lightstart/i18n";
 import navigation, { LAYER } from "./navigation.js";
 import notifications from "./notifications.js";
 import start from "./start.js";
@@ -102,7 +103,7 @@ class Search extends Controller {
       void backend().log("warn", "task: " + String(error));
       return;
     }
-    notifications.notify({ app: "tasks", appName: "Tasks", title: parsed.title, text: chosen === null ? "Added to Inbox" : "Added to " + chosen.name });
+    notifications.notify({ app: "tasks", appName: t("home.tile.tasks"), title: parsed.title, text: chosen === null ? t("home.search.addedInbox") : t("home.search.addedTo", { name: chosen.name }) });
   }
 }
 

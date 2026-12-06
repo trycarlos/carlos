@@ -5,18 +5,19 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
-/** @type {Readonly<Record<string, string>>} */
-const WORDS = Object.freeze({ done: "Done", go: "Go", next: "Next", previous: "Back", search: "Search", send: "Send" });
+/** The hints with a word on the key. @type {ReadonlySet<string>} */
+const WORDS = new Set(["done", "go", "next", "previous", "search", "send"]);
 
 class KeyboardEnter extends View.props({
   enter: T.string({ defaultValue: "enter" }),
   down: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
 }) {
   render() {
-    const word = WORDS[this.enter];
+    const word = WORDS.has(this.enter) ? t("keyboard.enter." + this.enter) : undefined;
     const down = this.down.includes("action:enter");
-    return html`<button type="button" tabindex="-1" class=${"key wide enter" + (word === undefined ? "" : " word") + (down ? " down" : "")} data-action="enter" data-key="action:enter" data-repeat="false" data-enter=${this.enter}>${word === undefined ? html`<lc-icon name="os-enter"></lc-icon>` : word}</button>`;
+    return html`<button type="button" tabindex="-1" class=${"key wide enter" + (word === undefined ? "" : " word") + (down ? " down" : "")} data-action="enter" data-key="action:enter" data-repeat="false" data-enter=${this.enter} aria-label=${word ?? t("keyboard.enter.enter")}>${word === undefined ? html`<lc-icon name="os-enter"></lc-icon>` : word}</button>`;
   }
 }
 

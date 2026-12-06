@@ -4,6 +4,8 @@
  * sites), the newest message and up to three senders, newest first.
  */
 
+import { t } from "@lightstart/i18n";
+
 /**
  * @typedef {{ number: string, last: string, at: number, unread: number }} SmsConversation
  * @typedef {{ unread: number, title: string, text: string, at: number }} SiteState
@@ -45,17 +47,30 @@ export const summarize = (conversations, sites) => {
 };
 
 /**
+ * A dictionary word, or the English it ships with when the page has no dictionary yet.
+ * @param {string} key
+ * @param {string} english
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const word = (key, english, params = {}) => {
+  const text = t(key, params);
+  return text === key ? english : text;
+};
+
+/**
  * How long ago, as the hub writes it: now, 5 min, 3 h, yesterday, 4 d.
  * @param {number} at
  * @param {number} now
+ * @returns {string}
  */
 export const ago = (at, now) => {
   if (!Number.isFinite(at)) return "";
   const minutes = Math.floor(Math.max(0, now - at) / 60000);
-  if (minutes < 1) return "now";
-  if (minutes < 60) return minutes + " min";
+  if (minutes < 1) return word("home.hub.ago.now", "now");
+  if (minutes < 60) return word("home.hub.ago.minutes", minutes + " min", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return hours + " h";
-  if (hours < 48) return "yesterday";
-  return Math.floor(hours / 24) + " d";
+  if (hours < 24) return word("home.hub.ago.hours", hours + " h", { count: hours });
+  if (hours < 48) return word("home.hub.ago.yesterday", "yesterday");
+  return word("home.hub.ago.days", Math.floor(hours / 24) + " d", { count: Math.floor(hours / 24) });
 };
