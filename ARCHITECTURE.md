@@ -329,6 +329,13 @@ version. `Installed` adds what the person chose: what it was allowed and refused
   asset paths, so its bundle works at the root of its own origin on carlOS and under `/locks/<id>/`
   or `/homes/<id>/` in a tab; its build also copies it there into the page. It waits for `window.carlos` (a tab injects it
   on load) and, opened on its own, answers itself through `@carlos/host/dev`'s stand-in (its `src/app.js`).
+- **What is installed is checked**: the catalogue is signed with carlOS's package key (the
+  backend refuses one whose `catalogue.json.sig` does not verify against
+  `/etc/apk/keys/carlos-packages.rsa.pub`, `shell/src/signature.ts`, and keeps the last good one);
+  it carries each Light bundle's `files.json` hash, and `files.json` each file's sha256, so a
+  bundle is kept only when every byte matches. A developer's own bundle (Settings › About ›
+  Developer options, an install from an address) skips the signature and is marked Developer; its
+  `uses` still go through the broker.
 - **The Store** (`carlos-app-store` and its parts, the `store` controller) follows its boards:
   discover, categories, installed, an app's page, the install sheet. Search finds catalogue apps.
 
@@ -345,11 +352,12 @@ model, proposed in [`docs/components.md`](docs/components.md), with its own orde
 2. **More of the host API.** Files in an app's own folder (`files:own`), contacts, the person's
    pictures, location, each a permission of the broker's table; a source of position for the
    frames (the GPS through ModemManager or GeoClue).
-3. **Versions and updates.** Versions on the backend, the page and each app; the catalogue signed
-   with the package key and a bundle's files checked against it; Update per app in the Store; a
-   rollback to the previous version, which is already kept.
-4. **The system's gaps.** Setting the PIN (the account's password) from carlOS; the testing
-   channel's repository published beside stable; the Security page out until Alpine has an
+3. **Versions and updates.** The catalogue's first signature committed (`apps/catalogue.json.sig`,
+   made on the Mac by `scripts/sign-catalogue`; until it is, a phone keeps the last catalogue it
+   could check); Update per app in the Store when the catalogue has a newer version; a rollback to
+   an app's previous version, which is already kept.
+4. **The system's gaps.** The testing channel's first publish (`scripts/publish-packages
+   --channel testing`); the Security page out until Alpine has an
    encryption story; Chromium's
    managed policies in the package; host blocking for installed sites (it runs in the Browser's
    frames only); uninstalling an app clears its own partition; downloads checked in an app's own
