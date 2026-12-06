@@ -5,6 +5,7 @@
  */
 import type { ChromiumApp } from "./src/app.ts";
 import { shellService } from "./src/app.ts";
+import { accessService } from "./src/access.ts";
 import type { Files } from "./src/files.ts";
 import { filesService } from "./src/files.ts";
 import type { Photos } from "./src/photos.ts";
@@ -62,6 +63,7 @@ export interface Parts {
 
 export const composeServices = (parts: Parts): Service[] => [
   shellService(parts.app),
+  accessService(parts.app),
   filesService(parts.files),
   photosService(parts.photos),
   musicService(parts.music),

@@ -17,6 +17,12 @@ export interface Api {
   blocklist(): string[];
   /** The hosts of the sites the person pinned on Start, whose notifications the shell catches. */
   setNotifyHosts(hosts: string[]): boolean;
+  /**
+   * Set a frame origin's web permission to granted or denied in every browser context controlled
+   * frames live in (and remember it for contexts that appear later). `permission` is carlOS's
+   * "location", "clipboard-read" or "notifications"; anything else is refused with an error.
+   */
+  framePermission(origin: string, permission: "location" | "clipboard-read" | "notifications", setting: "granted" | "denied"): void;
   /** What Chromium reports about the GPU; `chrome://gpu` cannot open in a controlled frame. */
   gpuInfo(): GpuInfo;
   /** The places Files shows, those that exist under the home. */

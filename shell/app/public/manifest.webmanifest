@@ -33,7 +33,24 @@
       "self"
     ],
     "geolocation": [
-      "self"
+      "self",
+      "*"
+    ],
+    "camera": [
+      "self",
+      "*"
+    ],
+    "microphone": [
+      "self",
+      "*"
+    ],
+    "clipboard-read": [
+      "self",
+      "*"
+    ],
+    "clipboard-write": [
+      "self",
+      "*"
     ]
   }
 }

@@ -19,6 +19,7 @@ import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
 import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts";
+import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { BridgePort, portShim } from "./port.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { GpuInfo, SystemInfo } from "../contract.ts";
@@ -422,6 +423,8 @@ export class ChromiumApp {
   trusted: Set<number>;
   /** Browser contexts whose site permissions were denied already. */
   deniedContexts: Set<string>;
+  /** The frame permissions the page set, by origin and Chromium name; kept for contexts yet to come. */
+  framePermissions: Map<string, FramePermission>;
   /** The fallback identity was announced once. */
   fallbackLogged: boolean;
   /** Controlled frame targets: the only ones allowed to download (see watchDownloads). */
@@ -477,6 +480,7 @@ export class ChromiumApp {
     this.mainFrameId = null;
     this.trusted = new Set();
     this.deniedContexts = new Set();
+    this.framePermissions = new Map();
     this.fallbackLogged = false;
     this.webviewSessions = new Set();
     this.downloadNames = new Map();
@@ -819,6 +823,7 @@ export class ChromiumApp {
     // so the page opens each tab on about:blank and only then sets the tab's URL.
     await this.autoAttach(launched.cdp);
     await this.denyPermissions(launched.cdp, undefined, STARTUP_CALL_TIMEOUT);
+    await this.grantMediaPermissions(launched.cdp);
     // The first load may have started before the bridge was in; reload with it in place.
     await startupSend(launched.cdp, "Page.reload", {}, sessionId);
     // The shell is the screen: its window goes fullscreen (the compositor grants it; headless
@@ -878,6 +883,90 @@ export class ChromiumApp {
         process.stderr.write("carlos-shell: could not deny " + name + ": " + message + "\n");
       }
     }
+  }
+
+  /**
+   * Grant the IWA's own origin the camera and microphone in the browser context it lives in.
+   * Chromium needs the embedder to hold a media permission before a controlled frame may ask for
+   * it; the page still decides each frame's request itself, by answering its permissionrequest.
+   * Not only under a test flag: the frames' own origins stay denied context-wide.
+   * @param cdp
+   */
+  async grantMediaPermissions(cdp: Cdp): Promise<void> {
+    const origin = this.origin;
+    if (!origin.startsWith("isolated-app://")) return;
+    const contexts = new Set<string>();
+    try {
+      const listed = await cdp.send("Target.getTargets");
+      const infos = Array.isArray(listed["targetInfos"]) ? (listed["targetInfos"] as unknown[]) : [];
+      for (const entry of infos) {
+        if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
+        const record = entry as Record<string, unknown>;
+        const url = record["url"];
+        const context = record["browserContextId"];
+        if (typeof url === "string" && url.startsWith("isolated-app://") && typeof context === "string") contexts.add(context);
+      }
+    } catch (error) {
+      process.stderr.write("carlos-shell: could not find the shell's browser context: " + (error instanceof Error ? error.message : String(error)) + "\n");
+    }
+    const known: (string | undefined)[] = contexts.size > 0 ? [...contexts] : [undefined];
+    for (const context of known) {
+      for (const name of ["camera", "microphone"]) {
+        try {
+          const params: Record<string, unknown> = { permission: { name }, setting: "granted", origin };
+          if (context !== undefined) params["browserContextId"] = context;
+          await cdp.send("Browser.setPermission", params);
+        } catch (error) {
+          process.stderr.write("carlos-shell: could not grant " + name + " to the shell: " + (error instanceof Error ? error.message : String(error)) + "\n");
+        }
+      }
+    }
+  }
+
+  /**
+   * Set a frame origin's permission in every browser context controlled frames live in, and keep it
+   * for contexts that appear later. The page decides; this only arranges Chromium's answer. An
+   * invalid origin, permission or setting is refused with an error.
+   * @param origin a bare http(s) origin
+   * @param permission carlOS's "location", "clipboard-read" or "notifications"
+   * @param setting "granted" or "denied"
+   */
+  async framePermission(origin: string, permission: string, setting: string): Promise<void> {
+    const parsed = parseFramePermission(origin, permission, setting);
+    if (parsed === null) throw new Error("framePermission: invalid origin, permission or setting");
+    this.framePermissions.set(parsed.origin + " " + parsed.name, parsed);
+    process.stderr.write("carlos-shell: permission " + parsed.origin + " " + parsed.name + " " + parsed.setting + "\n");
+    const cdp = this.cdp;
+    if (cdp === null) return;
+    for (const context of this.deniedContexts) await this.applyFramePermission(cdp, context, parsed);
+  }
+
+  /**
+   * Apply one kept frame permission in one browser context.
+   * @param cdp
+   * @param browserContextId
+   * @param entry
+   */
+  async applyFramePermission(cdp: Cdp, browserContextId: string, entry: FramePermission): Promise<void> {
+    try {
+      await cdp.send("Browser.setPermission", {
+        permission: { name: entry.name },
+        setting: entry.setting,
+        origin: entry.origin,
+        browserContextId,
+      });
+    } catch (error) {
+      process.stderr.write("carlos-shell: could not set " + entry.name + " for " + entry.origin + ": " + (error instanceof Error ? error.message : String(error)) + "\n");
+    }
+  }
+
+  /**
+   * Apply every kept frame permission in a context that just appeared.
+   * @param cdp
+   * @param browserContextId
+   */
+  async applyFramePermissions(cdp: Cdp, browserContextId: string): Promise<void> {
+    for (const entry of this.framePermissions.values()) await this.applyFramePermission(cdp, browserContextId, entry);
   }
 
   /**
@@ -1230,6 +1319,10 @@ export class ChromiumApp {
         if (typeof context === "string" && !this.deniedContexts.has(context)) {
           this.deniedContexts.add(context);
           await this.denyPermissions(cdp, context);
+          // The context-wide denial must not take back the shell's own media grant, which the
+          // frames' media requests need (grantMediaPermissions).
+          await this.grantMediaPermissions(cdp);
+          await this.applyFramePermissions(cdp, context);
         }
         try {
           await cdp.send("Network.enable", {}, id);
@@ -1250,6 +1343,12 @@ export class ChromiumApp {
           await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: notificationShim(this.notifyHosts) }, id);
         } catch (error) {
           process.stderr.write("carlos-shell: a frame's notifications could not be caught: " + (error instanceof Error ? error.message : String(error)) + "\n");
+        }
+        // The access shim asks the shell before the site's own scripts call for a web permission.
+        try {
+          await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: accessShim() }, id);
+        } catch (error) {
+          process.stderr.write("carlos-shell: a frame's permissions could not be watched: " + (error instanceof Error ? error.message : String(error)) + "\n");
         }
       }
       try {

@@ -303,6 +303,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   const nextId = (prefix: string): string => prefix + String(++serial);
 
   app.handle("systemInfo", () => Promise.resolve({ ...env.system }));
+  app.handle("framePermission", () => Promise.resolve(undefined));
   let person = env.freshPerson === true
     ? { name: "", picture: null as string | null }
     : { name: "Jane Doe", picture: env.profilePicture };

@@ -144,7 +144,59 @@ where it is kept, and the hand Chromium needs where the page has none.
 
 ## How a frame's web permission reaches the broker
 
-*Being measured* (`shell/test/spike-permissions.md`); this section is written from its findings.
+Measured in real Chromium 158 with carlOS's IWA (`shell/test/spike-permissions.md`, rerun with
+`node --test test/spike-permissions.e2e.test.ts`):
+
+- A controlled frame's `permissionrequest` event fires **only for media**, as `"media"`, without
+  saying audio or video; it needs the IWA manifest's `permissions_policy` to name `camera` and
+  `microphone`, the IWA's own origin to hold both permissions in its browser context, and the page
+  to call `request.allow()`. An unanswered event is a refusal.
+- Location, notifications and the clipboard never fire it: Chromium decides them from its
+  per-origin settings, which the backend sets over CDP (`Browser.setPermission` with the frame's
+  origin and browser context; a per-origin setting overrides the context-wide denial carlOS makes
+  at startup, and every partition shares the one context).
+- Nothing tells the shell that a stream is live: no element event, no CDP event.
+
+So a frame's web permission reaches the broker in three parts:
+
+1. **The access shim** (backend, `shell/src/access.ts`), installed by the backend in every
+   controlled frame's main world before the site's scripts run, as the notification shim already
+   is. It wraps `getUserMedia`, `geolocation.getCurrentPosition` / `watchPosition`, and
+   `clipboard.read` / `readText`. Before calling the real one it **asks**: a `carlos-access`
+   DOM event with `{ id, want: ["camera", "microphone"] }` (JSON text), then waits for a
+   `carlos-access-answer` event `{ id, allowed }`; refused, it fails the way Chromium does
+   (`NotAllowedError`, geolocation's `PERMISSION_DENIED`). It **reports** the end of a use
+   (`{ id, stopped: "camera" }` when the tracks it handed out have all ended, `"location"` when a
+   single position is answered or the last watch is cleared).
+2. **The page's relay** (`lib/frame.js`), a content script in the frame's isolated world with the
+   frame's token, as for its fields: it forwards each `carlos-access` event to the shell as a
+   console line with the frame's real `location.origin`. The page knows which frame element the
+   line came from, so the request is attributed to that app or Browser tab, never to what the
+   site says. The answer goes back by `executeScript`.
+3. **Enforcement stays Chromium's**, set only by the shell:
+   - *media*: the backend grants camera and microphone to the IWA's own origin at startup, and the
+     manifest delegates them; the page answers every `permissionrequest` `"media"` with
+     `allow()` only when the broker allowed that frame within the last 10 s, else `deny()`;
+   - *location, clipboard*: the page asks the backend (`framePermission(origin, permission,
+     setting)`) to set the frame origin's setting `granted` before answering an allowed request,
+     back to `denied` after a use allowed only this time, and `denied` when a permission is
+     refused or taken back;
+   - *notifications*: the existing notification shim, for installed apps with notifications on.
+
+The shim only asks; it decides nothing. A site that goes around it (a pristine `getUserMedia` from
+a new iframe) or forges an answer reaches Chromium without the broker's allowance and is refused.
+
+**Signs**: the page marks a permission in use when it allows it (not when the shim says so) and
+clears it when the shim reports the end, the frame navigates away or closes. A site that hides its
+end keeps the sign on longer, never off.
+
+**Taking back** a permission in use reloads the frame, which ends its streams and watches.
+
+Known limits, for later: the backend's per-origin settings are per context, so a Browser tab on the
+same origin as an installed app shares the app's location grant while it lasts; Chromium on the
+phone has no source of position yet (the GPS through ModemManager or GeoClue, given to frames with
+`Emulation.setGeolocationOverride`, is its own step); a system-level sign from PipeWire's capture
+streams and the camera device's users would catch what a page cannot.
 
 ## What changes for app records
 
