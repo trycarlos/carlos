@@ -17,8 +17,21 @@ here = pathlib.Path(__file__).resolve().parent
 base = "https://raw.githubusercontent.com/trycarlos/carlos/main/apps/"
 ID = re.compile(r'^[a-z0-9-]{1,40}$')
 COLOR = re.compile(r'^#[0-9a-f]{6}$')
-USE = re.compile(r'^[a-z]+(:[a-z*-]+)?$')
+USE = re.compile(r'^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$')
 KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
+KNOWN_USES = (
+    "camera",
+    "microphone",
+    "location",
+    "clipboard-read",
+    "notifications",
+    "system:battery",
+    "system:network",
+    "files:pictures",
+    "files:downloads",
+    "contacts:read",
+    "contacts:write",
+)
 LIGHT_MAX_FILES = 500
 LIGHT_MAX_FILE = 5 * 1024 * 1024
 LIGHT_MAX_TOTAL = 30 * 1024 * 1024
@@ -357,6 +370,10 @@ def app_of(raw, where):
         keyboard = keyboard_of(item.get("keyboard"))
         if keyboard is None:
             refuse("keyboard")
+    uses = uses_of(item.get("uses"))
+    for use in uses:
+        if use not in KNOWN_USES:
+            refuse(f"uses {use}")
     record = {
         "id": app_id,
         "kind": kind,
@@ -369,7 +386,7 @@ def app_of(raw, where):
         "entry": entry,
         "window": window_of(item.get("window")),
         "adapter": adapter_of(item.get("adapter")),
-        "uses": uses_of(item.get("uses")),
+        "uses": uses,
         "version": version,
         "lock": lock,
         "home": home,
