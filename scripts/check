@@ -76,6 +76,10 @@ begin "packages/carlos-ui: tests"
 begin "scripts/release: pure parts"
 sh scripts/release.test.sh || fail
 
+begin "docs/apps/host-api.md: up to date with the host's tables"
+node scripts/host-api-reference --check || fail
+node --test scripts/host-api-reference.test.mjs || fail
+
 # apps/catalogue.py rewrites README.md, catalogue.json and the page's demo catalogue from every
 # app record. Running it must leave the tree as it is; a diff means a record changed without the
 # catalogue being regenerated.
