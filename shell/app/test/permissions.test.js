@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import {
+  ALWAYS_ALLOWED,
+  PERMISSIONS,
+  askedUses,
+  decide,
+  installGrants,
+  isPermission,
+  journalLine,
+  keptAfter,
+  labelOf,
+  permissionOf,
+} from "../src/lib/permissions.js";
+
+/** @typedef {import("../src/lib/permissions.js").AppSubject} AppSubject */
+/** @typedef {import("../src/lib/permissions.js").SiteSubject} SiteSubject */
+
+/** @param {Partial<AppSubject>} [changes] @returns {AppSubject} */
+const app = (changes = {}) => ({
+  kind: "app",
+  id: "whatsapp",
+  name: "WhatsApp",
+  appKind: "site",
+  uses: [],
+  granted: [],
+  refused: [],
+  ...changes,
+});
+
+/** @param {Partial<SiteSubject>} [changes] @returns {SiteSubject} */
+const site = (changes = {}) => ({
+  kind: "site",
+  origin: "https://example.com",
+  granted: [],
+  refused: [],
+  ...changes,
+});
+
+describe("the permissions table", () => {
+  it("names every permission carlOS offers, in the person's words", () => {
+    assert.equal(Object.keys(PERMISSIONS).length, 11);
+    assert.deepEqual(PERMISSIONS.camera, {
+      id: "camera",
+      name: "Camera",
+      sentence: "use the camera",
+      kind: "asked",
+      sign: true,
+    });
+    assert.equal(PERMISSIONS.notifications.kind, "install");
+    assert.equal(PERMISSIONS["clipboard-read"].sign, false);
+    assert.equal(isPermission("camera"), true);
+    assert.equal(isPermission("midi"), false);
+    assert.deepEqual(permissionOf("location"), PERMISSIONS.location);
+    assert.equal(permissionOf("midi"), null);
+    assert.deepEqual(ALWAYS_ALLOWED, ["download", "fullscreen", "clipboard-write"]);
+  });
+
+  it("labels an unknown id by turning its separators into spaces", () => {
+    assert.equal(labelOf("camera"), "Camera");
+    assert.equal(labelOf("contacts:write"), "Your contacts");
+    assert.equal(labelOf("system_battery"), "system battery");
+    assert.equal(labelOf("some-new_thing"), "some new thing");
+  });
+
+  it("splits an app's uses into what install grants and what may be asked", () => {
+    const uses = ["notifications", "system:battery", "camera", "microphone", "not-a-permission"];
+    assert.deepEqual(installGrants(uses), ["notifications", "system:battery"]);
+    assert.deepEqual(askedUses(uses), ["camera", "microphone"]);
+  });
+
+  it("keeps the catalogue's uses in step with the table", () => {
+    const source = readFileSync(new URL("../../../apps/catalogue.py", import.meta.url), "utf8");
+    const block = /KNOWN_USES\s*=\s*\(([\s\S]*?)\)/.exec(source);
+    assert.ok(block !== null, "catalogue.py has a KNOWN_USES tuple");
+    const ids = [...block[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(new Set(ids), new Set(Object.keys(PERMISSIONS)));
+  });
+});
+
+describe("deciding a request", () => {
+  it("allows an always-allowed permission for anyone, whatever is kept", () => {
+    assert.deepEqual(decide(site({ refused: ["download"] }), "download"), { verdict: "allow", reason: "" });
+    assert.deepEqual(decide(app({ refused: ["fullscreen"] }), "fullscreen"), { verdict: "allow", reason: "" });
+    assert.deepEqual(decide(app({ appKind: "lockscreen" }), "clipboard-write"), { verdict: "allow", reason: "" });
+  });
+
+  it("refuses a permission carlOS does not offer", () => {
+    assert.deepEqual(decide(app(), "midi"), { verdict: "refuse", reason: "carlOS does not offer midi" });
+    assert.deepEqual(decide(app({ appKind: "lockscreen" }), "midi"), { verdict: "refuse", reason: "carlOS does not offer midi" });
+  });
+
+  it("refuses every permission to a component", () => {
+    for (const appKind of ["lockscreen", "home", "keyboard"])
+      assert.deepEqual(decide(app({ appKind, uses: ["camera"], granted: ["camera"] }), "camera"), {
+        verdict: "refuse",
+        reason: "WhatsApp may use no permission",
+      });
+  });
+
+  it("refuses a request from another origin inside the app's frame", () => {
+    const subject = app({ uses: ["camera"] });
+    assert.deepEqual(decide(subject, "camera", { origin: "https://evil.example", appOrigin: "https://web.whatsapp.com" }), {
+      verdict: "refuse",
+      reason: "the request comes from https://evil.example, not WhatsApp's own origin",
+    });
+    assert.equal(decide(subject, "camera", { origin: "https://web.whatsapp.com", appOrigin: "https://web.whatsapp.com" }).verdict, "ask");
+    assert.equal(decide(subject, "camera", { origin: "https://web.whatsapp.com" }).verdict, "ask");
+  });
+
+  it("refuses an app permission its record does not declare", () => {
+    assert.deepEqual(decide(app({ uses: [] }), "microphone"), {
+      verdict: "refuse",
+      reason: "WhatsApp does not declare microphone in its record",
+    });
+    assert.equal(decide(app({ uses: ["microphone"] }), "microphone").verdict, "ask");
+  });
+
+  it("refuses an install permission to a site even when it was granted", () => {
+    assert.deepEqual(decide(site({ granted: ["notifications"] }), "notifications"), {
+      verdict: "refuse",
+      reason: "notifications is only for installed apps",
+    });
+  });
+
+  it("refuses what was refused before it allows what was granted", () => {
+    const subject = app({ uses: ["camera"], granted: ["camera"], refused: ["camera"] });
+    assert.deepEqual(decide(subject, "camera"), { verdict: "refuse", reason: "the person refused camera for WhatsApp" });
+  });
+
+  it("allows what was granted or allowed only this time", () => {
+    assert.deepEqual(decide(app({ uses: ["camera"], granted: ["camera"] }), "camera"), { verdict: "allow", reason: "" });
+    assert.deepEqual(decide(app({ uses: ["camera"] }), "camera", { once: ["camera"] }), { verdict: "allow", reason: "" });
+    assert.equal(decide(site({ origin: "https://maps.example" }), "location", { once: ["location"] }).verdict, "allow");
+  });
+
+  it("refuses an install permission that is turned off", () => {
+    assert.deepEqual(decide(app({ uses: ["notifications"] }), "notifications"), {
+      verdict: "refuse",
+      reason: "notifications is turned off for WhatsApp",
+    });
+    assert.equal(decide(app({ uses: ["notifications"], granted: ["notifications"] }), "notifications").verdict, "allow");
+  });
+
+  it("refuses an asked permission from an app that is not in front", () => {
+    assert.deepEqual(decide(app({ uses: ["camera"] }), "camera", { front: false }), {
+      verdict: "refuse",
+      reason: "WhatsApp is not in front",
+    });
+    assert.equal(decide(app({ uses: ["camera"] }), "camera", { front: true }).verdict, "ask");
+  });
+
+  it("asks for an asked permission that nothing decided", () => {
+    assert.deepEqual(decide(app({ uses: ["microphone"] }), "microphone"), { verdict: "ask", reason: "" });
+    assert.deepEqual(decide(site(), "camera"), { verdict: "ask", reason: "" });
+  });
+});
+
+describe("keeping an answer", () => {
+  it("moves a permission into the list the answer names and out of the other", () => {
+    assert.deepEqual(keptAfter({ granted: [], refused: [] }, "camera", "allow"), { granted: ["camera"], refused: [] });
+    assert.deepEqual(keptAfter({ granted: ["camera"], refused: [] }, "camera", "refuse"), { granted: [], refused: ["camera"] });
+    assert.deepEqual(keptAfter({ granted: [], refused: ["camera"] }, "camera", "ask"), { granted: [], refused: [] });
+  });
+
+  it("keeps both lists sorted and without duplicates", () => {
+    const kept = keptAfter({ granted: ["microphone", "camera"], refused: ["camera"] }, "camera", "allow");
+    assert.deepEqual(kept, { granted: ["camera", "microphone"], refused: [] });
+    assert.deepEqual(keptAfter(kept, "location", "allow"), { granted: ["camera", "location", "microphone"], refused: [] });
+    assert.deepEqual(keptAfter(kept, "camera", "refuse"), { granted: ["microphone"], refused: ["camera"] });
+  });
+});
+
+describe("the journal", () => {
+  it("writes one line naming the subject, the permission and the verdict", () => {
+    assert.equal(journalLine("WhatsApp", "camera", "allow", ""), "permission WhatsApp camera allowed");
+    assert.equal(journalLine("WhatsApp", "camera", "refuse", "WhatsApp is not in front"), "permission WhatsApp camera refused (WhatsApp is not in front)");
+    assert.equal(journalLine("https://example.com", "location", "ask", ""), "permission https://example.com location asked");
+  });
+});

@@ -445,15 +445,15 @@ describe("store defaults", () => {
     });
   });
 
-  it("installs the defaults once, with their uses, start and notifications", async () => {
+  it("installs the defaults once, with only the install-kind uses, start and notifications", async () => {
     await withStore(async (harness) => {
       harness.bodies.set(
         CATALOGUE_URL,
         catalogueBody(
           [
             validApp({ id: "hn", uses: [] }),
-            validApp({ id: "wa", uses: ["notifications", "location"] }),
-            validApp({ id: "x", uses: ["notifications"] }),
+            validApp({ id: "wa", uses: ["notifications", "location", "system:battery", "camera"] }),
+            validApp({ id: "x", uses: ["notifications", "system:network"] }),
           ],
           BASE,
           [
@@ -470,7 +470,8 @@ describe("store defaults", () => {
       const apps = store.list();
       assert.deepEqual(apps.map((app) => app.id), ["hn", "wa", "x"]);
       assert.deepEqual(apps.map((app) => app.start), [true, false, true]);
-      assert.deepEqual(apps.map((app) => app.granted), [[], ["notifications", "location"], ["notifications"]]);
+      assert.deepEqual(apps.map((app) => app.granted), [[], ["notifications", "system:battery"], ["notifications", "system:network"]]);
+      assert.deepEqual(apps.map((app) => app.refused), [[], [], []]);
       assert.deepEqual(apps.map((app) => app.notifications), [false, true, true]);
       assert.deepEqual(apps.map((app) => app.addedAt), [START, START, START]);
       assert.deepEqual(await readInstalled(harness), apps);
@@ -552,7 +553,65 @@ describe("store installApp", () => {
           validApp({ id: "grant", uses: ["notifications", "location"] }),
           choiceOf({ granted: ["notifications", "camera", "location"] }),
         );
-      assert.deepEqual(answer[0]?.granted, ["notifications", "location"]);
+      assert.deepEqual(answer[0]?.granted, ["location", "notifications"]);
+    });
+  });
+
+  it("keeps refused filtered to the app's uses, sorted and without repeats", async () => {
+    await withStore(async (harness) => {
+      const answer = await (await harness.store()).installApp(
+        validApp({ id: "refuse", uses: ["notifications", "location", "camera"] }),
+        choiceOf({ granted: [], notifications: false, refused: ["location", "camera", "location", "microphone"] }),
+      );
+      assert.deepEqual(answer[0]?.refused, ["camera", "location"]);
+      assert.deepEqual(answer[0]?.granted, []);
+      assert.deepEqual((await readInstalled(harness))[0]?.refused, ["camera", "location"]);
+    });
+  });
+
+  it("keeps an id granted and refused only in refused", async () => {
+    await withStore(async (harness) => {
+      const answer = await (await harness.store()).installApp(
+        validApp({ id: "both", uses: ["location", "camera", "microphone"] }),
+        choiceOf({ notifications: false, granted: ["location", "camera"], refused: ["location", "microphone"] }),
+      );
+      assert.deepEqual(answer[0]?.granted, ["camera"]);
+      assert.deepEqual(answer[0]?.refused, ["location", "microphone"]);
+    });
+  });
+
+  it("reads an old row without refused as an empty list and makes notifications agree", async () => {
+    await withStore(async (harness) => {
+      mkdirSync(harness.share, { recursive: true });
+      writeFileSync(
+        join(harness.share, "installed.json"),
+        JSON.stringify([{ ...validApp({ id: "old", uses: ["notifications", "location"] }), granted: ["location"], start: true, notifications: true, addedAt: 5, updatedAt: 6 }]),
+      );
+      const store = await harness.store();
+      const app = store.list()[0];
+      assert.deepEqual(app?.refused, []);
+      assert.deepEqual(app?.granted, ["location", "notifications"]);
+      assert.equal(app?.notifications, true);
+    });
+  });
+
+  it("lets the notifications switch decide granted, on install and on update", async () => {
+    await withStore(async (harness) => {
+      const store = await harness.store();
+      const first = await store.installApp(
+        validApp({ id: "notify", uses: ["notifications", "location"] }),
+        choiceOf({ granted: ["notifications", "location"], notifications: false }),
+      );
+      assert.equal(first[0]?.notifications, false);
+      assert.deepEqual(first[0]?.granted, ["location"]);
+
+      const answer = await store.updateInstalled(
+        "notify",
+        choiceOf({ granted: ["location"], refused: ["notifications"], notifications: true }),
+      );
+      assert.equal(answer[0]?.notifications, true);
+      assert.deepEqual(answer[0]?.granted, ["location", "notifications"], "the switch adds notifications");
+      assert.deepEqual(answer[0]?.refused, [], "and takes it out of refused");
     });
   });
 
@@ -1080,23 +1139,35 @@ describe("store keyboards", () => {
 });
 
 describe("store updateInstalled", () => {
-  it("changes the grants, the tile and the notifications, keeping addedAt", async () => {
+  it("changes the grants, the refusals, the tile and the notifications, keeping addedAt", async () => {
     await withStore(async (harness) => {
       const store = await harness.store();
-      const first = await store.installApp(validApp({ id: "update" }), choiceOf());
+      const first = await store.installApp(validApp({ id: "update", uses: ["notifications", "location", "camera", "microphone"] }), choiceOf());
       harness.clock.advance(10000);
 
       const answer = await store.updateInstalled(
         "update",
-        choiceOf({ granted: ["location", "camera"], start: false, notifications: false }),
+        choiceOf({ granted: ["location", "camera"], refused: ["camera", "microphone"], start: false, notifications: false }),
       );
       assert.equal(answer[0]?.addedAt, first[0]?.addedAt);
       assert.equal(answer[0]?.updatedAt, START + 10000);
       assert.deepEqual(answer[0]?.granted, ["location"]);
+      assert.deepEqual(answer[0]?.refused, ["camera", "microphone"]);
       assert.equal(answer[0]?.start, false);
       assert.equal(answer[0]?.notifications, false);
       assert.deepEqual(await readInstalled(harness), answer);
       assert.equal(harness.emitted.length, 2);
+    });
+  });
+
+  it("keeps the existing refusals when the choice leaves refused out", async () => {
+    await withStore(async (harness) => {
+      const store = await harness.store();
+      await store.installApp(validApp({ id: "keep-refused" }), choiceOf({ granted: [], refused: ["location"] }));
+
+      const answer = await store.updateInstalled("keep-refused", choiceOf({ granted: ["notifications"] }));
+      assert.deepEqual(answer[0]?.refused, ["location"]);
+      assert.deepEqual(answer[0]?.granted, ["notifications"]);
     });
   });
 

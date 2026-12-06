@@ -1,0 +1,201 @@
+/**
+ * @file The one table of what an app may do on carlOS, and the single rule that decides it
+ * (`docs/permissions.md`). This module holds the permissions, whose answer is kept by the broker,
+ * and `decide()`, which is pure: it reads the table, the subject's record and what is kept, and
+ * returns allow, refuse or ask with a sentence for the journal. It has no DOM, no signals and no
+ * backend, so it is tested under node.
+ */
+
+/** @typedef {"asked" | "install"} PermissionKind */
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   sentence: string,
+ *   kind: PermissionKind,
+ *   sign: boolean,
+ * }} Permission
+ */
+
+/** @typedef {string} PermissionId */
+
+/**
+ * Every permission carlOS offers, keyed by id: the only list. `asked` touches the person and is
+ * never granted at install; `install` is low risk, on by default at install and changeable after.
+ * `sign` says whether a sign shows while it is in use.
+ * @type {Readonly<Record<string, Permission>>}
+ */
+export const PERMISSIONS = Object.freeze({
+  camera: Object.freeze({ id: "camera", name: "Camera", sentence: "use the camera", kind: "asked", sign: true }),
+  microphone: Object.freeze({ id: "microphone", name: "Microphone", sentence: "use the microphone", kind: "asked", sign: true }),
+  location: Object.freeze({ id: "location", name: "Location", sentence: "know where you are", kind: "asked", sign: true }),
+  "clipboard-read": Object.freeze({ id: "clipboard-read", name: "The clipboard", sentence: "read what you copied", kind: "asked", sign: false }),
+  notifications: Object.freeze({ id: "notifications", name: "Notifications", sentence: "send you notifications", kind: "install", sign: false }),
+  "system:battery": Object.freeze({ id: "system:battery", name: "Battery", sentence: "read the battery's level", kind: "install", sign: false }),
+  "system:network": Object.freeze({ id: "system:network", name: "Network", sentence: "see which network you are on", kind: "install", sign: false }),
+  "files:pictures": Object.freeze({ id: "files:pictures", name: "Your pictures", sentence: "open your pictures", kind: "asked", sign: false }),
+  "files:downloads": Object.freeze({ id: "files:downloads", name: "Your downloads", sentence: "open your downloads", kind: "asked", sign: false }),
+  "contacts:read": Object.freeze({ id: "contacts:read", name: "Your contacts", sentence: "read your contacts", kind: "asked", sign: false }),
+  "contacts:write": Object.freeze({ id: "contacts:write", name: "Your contacts", sentence: "change your contacts", kind: "asked", sign: false }),
+});
+
+/** Permissions every subject may use, whatever its record says; only logged. */
+export const ALWAYS_ALLOWED = Object.freeze(["download", "fullscreen", "clipboard-write"]);
+
+/**
+ * Whether carlOS offers this permission.
+ * @param {string} id
+ * @returns {boolean}
+ */
+export const isPermission = (id) => Object.prototype.hasOwnProperty.call(PERMISSIONS, id);
+
+/**
+ * The table's entry for a permission, or null when carlOS does not offer it.
+ * @param {string} id
+ * @returns {Permission | null}
+ */
+export const permissionOf = (id) => (isPermission(id) ? PERMISSIONS[id] : null);
+
+/**
+ * A permission's name for the person, or its id with `:`, `_` and `-` turned into spaces when the
+ * table has no entry.
+ * @param {string} id
+ * @returns {string}
+ */
+export const labelOf = (id) => permissionOf(id)?.name ?? id.replace(/[:_-]+/g, " ");
+
+/**
+ * The install-time permissions among an app's `uses`: what the install sheet turns on by default.
+ * @param {ReadonlyArray<string>} uses
+ * @returns {string[]}
+ */
+export const installGrants = (uses) => uses.filter((id) => permissionOf(id)?.kind === "install");
+
+/**
+ * The asked permissions among an app's `uses`: what the install sheet lists as "may ask for".
+ * @param {ReadonlyArray<string>} uses
+ * @returns {string[]}
+ */
+export const askedUses = (uses) => uses.filter((id) => permissionOf(id)?.kind === "asked");
+
+/**
+ * @typedef {{
+ *   kind: "app",
+ *   id: string,
+ *   name: string,
+ *   appKind: string,
+ *   uses: string[],
+ *   granted: string[],
+ *   refused: string[],
+ * }} AppSubject
+ */
+
+/**
+ * @typedef {{
+ *   kind: "site",
+ *   origin: string,
+ *   granted: string[],
+ *   refused: string[],
+ * }} SiteSubject
+ */
+
+/** @typedef {AppSubject | SiteSubject} Subject */
+
+/**
+ * @typedef {{
+ *   once?: string[],
+ *   front?: boolean,
+ *   origin?: string,
+ *   appOrigin?: string,
+ * }} Context
+ */
+
+/** @typedef {{ verdict: "allow" | "refuse" | "ask", reason: string }} Decision */
+
+/**
+ * The subject's name for a sentence: an app's name, or a site's origin.
+ * @param {Subject} subject
+ * @returns {string}
+ */
+const subjectName = (subject) => (subject.kind === "app" ? subject.name : subject.origin);
+
+/**
+ * Whether the subject is a component that may use no permission at all.
+ * @param {Subject} subject
+ * @returns {boolean}
+ */
+const isComponent = (subject) =>
+  subject.kind === "app" && (subject.appKind === "lockscreen" || subject.appKind === "home" || subject.appKind === "keyboard");
+
+/**
+ * Decide one request, in the order of `docs/permissions.md`: an always-allowed permission first,
+ * then the table, the component rule, the frame's origin, the record's `uses`, the site rule, what
+ * is kept, whether it is in front, and finally asking. Pure.
+ * @param {Subject} subject
+ * @param {string} permission
+ * @param {Context} [context]
+ * @returns {Decision}
+ */
+export const decide = (subject, permission, context = {}) => {
+  const name = subjectName(subject);
+  if (ALWAYS_ALLOWED.includes(permission)) return { verdict: "allow", reason: "" };
+  const entry = permissionOf(permission);
+  if (entry === null) return { verdict: "refuse", reason: "carlOS does not offer " + permission };
+  if (isComponent(subject)) return { verdict: "refuse", reason: name + " may use no permission" };
+  if (
+    subject.kind === "app" &&
+    typeof context.origin === "string" &&
+    context.origin.length > 0 &&
+    typeof context.appOrigin === "string" &&
+    context.appOrigin.length > 0 &&
+    context.origin !== context.appOrigin
+  )
+    return { verdict: "refuse", reason: "the request comes from " + context.origin + ", not " + name + "'s own origin" };
+  if (subject.kind === "app" && !subject.uses.includes(permission))
+    return { verdict: "refuse", reason: name + " does not declare " + permission + " in its record" };
+  if (subject.kind === "site" && entry.kind === "install")
+    return { verdict: "refuse", reason: permission + " is only for installed apps" };
+  if (subject.refused.includes(permission)) return { verdict: "refuse", reason: "the person refused " + permission + " for " + name };
+  if (subject.granted.includes(permission) || (context.once?.includes(permission) ?? false)) return { verdict: "allow", reason: "" };
+  if (entry.kind === "install") return { verdict: "refuse", reason: permission + " is turned off for " + name };
+  if (context.front === false) return { verdict: "refuse", reason: name + " is not in front" };
+  return { verdict: "ask", reason: "" };
+};
+
+/**
+ * @typedef {{ granted: string[], refused: string[] }} Kept
+ */
+
+/**
+ * What is kept after an answer: allow moves the permission to `granted`, refuse moves it to
+ * `refused`, ask forgets it. Both lists stay sorted and without duplicates.
+ * @param {Kept} kept
+ * @param {string} permission
+ * @param {"allow" | "refuse" | "ask"} answer
+ * @returns {Kept}
+ */
+export const keptAfter = (kept, permission, answer) => {
+  const granted = new Set(kept.granted);
+  const refused = new Set(kept.refused);
+  granted.delete(permission);
+  refused.delete(permission);
+  if (answer === "allow") granted.add(permission);
+  if (answer === "refuse") refused.add(permission);
+  return { granted: [...granted].sort(), refused: [...refused].sort() };
+};
+
+/**
+ * One journal line: `permission <subject> <permission> <allowed|refused|asked>`, with the reason in
+ * parentheses when there is one.
+ * @param {string} subjectLabel
+ * @param {string} permission
+ * @param {"allow" | "refuse" | "ask"} verdict
+ * @param {string} reason
+ * @returns {string}
+ */
+export const journalLine = (subjectLabel, permission, verdict, reason) => {
+  const word = verdict === "allow" ? "allowed" : verdict === "refuse" ? "refused" : "asked";
+  const line = "permission " + subjectLabel + " " + permission + " " + word;
+  return reason.length > 0 ? line + " (" + reason + ")" : line;
+};

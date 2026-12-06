@@ -7,6 +7,7 @@ const installed = defineModel("installed", {
   kind: T.string({ defaultValue: "site" }),
   name: T.string({ defaultValue: "" }),
   granted: T.array({ defaultValue: [] }),
+  refused: T.array({ defaultValue: [] }),
   start: T.boolean({ defaultValue: false }),
   notifications: T.boolean({ defaultValue: false }),
   addedAt: T.number({ defaultValue: 0 }),

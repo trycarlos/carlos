@@ -6,6 +6,8 @@
 
 /** @import { App, Installed } from "../../../contract.ts" */
 
+import { labelOf } from "./permissions.js";
+
 /** The Store's places, in the order their pivots sit. */
 export const STORE_PLACES = Object.freeze([
   { id: "discover", label: "discover", title: "Discover", icon: "app-store" },
@@ -96,18 +98,6 @@ export const weekPick = (apps) => {
   return best;
 };
 
-const USE_LABELS = Object.freeze({
-  notifications: "Notifications",
-  location: "Location",
-  camera: "Camera",
-  microphone: "Microphone",
-  "files:pictures": "Your pictures",
-  "files:downloads": "Your downloads",
-  "contacts:read": "Your contacts",
-  "contacts:write": "Your contacts",
-  clipboard: "The clipboard",
-});
-
 /** @typedef {{ use: string, label: string, caption: string }} UseSwitch */
 
 /**
@@ -121,7 +111,7 @@ export const useSwitches = (app) =>
     .filter((use) => use !== "notifications")
     .map((use) => ({
       use,
-      label: USE_LABELS[/** @type {keyof typeof USE_LABELS} */ (use)] ?? use.replace(/[:_-]+/g, " "),
+      label: labelOf(use),
       caption: "The app asks when it needs it",
     }));
 
@@ -138,7 +128,7 @@ export const gotText = (app) => {
   if (app.notifications) parts.push("notifications");
   for (const use of app.granted) {
     if (use === "notifications") continue;
-    parts.push((USE_LABELS[/** @type {keyof typeof USE_LABELS} */ (use)] ?? use.replace(/[:_-]+/g, " ")).toLowerCase());
+    parts.push(labelOf(use).toLowerCase());
   }
   if (parts.length === 0) {
     if (app.kind === "pwa") return "Works offline";

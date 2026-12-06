@@ -561,15 +561,31 @@ export interface AppTest {
   os: string;
 }
 
-/** What the person chose at install: what they allowed of `uses`, a tile on Start, notifications. */
+/**
+ * What the person chose at install: what they allowed and refused of `uses`, a tile on Start, and
+ * notifications. `refused` left out keeps the app's list on an update and starts empty on an
+ * install. The `notifications` switch is the truth for that permission: `granted` holds
+ * "notifications" exactly when it is on (and the app's `uses` lists it).
+ */
 export interface InstallChoice {
+  /** The permissions of `uses` the person allowed. */
   granted: string[];
+  /** The permissions of `uses` the person refused; left out keeps the existing list on an update. */
+  refused?: string[];
   start: boolean;
   notifications: boolean;
 }
 
+/**
+ * An installed app and what it may do. `granted` holds the permissions of its record's `uses` the
+ * person allowed (at install or with *Allow* at a prompt); `refused` holds the ones they refused at
+ * a prompt or in Settings. A permission in neither is asked the first time the app needs it; the
+ * two lists never share an id and never hold one outside `uses`. `granted` holds "notifications"
+ * exactly when `notifications` is true (and the app's `uses` lists it).
+ */
 export interface Installed extends App {
   granted: string[];
+  refused: string[];
   start: boolean;
   notifications: boolean;
   /** Milliseconds since the epoch. */

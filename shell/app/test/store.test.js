@@ -89,9 +89,9 @@ test("uses become switches, except notifications and the phone layout", () => {
 });
 
 test("what an installed app got reads as its layout, notifications and grants", () => {
-  const installed = { ...whatsapp, granted: ["notifications", "location"], start: true, notifications: true, addedAt: 0, updatedAt: 0 };
+  const installed = { ...whatsapp, granted: ["notifications", "location"], refused: [], start: true, notifications: true, addedAt: 0, updatedAt: 0 };
   assert.equal(gotText(installed), "Phone layout · notifications · location");
-  const simple = { ...lichess, granted: [], start: true, notifications: false, addedAt: 0, updatedAt: 0 };
+  const simple = { ...lichess, granted: [], refused: [], start: true, notifications: false, addedAt: 0, updatedAt: 0 };
   assert.equal(gotText(simple), "A site");
   const pwa = { ...simple, kind: /** @type {const} */ ("pwa") };
   assert.equal(gotText(pwa), "Works offline");

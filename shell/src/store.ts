@@ -44,7 +44,13 @@ const LOCK_ID = /^[a-z0-9-]{1,40}$/;
 const COLOR = /^#[0-9a-f]{6}$/;
 const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
 const SOURCES = new Set(["shell", "catalogue", "site", "made"]);
-const USE = /^[a-z]+(:[a-z*-]+)?$/;
+const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
+/**
+ * The permissions a fresh install may start with: only the install-kind ones. The page's table,
+ * shell/app/src/lib/permissions.js, is what names the kinds; this is the backend's copy for the
+ * defaults it installs.
+ */
+const INSTALL_GRANTS = ["notifications", "system:battery", "system:network"];
 
 /** Fetch a text body over HTTPS, following redirects and refusing anything longer than `limit` bytes. */
 export type FetchText = (url: string, limit: number) => Promise<string>;
@@ -424,8 +430,31 @@ const appOf = (value: unknown): App | null => {
   };
 };
 
-const grantOf = (granted: string[], uses: string[]): string[] =>
-  granted.filter((use) => uses.includes(use));
+/** `values` filtered to the app's `uses`, without repeats, sorted. */
+const sortedUses = (values: string[], uses: string[]): string[] =>
+  [...new Set(values.filter((value) => uses.includes(value)))].sort();
+
+/**
+ * An app's allowed and refused permissions as kept: filtered to `uses`, sorted, no repeats, and
+ * never in both (an id in both is kept only in `refused`). The notifications switch decides
+ * whether `granted` holds "notifications".
+ */
+const keptOf = (granted: unknown, refused: unknown, uses: string[], notifications: boolean): { granted: string[]; refused: string[] } => {
+  const denied = sortedUses(stringsOf(refused), uses);
+  const allowed = new Set(sortedUses(stringsOf(granted), uses).filter((id) => !denied.includes(id)));
+  if (uses.includes("notifications")) {
+    if (notifications) allowed.add("notifications");
+    else allowed.delete("notifications");
+  }
+  return {
+    granted: [...allowed].sort(),
+    refused: denied.filter((id) => !allowed.has(id)),
+  };
+};
+
+/** The permissions of `uses` a fresh install starts with: only the install-kind ones. */
+const installGrantsOf = (uses: string[]): string[] =>
+  uses.filter((use) => INSTALL_GRANTS.includes(use));
 
 /** One installed app as the store may keep it; anything invalid is refused. */
 const installedOf = (value: unknown, fallbackAddedAt: number): Installed | null => {
@@ -434,11 +463,14 @@ const installedOf = (value: unknown, fallbackAddedAt: number): Installed | null 
   const app = appOf(item);
   if (app === null) return null;
   const addedAt = finiteOf(item["addedAt"]) ?? fallbackAddedAt;
+  const notifications = item["notifications"] === true && app.uses.includes("notifications");
+  const kept = keptOf(item["granted"], item["refused"], app.uses, notifications);
   return {
     ...app,
-    granted: grantOf(stringsOf(item["granted"]), app.uses),
+    granted: kept.granted,
+    refused: kept.refused,
     start: item["start"] === true,
-    notifications: item["notifications"] === true,
+    notifications,
     addedAt,
     updatedAt: finiteOf(item["updatedAt"]) ?? addedAt,
   };
@@ -489,6 +521,7 @@ const copyApps = (apps: Installed[]): Installed[] =>
     home: copyHome(app.home),
     tested: app.tested.map((entry) => ({ ...entry })),
     granted: [...app.granted],
+    refused: [...app.refused],
   }));
 
 /** Every `<link>` and `<meta>` tag's attributes, lowercased names. */
@@ -875,7 +908,8 @@ export class Store {
       if (app === undefined) continue;
       try {
         await this.installApp(app, {
-          granted: [...app.uses],
+          granted: installGrantsOf(app.uses),
+          refused: [],
           start: entry.start,
           notifications: app.uses.includes("notifications"),
         });
@@ -1022,13 +1056,16 @@ export class Store {
 
     const existing = this.apps.find((entry) => entry.id === app.id);
     const chosen = recordOf(choice);
-    const granted = grantOf(stringsOf(chosen?.["granted"]), app.uses);
+    const notifications = app.uses.includes("notifications") && chosen?.["notifications"] === true;
+    const refused = chosen !== null && "refused" in chosen ? chosen["refused"] : [];
+    const kept = keptOf(chosen?.["granted"], refused, app.uses, notifications);
     const now = this.clock();
     const installed: Installed = {
       ...app,
-      granted,
+      granted: kept.granted,
+      refused: kept.refused,
       start: chosen?.["start"] === true,
-      notifications: chosen?.["notifications"] === true,
+      notifications,
       addedAt: existing !== undefined ? existing.addedAt : now,
       updatedAt: now,
     };
@@ -1143,19 +1180,23 @@ export class Store {
     return looks;
   }
 
-  /** Change what an installed app was allowed, its tile and its notifications. */
+  /** Change what an installed app was allowed and refused, its tile and its notifications. */
   async updateInstalled(id: string, choice: unknown): Promise<Installed[]> {
     const existing = this.apps.find((entry) => entry.id === id);
     if (existing === undefined) return this.list();
     const chosen = recordOf(choice);
+    const notifications = existing.uses.includes("notifications") && chosen?.["notifications"] === true;
+    const refused = chosen !== null && "refused" in chosen ? chosen["refused"] : existing.refused;
+    const kept = keptOf(chosen?.["granted"], refused, existing.uses, notifications);
     const updated: Installed = {
       ...existing,
-      granted: grantOf(stringsOf(chosen?.["granted"]), existing.uses),
+      granted: kept.granted,
+      refused: kept.refused,
       start: chosen?.["start"] === true,
-      notifications: chosen?.["notifications"] === true,
+      notifications,
       updatedAt: this.clock(),
     };
-    await installedModel.edit(id, { granted: [...updated.granted], start: updated.start, notifications: updated.notifications, updatedAt: updated.updatedAt });
+    await installedModel.edit(id, { granted: [...updated.granted], refused: [...updated.refused], start: updated.start, notifications: updated.notifications, updatedAt: updated.updatedAt });
     await this.reload();
     return this.announce();
   }

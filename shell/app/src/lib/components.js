@@ -67,4 +67,4 @@ export const partitionOf = (component, record) => "persist:" + component.name + 
  * @param {App} record
  * @returns {Installed}
  */
-export const installedOf = (record) => ({ ...record, granted: [], start: false, notifications: false, addedAt: 0, updatedAt: 0 });
+export const installedOf = (record) => ({ ...record, granted: [], refused: [], start: false, notifications: false, addedAt: 0, updatedAt: 0 });

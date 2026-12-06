@@ -42,6 +42,7 @@ const music = {
   source: "catalogue",
   tested: [],
   granted: [],
+  refused: [],
   start: false,
   notifications: false,
   addedAt: 0,

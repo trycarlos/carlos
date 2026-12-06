@@ -708,6 +708,10 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   // change answers the list and emits "installed", as the real backend does.
   const catalogueFile = env.data.catalogue;
   let installed: Installed[] = [];
+  // The install-kind permissions a fresh machine may grant; the page's table, lib/permissions.js,
+  // is what names the kinds.
+  const INSTALL_GRANTS = ["notifications", "system:battery", "system:network"];
+  const installGrants = (uses: string[]): string[] => uses.filter((use) => INSTALL_GRANTS.includes(use));
   const cloneApp = (entry: App): App => ({
     ...entry,
     icon: { ...entry.icon },
@@ -723,6 +727,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     list.map((entry) => ({
       ...cloneApp(entry),
       granted: [...entry.granted],
+      refused: [...(entry.refused ?? [])],
       start: entry.start,
       notifications: entry.notifications,
       addedAt: entry.addedAt,
@@ -734,7 +739,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const at = now() + installed.length;
     installed.push({
       ...cloneApp(app),
-      granted: [...app.uses],
+      granted: installGrants(app.uses),
+      refused: [],
       start: entry.start,
       notifications: app.uses.includes("notifications"),
       addedAt: at,

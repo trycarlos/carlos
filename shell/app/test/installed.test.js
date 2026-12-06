@@ -29,6 +29,7 @@ const record = (id, name, changes = {}) => ({
   source: "catalogue",
   tested: [],
   granted: [],
+  refused: [],
   start: false,
   notifications: false,
   addedAt: 1,
