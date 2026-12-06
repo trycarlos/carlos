@@ -245,6 +245,11 @@ Each step ends tested, measured where it claims something, and checked on the ph
 2. **The component machinery, once.** One registry in the shell for components: the chosen package
    per component and size, its frame and partition, the health check and the fallback, the
    contract's version check; the lock and the home moved onto it with no change a person sees.
+   *Begun (2026-12-06):* the components are defined once (`src/lib/components.js`) and the lock and
+   the home share one frame (`carlos-component-frame`) with one health check, counted only while
+   the screen is on (the home's counted with it off, and a home that loaded with the screen off
+   gave way to the tiles); the version check comes with the keyboard's contract (step 4), the
+   choice per component stays in its controller (lock-look, home-look) until then.
 3. **Text delivery and the field, for every keyboard.** The one delivery for every field, the
    shell's own included; the field described (`keyboard.field`); the current built-in keyboard
    using them.

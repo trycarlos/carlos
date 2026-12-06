@@ -206,10 +206,12 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   it (on the theme's ground) until the lock look has drawn its first frame or the fallback shows.
   The shell answers a look's `lock.shown` once that layer is gone, so Mustache, which starts on the
   splash's picture, glides the mustache to its foot only when it can be seen.
-- **The home.** On a phone, Start shows the chosen home package (`carlos-home-frame`, in a controlled
-  frame on carlOS, an iframe from `/homes/<id>/` in a tab, like the lock), under the status and
-  navigation bars, which stay the shell's; a home that has not called `home.shown` within 4 s gives
-  way to the shell's own home, the tiles. Which home is the layout's (Mustache's by default);
+- **The home.** On a phone, Start shows the chosen home package (in the home component's frame,
+  `carlos-component-frame`: a controlled frame on carlOS, an iframe from `/homes/<id>/` in a tab,
+  like the lock's), under the status and navigation bars, which stay the shell's; a home that has
+  not called `home.shown` within 4 s of the screen being on gives way to the shell's own home, the
+  tiles. The lock and the home are the first two components (`src/lib/components.js`,
+  docs/components.md), sharing that frame and its health check. Which home is the layout's (Mustache's by default);
   its own settings, which the package declares, are in Settings › Look, and so is the tiles' style
   (Solid, Glass, Tinted, Dark glass, Themed: the theme's ink on its ground).
 - **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
@@ -258,7 +260,7 @@ version. `Installed` adds what the person chose: what it may use, a tile on Star
   events), with one serve table of the host's methods, each behind the capability check against
   the app's `granted` list and the arguments' checks. The values a frame follows are mirrors the
   shell owns (`system.battery`, the lock's and the home's values below), the occurrences relayed
-  events. The three frame views attach a frame the same way (`attachFrame`). The methods:
+  events. Every frame view (an app's window, a Browser tab, a component's frame) attaches a frame the same way (`attachFrame`). The methods:
   `app.info` (always), `system.battery` (`system:battery`; `{ present, level, charging }`, also
   mirrored), `system.network` (`system:network`; `{ online, wifi, cell }`), `notify`
   (`notifications`; a title and a body shown as the app's notification). Anything else is refused

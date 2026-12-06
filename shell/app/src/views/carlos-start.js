@@ -2,6 +2,7 @@ import View from "@lightstart/light";
 import { attachBackdrop } from "../attach/backdrop.js";
 import { element, html, key, nothing } from "@lightstart/light/html";
 import homeLook from "../controllers/home-look.js";
+import look from "../controllers/look.js";
 import hub from "../controllers/hub.js";
 import system from "../controllers/system.js";
 import start from "../controllers/start.js";
@@ -103,7 +104,12 @@ class StartView extends View {
   }
 
   render() {
-    if (this._package() !== null) return html`<carlos-home-frame></carlos-home-frame>`;
+    const home = this._package();
+    if (home !== null)
+      return html`<carlos-component-frame component="home" .record=${home} .shown=${homeLook.shownId.value === home.id} ground=${look.packageTheme.value.ground}
+        @carlos-component-frame=${(/** @type {CustomEvent<import("./carlos-component-frame.js").ComponentFrameEvent>} */ event) => {
+          if (event.detail.type === "failed") homeLook.failed(home.id);
+        }}></carlos-component-frame>`;
     return html`
       <div class="start-pages" @pointerdown=${(/** @type {PointerEvent} */ e) => this._down(e)} @pointerup=${(/** @type {PointerEvent} */ e) => this._up(e)} @pointercancel=${() => { this._drag = null; }}>
         <div class="start-page start-page-list"><div class="list"><div class="head">All apps</div>${this.list()}</div></div>

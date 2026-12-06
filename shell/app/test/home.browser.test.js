@@ -5,6 +5,7 @@ import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import homeLook from "../src/controllers/home-look.js";
 import lock from "../src/controllers/lock.js";
+import power from "../src/controllers/power.js";
 import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
 import { TILES } from "../src/lib/home-look.js";
@@ -33,7 +34,7 @@ const until = async (check, timeout = 6000) => {
 
 /** @returns {Document | null} */
 const homeDocument = () => {
-  const found = document.querySelector("carlos-home-frame iframe");
+  const found = document.querySelector("carlos-component-frame[component=home] iframe");
   return found instanceof HTMLIFrameElement ? found.contentDocument : null;
 };
 
@@ -86,16 +87,30 @@ describe("a home package on Start, on the demo backend", () => {
     await until(() => doc.querySelector(".mh.words") !== null);
     await homeLook.setOption("layout", "lines");
     await homeLook.setHome(TILES);
-    await until(() => document.querySelector("carlos-home-frame") === null && document.querySelector("carlos-start .start-pages") !== null);
+    await until(() => document.querySelector("carlos-component-frame[component=home]") === null && document.querySelector("carlos-start .start-pages") !== null);
     await homeLook.setHome("home-mustache");
-    await until(() => document.querySelector("carlos-home-frame iframe") !== null);
+    await until(() => document.querySelector("carlos-component-frame[component=home] iframe") !== null);
+  });
+
+  it("does not count a home as failed while the screen is off, and gives it its time once it is on", async () => {
+    const mustache = /** @type {import("../../contract.ts").App} */ (homeLook.homes.value.find((home) => home.id === "home-mustache"));
+    homeLook.homeLooks.mutate(() => [mustache, { ...mustache, id: "home-dark", entry: "/test/fixtures/home-missing/index.html" }]);
+    power.screenOn.value = false;
+    await homeLook.setHome("home-dark");
+    await until(() => document.querySelector("carlos-component-frame[component=home] iframe") !== null);
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    assert.equal(homeLook.failedId.value, "", "not failed with the screen off");
+    power.screenOn.value = true;
+    await until(() => homeLook.failedId.value === "home-dark", 7000);
+    await homeLook.setHome("home-mustache");
+    await opened().settle();
   });
 
   it("gives way to the tiles when a home never draws", async () => {
     const mustache = /** @type {import("../../contract.ts").App} */ (homeLook.homes.value.find((home) => home.id === "home-mustache"));
     homeLook.homeLooks.mutate(() => [{ ...mustache, id: "home-missing", entry: "/test/fixtures/home-missing/index.html" }]);
     await homeLook.setHome("home-missing");
-    await until(() => document.querySelector("carlos-home-frame iframe") !== null);
+    await until(() => document.querySelector("carlos-component-frame[component=home] iframe") !== null);
     await until(() => document.querySelector("carlos-start .start-pages") !== null, 7000);
     assert.equal(homeLook.failedId.value, "home-missing");
     await opened().settle();
