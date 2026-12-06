@@ -6,7 +6,7 @@
  * share an open prompt; other prompts queue, one on screen at a time.
  */
 import { Controller } from "@lightstart/light/controller/class";
-import { effect, signal } from "@lightstart/light/signals";
+import { computed, effect, signal } from "@lightstart/light/signals";
 import { windowId } from "../lib/installed.js";
 import { decide, journalLine, keptAfter, permissionOf } from "../lib/permissions.js";
 import apps from "./apps.js";
@@ -57,12 +57,19 @@ import windows from "./windows.js";
 
 /** @typedef {{ key: string, who: string, permission: string }} InUse */
 
+/** @typedef {{ key: string, who: string, permission: string, at: number }} Recent */
+
 /** @typedef {{ granted: string[], refused: string[] }} Kept */
 
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
 
 /** @type {number} */
 const LINGER_MS = 3000;
+
+/** How long a use is remembered for the permissions page. */
+const RECENT_MS = 24 * 60 * 60 * 1000;
+/** The most uses remembered, newest first. */
+const RECENT_MAX = 50;
 
 /**
  * A site's host for the prompt, never a name the site chose; the origin itself when it does not
@@ -83,6 +90,14 @@ class Permissions extends Controller {
   prompt = signal(/** @type {Prompt | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<InUse[]>} */
   inUse = signal(/** @type {InUse[]} */ ([]));
+
+  /** Every use started in the last day, newest first, at most 50; what Settings reads. */
+  _recent = signal(/** @type {Recent[]} */ ([]));
+  /** The uses from the last 24 hours, newest first, as Settings shows them. */
+  recent = computed(() => {
+    const cutoff = Date.now() - RECENT_MS;
+    return this._recent.value.filter((entry) => entry.at >= cutoff);
+  });
 
   /** The permissions each subject allowed only this time, by `app:<id>` or `site:<origin>`. @type {Map<string, Set<string>>} */
   _once = new Map();
@@ -233,6 +248,10 @@ class Permissions extends Controller {
     }
     if (!this.inUse.value.some((entry) => entry.key === key && entry.permission === permission))
       this.inUse.value = [...this.inUse.value, { key, who, permission }];
+    this._recent.value = [
+      { key, who, permission, at: Date.now() },
+      ...this._recent.value,
+    ].slice(0, RECENT_MAX);
   }
 
   /**

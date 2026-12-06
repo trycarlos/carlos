@@ -48,6 +48,7 @@
 /* The date and time, large; the date beside them. */
 :where(carlos-quick-head, carlos-quick-head *).qs-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -63,6 +64,21 @@
   white-space: nowrap;
   color: var(--text-secondary);
   font: var(--font-caption);
+}
+:where(carlos-quick-head, carlos-quick-head *).qs-using {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 2px;
+}
+:where(carlos-quick-head, carlos-quick-head *).qs-using-line {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--text-accent);
+  font: var(--font-caption);
+  text-align: left;
+  cursor: pointer;
 }
 
 /* The tiles: four columns, each a carlos-quick-toggle; one the system cannot back is left out. */

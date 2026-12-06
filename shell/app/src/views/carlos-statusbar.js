@@ -4,7 +4,9 @@ import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import clock from "../controllers/clock.js";
 import device from "../controllers/device.js";
 import notifications from "../controllers/notifications.js";
+import permissions from "../controllers/permissions.js";
 import quick from "../controllers/quick.js";
+import { permissionOf } from "../lib/permissions.js";
 import { clockText } from "../lib/time.js";
 
 const StatusBarBase = View.createClass("carlos-statusbar", { mixins: [withPointerDrag({})] });
@@ -52,12 +54,16 @@ class StatusBar extends StatusBarBase {
   }
 
   render() {
+    const using = [...new Set(permissions.inUse.value
+      .filter((entry) => permissionOf(entry.permission)?.sign === true)
+      .map((entry) => entry.permission))];
     return html`<carlos-status-bar
       time=${clockText(clock.now.value)}
       ?quiet=${notifications.quiet.value}
       .signal=${device.cell.value}
       ?wifi=${device.wifi.value}
       .battery=${device.battery.value}
+      .using=${using}
     ></carlos-status-bar>`;
   }
 }

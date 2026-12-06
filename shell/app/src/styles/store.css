@@ -421,6 +421,29 @@ carlos-store-tile .store-tile {
 :where(carlos-store-installed, carlos-store-installed *).store-menu button.danger {
   color: var(--color-danger);
 }
+:where(carlos-store-installed, carlos-store-installed *).store-menu-label {
+  padding: 8px 12px 2px;
+  color: var(--text-secondary);
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
+}
+:where(carlos-store-installed, carlos-store-installed *).store-menu-perm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 12px;
+}
+:where(carlos-store-installed, carlos-store-installed *).store-menu-perm-label {
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-store-installed, carlos-store-installed *).store-menu-perm lc-switch {
+  align-self: flex-start;
+}
+:where(carlos-store-installed, carlos-store-installed *).store-menu-perm lc-segmented {
+  --lc-segmented-font-size: 12px;
+}
 
 /* An app's page: the colour at the top, its facts, and Install (or Open) as the one primary action. */
 :where(carlos-store-app-page, carlos-store-app-page *).store-app-page {

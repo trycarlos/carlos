@@ -10,7 +10,10 @@ import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import { withEscapeKey } from "@lightstart/components/mixins/escape-key.js";
 import clock from "../controllers/clock.js";
 import notifications from "../controllers/notifications.js";
+import permissions from "../controllers/permissions.js";
 import quick from "../controllers/quick.js";
+import settings from "../controllers/settings.js";
+import { permissionOf } from "../lib/permissions.js";
 import { pad } from "../lib/time.js";
 
 /** @import { TogglesEvent } from "./carlos-quick-toggles.js" */
@@ -135,6 +138,11 @@ class QuickView extends QuickBase {
     } else notifications.act(detail.item, detail.action);
   }
 
+  _onUsing() {
+    quick.close();
+    settings.openPage("permissions");
+  }
+
   render() {
     if (!quick.visible.value) return nothing;
     const now = clock.now.value;
@@ -142,6 +150,7 @@ class QuickView extends QuickBase {
     const battery = quick.battery.value;
     const brightness = quick.brightness.value;
     const volume = quick.volume.value;
+    const using = permissions.inUse.value.filter((entry) => permissionOf(entry.permission)?.sign === true);
     return html`
       <div class="qs-body"
         @click=${(/** @type {Event} */ e) => {
@@ -151,7 +160,9 @@ class QuickView extends QuickBase {
           }
           if (!this._onControl(e)) quick.close();
         }}>
-        <carlos-quick-head .time=${pad(now.getHours()) + ":" + pad(now.getMinutes())} .when=${battery.length > 0 ? date + " · " + battery : date}></carlos-quick-head>
+        <carlos-quick-head .time=${pad(now.getHours()) + ":" + pad(now.getMinutes())} .when=${battery.length > 0 ? date + " · " + battery : date}
+          .using=${using}
+          @carlos-quick-head-open=${() => this._onUsing()}></carlos-quick-head>
         <carlos-quick-toggles .wifi=${quick.wifi.value} .mobile=${quick.mobile.value} .airplane=${quick.airplane.value}
           .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value}
           @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>

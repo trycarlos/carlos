@@ -1,8 +1,11 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import apps from "../controllers/apps.js";
+import permissions from "../controllers/permissions.js";
 import search from "../controllers/search.js";
 import store from "../controllers/store.js";
+import { askedUses, labelOf, permissionOf } from "../lib/permissions.js";
+import { PERMISSION_ANSWERS, PERMISSION_STATE_WORDS } from "../lib/settings.js";
 import { gotText } from "../lib/store.js";
 
 /** @import { Installed } from "../../../contract.ts" */
@@ -31,10 +34,27 @@ class StoreInstalled extends View {
 
   /** @param {Installed} entry */
   _menu(entry) {
+    const record = apps.byId(entry.id) ?? entry;
+    const installs = record.uses.filter((permission) => permission !== "notifications" && permissionOf(permission)?.kind === "install");
+    const asked = askedUses(record.uses);
     return html`<div class="store-menu-scrim" @click=${() => store.closeMenu()}></div>
       <div class="store-menu" role="menu" aria-label=${entry.name}>
         <button type="button" role="menuitem" @click=${() => store.openInstalled(entry.id)}>Open</button>
-        <button type="button" role="menuitem" @click=${() => void store.toggleNotifications(entry)}>Notifications ${entry.notifications ? "off" : "on"}</button>
+        <button type="button" role="menuitem" @click=${() => void store.toggleNotifications(record)}>Notifications ${record.notifications ? "off" : "on"}</button>
+        ${installs.length === 0 && asked.length === 0 ? nothing : html`<div class="store-menu-label">Permissions</div>`}
+        ${installs.map((permission) => html`<div class="store-menu-perm">
+          <span class="store-menu-perm-label">${labelOf(permission)}</span>
+          <lc-switch ?checked=${record.granted.includes(permission)} aria-label=${labelOf(permission)}
+            @change=${() => void permissions.set("app:" + record.id, permission, record.granted.includes(permission) ? "refuse" : "allow")}></lc-switch>
+        </div>`)}
+        ${asked.map((permission) => {
+          const state = record.granted.includes(permission) ? "allow" : record.refused.includes(permission) ? "refuse" : "ask";
+          return html`<div class="store-menu-perm">
+            <span class="store-menu-perm-label">${labelOf(permission)} · ${PERMISSION_STATE_WORDS[state]}</span>
+            <lc-segmented .options=${PERMISSION_ANSWERS.map(([value, label]) => ({ value, label }))} value=${state}
+              @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => void permissions.set("app:" + record.id, permission, /** @type {"allow" | "ask" | "refuse"} */ (event.detail.value))}></lc-segmented>
+          </div>`;
+        })}
         <button type="button" role="menuitem" class="danger" @click=${() => void store.uninstall(entry.id)}>Remove</button>
       </div>`;
   }

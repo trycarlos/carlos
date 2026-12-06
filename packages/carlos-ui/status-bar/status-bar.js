@@ -11,6 +11,20 @@ import { html, nothing } from "@lightstart/light/html";
 /** @typedef {{ bars: number, tech: string, data: boolean }} Signal */
 /** @typedef {{ level: number, charging: boolean, low: boolean }} Battery */
 
+/** The words for the permissions that show a sign, and the colour each dot takes. */
+const USING = /** @type {Readonly<Record<string, { name: string, tone: string }>>} */ (Object.freeze({
+  camera: { name: "Camera", tone: "camera" },
+  microphone: { name: "Microphone", tone: "microphone" },
+  location: { name: "Location", tone: "location" },
+}));
+
+/**
+ * A permission's words and tone, or its id and a plain tone when the table has no entry.
+ * @param {string} id
+ * @returns {{ name: string, tone: string }}
+ */
+const usingOf = (id) => USING[id] ?? { name: id.length > 0 ? id[0].toUpperCase() + id.slice(1) : "Permission", tone: "other" };
+
 export default defineComponent({
   tag: "carlos-status-bar",
   style: true,
@@ -20,6 +34,7 @@ export default defineComponent({
     signal: /** @type {import("@lightstart/light/types").TypeDefinition<Signal | null>} */ (T.object({ attribute: false, defaultValue: null })),
     wifi: T.boolean({ defaultValue: false }),
     battery: /** @type {import("@lightstart/light/types").TypeDefinition<Battery | null>} */ (T.object({ attribute: false, defaultValue: null })),
+    using: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
   },
 
   render() {
@@ -28,6 +43,10 @@ export default defineComponent({
     return html`
       <span class="time" part="carlos-status-bar-time">${this.time}</span>
       <span class="statusbar-state" part="carlos-status-bar-state">
+        ${this.using.map((id) => {
+          const sign = usingOf(id);
+          return html`<span class=${"using " + sign.tone} part="carlos-status-bar-using" aria-label=${sign.name + " in use"} title=${sign.name + " in use"}></span>`;
+        })}
         ${this.quiet ? html`<span class="quiet" part="carlos-status-bar-quiet" aria-label="Do not disturb"><lc-icon name="os-moon"></lc-icon></span>` : nothing}
         ${cell === null ? nothing : html`<span part="carlos-status-bar-signal" class=${"signal" + (cell.data ? "" : " data-off")}>
           <span class="bars" part="carlos-status-bar-bars">${[0, 1, 2, 3].map((i) => html`<i class=${i < cell.bars ? "on" : ""}></i>`)}</span>
@@ -60,9 +79,11 @@ export default defineComponent({
  * @prop {Signal | null} signal The mobile signal, or null for no modem.
  * @prop {boolean} wifi Draw the Wi-Fi mark.
  * @prop {Battery | null} battery The battery, or null without one; a charging one draws its bolt.
+ * @prop {string[]} using The permissions in use, each drawn as a small square dot.
  *
  * @part carlos-status-bar-time - The clock.
  * @part carlos-status-bar-state - The readings' group.
+ * @part carlos-status-bar-using - A permission in use, its dot.
  * @part carlos-status-bar-quiet - The do-not-disturb moon.
  * @part carlos-status-bar-signal - The mobile signal's mark.
  * @part carlos-status-bar-bars - The four signal bars.

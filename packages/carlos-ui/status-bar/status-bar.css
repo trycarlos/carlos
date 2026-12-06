@@ -1,5 +1,28 @@
 :where(carlos-status-bar) {
   display: contents;
+  --carlos-status-bar-using: #00a300;
+}
+
+/* A permission in use: a small solid square before the other readings, green for the camera and
+   the microphone, the accent for the location. */
+[data-size="compact"] :where(carlos-status-bar) .using {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+
+[data-size="compact"] :where(carlos-status-bar) .using.camera,
+[data-size="compact"] :where(carlos-status-bar) .using.microphone {
+  background: var(--carlos-status-bar-using);
+}
+
+[data-size="compact"] :where(carlos-status-bar) .using.location {
+  background: var(--color-primary);
+}
+
+[data-size="compact"] :where(carlos-status-bar) .using.other {
+  background: var(--text-secondary);
 }
 
 /* The status bar's state: Wi-Fi, then the battery's charging bolt, level and small gauge. */

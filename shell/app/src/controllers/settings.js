@@ -13,6 +13,8 @@ import { computed, signal } from "@lightstart/light/signals";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
 import device from "./device.js";
+import permissions from "./permissions.js";
+import preferences from "./preferences.js";
 import system from "./system.js";
 import windows from "./windows.js";
 import { PAGES, clampLevel, formatUptime, messageOf, pinError } from "../lib/settings.js";
@@ -28,6 +30,8 @@ import { apnFormError } from "../lib/mobile.js";
  * @typedef {{ carrier: MobileCarrier, entries: MobileApnEntry[], loading: boolean, form: ApnForm | null, busy: boolean, error: string }} ApnSheet
  * @typedef {{ title: string, options: ReadonlyArray<readonly [number | string, string]>, current: number | string, pick: (value: number | string) => Promise<void> | void }} Choice
  * @typedef {"volume" | "brightness"} LevelKind
+ * @typedef {{ granted: string[], refused: string[] }} Kept
+ * @typedef {{ [origin: string]: Kept }} SitePermissions
  */
 
 /** @type {{ ready: false }} */
@@ -37,6 +41,8 @@ class Settings extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   page = signal("about");
   listView = signal(false);
+  /** The page to show when Settings next opens, from a sign elsewhere; null for the usual first page. */
+  queuedPage = signal(/** @type {string | null} */ (null));
 
   wifiList = resource(() => backend().call.wifiNetworks(), { ...NOW, name: "settings.wifi" });
   displayInfo = resource(() => backend().call.display(), { ...NOW, name: "settings.display" });
@@ -225,8 +231,10 @@ class Settings extends Controller {
   }
 
   open() {
-    this.page.value = "about";
-    this.listView.value = system.size.value === "compact";
+    const queued = this.queuedPage.value;
+    this.queuedPage.value = null;
+    this.page.value = queued ?? "about";
+    this.listView.value = queued === null && system.size.value === "compact";
     this.updatesConfirm.value = false;
     this.securityForm.value = null;
     this.join.value = null;
@@ -234,8 +242,25 @@ class Settings extends Controller {
     this.choice.value = null;
     this.stopTimers();
     if (this.listView.value) this.prefetchSummaries();
-    else void this.load("about");
+    else void this.load(this.page.value);
   }
+
+  /**
+   * Show a page of Settings from somewhere else (a permission sign in quick settings): open the app
+   * if it is not, or go straight to the page if it is.
+   * @param {string} name
+   */
+  openPage(name) {
+    if (!PAGES.some((entry) => entry.id === name)) return;
+    if (windows.list.peek().some((win) => win.id === "settings")) {
+      this.setPage(name);
+      windows.focus("settings");
+    } else {
+      this.queuedPage.value = name;
+      windows.open("settings");
+    }
+  }
+
   stop() {
     this.stopTimers();
   }
@@ -345,6 +370,7 @@ class Settings extends Controller {
     else if (name === "privacy") await this.rereadDevice("privacy");
     else if (name === "security") await this.loadSecurity();
     else if (name === "updates") await this.loadUpdates();
+    else if (name === "permissions") return;
     else await this.loadAbout();
   }
 
@@ -677,6 +703,22 @@ class Settings extends Controller {
     const privacy = this.privacy.value;
     if (privacy === null) return;
     await this.change("privacy", () => act("device.setBlocking", { on: !privacy.blocking }));
+  }
+
+  /**
+   * Forget what a Browser site was allowed and refused: every kept permission goes back to asking,
+   * and the origin's row is removed from the settings when nothing is left.
+   * @param {string} origin
+   */
+  async forgetSite(origin) {
+    const all = /** @type {SitePermissions} */ (preferences.saved.value?.sitePermissions ?? {});
+    const kept = all[origin];
+    if (kept === undefined) return;
+    for (const permission of [...new Set([...kept.granted, ...kept.refused])])
+      await permissions.set("site:" + origin, permission, "ask");
+    const next = { ...all };
+    delete next[origin];
+    await preferences.save({ sitePermissions: next });
   }
 
   /** @param {string} outputName @param {number} scale */

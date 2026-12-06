@@ -20,7 +20,8 @@ export const PAGES = Object.freeze([
   { id: "keyboard", name: "Keyboard", icon: "keyboard", tint: "violet", caption: "The keyboard you type with: carlOS's, or a layout of another language.", view: "carlos-settings-keyboard", order: 3 },
   { id: "look", name: "Look", icon: "gridview", tint: "violet", caption: "The layout, the theme and the typeface: how the whole phone looks.", view: "carlos-settings-look", order: 2 },
   { id: "sound", name: "Sound", icon: "volume", tint: "amber", caption: "The speaker and how loud it is.", view: "carlos-settings-sound", order: 4 },
-  { id: "privacy", name: "Privacy", icon: "shield", tint: "magenta", caption: "What sites may ask for, and what the system blocks before they load.", view: "carlos-settings-privacy", order: 5 },
+  { id: "privacy", name: "Privacy", icon: "shield", tint: "magenta", caption: "What the system blocks before it loads, and which apps may use what.", view: "carlos-settings-privacy", order: 5 },
+  { id: "permissions", name: "Permissions", icon: "shield", tint: "magenta", caption: "Which apps may use the camera, the microphone, your location and the rest.", view: "carlos-settings-permissions", order: 5, hidden: true },
   { id: "security", name: "Security", icon: "lock", tint: "emerald", caption: "How your data is kept unreadable off this machine, and starting again.", view: "carlos-settings-security", order: 6 },
   { id: "updates", name: "Updates", icon: "download", tint: "teal", caption: "The system's version and what the update server offers.", view: "carlos-settings-updates", order: 7 },
   { id: "about", name: "About", icon: "settings", tint: "crimson", caption: "This machine and the system it runs.", view: "carlos-settings-about", order: 8 },
@@ -45,6 +46,17 @@ export const LOCK_CHOICES = /** @type {Choices} */ (Object.freeze([
 
 /** @type {Readonly<Record<string, string>>} */
 export const PERMISSION_WORDS = Object.freeze({ block: "Blocked", ask: "Ask", allow: "Allowed" });
+
+/** What an app's permission row says now. */
+/** @type {Readonly<Record<string, string>>} */
+export const PERMISSION_STATE_WORDS = Object.freeze({ allow: "Allowed", ask: "Asks", refuse: "Not allowed" });
+
+/** The answers the permissions page offers for an asked permission or a site. */
+export const PERMISSION_ANSWERS = /** @type {Choices} */ (Object.freeze([
+  ["allow", "Allow"],
+  ["ask", "Ask every time"],
+  ["refuse", "Don't allow"],
+]));
 
 /** @type {Readonly<Record<string, readonly [string, string]>>} */
 export const UNLOCK_WORDS = Object.freeze({

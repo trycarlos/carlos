@@ -1,8 +1,8 @@
 import View from "@lightstart/light";
-import { html, key, nothing } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import settings from "../controllers/settings.js";
-import { PERMISSION_WORDS, formatCount } from "../lib/settings.js";
-import { group, item, toggle, valueText } from "./carlos-settings-parts.js";
+import { formatCount } from "../lib/settings.js";
+import { actionItem, endBox, group, item, toggle } from "./carlos-settings-parts.js";
 
 class SettingsPrivacy extends View {
   render() {
@@ -18,10 +18,13 @@ class SettingsPrivacy extends View {
             "StevenBlack's list, " + formatCount(privacy.hosts) + " hosts, updated with the system",
             toggle(privacy.blocking, "Block ads and trackers", settings.privacyBusy.value, () => void settings.changeBlocking()),
           ),
+          actionItem(
+            "Permissions",
+            "Which apps may use the camera, the microphone, your location, ...",
+            endBox(html`<lc-icon name="os-right"></lc-icon>`),
+            () => settings.setPage("permissions"),
+          ),
         ])}
-        ${group("What sites may ask for", privacy.permissions.map((permission) =>
-          key(permission.name, item(permission.name, permission.note, valueText(PERMISSION_WORDS[permission.setting] || permission.setting))),
-        ))}
       `}
     `;
   }

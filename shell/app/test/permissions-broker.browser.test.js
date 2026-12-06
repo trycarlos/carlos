@@ -140,4 +140,20 @@ describe("the permission broker", () => {
     assert.equal(await answer, false);
     lock.unlock();
   });
+
+  it("remembers the latest uses, newest first, at most 50, and drops the day-old ones when read", () => {
+    for (let i = 0; i < 55; i++) permissions.started("app:r" + i, "r" + i, "microphone");
+    const recent = permissions.recent.value;
+    assert.equal(recent.length, 50);
+    assert.equal(recent[0].key, "app:r54");
+    assert.equal(recent.some((entry) => entry.key === "app:r4"), false);
+    assert.equal(permissions.recent.value[0].permission, "microphone");
+    assert.equal(typeof permissions.recent.value[0].at, "number");
+
+    permissions._recent.value = [
+      { key: "app:old", who: "old", permission: "camera", at: Date.now() - 25 * 60 * 60 * 1000 },
+      { key: "app:new", who: "new", permission: "camera", at: Date.now() - 1000 },
+    ];
+    assert.deepEqual(permissions.recent.value.map((entry) => entry.key), ["app:new"]);
+  });
 });
