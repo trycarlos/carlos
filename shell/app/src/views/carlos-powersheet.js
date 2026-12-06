@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import lock from "../controllers/lock.js";
 import power from "../controllers/power.js";
 
@@ -45,11 +46,11 @@ class PowerSheetView extends View {
     const locked = lock.locked.value;
     return html`
       <div class="power-scrim" @click=${() => power.closeSheet()}></div>
-      <div class="power-card" role="dialog" aria-label="Power">
-        ${tile("lock", "Lock", "lock", () => { power.closeSheet(); lock.lock(); }, locked)}
-        ${tile("user", "Sign out", "", () => void power.signOut(), locked)}
-        ${tile("reload", "Restart", "restart", () => void power.restart(), false)}
-        ${tile("power", "Power off", "danger", () => void power.powerOff(), false)}
+      <div class="power-card" role="dialog" aria-label=${t("shell.power.title")}>
+        ${tile("lock", t("shell.power.lock"), "lock", () => { power.closeSheet(); lock.lock(); }, locked)}
+        ${tile("user", t("shell.power.signOut"), "", () => void power.signOut(), locked)}
+        ${tile("reload", t("shell.power.restart"), "restart", () => void power.restart(), false)}
+        ${tile("power", t("shell.power.powerOff"), "danger", () => void power.powerOff(), false)}
       </div>
     `;
   }

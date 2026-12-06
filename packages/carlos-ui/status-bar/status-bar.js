@@ -4,12 +4,18 @@
  * the clock and the device and hands each reading in.
  */
 
-import { defineComponent } from "@lightstart/light";
+import { defineComponent, translate } from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 
 /** @typedef {{ bars: number, tech: string, data: boolean }} Signal */
 /** @typedef {{ level: number, charging: boolean, low: boolean }} Battery */
+
+/** @type {(text: string, params: Record<string, unknown>) => string} */
+const fill = (text, params) => text.replace(/\{(\w+)\}/g, (match, key) => (key in params ? String(params[key]) : match));
+
+/** @type {(key: string, english: string, params?: Record<string, unknown>) => string} */
+const word = (key, english, params = {}) => translate("shell.statusbar." + key, params) ?? fill(english, params);
 
 /** The words for the permissions that show a sign, and the colour each dot takes. */
 const USING = /** @type {Readonly<Record<string, { name: string, tone: string }>>} */ (Object.freeze({
@@ -45,15 +51,15 @@ export default defineComponent({
       <span class="statusbar-state" part="carlos-status-bar-state">
         ${this.using.map((id) => {
           const sign = usingOf(id);
-          return html`<span class=${"using " + sign.tone} part="carlos-status-bar-using" aria-label=${sign.name + " in use"} title=${sign.name + " in use"}></span>`;
+          return html`<span class=${"using " + sign.tone} part="carlos-status-bar-using" aria-label=${word("inUse", "{name} in use", { name: word(id, sign.name) })} title=${word("inUse", "{name} in use", { name: word(id, sign.name) })}></span>`;
         })}
-        ${this.quiet ? html`<span class="quiet" part="carlos-status-bar-quiet" aria-label="Do not disturb"><lc-icon name="os-moon"></lc-icon></span>` : nothing}
+        ${this.quiet ? html`<span class="quiet" part="carlos-status-bar-quiet" aria-label=${word("quiet", "Do not disturb")}><lc-icon name="os-moon"></lc-icon></span>` : nothing}
         ${cell === null ? nothing : html`<span part="carlos-status-bar-signal" class=${"signal" + (cell.data ? "" : " data-off")}>
           <span class="bars" part="carlos-status-bar-bars">${[0, 1, 2, 3].map((i) => html`<i class=${i < cell.bars ? "on" : ""}></i>`)}</span>
           <span class="tech" part="carlos-status-bar-tech">${cell.tech}</span>
         </span>`}
         ${this.wifi ? html`<span class="wifi" part="carlos-status-bar-wifi"><lc-icon name="os-wifi"></lc-icon></span>` : nothing}
-        ${battery === null ? nothing : html`<span part="carlos-status-bar-battery" class=${"battery" + (battery.charging ? " charging" : "") + (battery.low ? " low" : "")} aria-label=${"Battery " + battery.level + "%" + (battery.charging ? ", charging" : "")}>
+        ${battery === null ? nothing : html`<span part="carlos-status-bar-battery" class=${"battery" + (battery.charging ? " charging" : "") + (battery.low ? " low" : "")} aria-label=${battery.charging ? word("charging", "Battery {level}%, charging", { level: battery.level }) : word("battery", "Battery {level}%", { level: battery.level })}>
           ${battery.charging ? html`<span class="bolt" part="carlos-status-bar-bolt"><lc-icon name="os-bolt"></lc-icon></span>` : nothing}
           <span class="level" part="carlos-status-bar-level">${battery.level}%</span>
           <span class="gauge" part="carlos-status-bar-gauge"><i style=${"width:" + battery.level + "%"}></i></span>

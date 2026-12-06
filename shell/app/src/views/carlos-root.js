@@ -24,9 +24,11 @@ import lock from "../controllers/lock.js";
 import look from "../controllers/look.js";
 import power, { ACTIVITY } from "../controllers/power.js";
 import system from "../controllers/system.js";
+import language from "../controllers/language.js";
 import weather from "../controllers/weather.js";
 import windows from "../controllers/windows.js";
 import { EDITABLE, describeField, wordBefore } from "../lib/keyboard.js";
+import { htmlLangOf } from "../lib/locale.js";
 import { fieldAttrs, typeInto } from "../attach/type.js";
 import { attachAudio } from "../attach/audio.js";
 import { hasControlledFrame } from "../attach/frame.js";
@@ -99,6 +101,9 @@ class Root extends View {
       effect(() => lock.lockAtStart()),
       effect(() => body.classList.toggle("in-call", call.call.value !== null)),
       effect(() => body.classList.toggle("keyboard-open", keyboard.shown.value)),
+      effect(() => {
+        page.lang = htmlLangOf(language.current.value);
+      }),
     ];
     this.$own(() => {
       for (const binding of bound) binding.dispose();

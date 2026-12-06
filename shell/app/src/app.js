@@ -7,6 +7,7 @@ export default defineApp({
   title: "carlOS",
   host: "web",
   root: "carlos-root",
+  locale: "en",
   scheme: "dark",
   theme,
   worker: true,

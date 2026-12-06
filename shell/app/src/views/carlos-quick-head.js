@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { labelOf } from "../lib/permissions.js";
 
 /** @typedef {{ key: string, who: string, permission: string }} Using */
@@ -22,7 +23,7 @@ class QuickHead extends View.props({
         <div class="qs-using" part="carlos-quick-head-using">
           ${this.using.map((entry) => key(entry.key + "\u0000" + entry.permission, html`
             <button type="button" class="qs-using-line" @click=${() => this.$emit("carlos-quick-head-open", entry)}>
-              ${entry.who} is using the ${labelOf(entry.permission).toLowerCase()}
+              ${t("shell.quick.using", { who: entry.who, permission: labelOf(entry.permission).toLowerCase() })}
             </button>
           `))}
         </div>

@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 
 /** @typedef {{ present: boolean, on: boolean, connected?: boolean }} Radio */
 /** @typedef {"wifi" | "mobile" | "airplane" | "blocking" | "quiet" | "power" | "settings"} ToggleEventType */
@@ -27,19 +28,19 @@ class QuickToggles extends TogglesProps {
   render() {
     const wifi = this.wifi;
     return html`<div class="qs-grid">
-      ${wifi.present ? html`<carlos-quick-toggle icon="os-wifi" .label=${wifi.connected === true ? "Connected" : "Wi-Fi"} ?on=${wifi.on}
+      ${wifi.present ? html`<carlos-quick-toggle icon="os-wifi" .label=${wifi.connected === true ? t("shell.quick.connected") : t("shell.quick.wifi")} ?on=${wifi.on}
         @toggle=${() => this._toggle("wifi")}></carlos-quick-toggle>` : nothing}
-      ${this.mobile.present ? html`<carlos-quick-toggle icon="os-mobile" label="Mobile data" ?on=${this.mobile.on}
+      ${this.mobile.present ? html`<carlos-quick-toggle icon="os-mobile" .label=${t("shell.quick.mobile")} ?on=${this.mobile.on}
         @toggle=${() => this._toggle("mobile")}></carlos-quick-toggle>` : nothing}
-      ${this.airplane.present ? html`<carlos-quick-toggle icon="os-plane" label="Airplane mode" ?on=${this.airplane.on}
+      ${this.airplane.present ? html`<carlos-quick-toggle icon="os-plane" .label=${t("shell.quick.airplane")} ?on=${this.airplane.on}
         @toggle=${() => this._toggle("airplane")}></carlos-quick-toggle>` : nothing}
-      <carlos-quick-toggle icon="os-shield" label="Blocking" ?on=${this.blocking}
+      <carlos-quick-toggle icon="os-shield" .label=${t("shell.quick.blocking")} ?on=${this.blocking}
         @toggle=${() => this._toggle("blocking")}></carlos-quick-toggle>
-      <carlos-quick-toggle icon="os-moon" label="Do not disturb" ?on=${this.quiet}
+      <carlos-quick-toggle icon="os-moon" .label=${t("shell.quick.quiet")} ?on=${this.quiet}
         @toggle=${() => this._toggle("quiet")}></carlos-quick-toggle>
-      <carlos-quick-toggle icon="os-power" label="Power"
+      <carlos-quick-toggle icon="os-power" .label=${t("shell.quick.power")}
         @toggle=${() => this._toggle("power")}></carlos-quick-toggle>
-      <carlos-quick-toggle icon="os-settings" label="All settings"
+      <carlos-quick-toggle icon="os-settings" .label=${t("shell.quick.settings")}
         @toggle=${() => this._toggle("settings")}></carlos-quick-toggle>
     </div>`;
   }

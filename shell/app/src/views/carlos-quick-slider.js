@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 
 /** @typedef {{ type: "level", kind: string, level: number } | { type: "mute" }} SliderEvent */
@@ -82,7 +83,7 @@ class QuickSlider extends SliderBase {
 
   render() {
     const icon = this.kind === "volume"
-      ? html`<button type="button" class=${"qs-slider-icon" + (this.muted ? " muted" : "")} aria-label=${this.muted ? "Unmute" : "Mute"} @click=${() => this.$emit("carlos-quick-slider", { type: "mute" })}><lc-icon name=${"os-" + (this.muted ? "mute" : "volume")}></lc-icon></button>`
+      ? html`<button type="button" class=${"qs-slider-icon" + (this.muted ? " muted" : "")} aria-label=${this.muted ? t("shell.quick.unmute") : t("shell.quick.mute")} @click=${() => this.$emit("carlos-quick-slider", { type: "mute" })}><lc-icon name=${"os-" + (this.muted ? "mute" : "volume")}></lc-icon></button>`
       : html`<span class="qs-slider-icon"><lc-icon name="os-sun"></lc-icon></span>`;
     return html`<div class="qs-slider">
       ${icon}

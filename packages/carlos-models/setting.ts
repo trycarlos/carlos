@@ -27,6 +27,8 @@ const setting = defineModel("setting", {
   stayAwake: T.boolean({ defaultValue: false }),
   textSize: T.string({ defaultValue: "default" }),
   navButtons: T.string({ defaultValue: "spread" }),
+  /** The interface's language: "en" or "pt" (Brazilian Portuguese). */
+  language: T.string({ defaultValue: "en" }),
   callsSeenAt: T.number({ defaultValue: 0 }),
   /** Sites' ads and trackers blocked (the backend's blocklist). */
   blocking: T.boolean({ defaultValue: true }),

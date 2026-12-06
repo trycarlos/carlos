@@ -2,9 +2,12 @@
  * @file The one table of what an app may do on carlOS, and the single rule that decides it
  * (`docs/permissions.md`). This module holds the permissions, whose answer is kept by the broker,
  * and `decide()`, which is pure: it reads the table, the subject's record and what is kept, and
- * returns allow, refuse or ask with a sentence for the journal. It has no DOM, no signals and no
- * backend, so it is tested under node.
+ * returns allow, refuse or ask with a sentence for the journal. The table's English words are the
+ * fallback; `labelOf` reads the page's dictionary for names and the prompt translates the
+ * sentence at render. It has no DOM and no backend, so it is tested under node.
  */
+
+import { t } from "@lightstart/i18n";
 
 /** @typedef {"asked" | "install"} PermissionKind */
 
@@ -58,12 +61,32 @@ export const isPermission = (id) => Object.prototype.hasOwnProperty.call(PERMISS
 export const permissionOf = (id) => (isPermission(id) ? PERMISSIONS[id] : null);
 
 /**
- * A permission's name for the person, or its id with `:`, `_` and `-` turned into spaces when the
- * table has no entry.
+ * The translation key of a permission's name.
  * @param {string} id
  * @returns {string}
  */
-export const labelOf = (id) => permissionOf(id)?.name ?? id.replace(/[:_-]+/g, " ");
+export const nameKeyOf = (id) => "permissions." + id + ".name";
+
+/**
+ * The translation key of the sentence the prompt asks with.
+ * @param {string} id
+ * @returns {string}
+ */
+export const sentenceKeyOf = (id) => "permissions." + id + ".sentence";
+
+/**
+ * A permission's name for the person, translated when the page has a dictionary for it, else the
+ * table's English, or its id with `:`, `_` and `-` turned into spaces when the table has no entry.
+ * @param {string} id
+ * @returns {string}
+ */
+export const labelOf = (id) => {
+  const entry = permissionOf(id);
+  if (entry === null) return id.replace(/[:_-]+/g, " ");
+  const key = nameKeyOf(id);
+  const translated = t(key);
+  return translated === key ? entry.name : translated;
+};
 
 /**
  * The install-time permissions among an app's `uses`: what the install sheet turns on by default.

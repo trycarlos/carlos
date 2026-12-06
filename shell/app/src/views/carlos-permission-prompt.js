@@ -1,6 +1,8 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import permissions from "../controllers/permissions.js";
+import { sentenceKeyOf } from "../lib/permissions.js";
 
 /** @typedef {ReturnType<typeof html>} Template */
 
@@ -15,12 +17,12 @@ class PermissionPrompt extends View {
             ? html`<carlos-app-mark .app=${prompt.app}></carlos-app-mark>`
             : html`<span class="perm-globe"><lc-icon name="os-globe" size="28"></lc-icon></span>`}
         </div>
-        <p class="perm-ask"><b>${prompt.who}</b> wants to ${prompt.permission.sentence}</p>
+        <p class="perm-ask"><b>${prompt.who}</b> ${t("permissions.prompt.wants", { sentence: t(sentenceKeyOf(prompt.permission.id)) })}</p>
       </div>
       <div class="perm-actions">
-        <button type="button" class="perm-choice primary" data-choice="allow" @click=${() => void permissions.answer("allow")}>${prompt.app === null ? "While on this site" : "While using the app"}</button>
-        <button type="button" class="perm-choice" data-choice="once" @click=${() => void permissions.answer("once")}>Only this time</button>
-        <button type="button" class="perm-choice" data-choice="refuse" @click=${() => void permissions.answer("refuse")}>Don't allow</button>
+        <button type="button" class="perm-choice primary" data-choice="allow" @click=${() => void permissions.answer("allow")}>${prompt.app === null ? t("permissions.prompt.site") : t("permissions.prompt.app")}</button>
+        <button type="button" class="perm-choice" data-choice="once" @click=${() => void permissions.answer("once")}>${t("permissions.prompt.once")}</button>
+        <button type="button" class="perm-choice" data-choice="refuse" @click=${() => void permissions.answer("refuse")}>${t("permissions.prompt.refuse")}</button>
       </div>
     </carlos-sheet>`;
   }

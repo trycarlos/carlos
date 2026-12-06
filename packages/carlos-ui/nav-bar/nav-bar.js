@@ -4,9 +4,12 @@
  * holds and swipe up through its own pointer mixin.
  */
 
-import { defineComponent } from "@lightstart/light";
+import { defineComponent, translate } from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
+
+/** @type {(key: string, english: string) => string} */
+const word = (key, english) => translate("shell.navbar." + key) ?? english;
 
 export default defineComponent({
   tag: "carlos-nav-bar",
@@ -26,9 +29,9 @@ export default defineComponent({
   render() {
     const typing = this.keyboard === true;
     return html`
-      <button type="button" part="carlos-nav-bar-back" data-nav="back" @click=${(/** @type {MouseEvent} */ event) => this._press("back", event)} aria-label=${typing ? "Close the keyboard" : "Back, hold for the switcher"}><lc-icon name=${typing ? "os-nav-down" : "os-nav-back"}></lc-icon></button>
-      <button type="button" part="carlos-nav-bar-home" data-nav="home" @click=${(/** @type {MouseEvent} */ event) => this._press("home", event)} class="nav-home" aria-label="Start"><lc-icon name="os-nav-mustache"></lc-icon></button>
-      <button type="button" part="carlos-nav-bar-search" data-nav="search" @click=${(/** @type {MouseEvent} */ event) => this._press("search", event)} aria-label="Search"><lc-icon name="os-search"></lc-icon></button>
+      <button type="button" part="carlos-nav-bar-back" data-nav="back" @click=${(/** @type {MouseEvent} */ event) => this._press("back", event)} aria-label=${typing ? word("closeKeyboard", "Close the keyboard") : word("back", "Back, hold for the switcher")}><lc-icon name=${typing ? "os-nav-down" : "os-nav-back"}></lc-icon></button>
+      <button type="button" part="carlos-nav-bar-home" data-nav="home" @click=${(/** @type {MouseEvent} */ event) => this._press("home", event)} class="nav-home" aria-label=${word("home", "Start")}><lc-icon name="os-nav-mustache"></lc-icon></button>
+      <button type="button" part="carlos-nav-bar-search" data-nav="search" @click=${(/** @type {MouseEvent} */ event) => this._press("search", event)} aria-label=${word("search", "Search")}><lc-icon name="os-search"></lc-icon></button>
     `;
   },
 });

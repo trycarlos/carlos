@@ -1,13 +1,15 @@
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import appearance from "../controllers/appearance.js";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
 import look from "../controllers/look.js";
+import language from "../controllers/language.js";
 import { FONTS } from "../lib/appearance.js";
 import { NAV_BUTTONS } from "../lib/navbar.js";
 import { TEXT_SIZES } from "../lib/size.js";
-import { LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, choiceLabel } from "../lib/settings.js";
+import { LANGUAGE_CHOICES, LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, choiceLabel } from "../lib/settings.js";
 import { actionItem, choices, endBox, group, item, slider, valueText } from "./carlos-settings-parts.js";
 /** @import { Output } from "../../../contract.ts" */
 
@@ -54,6 +56,14 @@ class SettingsDisplay extends View {
     const compact = system.size.value === "compact";
     return html`
       ${group(null, [this.lookItem()])}
+      ${group(null, [
+        actionItem(
+          t("settings.display.language"),
+          t("settings.display.languageCaption"),
+          valueText(choiceLabel(LANGUAGE_CHOICES, language.current.value, "English")),
+          () => settings.openChoice(t("settings.display.languageTitle"), LANGUAGE_CHOICES, language.current.value, (value) => { void language.set(String(value)); }),
+        ),
+      ])}
       ${compact ? group(null, [
         item("Text size", "Everything on the phone, larger or smaller", choices("Text size", TEXT_SIZES.map((entry) => ({ value: entry.id, label: entry.name })), appearance.textSize.value, (value) => void appearance.setTextSize(value))),
         item("Navigation buttons", "Across the bottom, or together in the middle", choices("Navigation buttons", NAV_BUTTONS.map((entry) => ({ value: entry.id, label: entry.name })), appearance.navButtons.value, (value) => void appearance.setNavButtons(value === "centred" ? "centred" : "spread"))),

@@ -23,6 +23,9 @@ importers:
       '@lightstart/highlight':
         specifier: link:../../../light/packages/highlight
         version: link:../../../light/packages/highlight
+      '@lightstart/i18n':
+        specifier: link:../../../light/packages/i18n
+        version: link:../../../light/packages/i18n
       '@lightstart/light':
         specifier: link:../../../light/packages/light
         version: link:../../../light/packages/light

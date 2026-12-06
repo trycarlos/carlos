@@ -14,14 +14,12 @@ import permissions from "../controllers/permissions.js";
 import quick from "../controllers/quick.js";
 import settings from "../controllers/settings.js";
 import { permissionOf } from "../lib/permissions.js";
-import { pad } from "../lib/time.js";
+import { clockText, shortDate } from "../lib/locale.js";
 
 /** @import { TogglesEvent } from "./carlos-quick-toggles.js" */
 /** @import { SliderEvent } from "./carlos-quick-slider.js" */
 /** @import { NoticesEvent } from "./carlos-quick-notices.js" */
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const CLOSE_SHARE = 0.2;
 const CLOSE_FLICK = 0.5;
 const FOLLOW = 8;
@@ -146,7 +144,7 @@ class QuickView extends QuickBase {
   render() {
     if (!quick.visible.value) return nothing;
     const now = clock.now.value;
-    const date = WEEKDAYS[now.getDay()] + " " + now.getDate() + " " + MONTHS[now.getMonth()];
+    const date = shortDate(now);
     const battery = quick.battery.value;
     const brightness = quick.brightness.value;
     const volume = quick.volume.value;
@@ -160,7 +158,7 @@ class QuickView extends QuickBase {
           }
           if (!this._onControl(e)) quick.close();
         }}>
-        <carlos-quick-head .time=${pad(now.getHours()) + ":" + pad(now.getMinutes())} .when=${battery.length > 0 ? date + " · " + battery : date}
+        <carlos-quick-head .time=${clockText(now)} .when=${battery.length > 0 ? date + " · " + battery : date}
           .using=${using}
           @carlos-quick-head-open=${() => this._onUsing()}></carlos-quick-head>
         <carlos-quick-toggles .wifi=${quick.wifi.value} .mobile=${quick.mobile.value} .airplane=${quick.airplane.value}

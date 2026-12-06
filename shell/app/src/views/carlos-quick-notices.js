@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 
 /** @import { Notice } from "../controllers/notifications.js" */
@@ -78,8 +79,8 @@ class QuickNotices extends NoticesBase {
   render() {
     const items = this.items;
     return html`<div class="qs-notifications">
-      <div class="qs-notes-head"><div class="qs-eyebrow">Notifications</div>${items.length === 0 ? nothing : html`<button type="button" class="qs-clear" @click=${() => this.$emit("carlos-quick-notices", { type: "clear" })}>Clear all</button>`}</div>
-      <div class="qs-notes">${items.length === 0 ? html`<lc-empty-state description="No notifications"></lc-empty-state>` : items.map((item) => this.note(item))}</div>
+      <div class="qs-notes-head"><div class="qs-eyebrow">${t("shell.quick.notifications")}</div>${items.length === 0 ? nothing : html`<button type="button" class="qs-clear" @click=${() => this.$emit("carlos-quick-notices", { type: "clear" })}>${t("shell.quick.clearAll")}</button>`}</div>
+      <div class="qs-notes">${items.length === 0 ? html`<lc-empty-state description=${t("shell.quick.noNotifications")}></lc-empty-state>` : items.map((item) => this.note(item))}</div>
     </div>`;
   }
 }

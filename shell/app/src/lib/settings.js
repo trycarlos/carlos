@@ -4,6 +4,7 @@
  * a page has been opened. The security page's PIN rules live here too, so they are testable
  * without a page.
  */
+import { formatCount as countText, relativeTime as elapsedText } from "./locale.js";
 /** @import { About, Brightness, Display, Network, Privacy, SecurityState, Updates, Volume } from "../../../contract.ts" */
 
 /**
@@ -44,6 +45,12 @@ export const SCREEN_OFF_CHOICES = /** @type {Choices} */ (Object.freeze([
 export const LOCK_CHOICES = /** @type {Choices} */ (Object.freeze([
   ["screen-off", "When the screen turns off"],
   ["power-key", "Only with the power key"],
+]));
+
+/** The interface's languages; each is named in itself, so no translation is needed. */
+export const LANGUAGE_CHOICES = /** @type {Choices} */ (Object.freeze([
+  ["en", "English"],
+  ["pt", "Português (Brasil)"],
 ]));
 
 /** @type {Readonly<Record<string, string>>} */
@@ -105,20 +112,10 @@ export const shownLine = (info) => `carlOS · ${info.hostname} · ${info.kernel}
 export const gigabytes = (bytes) => (Math.max(0, bytes) / (1024 * 1024 * 1024)).toFixed(1) + " GB";
 
 /** @param {number} value @returns {string} */
-export const formatCount = (value) => Number(value).toLocaleString("en-US");
+export const formatCount = (value) => countText(value);
 
 /** @param {number} milliseconds @param {number} [now] @returns {string} */
-export const relativeTime = (milliseconds, now = Date.now()) => {
-  const diff = now - milliseconds;
-  if (!Number.isFinite(diff) || diff < 0) return "just now";
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return minutes + (minutes === 1 ? " minute ago" : " minutes ago");
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return hours + (hours === 1 ? " hour ago" : " hours ago");
-  const days = Math.floor(hours / 24);
-  return days + (days === 1 ? " day ago" : " days ago");
-};
+export const relativeTime = (milliseconds, now = Date.now()) => elapsedText(milliseconds, now);
 
 /** @param {unknown} state @returns {string} */
 export const stateWords = (state) => String(state || "unknown").replace(/-/g, " ");

@@ -13,30 +13,31 @@
     "verify": "light verify"
   },
   "dependencies": {
-    "@lightstart/light": "link:../../../light/packages/light",
-    "@lightstart/components": "link:../../../light/packages/components",
+    "@carlos/models": "link:../../packages/carlos-models",
+    "@carlos/ui": "link:../../packages/carlos-ui",
     "@lightstart/app": "link:../../../light/packages/app",
+    "@lightstart/components": "link:../../../light/packages/components",
     "@lightstart/highlight": "link:../../../light/packages/highlight",
+    "@lightstart/i18n": "link:../../../light/packages/i18n",
+    "@lightstart/light": "link:../../../light/packages/light",
     "@lightstart/markdown": "link:../../../light/packages/markdown",
     "@lightstart/router": "link:../../../light/packages/router",
-    "@lightstart/rpc": "link:../../../light/packages/rpc",
-    "@carlos/ui": "link:../../packages/carlos-ui",
-    "@carlos/models": "link:../../packages/carlos-models"
+    "@lightstart/rpc": "link:../../../light/packages/rpc"
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.157",
-    "@types/node": "^26.6.5",
+    "@lightstart/build": "link:../../../light/packages/build",
+    "@lightstart/cli": "link:../../../light/packages/cli",
+    "@lightstart/create": "link:../../../light/packages/create",
+    "@lightstart/dev": "link:../../../light/packages/dev",
+    "@lightstart/server": "link:../../../light/packages/server",
     "@stylistic/eslint-plugin": "^2.13.0",
+    "@types/node": "^26.6.5",
     "eslint": "^9.17.0",
     "eslint-plugin-lit": "^2.3.1",
     "globals": "^15.14.0",
     "playwright": "^1.58.2",
-    "typescript": "^6.0.3",
-    "@lightstart/cli": "link:../../../light/packages/cli",
-    "@lightstart/create": "link:../../../light/packages/create",
-    "@lightstart/dev": "link:../../../light/packages/dev",
-    "@lightstart/build": "link:../../../light/packages/build",
-    "@lightstart/server": "link:../../../light/packages/server"
+    "typescript": "^6.0.3"
   },
   "light": {
     "check": {

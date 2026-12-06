@@ -1,0 +1,20 @@
+export default {
+  prompt: {
+    wants: "wants to {sentence}",
+    site: "While on this site",
+    app: "While using the app",
+    once: "Only this time",
+    refuse: "Don't allow",
+  },
+  camera: { name: "Camera", sentence: "use the camera" },
+  microphone: { name: "Microphone", sentence: "use the microphone" },
+  location: { name: "Location", sentence: "know where you are" },
+  "clipboard-read": { name: "The clipboard", sentence: "read what you copied" },
+  notifications: { name: "Notifications", sentence: "send you notifications" },
+  "system:battery": { name: "Battery", sentence: "read the battery's level" },
+  "system:network": { name: "Network", sentence: "see which network you are on" },
+  "files:pictures": { name: "Your pictures", sentence: "open your pictures" },
+  "files:downloads": { name: "Your downloads", sentence: "open your downloads" },
+  "contacts:read": { name: "Your contacts", sentence: "read your contacts" },
+  "contacts:write": { name: "Your contacts", sentence: "change your contacts" },
+};

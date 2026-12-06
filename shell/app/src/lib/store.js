@@ -7,6 +7,7 @@
 /** @import { App, Installed } from "../../../contract.ts" */
 
 import { installGrants, labelOf } from "./permissions.js";
+import { dayMonth } from "./locale.js";
 
 /** The Store's places, in the order their pivots sit. */
 export const STORE_PLACES = Object.freeze([
@@ -139,8 +140,6 @@ export const gotText = (app) => {
   return parts.join(" · ");
 };
 
-const MONTHS = Object.freeze(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]);
-
 /**
  * Where an app was last tested, in the page's words: the device, the day and month, and "works".
  * @param {App} app
@@ -151,9 +150,7 @@ export const testedLine = (app) => {
   if (test === undefined) return "";
   const device = test.device.replace(/\s*\([^)]*\)/g, "").replace(/^Xiaomi\s+/i, "").trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(test.date);
-  const day = match === null ? "" : String(Number(match[3]));
-  const month = match === null ? "" : MONTHS[Number(match[2]) - 1] ?? "";
-  const when = day.length > 0 && month.length > 0 ? day + " " + month : test.date;
+  const when = match === null ? test.date : dayMonth(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))));
   return [device, when, "works"].filter((part) => part.length > 0).join(" · ");
 };
 

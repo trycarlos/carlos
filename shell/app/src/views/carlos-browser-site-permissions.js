@@ -12,7 +12,7 @@ import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
 import { hostOf } from "../lib/browser.js";
 import { originOfUrl } from "../lib/frame.js";
-import { PERMISSIONS } from "../lib/permissions.js";
+import { PERMISSIONS, labelOf } from "../lib/permissions.js";
 import { PERMISSION_ANSWERS, PERMISSION_STATE_WORDS } from "../lib/settings.js";
 
 /** @typedef {{ granted: string[], refused: string[] }} Kept */
@@ -45,9 +45,9 @@ class BrowserSitePermissions extends View.props({
       ${asked.map((permission) => {
         const state = stateOf(kept, permission.id);
         return html`<div class="site-perm-row" data-permission=${permission.id}>
-          <lc-list-row static label=${permission.name} hint=${PERMISSION_STATE_WORDS[state]}>
+          <lc-list-row static label=${labelOf(permission.id)} hint=${PERMISSION_STATE_WORDS[state]}>
             <lc-segmented slot="trailing" block .options=${PERMISSION_ANSWERS.map(([value, label]) => ({ value, label }))}
-              value=${state} label=${permission.name}
+              value=${state} label=${labelOf(permission.id)}
               @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => void permissions.set("site:" + origin, permission.id, /** @type {Answer} */ (event.detail.value))}></lc-segmented>
           </lc-list-row>
         </div>`;

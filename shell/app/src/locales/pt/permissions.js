@@ -1,0 +1,20 @@
+export default {
+  prompt: {
+    wants: "quer {sentence}",
+    site: "Enquanto estiver neste site",
+    app: "Enquanto usar o app",
+    once: "Só desta vez",
+    refuse: "Não permitir",
+  },
+  camera: { name: "Câmera", sentence: "usar a câmera" },
+  microphone: { name: "Microfone", sentence: "usar o microfone" },
+  location: { name: "Localização", sentence: "saber onde você está" },
+  "clipboard-read": { name: "A área de transferência", sentence: "ler o que você copiou" },
+  notifications: { name: "Notificações", sentence: "enviar notificações" },
+  "system:battery": { name: "Bateria", sentence: "ler o nível da bateria" },
+  "system:network": { name: "Rede", sentence: "ver em qual rede você está" },
+  "files:pictures": { name: "Suas fotos", sentence: "abrir suas fotos" },
+  "files:downloads": { name: "Seus downloads", sentence: "abrir seus downloads" },
+  "contacts:read": { name: "Seus contatos", sentence: "ler seus contatos" },
+  "contacts:write": { name: "Seus contatos", sentence: "alterar seus contatos" },
+};

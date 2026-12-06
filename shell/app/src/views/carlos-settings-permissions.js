@@ -74,7 +74,7 @@ class SettingsPermissions extends View {
     const entries = records.length === 0
       ? [item("No app asks for this", "")]
       : records.map((record) => this._appRow(record, permission.id, permission.kind === "install"));
-    return group(permission.name, entries);
+    return group(labelOf(permission.id), entries);
   }
 
   _sites() {
