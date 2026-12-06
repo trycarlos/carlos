@@ -8,6 +8,7 @@ import browser from "../controllers/browser.js";
 import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
 import { handlePermission, newWindowRequest } from "../lib/frame.js";
+import { hostOf } from "../lib/browser.js";
 
 /** @import { TabstripEvent } from "./carlos-browser-tabstrip.js" */
 /** @import { ToolbarEvent } from "./carlos-browser-toolbar.js" */
@@ -15,6 +16,7 @@ import { handlePermission, newWindowRequest } from "../lib/frame.js";
 /** @import { DownloadsEvent } from "./carlos-browser-downloads.js" */
 /** @import { TabsPageEvent } from "./carlos-browser-tabs-page.js" */
 /** @import { MoreEvent } from "./carlos-browser-more.js" */
+/** @import { SitePermissionsEvent } from "./carlos-browser-site-permissions.js" */
 /** @import { FramesEvent } from "./carlos-browser-frames.js" */
 
 class BrowserApp extends View {
@@ -97,12 +99,19 @@ class BrowserApp extends View {
     } else if (detail.type === "new-tab") {
       browser.moreOpen.value = false;
       browser.newTab();
+    } else if (detail.type === "site-permissions") {
+      browser.openSitePermissions();
     } else if (detail.type === "downloads") {
       browser.moreOpen.value = false;
       browser.setTabsView("downloads");
       browser.showTabs.value = true;
     } else if (detail.type === "zoom") browser.zoomBy(detail.value ?? 0);
     else if (detail.type === "reset-zoom") browser.resetZoom();
+  }
+
+  /** @param {SitePermissionsEvent} detail */
+  _onSitePermissions(detail) {
+    if (detail.type === "close") browser.closeSitePermissions();
   }
 
   /** @param {FramesEvent} detail */
@@ -182,9 +191,11 @@ class BrowserApp extends View {
               @carlos-browser-tabs-page=${(/** @type {CustomEvent<TabsPageEvent>} */ event) => this._onTabsPage(event.detail)}></carlos-browser-tabs-page>`
           : nothing}
         ${compact
-          ? html`<carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom}
+          ? html`<carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)}
               @carlos-browser-more=${(/** @type {CustomEvent<MoreEvent>} */ event) => this._onMore(event.detail)}></carlos-browser-more>`
           : nothing}
+        <carlos-browser-site-permissions .open=${browser.sitePermissionsOpen.value} .url=${url}
+          @carlos-browser-site-permissions=${(/** @type {CustomEvent<SitePermissionsEvent>} */ event) => this._onSitePermissions(event.detail)}></carlos-browser-site-permissions>
       </div>
     `;
   }

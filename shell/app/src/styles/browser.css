@@ -19,6 +19,7 @@
 :where(carlos-browser-downloads),
 :where(carlos-browser-tabs-page),
 :where(carlos-browser-more),
+:where(carlos-browser-site-permissions),
 :where(carlos-browser-outside),
 :where(carlos-browser-download-row) {
   display: contents;
@@ -602,6 +603,29 @@
   color: var(--text-secondary);
   font: var(--font-label);
   text-align: center;
+}
+
+/* The site permissions sheet: one row per asked permission, its answer on the trailing edge, and
+   Forget under them. */
+:where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-permissions-sheet {
+  --carlos-sheet-gap: 0;
+}
+:where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-row lc-list-row {
+  --lc-list-row-padding: 8px var(--layout-margin);
+}
+:where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-row lc-segmented {
+  --lc-segmented-option-size: 12px;
+}
+:where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px var(--layout-margin) 4px;
+}
+:where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-forget {
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--color-danger);
+  font: var(--font-label);
 }
 
 /* While the tabs page is open the frames stay laid out behind it, for their snapshots; the page

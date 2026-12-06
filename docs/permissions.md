@@ -214,7 +214,9 @@ streams and the camera device's users would catch what a page cannot.
 4. Done: frames' web permission requests through the broker, for installed apps and the Browser
    (the access shim, the relay, Chromium's enforcement; `shell/test/access.e2e.test.ts`).
 5. Done: signs while in use.
-6. Done: Settings › Privacy › Permissions and the Store's installed app menu. The Browser's own
-   site menu (from the address bar) is still to do.
-7. Begun: WhatsApp, Telegram and Element declare the microphone and the camera. On the phone:
+6. Done: Settings › Privacy › Permissions, the Store's installed app menu, and the Browser's
+   Site permissions (its menu), for the tab's site.
+7. Done: installed sites' web notifications through the broker (the page names the hosts it
+   catches, those allowed notifications; each caught one is checked before it shows).
+8. Begun: WhatsApp, Telegram and Element declare the microphone and the camera. On the phone:
    WhatsApp records a voice note, a refused app is refused, a taken-back permission stops.

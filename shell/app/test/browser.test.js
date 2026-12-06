@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { colourFor, downloadIcon, downloadMeta, formatBytes, hostForTab, hostOf, isBlockedHost, letterFor, opensInFrame, shortcutFor } from "../src/lib/browser.js";
+import { appForSiteNotification, colourFor, downloadIcon, downloadMeta, formatBytes, hostForTab, hostOf, isBlockedHost, letterFor, notifyHostsOf, opensInFrame, shortcutFor } from "../src/lib/browser.js";
+
+/**
+ * An installed record with only the fields these tests read.
+ * @param {Record<string, unknown>} values
+ * @returns {import("../../contract.ts").Installed}
+ */
+const record = (values) => /** @type {import("../../contract.ts").Installed} */ (/** @type {unknown} */ (values));
 
 describe("hostOf", () => {
   it("reads the host name, lowercased", () => {
@@ -101,5 +108,41 @@ describe("opensInFrame", () => {
     assert.equal(opensInFrame("", hosts), true);
     assert.equal(opensInFrame("about:blank", hosts), true);
     assert.equal(opensInFrame("not a url", hosts), true);
+  });
+});
+
+describe("site notification hosts", () => {
+  it("holds the allowed sites and PWAs that declare notifications, by entry host", () => {
+    const installed = [
+      record({ id: "on", kind: "site", entry: "https://News.Example/inbox", uses: ["notifications"], granted: ["notifications"] }),
+      record({ id: "off", kind: "pwa", entry: "https://off.example/", uses: ["notifications"], granted: [] }),
+      record({ id: "undeclared", kind: "site", entry: "https://undeclared.example/", uses: [], granted: ["notifications"] }),
+      record({ id: "light", kind: "light", entry: "https://light.example/", uses: ["notifications"], granted: ["notifications"] }),
+      record({ id: "refused", kind: "pwa", entry: "https://refused.example/", uses: ["notifications"], granted: [], refused: ["notifications"] }),
+    ];
+    assert.deepEqual(notifyHostsOf(installed), ["news.example"]);
+  });
+
+  it("is empty without an entry host", () => {
+    assert.deepEqual(notifyHostsOf([record({ id: "a", kind: "site", entry: "not a url", uses: ["notifications"], granted: ["notifications"] })]), []);
+  });
+});
+
+describe("appForSiteNotification", () => {
+  const installed = [
+    record({ id: "news", kind: "site", entry: "https://www.news.example/" }),
+    record({ id: "chat", kind: "pwa", entry: "https://chat.example/" }),
+    record({ id: "light", kind: "light", entry: "https://light.example/" }),
+  ];
+
+  it("finds the installed site or PWA whose entry host matches the origin", () => {
+    assert.equal(appForSiteNotification("https://news.example", installed)?.id, "news");
+    assert.equal(appForSiteNotification("https://www.chat.example", installed)?.id, "chat");
+  });
+
+  it("does not match another kind or origin", () => {
+    assert.equal(appForSiteNotification("https://light.example", installed), null);
+    assert.equal(appForSiteNotification("https://other.example", installed), null);
+    assert.equal(appForSiteNotification("not an origin", installed), null);
   });
 });

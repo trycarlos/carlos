@@ -120,6 +120,47 @@ export const siteForHost = (host, installed) => {
 };
 
 /**
+ * The hosts whose site notifications the shell catches: the installed sites and PWAs that declare
+ * `notifications` and were allowed it, by their entry's host name. Sorted, without duplicates.
+ * @param {readonly Installed[]} installed
+ * @returns {string[]}
+ */
+export const notifyHostsOf = (installed) => {
+  const hosts = new Set();
+  for (const record of installed) {
+    if (record.kind !== "site" && record.kind !== "pwa") continue;
+    if (!record.uses.includes("notifications") || !record.granted.includes("notifications")) continue;
+    const host = hostOf(record.entry);
+    if (host.length > 0) hosts.add(host);
+  }
+  return [...hosts].sort();
+};
+
+/**
+ * The installed app a site notification's origin belongs to, or null: a site or PWA whose entry's
+ * host is that origin's host (www. left out).
+ * @param {string} origin
+ * @param {readonly Installed[]} installed
+ * @returns {Installed | null}
+ */
+export const appForSiteNotification = (origin, installed) => {
+  let host = "";
+  try {
+    host = new URL(origin).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (host.length === 0) return null;
+  const bare = host.replace(/^www\./, "");
+  for (const record of installed) {
+    if (record.kind !== "site" && record.kind !== "pwa") continue;
+    const entryHost = hostOf(record.entry);
+    if (entryHost === host || entryHost.replace(/^www\./, "") === bare) return record;
+  }
+  return null;
+};
+
+/**
  * The unread count a site's tab title carries, from a leading "(3)" or "(3+)".
  * @param {string} title
  * @returns {number}

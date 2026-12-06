@@ -3,8 +3,8 @@ import { computed, event, signal } from "@lightstart/light/signals";
 import windows from "./windows.js";
 import apps from "./apps.js";
 import hub from "./hub.js";
-import notifications from "./notifications.js";
 import permissions from "./permissions.js";
+import preferences from "./preferences.js";
 import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
 import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
@@ -37,6 +37,10 @@ import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon,
  * @typedef {{ url: string, title: string }} SiteTitle
  */
 
+/** @typedef {{ granted: string[], refused: string[] }} Kept */
+
+/** @typedef {{ [origin: string]: Kept }} SitePermissions */
+
 class Browser extends Controller {
   /** @type {import("@lightstart/light/signals").Emitter<string>} */
   focusFrame = event();
@@ -51,6 +55,7 @@ class Browser extends Controller {
   /** @type {Signal<"tabs" | "downloads">} */
   tabsView = signal(/** @type {"tabs" | "downloads"} */ ("tabs"));
   moreOpen = signal(false);
+  sitePermissionsOpen = signal(false);
   downloadsOpen = signal(false);
   reloadTick = signal(0);
   /** @type {Signal<import("../lib/browser.js").DownloadItem[]>} */
@@ -168,6 +173,34 @@ class Browser extends Controller {
     if (origin.length > 0) permissions.forgetOnce("site:" + origin);
   }
 
+  /** Open the current tab's site permissions sheet, leaving the More sheet. */
+  openSitePermissions() {
+    this.moreOpen.value = false;
+    this.sitePermissionsOpen.value = true;
+  }
+
+  closeSitePermissions() {
+    this.sitePermissionsOpen.value = false;
+  }
+
+  /**
+   * Forget what a Browser site was allowed and refused: every kept permission goes back to asking,
+   * and the origin's row leaves the settings when nothing is left.
+   * @param {string} origin
+   * @returns {Promise<void>}
+   */
+  async forgetSitePermissions(origin) {
+    if (origin.length === 0) return;
+    const all = /** @type {SitePermissions} */ (preferences.saved.value?.sitePermissions ?? {});
+    const kept = all[origin];
+    if (kept === undefined) return;
+    for (const permission of [...new Set([...kept.granted, ...kept.refused])])
+      await permissions.set("site:" + origin, permission, "ask");
+    const next = { ...all };
+    delete next[origin];
+    await preferences.save({ sitePermissions: next });
+  }
+
   /** @param {string} host @returns {boolean} */
   isBlocked(host) {
     return isBlockedHost(host, this._blockedHosts);
@@ -201,8 +234,8 @@ class Browser extends Controller {
     const title = typeof value.title === "string" ? value.title : "";
     const text = typeof value.body === "string" ? value.body : "";
     const before = this._siteState(site.id);
+    // The tile's line only: the notification itself is shown by site-notifications, through the broker.
     this._applySite(site.id, { unread: before.unread, title: title.trim(), text, at: Date.now() });
-    notifications.notify({ app: "browser", appName: site.name, title, text, onOpen: () => this.openSite(site.url) });
   }
 
   /** @param {string} url @param {string} title */

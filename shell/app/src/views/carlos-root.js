@@ -32,6 +32,7 @@ import { attachAudio } from "../attach/audio.js";
 import { hasControlledFrame } from "../attach/frame.js";
 import music from "../controllers/music.js";
 import preferences from "../controllers/preferences.js";
+import siteNotifications from "../controllers/site-notifications.js";
 
 /**
  * What the keyboard knows of one of the shell's own fields: the word before the caret, whether it
@@ -53,6 +54,8 @@ const fieldOf = (field) => {
 
 class Root extends View {
   connected() {
+    // Made on first reach: installed sites' notifications are caught from the start.
+    void siteNotifications.$ready;
     keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op, this._lastField) });
     this.$own(() => keyboard.usePage(null));
     const page = document.documentElement;
