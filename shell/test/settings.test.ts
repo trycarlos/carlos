@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -9,7 +10,7 @@ import { models } from "@carlos/models/index.ts";
 import settingModel from "@carlos/models/setting.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { RunResult } from "../host/run.ts";
-import { readBlocking, readScreenSettings, Settings, settingsService, type Run, type RunAsync } from "../src/settings.ts";
+import { readBlocking, readScreenSettings, readUpdateRepository, Settings, settingsService, type Run, type RunAsync } from "../src/settings.ts";
 
 const result = (stdout: string, status = 0, stderr = ""): RunResult => new RunResult(status, stdout, stderr, false);
 
@@ -381,6 +382,43 @@ describe("settings", () => {
     });
   });
 
+  it("fetches a release's notes from the repository and refuses a missing or oversized answer", async () => {
+    await withRoot(async (root) => {
+      const server = createServer((request, response) => {
+        if (request.url === "/alpine/v3.24/carlos/notes/0.3.0.md") {
+          response.writeHead(200, { "content-type": "text/markdown" });
+          response.end("# carlOS 0.3.0\n\nA change.\n");
+          return;
+        }
+        if (request.url === "/alpine/v3.24/carlos/notes/big.md") {
+          response.writeHead(200, { "content-length": String(40 * 1024) });
+          response.end("x".repeat(40 * 1024));
+          return;
+        }
+        response.writeHead(404);
+        response.end("not found");
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const address = server.address();
+      if (address === null || typeof address === "string") throw new Error("the test server did not listen");
+      const base = "http://127.0.0.1:" + String(address.port) + "/alpine/v3.24/carlos";
+      const repositories = join(root, "repositories");
+      writeFileSync(repositories, base + "/testing\n");
+      try {
+        assert.equal(readUpdateRepository(repositories), base, "the channel's /testing is taken off");
+        const settings = new Settings({ repositories });
+        assert.equal(await settings.updateNotes("0.3.0"), "# carlOS 0.3.0\n\nA change.\n");
+        assert.equal(await settings.updateNotes("0.2.0"), "", "an older release has no notes");
+        assert.equal(await settings.updateNotes("big"), "", "more than 32 KB is refused");
+        assert.equal(await settings.updateNotes("../secret"), "", "a version is a file name, not a path");
+        const overridden = new Settings({ repositories: join(root, "missing"), updateNotesBase: base });
+        assert.equal(await overridden.updateNotes("0.3.0"), "# carlOS 0.3.0\n\nA change.\n");
+      } finally {
+        await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+      }
+    });
+  });
+
   it("runs two network calls at once without one waiting for the other", async () => {
     await withRoot(async (root) => {
       const { net, resolv } = fakeNet(root);
@@ -458,6 +496,7 @@ describe("settings", () => {
         "setScreenOffSeconds",
         "setLockOn",
         "updates",
+        "updateNotes",
         "checkUpdates",
         "installUpdate",
         "rollbackUpdate",

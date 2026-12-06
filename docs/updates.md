@@ -118,7 +118,11 @@ not this helper's.
 - requests: `/run/carlos-root/requests/check`, `install`, `rollback`, `channel-stable`,
   `channel-testing` (`SettingsOptions.requestsDir` in tests);
 - state: `/run/carlos-root/state.json` (`SettingsOptions.updateState`);
-- channel: `/etc/apk/repositories` (`SettingsOptions.repositories`).
+- channel: `/etc/apk/repositories` (`SettingsOptions.repositories`);
+- notes: `<repository>/notes/<version>.md`, the repository root beside `aarch64/` for both
+  channels (`SettingsOptions.updateNotesBase` overrides it in tests). `updateNotes(version)`
+  fetches it over https, at most 32 KB of plain text/markdown, and answers "" when it is missing
+  (an older release has none) or too big.
 
 `checkUpdates()`, `installUpdate()`, `rollbackUpdate()` and `setUpdateChannel(channel)` write the
 request and answer at once with `state: "checking"` or `"installing"` (the channel change answers
@@ -126,6 +130,26 @@ the new channel); the page polls `updates()` every two seconds while it is busy,
 `updates()` returns the contract's `Updates`: `current`, `available`, `state`, `message`,
 `checked`, `server`, plus `channel`, `changes` and `previous`. The version is `IMAGE_VERSION` from
 `/etc/os-release` when an image names it, else a packaged carlOS's `VERSION_ID`.
+
+## Reaching the person
+
+`shell/app/src/controllers/updates.js` owns the update state and the schedule; Settings draws it.
+Once a day, at start when the last check (`checked`) is more than 24 h old and then every 24 h
+after, it calls `checkUpdates()` by itself, only while the device's network reading is online and
+the setup is done, and never while a check or install is running. Same root helper, same methods.
+
+When a check finds `available`, the controller posts one notification per version: "carlOS
+<version> is available", its text the first line of the release notes (or "<n> updates"), with
+Install (starts `installUpdate()` and opens Settings › Updates) and Later. The last announced
+version is kept in `localStorage` (`carlos.updates.announced`), and the Updates row in Settings
+shows a dot while an update is available and not installed.
+
+When the state says `installed`, the notice becomes "carlOS <version> is installed. Restart to use
+it." with a Restart action, and the page offers "Restart now" (the backend's `restart`). The
+version being installed is kept (`carlos.updates.pending`); after the restart, when `current`
+equals it, one "Updated to carlOS <version>" notice is posted. An install that ends in `error`
+posts a notice that says so and opens Settings › Updates. The notes are shown under the available
+version as plain-text paragraphs, never as HTML.
 
 The PIN is `shell/src/auth.ts`'s: `setAccountPin(current, next)` checks `current` through the same
 `unix_chkpwd` check and rate limit as `unlock` (a wrong current PIN is a try), then writes
@@ -157,9 +181,11 @@ Never put a password or a PIN in a file, a command or a commit.
 
 ## The page
 
-Settings › Updates shows the current version and server, a Stable / Testing choice, the `changes`
-list ("What would change"), Check, Install, and "Go back to `<previous>`" whenever the helper
-reports a previous version. The words are short: the state line comes from `updatesState` in
+Settings › Updates shows the current version and server, a Stable / Testing choice, the available
+version's release notes as plain-text paragraphs, the `changes` list ("What would change"), Check,
+Install, and "Go back to `<previous>`" whenever the helper reports a previous version. An
+installed update offers "Restart now". The list's Updates row shows a dot while one is available.
+The words are short: the state line comes from `updatesState` in
 `shell/app/src/lib/settings.js`, with the changes count when no carlos version is named.
 
 ## Tests
@@ -180,6 +206,16 @@ reports a previous version. The words are short: the state line comes from `upda
 - `shell/app/test/settings.test.js`: the updates line, including the changes count.
 - `shell/app/test/settings-pin.browser.test.js`: the PIN sheet on the demo backend, setting one and
   waiting for the helper's answer.
+- `shell/test/settings.test.ts` also reads `updateNotes` from a local http server through a
+  repositories fixture (stable and testing root, a missing note, one over 32 KB, a path-shaped
+  version, and the base override).
+- `shell/app/test/settings-updates.browser.test.js`: with the demo's updates scripted, the daily
+  check runs only when old and online, a version posts one notice and the row's dot, Install from
+  the notice calls `installUpdate`, installed shows Restart now, and a restart posts "Updated to"
+  once.
+- `scripts/publish-packages.test.sh`: the pure notes layout (sourced with `PUBLISH_LIB_ONLY`),
+  proving `dist/release-notes-VERSION.md` lands at `notes/VERSION.md` and stays at the repository
+  root when packages move under `testing/`.
 
 ## Not verified without a phone
 

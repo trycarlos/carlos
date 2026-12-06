@@ -724,6 +724,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve(display);
   });
   app.handle("updates", () => Promise.resolve(updates));
+  app.handle("updateNotes", () => Promise.resolve(""));
   app.handle("checkUpdates", () => {
     updates = { ...updates, state: "checking", message: "" };
     return Promise.resolve(updates);

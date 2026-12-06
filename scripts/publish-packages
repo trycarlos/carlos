@@ -10,6 +10,43 @@
 # alpine/v3.24/carlos/testing (the path docs/updates.md names), so apk finds
 # <path>/<arch>/APKINDEX.tar.gz either way.
 set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+
+# place_notes REPO DIST: each dist/release-notes-VERSION.md goes to REPO/notes/VERSION.md, where
+# updateNotes looks for it (the repository root, beside aarch64/).
+place_notes() {
+  _repo=$1
+  _dist=$2
+  [ -d "$_dist" ] || return 0
+  for _file in "$_dist"/release-notes-*.md; do
+    [ -f "$_file" ] || continue
+    _name=${_file##*/}
+    _version=${_name#release-notes-}
+    _version=${_version%.md}
+    case $_version in ''|*[!0-9A-Za-z._-]*) continue ;; esac
+    mkdir -p "$_repo/notes"
+    cp "$_file" "$_repo/notes/$_version.md"
+  done
+}
+
+# move_to_testing REPO: the packages go under testing/, the notes stay at the root so both
+# channels answer from the same notes/ folder.
+move_to_testing() {
+  _repo=$1
+  mkdir -p "$_repo/testing"
+  for _entry in "$_repo"/*; do
+    [ "$_entry" = "$_repo/testing" ] && continue
+    [ -e "$_entry" ] || continue
+    case ${_entry##*/} in notes) continue ;; esac
+    mv "$_entry" "$_repo/testing/"
+  done
+}
+
+# Sourced by scripts/publish-packages.test.sh for the pure notes layout; the publish below is skipped.
+if [ -n "${PUBLISH_LIB_ONLY:-}" ]; then
+  return 0 2>/dev/null || exit 0
+fi
+
 mac=${CARLOS_MAC:-}
 channel=stable
 while [ $# -gt 0 ]; do
@@ -36,13 +73,10 @@ ssh -o BatchMode=yes "$mac" 'COPYFILE_DISABLE=1 tar --no-xattrs -c -C carlos-pac
 repo="$work/site/alpine/v3.24/carlos"
 [ -f "$repo/aarch64/APKINDEX.tar.gz" ] || { echo "no repository in $mac:carlos-packages/alpine/v3.24" >&2; exit 1; }
 cp "$work/site/alpine/v3.24/carlos-packages.rsa.pub" "$work/site/carlos-packages.rsa.pub"
+place_notes "$repo" "$root/dist"
 # Testing is the same repository under carlos/testing/, the path a phone's channel line uses.
 if [ "$channel" = testing ]; then
-  mkdir -p "$repo/testing"
-  for entry in "$repo"/*; do
-    [ "$entry" = "$repo/testing" ] && continue
-    [ -e "$entry" ] && mv "$entry" "$repo/testing/"
-  done
+  move_to_testing "$repo"
 fi
 # The repository by Alpine release (alpine/v3.24); postmarketOS v26.06 is Alpine 3.24, and phones
 # set up before the move still list v26.06/carlos: the same files, there too (Pages has no links).

@@ -154,6 +154,8 @@ export interface Api {
   setLockOn(lockOn: string): ScreenSettings;
   /** The system's version and its updates (systemd-sysupdate, A/B). */
   updates(): Updates;
+  /** The release notes of `version` from the package repository's notes/ folder; "" when missing. */
+  updateNotes(version: string): Promise<string>;
   /** Ask the update server whether a newer version exists; answers at once with state
    * "checking" and the page polls updates() until it settles. */
   checkUpdates(): Updates;

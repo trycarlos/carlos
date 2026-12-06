@@ -3,7 +3,7 @@
  * is the device's, mirrored from the backend (controllers/device.js: the network, mobile data, the
  * volume, the brightness, the privacy choices), and a change to it is one of the device's actions;
  * the ones only Settings shows are resources here (Wi-Fi networks, the displays, the screen's
- * settings, updates, about, the GPU, security). A change marks its area busy, and keeps its failure
+ * settings, about, the GPU, security). A change marks its area busy, and keeps its failure
  * by area until the next try; an area's error is that failure, else its reading's. A level's slider
  * shows where the finger is until the device has the level.
  */
@@ -48,7 +48,6 @@ class Settings extends Controller {
   wifiList = resource(() => backend().call.wifiNetworks(), { ...NOW, name: "settings.wifi" });
   displayInfo = resource(() => backend().call.display(), { ...NOW, name: "settings.display" });
   screenInfo = resource(() => backend().call.screenSettings(), { ...NOW, name: "settings.screen" });
-  updatesInfo = resource(() => backend().call.updates(), { ...NOW, name: "settings.updates" });
   aboutInfo = resource(() => backend().call.about(), { ...NOW, name: "settings.about" });
   gpuInfo = resource(() => backend().call.gpuInfo(), { ...NOW, name: "settings.gpu" });
   securityInfo = resource(() => backend().call.security(), { ...NOW, name: "settings.security" });
@@ -86,10 +85,6 @@ class Settings extends Controller {
   privacy = computed(() => device.now("privacy"));
   privacyError = computed(() => this.deviceError("privacy", "privacy"));
   privacyBusy = computed(() => this.busy.value.has("privacy"));
-  updates = computed(() => this.updatesInfo.value.value ?? null);
-  updatesError = computed(() => this.errorOf("updates", this.updatesInfo));
-  updatesBusy = computed(() => this.busy.value.has("updates"));
-  updatesConfirm = signal(false);
   about = computed(() => this.aboutInfo.value.value ?? null);
   aboutError = computed(() => this.errorOf("about", this.aboutInfo));
   /** The report just written (its file name), "" until the person saves one. @type {import("@lightstart/light/signals").Signal<string>} */
@@ -122,8 +117,6 @@ class Settings extends Controller {
   uptimeTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   wifiTimer = null;
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  updatesTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   securityTimer = null;
 
@@ -245,7 +238,6 @@ class Settings extends Controller {
     this.queuedPage.value = null;
     this.page.value = queued ?? "about";
     this.listView.value = queued === null && system.size.value === "compact";
-    this.updatesConfirm.value = false;
     this.securityForm.value = null;
     this.join.value = null;
     this.apnSheet.value = null;
@@ -276,12 +268,11 @@ class Settings extends Controller {
   }
 
   stopTimers() {
-    for (const timer of [this.uptimeTimer, this.wifiTimer, this.updatesTimer, this.securityTimer, this.volumeTimer, this.brightnessTimer])
+    for (const timer of [this.uptimeTimer, this.wifiTimer, this.securityTimer, this.volumeTimer, this.brightnessTimer])
       if (timer !== null) clearTimeout(timer);
 
     this.uptimeTimer = null;
     this.wifiTimer = null;
-    this.updatesTimer = null;
     this.securityTimer = null;
     this.volumeTimer = null;
     this.brightnessTimer = null;
@@ -355,7 +346,6 @@ class Settings extends Controller {
     this.choice.value = null;
     this.page.value = name;
     this.listView.value = false;
-    this.updatesConfirm.value = false;
     this.securityForm.value = null;
     void this.load(name);
   }
@@ -370,7 +360,6 @@ class Settings extends Controller {
     this.apnSheet.value = null;
     this.choice.value = null;
     this.listView.value = true;
-    this.updatesConfirm.value = false;
     this.securityForm.value = null;
     this.prefetchSummaries();
   }
@@ -384,7 +373,6 @@ class Settings extends Controller {
     /** @type {Record<string, Array<{ ensure: () => Promise<unknown> }>>} */
     const readings = {
       display: [this.displayInfo],
-      updates: [this.updatesInfo],
       security: [this.securityInfo],
       about: [this.aboutInfo],
     };
@@ -399,7 +387,6 @@ class Settings extends Controller {
     else if (name === "sound") await this.rereadDevice("volume");
     else if (name === "privacy") await this.rereadDevice("privacy");
     else if (name === "security") await this.loadSecurity();
-    else if (name === "updates") await this.loadUpdates();
     else if (name === "permissions" || name === "reset" || name === "weather") return;
     else await this.loadAbout();
   }
@@ -586,12 +573,6 @@ class Settings extends Controller {
     await Promise.all([this.reread(this.displayInfo), this.rereadDevice("brightness"), system.size.value === "compact" ? this.reread(this.screenInfo) : Promise.resolve()]);
   }
 
-  async loadUpdates() {
-    this.fail("updates", null);
-    await this.reread(this.updatesInfo);
-    this.scheduleUpdatesPoll();
-  }
-
   /** Save a bug report into Downloads and say where it went. */
   async saveReport() {
     if (this.reportBusy.value) return;
@@ -774,51 +755,6 @@ class Settings extends Controller {
   /** @param {string} outputName @param {import("../../../contract.ts").DisplayMode} mode */
   async changeMode(outputName, mode) {
     await this.change(outputName + ":mode", () => backend().call.setMode(outputName, mode.width, mode.height), (answer) => this.displayInfo.mutate(() => answer));
-  }
-
-  async beginCheck() {
-    await this.change("updates", () => backend().call.checkUpdates(), (answer) => this.updatesInfo.mutate(() => answer));
-    this.scheduleUpdatesPoll();
-  }
-
-  async beginInstall() {
-    await this.change("updates", () => backend().call.installUpdate(), (answer) => this.updatesInfo.mutate(() => answer));
-    this.scheduleUpdatesPoll();
-  }
-
-  async beginRollback() {
-    await this.change("updates", () => backend().call.rollbackUpdate(), (answer) => this.updatesInfo.mutate(() => answer));
-    this.scheduleUpdatesPoll();
-  }
-
-  /** @param {"stable" | "testing"} channel */
-  async setChannel(channel) {
-    await this.change("updates", () => backend().call.setUpdateChannel(channel), (answer) => this.updatesInfo.mutate(() => answer));
-  }
-
-  async doRestart() {
-    await this.change("updates", () => backend().call.restart());
-    this.updatesConfirm.value = false;
-  }
-
-  stopUpdatesPoll() {
-    if (this.updatesTimer !== null) {
-      clearTimeout(this.updatesTimer);
-      this.updatesTimer = null;
-    }
-  }
-
-  scheduleUpdatesPoll() {
-    const updates = this.updates.value;
-    if (this.updatesTimer !== null) return;
-    if (updates === null || (updates.state !== "checking" && updates.state !== "installing")) return;
-    this.updatesTimer = setTimeout(async () => {
-      this.updatesTimer = null;
-      if (this.page.value !== "updates") return;
-      this.fail("updates", null);
-      await this.reread(this.updatesInfo);
-      this.scheduleUpdatesPoll();
-    }, 2000);
   }
 
   async loadSecurity() {

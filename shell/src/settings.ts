@@ -47,6 +47,8 @@ export interface SettingsOptions {
   updateState?: string;
   /** /etc/apk/repositories: the carlOS repository line names the update channel. */
   repositories?: string;
+  /** Where the release notes are fetched from, when a test names it; else the repository line. */
+  updateNotesBase?: string;
   /** /etc/sysupdate.d: the transfers that name the update server. */
   transfersDir?: string;
   /** /etc/resolv.conf, when resolvectl has no servers. */
@@ -164,16 +166,30 @@ interface UpdateFile {
   changes: Updates["changes"];
 }
 
+/** carlOS's repository line, trailing slashes and a channel's `/testing` taken off. */
+export const readUpdateRepository = (path: string): string => {
+  for (const rawLine of readText(path).split("\n")) {
+    const line = rawLine.trim();
+    if (!line.startsWith("https://") && !line.startsWith("http://")) continue;
+    if (!line.includes("/carlos")) continue;
+    return line.replace(/\/+$/, "").replace(/\/testing$/, "");
+  }
+  return "";
+};
+
 /** carlOS's repository line names its channel: the root for stable, a `testing` subdirectory otherwise. */
 export const readUpdateChannel = (path: string): Updates["channel"] => {
   for (const rawLine of readText(path).split("\n")) {
     const line = rawLine.trim();
-    if (!line.startsWith("https://packages.trycarlos.dev/")) continue;
+    if (!line.startsWith("https://") && !line.startsWith("http://")) continue;
     if (!line.includes("/carlos")) continue;
     return line.replace(/\/+$/, "").endsWith("/testing") ? "testing" : "stable";
   }
   return "stable";
 };
+
+/** The most a release's notes may weigh; more is refused rather than shown. */
+export const UPDATE_NOTES_LIMIT = 32 * 1024;
 
 /** The changes the root helper reported; anything it did not write is left out. */
 const updateChangesOf = (value: unknown): Updates["changes"] => {
@@ -203,6 +219,7 @@ export class Settings {
   requestsDir: string;
   updateState: string;
   repositories: string;
+  updateNotesBase: string;
   transfersDir: string;
   resolvConf: string;
   sysBlock: string;
@@ -227,6 +244,7 @@ export class Settings {
     this.requestsDir = options.requestsDir ?? "/run/carlos-root/requests";
     this.updateState = options.updateState ?? "/run/carlos-root/state.json";
     this.repositories = options.repositories ?? "/etc/apk/repositories";
+    this.updateNotesBase = options.updateNotesBase ?? "";
     this.transfersDir = options.transfersDir ?? "/etc/sysupdate.d";
     this.resolvConf = options.resolvConf ?? "/etc/resolv.conf";
     this.sysBlock = options.sysBlock ?? "/sys/block";
@@ -454,6 +472,34 @@ export class Settings {
       changes: reported.changes,
       previous: reported.previous,
     };
+  }
+
+  /** The release notes of `version` from the package repository's `notes/` folder; "" when missing or too big. */
+  async updateNotes(version: string): Promise<string> {
+    if (!/^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(version)) return "";
+    const base = (this.updateNotesBase.length > 0 ? this.updateNotesBase : readUpdateRepository(this.repositories)).replace(/\/+$/, "");
+    if (base.length === 0) return "";
+    let url = "";
+    try {
+      url = new URL(base + "/notes/" + version + ".md").toString();
+    } catch {
+      return "";
+    }
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 5000);
+    try {
+      const response = await fetch(url, { signal: stop.signal, headers: { "user-agent": "carlos-shell" } });
+      if (!response.ok) return "";
+      const length = Number(response.headers.get("content-length") ?? "");
+      if (Number.isFinite(length) && length > UPDATE_NOTES_LIMIT) return "";
+      const body = await response.text();
+      if (new TextEncoder().encode(body).length > UPDATE_NOTES_LIMIT) return "";
+      return body;
+    } catch {
+      return "";
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   checkUpdates(): Updates {
@@ -836,6 +882,7 @@ export const settingsService = (settings: Settings): Service =>
       asyncMethod("setScreenOffSeconds", ["number"], (args) => settings.setScreenOffSeconds(args.num(0))),
       asyncMethod("setLockOn", ["string"], (args) => settings.setLockOn(args.str(0))),
       method("updates", [], () => settings.updates()),
+      asyncMethod("updateNotes", ["string"], (args) => settings.updateNotes(args.str(0))),
       method("checkUpdates", [], () => settings.checkUpdates()),
       method("installUpdate", [], () => settings.installUpdate()),
       method("rollbackUpdate", [], () => settings.rollbackUpdate()),

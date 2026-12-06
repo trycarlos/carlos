@@ -3,6 +3,7 @@ import { element, html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
+import updates from "../controllers/updates.js";
 import { pageCaption, pageName, summaryFor, visiblePages } from "../lib/settings.js";
 import { settingsPages } from "../slots.js";
 import { pageIcon } from "./carlos-settings-parts.js";
@@ -45,7 +46,7 @@ class SettingsApp extends View {
       sound: settings.sound.value,
       privacy: settings.privacy.value,
       security: settings.security.value,
-      updates: settings.updates.value,
+      updates: updates.updates.value,
       about: settings.about.value,
     };
     return html`
@@ -64,7 +65,7 @@ class SettingsApp extends View {
             <h1 class="settings-list-title">${t("settings.app.title")}</h1>
             <div class="settings-list-rows" data-cascade="">
               ${pages.map((entry) => key(entry.id, html`
-                <lc-list-row class="settings-list-row" label=${pageName(entry)} hint=${summaryFor(entry.id, state)} @select=${() => settings.setPage(entry.id)}>
+                <lc-list-row class="settings-list-row" label=${pageName(entry)} hint=${summaryFor(entry.id, state)} ?unread=${entry.id === "updates" && updates.badge.value} @select=${() => settings.setPage(entry.id)}>
                   <span slot="leading" class="settings-list-icon" style=${"background:var(--" + entry.tint + ")"}>${pageIcon(entry.icon)}</span>
                 </lc-list-row>
               `))}

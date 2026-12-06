@@ -50,7 +50,9 @@ follows by hand.
   to the GitHub release `vVERSION`.
 - Release notes made from the commits since the previous tag, grouped by area (`shell/app:`,
   `shell:`, `phone:`, `apps:`, `packaging:`, and so on), written to
-  `dist/release-notes-VERSION.md`.
+  `dist/release-notes-VERSION.md`. `scripts/publish-packages` copies every
+  `dist/release-notes-VERSION.md` to the repository's `notes/VERSION.md`, beside `aarch64/` at the
+  repository root for both channels, where the phone's `updateNotes(version)` reads it.
 
 ## The steps
 
@@ -81,7 +83,7 @@ scripts/release 0.3.0 --channel testing --publish
    - on the Mac, in a checkout of this commit: `scripts/build-packages ~/carlos-packages/alpine/v3.24`;
    - from the laptop: `CARLOS_MAC=user@host scripts/publish-packages --channel testing` (the
      channel `scripts/release` was given; `stable` publishes under `carlos/`, `testing` under
-     `carlos/testing/`);
+     `carlos/testing/`; the notes stay under `carlos/notes/` either way);
    - then create the GitHub release `vVERSION` with the notes and both tarballs.
 
 Every step prints what it does. A failure stops and names the step it was in. Dry run is the
