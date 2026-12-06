@@ -235,3 +235,46 @@ The words are short: the state line comes from `updatesState` in
   set, or `$y$` if another tool set it, which this helper refuses).
 - That the account is the one `/etc/carlos/user` names when the image writes that file, else
   `user`.
+
+## Testing updates on a phone
+
+`CARLOS_MAC=user@host node phone/check-updates.mjs [host]` is the end-to-end update check on a real
+phone (default `pmos-wifi`; `CARLOS_PHONE_SSH` adds ssh options, as `phone/check.mjs` and
+`phone/try-packages`). It needs a phone whose user may use `sudo` without a password; an image
+without that cannot run it, and it says so at the first step. It never publishes: the newer build
+stays in `~/carlos-packages/update-test` on the Mac.
+
+Each step prints `ok` or `FAIL`, and a `finally` restores the phone and the Mac whatever happens:
+
+1. **Before.** The phone runs a carlos built from this tree (`apk info -v carlos`), `carlos-root`
+   is started, `/run/carlos-root/requests` exists, the session's user is in the `carlos-root`
+   group, and `sudo -n true` works. The original `/etc/apk/repositories` is kept.
+2. **Build.** On the Mac, a scratch copy of the checkout gets the installed carlos's `pkgver` and
+   one higher `pkgrel`, and `scripts/build-packages` builds it into `~/carlos-packages/update-test`
+   with the same package key (reusing the kernel the real repository already has). The job runs
+   detached under `caffeinate` in `/tmp` and is polled.
+3. **Serve.** `python3 -m http.server` on the Mac's LAN address (`ipconfig getifaddr en0`, else
+   `en1`) serves that folder on a free port.
+4. **Point.** The line `http://<mac>:<port>/carlos` is written into the phone's
+   `/etc/apk/repositories` with `sudo`.
+5. **Check.** Through `window.__settings` it opens Settings › Updates, presses Check, and waits for
+   the page and the notification to name the newer version.
+6. **Install.** It presses Install, waits for the installed state, checks `apk info -v carlos` and
+   `/var/lib/carlos-root/previous/`, and checks that Restart now is offered.
+7. **Restart.** It presses Restart now and confirms; the phone reboots, the test reconnects to the
+   debugging port as `phone/check.mjs` does, and waits for "Updated to carlOS …".
+8. **Go back.** It presses Go back in Settings › Updates and waits for the older version to be
+   installed again. A reboot empties `/run`, so when the page no longer offers Go back the test
+   puts the older version back into `/run/carlos-root/state.json` (the apk is still kept under
+   `/var/lib/carlos-root/previous/`) before pressing it.
+9. **Restore.** The original repositories are back, the test repository is removed, the Mac's
+   server is stopped and its scratch folders removed, and carlos is the version the phone started
+   with (from `/var/lib/carlos-root/previous/` when it is there, else `apk add carlos=<version>`). If
+   the test had to add the debugging flag, it removes it and restarts the normal session once.
+
+The pure parts — the apk version, the version compare, the repositories line edit and the
+APKBUILD's `pkgver`/`pkgrel` — run on their own:
+
+```sh
+node --test phone/check-updates.test.mjs
+```

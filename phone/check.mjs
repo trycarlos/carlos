@@ -17,7 +17,7 @@ class Skip extends Error {}
 
 export const parseApkVersion = (text) => {
   for (const line of text.split(/\r?\n/)) {
-    const match = /^\s*carlos-(\S+)\s*$/.exec(line);
+    const match = /^\s*carlos-([0-9]\S*)(?:\s|$)/.exec(line);
     if (match !== null) return match[1] ?? null;
   }
   return null;
@@ -218,8 +218,8 @@ const main = async () => {
   };
 
   await run("Reach", async () => {
-    const version = parseApkVersion(onPhone("apk info -v carlos 2>/dev/null || true"));
-    if (version === null) throw new Error("apk info -v carlos names no installed version");
+    const version = parseApkVersion(onPhone("apk list --installed carlos 2>/dev/null || true"));
+    if (version === null) throw new Error("apk list --installed carlos names no installed version");
     const crashed = crashedServices(onPhone("rc-status -a 2>/dev/null || rc-status 2>/dev/null || true"));
     if (crashed.length > 0) throw new Error("crashed services: " + crashed.join(", "));
     return "carlos " + version + "; no crashed services";
@@ -343,13 +343,16 @@ const main = async () => {
       const screen = onPhone("sh -s", [
         "uid=$(id -u)",
         "export XDG_RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/run/user/$uid}\"",
-        "sock=$(ls \"$XDG_RUNTIME_DIR\"/sway-ipc.* 2>/dev/null | head -n 1)",
+        // The running sway's socket (sway-ipc.<uid>.<pid>.sock): a restarted session leaves the old ones.
+        "sock=''",
+        "for s in \"$XDG_RUNTIME_DIR\"/sway-ipc.*.sock; do p=${s%.sock}; p=${p##*.}; kill -0 \"$p\" 2>/dev/null && sock=$s; done",
         "[ -n \"$sock\" ] && export SWAYSOCK=\"$sock\"",
         "[ -n \"$SWAYSOCK\" ] || { echo no-sway; exit 0; }",
         "swaymsg output '*' power off >/dev/null 2>&1",
         "sleep 1",
         "on=0",
         "for i in 1 2 3 4 5 6; do",
+        "  swaymsg output '*' power on >/dev/null 2>&1",
         "  swaymsg output '*' power on >/dev/null 2>&1",
         "  if swaymsg -r -t get_outputs 2>/dev/null | grep -q '\"power\": true'; then on=1; break; fi",
         "  sleep 0.2",
