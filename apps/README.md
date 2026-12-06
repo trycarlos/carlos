@@ -82,6 +82,10 @@ old one.
 3. Run `python3 apps/catalogue.py`. It refuses a record it cannot use and names the field.
 4. Check the site on a phone and add a `tested` entry: the date, the device and the system.
 5. Open a pull request with the folder and the regenerated `catalogue.json` and `README.md`.
+6. Once merged, the catalogue is signed again with carlOS's package key (phones refuse a catalogue
+   whose `catalogue.json.sig` does not match it, and keep the last one that did): where the key
+   is, `scripts/sign-catalogue apps/catalogue.json > apps/catalogue.json.sig`, committed with it
+   ([docs/releasing.md](../docs/releasing.md)). `scripts/check` fails while the two disagree.
 
 ## The record
 
