@@ -308,3 +308,25 @@ The frame's hop (the key's request through the frame's console line, the shell's
 package's first frame came 406 ms after it was chosen. The phone is several times slower: the same
 measurement on the Redmi Note 9 Pro Max decides the design (a budget of 50 ms from the touch to the
 text), with the memory of the keyboard's own renderer beside it.
+
+### On the phone (later on 2026-12-06)
+
+The same measurement on the Redmi Note 9 Pro Max (carlOS 0.2.0-r9, `phone/bench/keyboard.mjs`:
+the probe installed among the system's packages for one session, touches over Chromium's
+debugging port through ssh, 40 keys each way). Timed from each lift's own event time to the
+field's input event, both on the phone's clock, so the way the touches were sent in counts for
+nothing:
+
+| | Median | p90 |
+|---|---|---|
+| carlOS's keyboard, in the page: the lift to the text | 24 ms | 32 ms |
+| A keyboard package, in its frame: the lift to the text | 60 ms | 69 ms |
+| of which the lift to the frame's own handler | 46 ms | |
+| and the frame's key to the field (the host API's hop) | 14 ms | 21 ms |
+
+A frame costs a key about 36 ms more on the phone, the median over the 50 ms the design gave it
+(docs/components.md, "The cost of a frame"). Nearly all of it is the touch reaching the frame's own
+renderer, which on this phone handles it 46 ms after the lift where the page's whole way, the
+text in the field included, takes 24; the host API's hop back is 14 ms. Chromium's memory did not
+move with the frame (678 MiB with the page's keyboard, 665 MiB with the probe's, within a run's
+spread), and every one of the 80 keys arrived.

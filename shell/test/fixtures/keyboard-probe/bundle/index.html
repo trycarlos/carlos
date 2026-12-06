@@ -14,7 +14,13 @@
   await window.carlos.request("keyboard.shown", []);
   const key = document.getElementById("k");
   key.addEventListener("pointerdown", (event) => event.preventDefault());
-  key.addEventListener("pointerup", () => void window.carlos.request("keyboard.type", ["k"]));
+  key.addEventListener("pointerup", (event) => {
+    // When the finger's lift was made (the event's own time) and when it reached this frame's
+    // handler, on the phone's clock, for the measurement to split the touch's way in from the
+    // key's way out.
+    document.title = "lift " + String(Math.round(performance.timeOrigin + event.timeStamp)) + " " + String(Date.now());
+    void window.carlos.request("keyboard.type", ["k"]);
+  });
   document.title = "keyboard-probe ready";
 })();
 </script>
