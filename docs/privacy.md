@@ -38,8 +38,9 @@ own requests as any browser page does.
 - A report and an export are written to Downloads only when the person asks for them. They are not
   sent anywhere.
 - carlOS fetches its app catalogue and app files from GitHub, the weather from Open-Meteo, and
-  package updates from carlOS's and Alpine's repositories. It sends a web search to DuckDuckGo when
-  the person searches. Those requests carry the phone's IP address, but no carlOS account or ID.
+  package updates from carlOS's and Alpine's repositories. It sends a web search to the engine the
+  person chose (DuckDuckGo unless they picked Google or Kagi). Those requests carry the phone's IP
+  address, but no carlOS account or ID.
 - There is no analytics, telemetry or remote logging in carlOS's code.
 
 ## Where carlOS keeps things
@@ -173,9 +174,19 @@ catalogue or installs an app. Delete the cache file to remove the local copy.
 
 carlOS asks Open-Meteo for the current temperature and weather code about every 30 minutes while it
 runs (and again after 5 minutes when a request fails), at
-`https://api.open-meteo.com/v1/forecast`. The coordinates are fixed in the code to Rio de Janeiro;
-they are not read from the GPS. There is no key and no account. The request reveals the phone's IP
-address to Open-Meteo. There is no setting in the code read here to turn the weather off.
+`https://api.open-meteo.com/v1/forecast`. The coordinates are the place the person chose in
+Settings › Weather: a city found through Open-Meteo's geocoding, or the phone's own position. With
+the weather off (the default) nothing is fetched and the lock screen and home leave it out. There is
+no key and no account. The request reveals the phone's IP address to Open-Meteo, and its `lang`
+follows the interface's language.
+
+Choosing a city types words into a search field; after a short pause (400 ms, from two letters)
+carlOS sends them to `https://geocoding-api.open-meteo.com/v1/search`, which reveals the phone's IP
+address and the words to Open-Meteo. Picking one keeps its name and coordinates. "Use my location"
+reads the modem's GPS once per refresh, through the same source the Browser's location permission
+uses; both coordinates are rounded to a tenth of a degree (about 11 km) before the forecast request
+leaves the phone, and the place is shown as "Here". The status bar's location sign shows while it
+reads. No reverse lookup is done. When no fix comes, the last rounded position is kept.
 
 ### Package updates
 
@@ -186,9 +197,11 @@ work. No automatic updater was found in the code.
 
 ### Searching and the sites you open
 
-Searching the web sends the query to DuckDuckGo. Opening a site or an installed web app lets that
-site talk to its own servers, with its own cookies and logins, as in any browser. That traffic is
-between the person and that site; this statement is about carlOS itself.
+Searching the web sends the query to the engine chosen in Settings › Privacy › Search engine:
+DuckDuckGo (the default), Google or Kagi. The Browser's address bar and the home's search use the
+same choice. Opening a site or an installed web app lets that site talk to its own servers, with its
+own cookies and logins, as in any browser. That traffic is between the person and that site; this
+statement is about carlOS itself.
 
 ### No telemetry, no account, no cloud
 

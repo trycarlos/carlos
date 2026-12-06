@@ -29,6 +29,10 @@ const setting = defineModel("setting", {
   navButtons: T.string({ defaultValue: "spread" }),
   /** The interface's language: "en" or "pt" (Brazilian Portuguese). */
   language: T.string({ defaultValue: "en" }),
+  /** Where the weather comes from: "off", a city the person picked, or the modem's GPS. */
+  weather: T.object({ defaultValue: { mode: "off", name: "", latitude: 0, longitude: 0 } }),
+  /** Where a web search goes: "duckduckgo", "google" or "kagi". */
+  searchEngine: T.string({ defaultValue: "duckduckgo" }),
   callsSeenAt: T.number({ defaultValue: 0 }),
   /** Sites' ads and trackers blocked (the backend's blocklist). */
   blocking: T.boolean({ defaultValue: true }),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { SEARCH, resolveAddress, splitAddress } from "../src/lib/address.js";
+import { SEARCH, SEARCH_ENGINES, resolveAddress, searchUrl, splitAddress } from "../src/lib/address.js";
 
 describe("resolveAddress", () => {
   it("adds https to a bare host", () => {
@@ -37,6 +37,23 @@ describe("resolveAddress", () => {
 
   it("has nothing to open for empty input", () => {
     assert.equal(resolveAddress("   "), "");
+  });
+});
+
+describe("searchUrl", () => {
+  it("uses each engine's template and encodes the words", () => {
+    assert.equal(searchUrl("duckduckgo", "nix flakes"), SEARCH_ENGINES.duckduckgo + "nix%20flakes");
+    assert.equal(searchUrl("google", "what is 2+2"), "https://www.google.com/search?q=what%20is%202%2B2");
+    assert.equal(searchUrl("kagi", "nix flakes"), "https://kagi.com/search?q=nix%20flakes");
+  });
+
+  it("falls back to DuckDuckGo for an unknown engine", () => {
+    assert.equal(searchUrl("nope", "x"), SEARCH + "x");
+  });
+
+  it("sends resolveAddress to the chosen engine", () => {
+    assert.equal(resolveAddress("nix flakes", "google"), "https://www.google.com/search?q=nix%20flakes");
+    assert.equal(resolveAddress("example.com", "google"), "https://example.com/");
   });
 });
 

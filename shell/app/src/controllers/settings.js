@@ -400,7 +400,7 @@ class Settings extends Controller {
     else if (name === "privacy") await this.rereadDevice("privacy");
     else if (name === "security") await this.loadSecurity();
     else if (name === "updates") await this.loadUpdates();
-    else if (name === "permissions" || name === "reset") return;
+    else if (name === "permissions" || name === "reset" || name === "weather") return;
     else await this.loadAbout();
   }
 

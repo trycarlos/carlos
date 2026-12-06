@@ -184,4 +184,37 @@ describe("the location source", () => {
     assert.deepEqual(cleared, ["s1", "s2", "s3"], "every session's override is cleared on the last stop");
     assert.equal(location.position, null, "the last position is forgotten when the GPS stops");
   });
+
+  it("locates once for a caller that is not a frame, and stops the source again", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(RAW);
+    const location = new Location({ run: fake.run, timers, now: () => timers.now, pollMs: 2000, offMs: 30000 });
+
+    const reading = await location.locateOnce(5000);
+    assert.deepEqual(reading, { latitude: 37.7749, longitude: -122.4194 });
+    assert.equal(location.inUse, false, "the one reading is over");
+    assert.equal(fake.count("--location-enable-gps-nmea"), 1);
+    await flush();
+    timers.advance(30000);
+    await flush();
+    assert.equal(fake.count("--location-disable-gps-nmea"), 1, "the GPS goes off after the reading");
+  });
+
+  it("answers null after the timeout when no fix comes, with the start and stop balanced", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(NOT_AVAILABLE);
+    const location = new Location({ run: fake.run, timers, now: () => timers.now, pollMs: 2000, offMs: 30000 });
+
+    let settled = false;
+    const reading = location.locateOnce(5000).then((value) => {
+      settled = true;
+      return value;
+    });
+    await flush();
+    assert.equal(settled, false, "it waits for the timeout");
+    timers.advance(5000);
+    await flush();
+    assert.equal(await reading, null);
+    assert.equal(location.inUse, false, "the start and stop are balanced");
+  });
 });

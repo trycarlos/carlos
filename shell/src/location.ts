@@ -167,6 +167,7 @@ export class Location {
   private pollTimer: unknown = null;
   private offTimer: unknown = null;
   private current: Position | null = null;
+  private waiters = new Set<(position: Position | null) => void>();
 
   constructor(options: LocationOptions = {}) {
     this.run = options.run ?? defaultRun;
@@ -234,6 +235,33 @@ export class Location {
   }
 
   /**
+   * One reading for a caller that is not a frame (the weather's "here"): start the source, resolve
+   * on the first fix or with null after `timeoutMs`, then stop. The counted start and stop stay
+   * balanced even when there is no modem.
+   * @param timeoutMs
+   */
+  locateOnce(timeoutMs = 60000): Promise<{ latitude: number; longitude: number } | null> {
+    return new Promise((resolve) => {
+      let settled = false;
+      let timer: unknown = null;
+      const finish = (position: Position | null): void => {
+        if (settled) return;
+        settled = true;
+        if (timer !== null) this.timers.clearTimeout(timer);
+        this.waiters.delete(waiter);
+        this.stop();
+        resolve(position === null ? null : { latitude: position.latitude, longitude: position.longitude });
+      };
+      const waiter = (position: Position | null): void => finish(position);
+      this.waiters.add(waiter);
+      timer = this.timers.setTimeout(() => finish(this.current), timeoutMs);
+      void this.start().then(() => {
+        if (!settled && this.current !== null) finish(this.current);
+      }, () => finish(null));
+    });
+  }
+
+  /**
    * A controlled frame's session just attached: while a position is known and location is in use,
    * it gets the override too.
    * @param sessionId
@@ -293,6 +321,7 @@ export class Location {
   private updated(parsed: ParsedPosition): void {
     const position: Position = { ...parsed, at: this.now() };
     this.current = position;
+    for (const waiter of [...this.waiters]) waiter(position);
     const frames = this.frames;
     if (frames === null) return;
     for (const sessionId of frames.sessions()) this.override(sessionId, position);

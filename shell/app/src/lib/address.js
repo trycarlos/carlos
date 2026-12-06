@@ -3,7 +3,24 @@
  * split for display. The browser imports them; test/address.test.js checks them without a DOM.
  */
 
-export const SEARCH = "https://duckduckgo.com/?q=";
+/** The search engines' URL templates, by the name the `setting` row keeps. */
+export const SEARCH_ENGINES = Object.freeze({
+  duckduckgo: "https://duckduckgo.com/?q=",
+  google: "https://www.google.com/search?q=",
+  kagi: "https://kagi.com/search?q=",
+});
+
+/** DuckDuckGo's template, the default engine. */
+export const SEARCH = SEARCH_ENGINES.duckduckgo;
+
+/**
+ * A search of `query` on the chosen engine (DuckDuckGo when the name is unknown).
+ * @param {string} engine
+ * @param {string} query
+ * @returns {string}
+ */
+export const searchUrl = (engine, query) =>
+  (SEARCH_ENGINES[/** @type {keyof typeof SEARCH_ENGINES} */ (engine)] ?? SEARCH_ENGINES.duckduckgo) + encodeURIComponent(String(query));
 
 const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
@@ -42,21 +59,22 @@ const looksLikeHost = (value) => {
  * What Enter in the address field opens: a URL (with https:// when it has no scheme) or a
  * DuckDuckGo search. An address with a scheme keeps it and is normalised (a space becomes %20).
  * @param {string} input
+ * @param {string} [engine] the chosen search engine, DuckDuckGo when not said
  * @returns {string}
  */
-export const resolveAddress = (input) => {
+export const resolveAddress = (input, engine = "duckduckgo") => {
   const value = String(input).trim();
   if (value.length === 0) return "";
   let candidate;
   if (looksLikeHost(value) && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(value)) candidate = "https://" + value;
   else if (hasScheme(value)) candidate = value;
-  else return SEARCH + encodeURIComponent(value);
+  else return searchUrl(engine, value);
   try {
     const url = new URL(candidate);
     if (url.protocol === "http:" || url.protocol === "https:") return url.href;
     return url.href.length > 0 ? url.href : candidate;
   } catch {
-    return SEARCH + encodeURIComponent(value);
+    return searchUrl(engine, value);
   }
 };
 

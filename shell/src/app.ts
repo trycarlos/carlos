@@ -950,6 +950,15 @@ export class ChromiumApp {
   }
 
   /**
+   * One position from the modem's GPS for a caller that is not a frame, or null when none comes
+   * within `timeoutMs`.
+   * @param timeoutMs
+   */
+  locateOnce(timeoutMs: number): Promise<{ latitude: number; longitude: number } | null> {
+    return this.location.locateOnce(timeoutMs);
+  }
+
+  /**
    * Set a frame origin's permission in every browser context controlled frames live in, and keep it
    * for contexts that appear later. The page decides; this only arranges Chromium's answer. An
    * invalid origin, permission or setting is refused with an error.
@@ -1587,6 +1596,7 @@ export const shellService = (app: ChromiumApp): Service =>
         return Promise.resolve(value);
       }),
       method("locationInUse", ["boolean"], (args) => app.locationInUse(args.bool(0))),
+      method("locateOnce", ["number"], (args) => app.locateOnce(args.num(0))),
       method("cameraUrl", [], () => {
         const camera = app.camera;
         return Promise.resolve(camera !== undefined && app.iwaServer !== null && app.serverOrigin.length > 0 ? app.serverOrigin + "/camera/?k=" + camera.token : "");

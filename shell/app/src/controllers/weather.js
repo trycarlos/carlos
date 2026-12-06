@@ -1,15 +1,61 @@
+/**
+ * @file The weather the lock screen and Start show, for the place the person chose (Settings ›
+ * Weather). With no place it fetches nothing and leaves the weather out. "Here" reads the modem's
+ * GPS once per refresh, rounds both coordinates before they leave the phone, and shows the sign
+ * while it does. A city is looked up through Open-Meteo's geocoding after a short pause in typing.
+ */
 import { Controller } from "@lightstart/light/controller/class";
-import { signal } from "@lightstart/light/signals";
-import { REFRESH, RETRY, forecastUrl, parseWeather } from "../lib/weather.js";
+import { t } from "@lightstart/i18n";
+import { effect, signal } from "@lightstart/light/signals";
+import { backend } from "../lib/backend/index.js";
+import { REFRESH, RETRY, forecastUrl, geocodeUrl, parseGeocodeResults, parseWeather, roundCoordinate } from "../lib/weather.js";
+import permissions from "./permissions.js";
+import preferences from "./preferences.js";
 
-/** @import { Weather } from "../lib/weather.js" */
+/** @import { FoundPlace, Weather, WeatherPlace } from "../lib/weather.js" */
+/** @import { Setting } from "../models/setting.js" */
+
+/** How long the modem's GPS may take for one reading. */
+const LOCATE_TIMEOUT = 60000;
+/** How long typing rests before a geocoding request; and the shortest words looked up. */
+const SEARCH_DEBOUNCE = 400;
+const SEARCH_MIN = 2;
+
+/**
+ * The weather setting, with its defaults standing in.
+ * @param {Setting | null | undefined} setting
+ * @returns {WeatherPlace}
+ */
+const placeOf = (setting) => {
+  const weather = setting?.weather;
+  const mode = weather?.mode === "city" || weather?.mode === "here" ? weather.mode : "off";
+  return {
+    mode,
+    name: typeof weather?.name === "string" ? weather.name : "",
+    latitude: typeof weather?.latitude === "number" ? weather.latitude : 0,
+    longitude: typeof weather?.longitude === "number" ? weather.longitude : 0,
+  };
+};
 
 class WeatherController extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<Weather | null>} */
   current = signal(/** @type {Weather | null} */ (null));
+  /** The city search's words and answers, for Settings › Weather. */
+  query = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<FoundPlace[]>} */
+  results = signal(/** @type {FoundPlace[]} */ ([]));
+  searching = signal(false);
+  searchError = signal("");
+
   /** @type {ReturnType<typeof setTimeout> | null} */
   _timer = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _searchTimer = null;
   _hiddenAt = 0;
+  _generation = 0;
+  _searchGeneration = 0;
+  /** The last rounded "here" position, kept while no fix comes. @type {{ latitude: number, longitude: number } | null} */
+  _lastHere = null;
 
   constructor() {
     super("weather");
@@ -18,9 +64,25 @@ class WeatherController extends Controller {
   connected() {
     this.$own(() => {
       if (this._timer !== null) clearTimeout(this._timer);
+      if (this._searchTimer !== null) clearTimeout(this._searchTimer);
     });
+    let key = this._key();
+    const follow = effect(() => {
+      const next = this._key();
+      if (next === key) return;
+      key = next;
+      void this.refresh();
+    });
+    this.$own(() => follow.dispose());
     void this.refresh();
     return null;
+  }
+
+  /** What a refresh depends on: the place and the language any text follows. @returns {string} */
+  _key() {
+    const saved = preferences.saved.value;
+    const place = placeOf(saved);
+    return [place.mode, place.name, place.latitude, place.longitude, saved?.language ?? "en"].join("|");
   }
 
   /** @param {boolean} shown whether the page shows (carlos-root follows its visibility) */
@@ -44,11 +106,31 @@ class WeatherController extends Controller {
   }
 
   async refresh() {
+    const generation = ++this._generation;
+    const saved = preferences.saved.value;
+    const place = placeOf(saved);
+    if (place.mode === "off" || (place.mode === "city" && place.name.length === 0)) {
+      if (this._timer !== null) clearTimeout(this._timer);
+      this._timer = null;
+      this.current.value = null;
+      return;
+    }
     if (typeof fetch !== "function") return;
+    const lang = saved?.language ?? "en";
+    const chosen = place.mode === "here" ? await this._here(generation) : place;
+    if (generation !== this._generation) return;
+    if (chosen === null) {
+      this._schedule(RETRY);
+      return;
+    }
+    const url = forecastUrl(chosen, lang);
+    if (url.length === 0) return;
     try {
-      const response = await fetch(forecastUrl());
+      const response = await fetch(url);
+      if (generation !== this._generation) return;
       if (!response.ok) throw new Error("HTTP " + String(response.status));
-      const next = parseWeather(await response.json());
+      const next = parseWeather(await response.json(), chosen.name);
+      if (generation !== this._generation) return;
       if (next === null) throw new Error("no current weather in the answer");
       const now = this.current.value;
       if (now === null || now.temp !== next.temp || now.code !== next.code || now.place !== next.place) this.current.value = next;
@@ -56,6 +138,113 @@ class WeatherController extends Controller {
     } catch (error) {
       console.warn("weather: could not reach Open-Meteo: " + String(error));
       this._schedule(RETRY);
+    }
+  }
+
+  /**
+   * One position from the modem's GPS, rounded before it is used, with the status bar's sign up
+   * meanwhile; the last rounded position stands in when no fix comes.
+   * @param {number} generation
+   * @returns {Promise<WeatherPlace | null>}
+   */
+  async _here(generation) {
+    permissions.started("system:weather", t("settings.weather.name"), "location");
+    try {
+      const fix = await backend().call.locateOnce(LOCATE_TIMEOUT);
+      if (fix !== null && typeof fix.latitude === "number" && typeof fix.longitude === "number" && Number.isFinite(fix.latitude) && Number.isFinite(fix.longitude)) {
+        this._lastHere = { latitude: roundCoordinate(fix.latitude), longitude: roundCoordinate(fix.longitude) };
+      }
+    } catch (error) {
+      console.warn("weather: could not read the position: " + String(error));
+    } finally {
+      permissions.stopped("system:weather", "location");
+    }
+    if (generation !== this._generation) return null;
+    const at = this._lastHere;
+    return at === null ? null : { mode: "here", name: t("settings.weather.here"), latitude: at.latitude, longitude: at.longitude };
+  }
+
+  /** Turn the weather off and keep that. @returns {Promise<void>} */
+  async turnOff() {
+    await preferences.save({ weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
+  }
+
+  /** Keep a city found through the geocoding search. @param {FoundPlace} found */
+  async pickCity(found) {
+    await preferences.save({ weather: { mode: "city", name: found.name, latitude: found.latitude, longitude: found.longitude } });
+    this.query.value = "";
+    this.results.value = [];
+    this.searchError.value = "";
+  }
+
+  /** Keep "here": the next refresh reads the GPS. @returns {Promise<void>} */
+  async useHere() {
+    const place = placeOf(preferences.saved.value);
+    const last = this._lastHere;
+    await preferences.save({
+      weather: {
+        mode: "here",
+        name: "",
+        latitude: last?.latitude ?? (place.mode === "here" ? place.latitude : 0),
+        longitude: last?.longitude ?? (place.mode === "here" ? place.longitude : 0),
+      },
+    });
+  }
+
+  /** Show the city search for the place already kept, or an empty one. @returns {Promise<void>} */
+  async chooseCity() {
+    const place = placeOf(preferences.saved.value);
+    await preferences.save({
+      weather: {
+        mode: "city",
+        name: place.mode === "city" ? place.name : "",
+        latitude: place.mode === "city" ? place.latitude : 0,
+        longitude: place.mode === "city" ? place.longitude : 0,
+      },
+    });
+  }
+
+  /**
+   * Look a city up after the typing rests; at least two characters.
+   * @param {string} text
+   */
+  setQuery(text) {
+    const value = String(text);
+    this.query.value = value;
+    this.searchError.value = "";
+    if (this._searchTimer !== null) clearTimeout(this._searchTimer);
+    const generation = ++this._searchGeneration;
+    if (value.trim().length < SEARCH_MIN) {
+      this.results.value = [];
+      this.searching.value = false;
+      return;
+    }
+    this.searching.value = true;
+    this._searchTimer = setTimeout(() => {
+      this._searchTimer = null;
+      void this._search(value, generation);
+    }, SEARCH_DEBOUNCE);
+  }
+
+  /** @param {string} text @param {number} generation */
+  async _search(text, generation) {
+    if (typeof fetch !== "function") return;
+    const url = geocodeUrl(text, preferences.saved.value?.language ?? "en");
+    if (url.length === 0) return;
+    try {
+      const response = await fetch(url);
+      if (generation !== this._searchGeneration) return;
+      if (!response.ok) throw new Error("HTTP " + String(response.status));
+      const found = parseGeocodeResults(await response.json());
+      if (generation !== this._searchGeneration) return;
+      this.results.value = found;
+      this.searchError.value = "";
+    } catch (error) {
+      if (generation !== this._searchGeneration) return;
+      this.results.value = [];
+      this.searchError.value = String(error);
+    } finally {
+      if (generation === this._searchGeneration) this.searching.value = false;
     }
   }
 }

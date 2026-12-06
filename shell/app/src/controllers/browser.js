@@ -300,6 +300,15 @@ class Browser extends Controller {
   }
 
   /**
+   * What an address field would open, searching on the engine the person chose.
+   * @param {string} input
+   * @returns {string}
+   */
+  _resolve(input) {
+    return resolveAddress(String(input), preferences.saved.peek()?.searchEngine ?? "duckduckgo");
+  }
+
+  /**
    * @param {string} id
    * @param {Partial<BrowserTab>} changes
    */
@@ -314,7 +323,7 @@ class Browser extends Controller {
    * @returns {void}
    */
   openUrl(text) {
-    const value = resolveAddress(String(text));
+    const value = this._resolve(text);
     if (value.length === 0) return;
     windows.open("browser");
     this.openTab(value);
@@ -325,7 +334,7 @@ class Browser extends Controller {
    * @returns {BrowserTab}
    */
   openTab(input) {
-    const value = resolveAddress(String(input));
+    const value = this._resolve(input);
     const current = this.activeTab();
     if (value.length === 0) return this.createTab("");
     if (current !== null && current.url.length === 0) {
@@ -341,7 +350,7 @@ class Browser extends Controller {
    * @returns {BrowserTab | null}
    */
   openSite(input) {
-    const value = resolveAddress(String(input));
+    const value = this._resolve(input);
     if (value.length === 0) return null;
     const host = hostOf(value).replace(/^www\./, "");
     if (host.length > 0) {
@@ -368,7 +377,7 @@ class Browser extends Controller {
    * @returns {BrowserTab}
    */
   createTab(url = "", attachable = false) {
-    const resolved = url.length > 0 ? resolveAddress(url) : "";
+    const resolved = url.length > 0 ? this._resolve(url) : "";
     const tab = {
       id: "tab-" + String(++this._next),
       url: resolved,
@@ -398,7 +407,7 @@ class Browser extends Controller {
   adoptWindow(id, url) {
     const tab = this.get(id);
     if (tab === null) return;
-    const value = resolveAddress(url);
+    const value = this._resolve(url);
     if (value.length === 0) return;
     this._update(id, { url: value, title: hostForTab(value), pageTitle: "", iconUrl: "", attached: true, loading: true });
   }
@@ -430,7 +439,7 @@ class Browser extends Controller {
 
   /** @param {string} id @param {string} input */
   navigateTo(id, input) {
-    const next = resolveAddress(String(input));
+    const next = this._resolve(input);
     if (next.length === 0) return;
     this._update(id, { url: next, title: hostForTab(next), pageTitle: "", loading: true, iconUrl: "" });
   }

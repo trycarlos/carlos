@@ -313,6 +313,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("importData", () => Promise.resolve(true));
   app.handle("framePermission", () => Promise.resolve(undefined));
   app.handle("locationInUse", () => Promise.resolve(undefined));
+  app.handle("locateOnce", () => Promise.resolve({ latitude: -22.9, longitude: -43.2 }));
   let person = env.freshPerson === true
     ? { name: "", picture: null as string | null }
     : { name: "Jane Doe", picture: env.profilePicture };

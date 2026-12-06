@@ -28,6 +28,11 @@ export interface Api {
    * any frame uses it, and goes off 30 s after the last; framed positions are fed over CDP.
    */
   locationInUse(on: boolean): void;
+  /**
+   * One position from the modem's GPS for carlOS itself (the weather's "here"), or null when no
+   * fix comes within `timeoutMs`. The source is started and stopped around the reading.
+   */
+  locateOnce(timeoutMs: number): { latitude: number; longitude: number } | null;
   /** What Chromium reports about the GPU; `chrome://gpu` cannot open in a controlled frame. */
   gpuInfo(): GpuInfo;
   /** The places Files shows, those that exist under the home. */
