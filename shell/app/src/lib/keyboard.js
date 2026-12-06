@@ -64,16 +64,18 @@ const LETTER_VARIANTS = {
 const SYMBOL_VARIANTS = { "-": "–—", ".": "…", "?": "¿", "!": "¡", $: "€£¢" };
 
 /**
- * The accents or symbols a held key offers, in the case the layout is drawn in.
+ * The accents or symbols a held key offers, in the case the layout is drawn in: a letter's from the
+ * layout's long-press letters (carlOS's by default), a symbol's from the symbols' own.
  * @param {Layer} layer
  * @param {string} char the key's layout character
  * @param {Shift} shift
+ * @param {Readonly<Record<string, string>>} [letters] the layout's long-press letters
  * @returns {string[]}
  */
-export const variantsFor = (layer, char, shift) => {
+export const variantsFor = (layer, char, shift, letters = LETTER_VARIANTS) => {
   if (layer === "pad" || layer === "emoji") return [];
   if (layer === "letters") {
-    const list = LETTER_VARIANTS[char.toLowerCase()];
+    const list = letters[char.toLowerCase()];
     if (list === undefined) return [];
     return [...list].map((variant) => (shift !== "off" ? variant.toUpperCase() : variant));
   }

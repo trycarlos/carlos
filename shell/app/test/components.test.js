@@ -14,8 +14,8 @@ describe("the components", () => {
   });
 
   it("refuse a keyboard that needs a contract carlOS does not serve, or names none", () => {
-    assert.equal(speaks(record({ kind: "keyboard", keyboard: { api: 1, preview: "" } })), true);
-    assert.equal(speaks(record({ kind: "keyboard", keyboard: { api: KEYBOARD_API + 1, preview: "" } })), false);
+    assert.equal(speaks(record({ kind: "keyboard", keyboard: { api: 1, mode: "layout", layout: "layout.json", preview: "" } })), true);
+    assert.equal(speaks(record({ kind: "keyboard", keyboard: { api: KEYBOARD_API + 1, mode: "layout", layout: "layout.json", preview: "" } })), false);
     assert.equal(speaks(record({ kind: "keyboard" })), false);
     assert.equal(speaks(record({})), true, "the lock and the home have one version");
   });

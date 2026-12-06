@@ -214,16 +214,27 @@ current views, and gains what a phone's keyboard needs and ours lacks:
 A plain built-in keyboard in the shell: letters, numbers and symbols, Backspace, Enter, shift, no
 suggestions. It shows when the chosen keyboard fails its check, and while a new one starts.
 
-### The cost of a frame
+### Two kinds of keyboard package
 
-A keyboard in a frame of its own adds a step to every key: the touch lands in the keyboard's
-frame, the key goes to the shell over the host API, and the shell delivers the text. The budget is
-a frame's time (16 ms) from the touch to the key drawn pressed, which the package does alone, and
-50 ms from the touch to the text in the field. This is measured first, with the current keyboard
-behind the contract, before the design is settled: if the step costs too much, the keyboard's
-frame and the shell share a faster carrier, or a keyboard package is code the shell runs in its own
-page under the same contract (and loses the frame's isolation, which the no-network rule would
-then have to give back another way).
+Measured on the phone (measurements.md, 2026-12-06), a keyboard in a frame of its own costs a key
+about 36 ms more than carlOS's keyboard in the shell's page: 60 ms from the lift to the text against
+24, nearly all of it the touch reaching the frame's own renderer. A frame protects the person from a
+package's code; a package with no code has nothing to be protected from. So a keyboard package is
+one of two kinds, named in its record (`keyboard.mode`):
+
+- **A layout** (`"layout"`, the usual): no code, only data in its bundle: `layout.json` (its name, the
+  letters' three rows, the symbols' three rows, the letters a held key offers) and, if it has them,
+  its word lists. The backend reads them from the bundle (64 KB for the layout, 2 MB a list, paths
+  inside the bundle only), the page checks them (`lib/keyboard-layout.js`, a layout that does not fit
+  refused whole), and carlOS's keyboard draws it in the shell's page, as fast as its own, with every
+  field's kind, Enter, number pad, caret, accents and emoji. Português (ABNT2), `apps/keyboard-abnt2`,
+  is the first, shipped as a system package.
+- **A frame keyboard** (`"frame"`): its own page in the keyboard component's frame, for a keyboard that
+  needs code of its own (a gesture, its own prediction), at the frame's cost a key, kept to its
+  origin, speaking the contract above.
+
+carlOS's own keyboard is the default layout (`DEFAULT_LAYOUT`) with carlOS's engine, in the page; it
+is the fallback for both kinds. Settings › Keyboard chooses among them.
 
 ## The components to come
 
@@ -262,14 +273,19 @@ Each step ends tested, measured where it claims something, and checked on the ph
 4. **The keyboard's contract, measured.** `keyboard.*` in the host API and `@carlos/host/keyboard`;
    the current keyboard moved into `apps/keyboard-carlos` behind it; the touch-to-text time measured
    on the phone against today's. The decision on the frame's cost is made here.
-   *Begun (2026-12-06):* the keyboard is the third component (kind `keyboard`, its record naming the
+   *Decided (2026-12-06):* a key costs about 36 ms more from a frame on the phone, so a keyboard
+   package is a layout drawn in the page by default, a frame keyboard where it brings code ("Two
+   kinds of keyboard package" above). *Built:* the keyboard is the third component (kind `keyboard`, its record naming the
    contract's version it speaks, refused when carlOS does not serve it); its contract version 1 is
    in the host API (`keyboard.info` and `keyboard.field` mirrored; `keyboard.type`, `keyboard.key`,
    `keyboard.height`, `keyboard.shown`, its keys unlogged); a chosen package shows in the keyboard's
    frame (`carlos-keyboard-package`), carlOS's own keys its fallback; measured on the laptop, a key
-   costs about a millisecond more from a frame (measurements.md). Next: the phone's numbers, then
-   carlOS's keyboard as `apps/keyboard-carlos`.
-5. **The fallback keyboard and Settings › Keyboard.**
+   costs about a millisecond more from a frame on the laptop and 36 ms on the phone
+   (measurements.md); a layout keyboard's file read by the backend (`keyboardLayout`) and drawn by
+   carlOS's keyboard; Português (ABNT2) the first layout package.
+5. **The fallback keyboard and Settings › Keyboard.** *Done (2026-12-06):* carlOS's own keyboard is the
+   fallback for a layout that does not fit and a frame keyboard that fails; Settings › Keyboard lists
+   carlOS's own first and every keyboard package, and chooses one at a tap.
 6. **The base keyboard's gaps**: Portuguese, the field's own keys, the caret on the space bar,
    correction, emoji. *Begun (2026-12-06), in carlOS's keyboard before it moves:* a slide along the
    space bar moves the caret a character every 14 px (a tap still types the space, on the finger's
@@ -287,7 +303,8 @@ Each step ends tested, measured where it claims something, and checked on the ph
 
 ## Open questions
 
-- **A frame or the page for the keyboard**: settled by step 4's measurement.
+- **A frame or the page for the keyboard**: settled by step 4's measurement: a layout in the page,
+  a frame for a keyboard with code of its own.
 - **Suggestions**: a system service every keyboard asks (proposed), or each keyboard its own?
 - **Per size**: one package per component for the phone and another for the desktop, or one
   package that draws both?

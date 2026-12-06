@@ -6,7 +6,8 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
-import { LETTERS, SYMBOLS, variantsFor } from "../lib/keyboard.js";
+import { variantsFor } from "../lib/keyboard.js";
+import { DEFAULT_LAYOUT } from "../lib/keyboard-layout.js";
 
 /** @import { Preview } from "./carlos-keyboard-preview.js" */
 /** @import { Popup } from "./carlos-keyboard-variants.js" */
@@ -53,9 +54,10 @@ export const nearestKey = (root, x, y) => {
  * @param {Element} element
  * @param {import("../lib/keyboard.js").Layer} layer
  * @param {import("../lib/keyboard.js").Shift} shift
+ * @param {Readonly<Record<string, string>>} [letters] the layout's long-press letters
  * @returns {Entry}
  */
-export const entryOfKey = (element, layer, shift) => {
+export const entryOfKey = (element, layer, shift, letters = DEFAULT_LAYOUT.variants) => {
   const char = element.getAttribute("data-char");
   const base = element.getAttribute("data-base") ?? "";
   const action = element.getAttribute("data-action");
@@ -66,7 +68,7 @@ export const entryOfKey = (element, layer, shift) => {
     char,
     action,
     repeat: element.getAttribute("data-repeat") === "true",
-    variants: char === null ? [] : variantsFor(layer, base, shift),
+    variants: char === null ? [] : variantsFor(layer, base, shift, letters),
   };
 };
 
@@ -132,13 +134,14 @@ class KeyboardKeys extends View.props({
   enter: T.string({ defaultValue: "enter" }),
   extra: T.string({ defaultValue: "." }),
   side: T.string({ defaultValue: "," }),
+  layout: /** @type {import("@lightstart/light/types").TypeDefinition<import("../lib/keyboard-layout.js").Layout>} */ (T.object({ attribute: false, defaultValue: DEFAULT_LAYOUT })),
   down: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
 }) {
   render() {
     const layer = this.layer;
     if (layer === "pad") return html`<carlos-keyboard-pad .extra=${this.extra} .enter=${this.enter} .down=${this.down}></carlos-keyboard-pad>`;
     if (layer === "emoji") return html`<carlos-keyboard-emoji .enter=${this.enter} .down=${this.down}></carlos-keyboard-emoji>`;
-    const chars = layer === "letters" ? LETTERS : SYMBOLS;
+    const chars = layer === "letters" ? this.layout.letters : this.layout.symbols;
     const upper = layer === "letters" && this.shift !== "off";
     return html`
       <carlos-keyboard-row .chars=${chars[0]} .upper=${upper} .down=${this.down}></carlos-keyboard-row>

@@ -93,7 +93,7 @@ class Store extends Controller {
     this.error.value = "";
     try {
       const catalogue = await backend().call.storeCatalogue(refresh);
-      this.catalogue.value = { ...catalogue, apps: catalogue.apps.filter((app) => app.kind !== "lockscreen") };
+      this.catalogue.value = { ...catalogue, apps: catalogue.apps.filter((app) => app.kind !== "lockscreen" && app.kind !== "keyboard") };
     } catch (error) {
       this.error.value = messageOf(error);
     } finally {

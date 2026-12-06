@@ -12,6 +12,6 @@
   "adapter": null,
   "uses": [],
   "version": "1.0.0",
-  "keyboard": { "api": 1, "preview": "" },
+  "keyboard": { "api": 1, "mode": "frame", "preview": "" },
   "tested": []
 }

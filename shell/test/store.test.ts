@@ -153,7 +153,7 @@ const keyboardRecord = (overrides: Record<string, unknown> = {}): Record<string,
     version: "1.0.0",
     source: "catalogue",
     adapter: null,
-    keyboard: { api: 1, preview: "preview.png" },
+    keyboard: { api: 1, layout: "layout.json", preview: "preview.png" },
     ...overrides,
   });
 
@@ -1049,7 +1049,7 @@ describe("store keyboards", () => {
         ]),
       );
       const apps = (await (await harness.store()).catalogue(false)).apps;
-      assert.deepEqual(apps.find((app) => app.id === "keyboard-plain")?.keyboard, { api: 1, preview: "preview.png" });
+      assert.deepEqual(apps.find((app) => app.id === "keyboard-plain")?.keyboard, { api: 1, mode: "layout", layout: "layout.json", preview: "preview.png" });
       assert.equal(apps.find((app) => app.id === "no-api"), undefined, "a keyboard must say which contract it speaks");
       assert.equal(apps.find((app) => app.id === "no-version"), undefined, "a keyboard needs a version");
     });
@@ -1059,6 +1059,22 @@ describe("store keyboards", () => {
       const store = await harness.store({ systemDir: harness.system, port: 4567 });
       assert.equal(store.appOrigin("keyboard-system"), "http://keyboard-system.apps.localhost:4567/");
       assert.deepEqual(store.keyboardLooks().map((app) => app.id), ["keyboard-system"]);
+    });
+  });
+
+  it("reads a layout keyboard's file and its word lists from its bundle, and nothing for a frame keyboard", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, keyboardRecord({ id: "keyboard-abnt2" }), "1.0.0", "");
+      writeFileSync(join(harness.system, "keyboard-abnt2", "1.0.0", "layout.json"), JSON.stringify({ name: "ABNT2", letters: ["qwertyuiop", "asdfghjklç", "zxcvbnm"], words: ["words.txt", "../escape.txt"] }));
+      writeFileSync(join(harness.system, "keyboard-abnt2", "1.0.0", "words.txt"), "não\nvocê\n");
+      writeSystem(harness.system, keyboardRecord({ id: "keyboard-frame", keyboard: { api: 1, mode: "frame" } }), "1.0.0", "frame");
+      const store = await harness.store({ systemDir: harness.system, port: 4567 });
+      const file = store.keyboardLayout("keyboard-abnt2");
+      assert.deepEqual((file?.layout as { letters: string[] }).letters[1], "asdfghjklç");
+      assert.deepEqual(file?.words, ["não\nvocê\n"], "a list outside the bundle is never read");
+      assert.equal(store.keyboardLooks().find((app) => app.id === "keyboard-frame")?.keyboard?.mode, "frame");
+      assert.equal(store.keyboardLayout("keyboard-frame"), null);
+      assert.equal(store.keyboardLayout("missing"), null);
     });
   });
 });
@@ -1370,7 +1386,7 @@ describe("store service", () => {
       assert.equal(service.name, "store");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["storeCatalogue", "appAdapter", "appOrigin", "lockLooks", "homeLooks", "keyboardLooks", "inspectSite"],
+        ["storeCatalogue", "appAdapter", "appOrigin", "lockLooks", "homeLooks", "keyboardLooks", "keyboardLayout", "inspectSite"],
       );
       assert.deepEqual(service.events, ["installed"]);
 

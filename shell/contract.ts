@@ -87,6 +87,8 @@ export interface Api {
   homeLooks(): App[];
   /** Every keyboard package this machine has: the system's first, then the person's, each once. */
   keyboardLooks(): App[];
+  /** A layout keyboard's layout and word lists, read from its bundle; null when it has none. */
+  keyboardLayout(id: string): KeyboardLayoutFile | null;
   /** What "Add a site" learns from a page: kind "pwa" when it has a web manifest, "site" otherwise. */
   inspectSite(url: string): App;
   /** Turn the screen off or on (the power key, idle); false without a sway session. */
@@ -484,11 +486,23 @@ export interface LockLook {
 }
 
 /** A home's look: the system theme it suggests ("" for none; it draws in whichever is chosen), the choices it offers in Settings › Look (its layout, how it marks an app, ...), and a preview picture in its bundle for Settings. */
-/** A keyboard package's record (docs/components.md, "The keyboard"): the version of the keyboard's contract it speaks, and Settings' picture of it. */
+/** A keyboard package's record (docs/components.md, "The keyboard"): how it is drawn, the version of the keyboard's contract it speaks, and Settings' picture of it. */
 export interface KeyboardLook {
   /** The contract's version, 1 and up; carlOS refuses a keyboard that needs one it does not serve. */
   api: number;
+  /** "layout": its layout, a file in its bundle, drawn by carlOS's keyboard in the shell's page; "frame": its own page in the keyboard component's frame. */
+  mode: "layout" | "frame";
+  /** A layout keyboard's file in its bundle ("layout.json"); "" for a frame keyboard. */
+  layout: string;
   preview: string;
+}
+
+/** A layout keyboard's file and the word lists it names, as the backend read them from its bundle. */
+export interface KeyboardLayoutFile {
+  /** The layout as written (the page checks it: lib/keyboard-layout.js). */
+  layout: unknown;
+  /** The texts of its word lists, one word a line, most frequent first. */
+  words: string[];
 }
 
 export interface HomeLook {

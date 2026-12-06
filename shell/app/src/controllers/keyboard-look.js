@@ -1,17 +1,21 @@
 /**
  * @file The keyboard component (docs/components.md, "The keyboard"): the keyboard packages there
- * are, the one chosen (the address bar's `keyboard` tries one without saving; "" is carlOS's own,
- * built into the shell), whether it has drawn its first frame or failed, and the room it asked for.
- * A package that needs a newer contract than carlOS serves, or that fails its health check, gives
- * way to the built-in keyboard, which is also the fallback.
+ * are and the one chosen (the address bar's `keyboard` tries one without saving; "" is carlOS's
+ * own). A layout keyboard's layout and word lists are read from its bundle and drawn by carlOS's
+ * keyboard in the shell's page; a frame keyboard is its own page in the keyboard's frame, with
+ * whether it has drawn its first frame and the room it asked for. A package that needs a newer
+ * contract than carlOS serves, whose layout does not fit, or that fails its health check gives way
+ * to carlOS's own keyboard, which is also the fallback.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { resource } from "@lightstart/light/controller/resource";
-import { computed, signal } from "@lightstart/light/signals";
+import { computed, effect, signal } from "@lightstart/light/signals";
 import app from "../app.js";
 import preferences from "./preferences.js";
 import { backend } from "../lib/backend/index.js";
 import { speaks } from "../lib/components.js";
+import { DEFAULT_LAYOUT, layoutOf } from "../lib/keyboard-layout.js";
+import keyboard from "./keyboard.js";
 
 /** @import { App } from "../../../contract.ts" */
 
@@ -37,11 +41,14 @@ class KeyboardLook extends Controller {
     return found !== null && speaks(found) ? found : null;
   });
 
-  /** The package the keyboard shows, unless it failed; null for the built-in keyboard. @type {import("@lightstart/light/signals").Computed<App | null>} */
+  /** The frame keyboard the keyboard shows in its frame, unless it failed; null for a layout keyboard and for carlOS's own. @type {import("@lightstart/light/signals").Computed<App | null>} */
   shown = computed(() => {
     const chosen = this.chosen.value;
-    return chosen !== null && chosen.id !== this.failedId.value ? chosen : null;
+    return chosen !== null && chosen.keyboard?.mode === "frame" && chosen.id !== this.failedId.value ? chosen : null;
   });
+
+  /** The layout keyboard whose layout the keyboard draws, "" for carlOS's own. */
+  layoutId = signal("");
 
   constructor() {
     super("keyboard-look");
@@ -49,7 +56,44 @@ class KeyboardLook extends Controller {
 
   connected() {
     this.$own(backend().on("installed", () => void this.load()));
+    const follow = effect(() => {
+      const chosen = this.chosen.value;
+      void this._useLayout(chosen !== null && chosen.keyboard?.mode === "layout" ? chosen.id : "");
+    });
+    this.$own(() => follow.dispose());
     return this.load();
+  }
+
+  /**
+   * The keyboard draws a layout keyboard's layout, read from its bundle and checked
+   * (lib/keyboard-layout.js), or carlOS's own: for "", and when the layout cannot be read or does
+   * not fit, which counts as the package failing.
+   * @param {string} id
+   */
+  async _useLayout(id) {
+    if (id === this.layoutId.peek()) return;
+    this.layoutId.value = id;
+    if (id.length === 0) {
+      keyboard.useLayout(DEFAULT_LAYOUT);
+      return;
+    }
+    /** @type {import("../../../contract.ts").KeyboardLayoutFile | null} */
+    let file = null;
+    try {
+      file = await backend().call.keyboardLayout(id);
+    } catch {
+      file = null;
+    }
+    if (this.layoutId.peek() !== id) return;
+    const layout = file === null ? null : layoutOf(file.layout);
+    if (file === null || layout === null) {
+      this.failed(id);
+      this.layoutId.value = "";
+      keyboard.useLayout(DEFAULT_LAYOUT);
+      void backend().log("warn", "keyboard " + id + ": its layout could not be read or does not fit; carlOS's own stands in");
+      return;
+    }
+    keyboard.useLayout(layout, file.words);
   }
 
   async load() {

@@ -7,7 +7,7 @@
 
 /**
  * @typedef {{ getItem: (key: string) => string | null, setItem: (key: string, value: string) => void }} Store
- * @typedef {{ storage?: Store | null, fetchText?: (url: string) => Promise<string> }} SuggestOptions
+ * @typedef {{ storage?: Store | null, fetchText?: (url: string) => Promise<string>, lists?: string[] }} SuggestOptions
  * @typedef {[string, string, string]} Offers
  */
 
@@ -52,11 +52,14 @@ export const createSuggest = (options = {}) => {
 
   const load = () => {
     if (loading !== null) return loading;
-    loading = Promise.all(LISTS.map((list) => fetchText(list.url))).then((texts) => {
+    // A layout keyboard's own lists (one word a line, most frequent first) in place of carlOS's.
+    const given = options.lists !== undefined && options.lists.length > 0 ? options.lists : null;
+    const weights = given !== null ? given.map((_, i) => (i === 0 ? 1 : 0.6)) : LISTS.map((list) => list.weight);
+    loading = (given !== null ? Promise.resolve(given) : Promise.all(LISTS.map((list) => fetchText(list.url)))).then((texts) => {
       /** @type {Map<string, number>} */
       const best = new Map();
       texts.forEach((text, list) => {
-        const weight = LISTS[list].weight;
+        const weight = weights[list] ?? 0.6;
         const words = text.split("\n");
         for (let rank = 0; rank < words.length; rank++) {
           const word = words[rank];

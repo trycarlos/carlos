@@ -136,7 +136,7 @@ class KeyboardView extends KeyboardBase {
     }
     const element = nearestKey(this, x, y);
     if (element === null) return;
-    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value);
+    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value.variants);
     const press = /** @type {Press} */ ({
       id: pointerId,
       key: entry.key,
@@ -191,7 +191,7 @@ class KeyboardView extends KeyboardBase {
     }
     const element = nearestKey(this, x, y);
     if (element === null) return;
-    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value);
+    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value.variants);
     if (entry.key !== press.key && entry.char !== null) this._onEntry(press, entry);
   }
 
@@ -212,7 +212,7 @@ class KeyboardView extends KeyboardBase {
     if (press.popup !== null) {
       const choice = pickVariant(this, press.id, x, y) ?? press.popup.over;
       const element = nearestKey(this, x, y);
-      const entry = element === null ? null : entryOfKey(element, keyboard.layer.value, keyboard.shift.value);
+      const entry = element === null ? null : entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value.variants);
       if (choice !== null) this._typeFrom(press, choice);
       else if (entry !== null && entry.key === press.key) this._typeFrom(press, press.char);
       else this._endPress(press);
@@ -237,7 +237,7 @@ class KeyboardView extends KeyboardBase {
     });
     return html`
       <carlos-keyboard-strip .offers=${offers} .shown=${shown}></carlos-keyboard-strip>
-      <carlos-keyboard-keys .layer=${layer} .shift=${shift} .enter=${keyboard.enterKey.value} .extra=${keyboard.padKey.value} .side=${keyboard.sideKey.value} .down=${down}></carlos-keyboard-keys>
+      <carlos-keyboard-keys .layer=${layer} .shift=${shift} .enter=${keyboard.enterKey.value} .extra=${keyboard.padKey.value} .side=${keyboard.sideKey.value} .layout=${keyboard.layout.value} .down=${down}></carlos-keyboard-keys>
       <carlos-keyboard-preview .items=${previews}></carlos-keyboard-preview>
       <carlos-keyboard-variants .items=${popups}></carlos-keyboard-variants>
     `;

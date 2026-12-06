@@ -26,6 +26,7 @@ import type {
   HomeChoice,
   HomeLook,
   HomeOption,
+  KeyboardLayoutFile,
   KeyboardLook,
   LockLook,
 } from "../contract.ts";
@@ -256,15 +257,22 @@ const lockOf = (value: unknown, kind: App["kind"]): LockLook | null => {
   };
 };
 
-/** A keyboard record's own field: the keyboard contract's version it speaks (1 and up) and its preview. */
+/** A keyboard record's own field: the keyboard contract's version it speaks (1 and up), how it is drawn (its layout file, or its own page in a frame) and its preview. */
 const keyboardOf = (value: unknown, kind: App["kind"]): KeyboardLook | null => {
   if (kind !== "keyboard") return null;
   const item = recordOf(value);
   if (item === null) return null;
   const api = typeof item["api"] === "number" && Number.isInteger(item["api"]) && item["api"] >= 1 ? item["api"] : 0;
   if (api === 0) return null;
-  return { api, preview: relativeOf(item["preview"]) ?? "" };
+  const mode = item["mode"] === "frame" ? "frame" : "layout";
+  const layout = mode === "layout" ? bundlePathOf(item["layout"] ?? "layout.json") : "";
+  if (layout === null) return null;
+  return { api, mode, layout, preview: relativeOf(item["preview"]) ?? "" };
 };
+
+/** The most a keyboard's layout file and each of its word lists may weigh. */
+const LAYOUT_LIMIT = 64 * 1024;
+const WORDS_LIMIT = 2 * 1024 * 1024;
 
 const choiceOf = (value: unknown): HomeChoice | null => {
   const item = recordOf(value);
@@ -1090,6 +1098,40 @@ export class Store {
     return this.looksOf("keyboard");
   }
 
+  /** A layout keyboard's layout file and its word lists (at most two, named in it), from its bundle's current version; null when it is not one or they cannot be read. */
+  keyboardLayout(id: string): KeyboardLayoutFile | null {
+    const installed = this.apps.find((entry) => entry.id === id);
+    const app = installed ?? this.systemApp(id);
+    if (app === undefined || app.kind !== "keyboard" || app.keyboard?.mode !== "layout") return null;
+    const root = installed !== undefined ? join(this.dir, "apps", id) : join(this.systemDir, id);
+    const version = bundlePathOf(readText(join(root, "current")).trim());
+    if (version === null) return null;
+    const folder = join(root, version);
+    const read = (path: string, limit: number): string | null => {
+      try {
+        return statSync(join(folder, path)).size <= limit ? readFileSync(join(folder, path), "utf8") : null;
+      } catch {
+        return null;
+      }
+    };
+    const text = read(app.keyboard.layout, LAYOUT_LIMIT);
+    if (text === null) return null;
+    let layout: unknown;
+    try {
+      layout = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    const named = recordOf(layout)?.["words"];
+    const words: string[] = [];
+    for (const entry of Array.isArray(named) ? named.slice(0, 2) : []) {
+      const path = bundlePathOf(entry);
+      const list = path === null ? null : read(path, WORDS_LIMIT);
+      if (list !== null) words.push(list);
+    }
+    return { layout, words };
+  }
+
   private looksOf(kind: "lockscreen" | "home" | "keyboard"): App[] {
     const looks: App[] = [];
     const seen = new Set<string>();
@@ -1230,6 +1272,10 @@ export const storeService = (store: Store): Service =>
       }),
       method("keyboardLooks", [], () => {
         const value: unknown = store.keyboardLooks();
+        return Promise.resolve(value);
+      }),
+      method("keyboardLayout", ["string"], (args) => {
+        const value: unknown = store.keyboardLayout(args.str(0));
         return Promise.resolve(value);
       }),
       asyncMethod("inspectSite", ["string"], (args) => store.inspectSite(args.str(0))),

@@ -17,6 +17,7 @@ import {
   shiftFor,
 } from "../lib/keyboard.js";
 import { createSuggest } from "../lib/suggest.js";
+import { DEFAULT_LAYOUT } from "../lib/keyboard-layout.js";
 import { typedInFrame } from "../lib/frame.js";
 
 /** @import { EnterKey, FieldAttrs, FieldInfo, KeyName, KeyOp, Layer, Shift } from "../lib/keyboard.js" */
@@ -40,6 +41,8 @@ class Keyboard extends Controller {
   shift = signal(/** @type {Shift} */ ("off"));
   /** @type {import("@lightstart/light/signals").Signal<Offers>} */
   offers = signal(/** @type {Offers} */ (["", "", ""]));
+  /** The layout the keyboard draws: carlOS's, or a layout keyboard's (keyboard-look). @type {import("@lightstart/light/signals").Signal<import("../lib/keyboard-layout.js").Layout>} */
+  layout = signal(DEFAULT_LAYOUT);
   /** What Enter does in the focused field, for its label. @type {import("@lightstart/light/signals").Signal<EnterKey>} */
   enterKey = signal(/** @type {EnterKey} */ ("enter"));
   /** The key beside 0 on the number pad: + for a phone number, else a decimal point. */
@@ -91,7 +94,23 @@ class Keyboard extends Controller {
    * @param {import("../lib/suggest.js").SuggestOptions["storage"]} storage
    */
   useStorage(storage) {
+    this._storage = storage;
     this._suggest = createSuggest({ storage });
+  }
+
+  /** The page's storage for the learned words, kept for a layout's own suggestions. @type {import("../lib/suggest.js").SuggestOptions["storage"]} */
+  _storage = null;
+
+  /**
+   * The layout to draw and its word lists for the suggestions: a layout keyboard's, or carlOS's
+   * own (DEFAULT_LAYOUT, and no lists for carlOS's Portuguese and English).
+   * @param {import("../lib/keyboard-layout.js").Layout} layout
+   * @param {string[]} [words]
+   */
+  useLayout(layout, words = []) {
+    this.layout.value = layout;
+    this._suggest = createSuggest({ storage: this._storage, lists: words });
+    if (this.shown.value) void this._suggest.load();
   }
 
   /**

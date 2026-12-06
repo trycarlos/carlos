@@ -169,6 +169,12 @@ describe("the on-screen keyboard, on the demo backend", () => {
         applyKey(String(payload));
         return Promise.resolve(true);
       }
+      if (name === "keyboardLayout") {
+        const id = Array.isArray(payload) ? payload[0] : payload;
+        if (id === "keyboard-abnt2") return Promise.resolve({ layout: { name: "Português (ABNT2)", letters: ["qwertyuiop", "asdfghjklç", "zxcvbnm"], variants: { a: "áâãà", c: "ç" } }, words: [] });
+        if (id === "keyboard-broken") return Promise.resolve({ layout: { name: "Broken", letters: ["qw"] }, words: [] });
+        return Promise.resolve(null);
+      }
       return originalRequest(name, payload);
     };
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
@@ -419,7 +425,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
   it("shows a chosen keyboard package in its frame, and its own keys again when it never draws", async () => {
     await focusField("m");
     /** @type {import("../../contract.ts").App} */
-    const missing = { id: "keyboard-missing", kind: "keyboard", name: "Missing", description: "", icon: { name: "", url: "", file: "", text: "", ink: false }, color: "", categories: [], layouts: ["phone"], entry: "/test/fixtures/keyboard-missing/index.html", window: null, adapter: null, uses: [], version: "1.0.0", lock: null, home: null, keyboard: { api: 1, preview: "" }, source: "catalogue", tested: [] };
+    const missing = { id: "keyboard-missing", kind: "keyboard", name: "Missing", description: "", icon: { name: "", url: "", file: "", text: "", ink: false }, color: "", categories: [], layouts: ["phone"], entry: "/test/fixtures/keyboard-missing/index.html", window: null, adapter: null, uses: [], version: "1.0.0", lock: null, home: null, keyboard: { api: 1, mode: "frame", layout: "", preview: "" }, source: "catalogue", tested: [] };
     keyboardLook.keyboardLooks.mutate(() => [missing]);
     await keyboardLook.setLook("keyboard-missing");
     await until(() => document.querySelector("carlos-keyboard-package iframe") !== null);
@@ -471,6 +477,23 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await until(() => input().value === "ok 👍");
     await tap(keyOf("action:layer"));
     assert.equal(keyboard.layer.value, "letters");
+  });
+
+  it("draws a layout keyboard's layout in the page, and carlOS's own again when one does not fit", async () => {
+    /** @param {string} id @returns {import("../../contract.ts").App} */
+    const layoutKeyboard = (id) => ({ id, kind: "keyboard", name: id, description: "", icon: { name: "", url: "", file: "", text: "", ink: false }, color: "", categories: [], layouts: ["phone"], entry: "bundle/", window: null, adapter: null, uses: [], version: "1.0.0", lock: null, home: null, keyboard: { api: 1, mode: "layout", layout: "layout.json", preview: "" }, source: "catalogue", tested: [] });
+    keyboardLook.keyboardLooks.mutate(() => [layoutKeyboard("keyboard-abnt2"), layoutKeyboard("keyboard-broken")]);
+    await keyboardLook.setLook("keyboard-abnt2");
+    await until(() => keyboard.layout.value.name === "Português (ABNT2)");
+    await focusField("cora");
+    assert.equal(document.querySelector("carlos-keyboard-package"), null, "a layout keyboard needs no frame");
+    await tap(keyOf("char:ç"));
+    await until(() => input().value === "coraç");
+    await keyboardLook.setLook("keyboard-broken");
+    await until(() => keyboardLook.failedId.value === "keyboard-broken");
+    assert.equal(keyboard.layout.value.name, "carlOS");
+    await keyboardLook.setLook("");
+    await opened().settle();
   });
 
   it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {
