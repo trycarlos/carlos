@@ -93,7 +93,7 @@ test("Sound is shown only when a speaker is present, and Look always", () => {
 
 test("the updates line follows the update's state", () => {
   /** @type {import("../../contract.ts").Updates} */
-  const base = { current: "20261120", available: "", state: "idle", message: "", checked: 0, server: "http://x/" };
+  const base = { current: "20261120", available: "", state: "idle", message: "", checked: 0, server: "http://x/", channel: "stable", changes: [], previous: "" };
   /** @param {Partial<import("../../contract.ts").Updates>} patch */
   const withState = (patch) => ({ ...base, ...patch });
   assert.equal(updatesState(base), "Up to date");
@@ -103,6 +103,18 @@ test("the updates line follows the update's state", () => {
   assert.equal(updatesState(withState({ state: "installed", available: "20261201" })), "Version 20261201 is installed: restart to use it");
   assert.equal(updatesState(withState({ state: "error", message: "" })), "Could not check: unknown error");
   assert.equal(updatesState(withState({ state: "error", message: "offline" })), "Could not check: offline");
+});
+
+test("the updates line counts the changes when no carlos version is named", () => {
+  /** @type {import("../../contract.ts").Updates} */
+  const base = { current: "1", available: "", state: "idle", message: "", checked: 0, server: "", channel: "stable", changes: [], previous: "" };
+  const changes = [
+    { name: "carlos", from: "0.2.0-r2", to: "0.2.0-r3" },
+    { name: "musl", from: "1.2.5-r0", to: "1.2.5-r1" },
+  ];
+  assert.equal(updatesState({ ...base, changes }), "2 updates are available");
+  assert.equal(updatesState({ ...base, changes: [changes[0]] }), "1 update is available");
+  assert.equal(updatesState({ ...base, available: "0.3.0", changes }), "Version 0.3.0 is available");
 });
 
 test("the security summary names the unlock", () => {
@@ -121,7 +133,7 @@ test("a list summary is built from what the page knows", () => {
     sound: { present: true, level: 40, muted: false },
     privacy: { blocking: true, hosts: 10, permissions: [] },
     security: { encrypted: true, unlock: "tpm" },
-    updates: { current: "1", available: "", state: "idle", message: "", checked: 0, server: "" },
+    updates: { current: "1", available: "", state: "idle", message: "", checked: 0, server: "", channel: "stable", changes: [], previous: "" },
     about: { name: "carlOS", version: "1", sealed: true, hostname: "", kernel: "", uptime: 0, memory: { total: 0, available: 0 }, storage: { total: 0, free: 0 } },
   };
   assert.equal(summaryFor("network", state), "Wired · connected");

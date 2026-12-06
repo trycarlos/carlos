@@ -66,7 +66,20 @@ tag `nixos-final`.
   services and journal, or a D-Bus session of its own, PipeWire, elogind's inhibit and syslog).
 - **State**: everything carlOS keeps is under the person's home, `~/.local/share/carlos`: the
   browser profile, settings, messages, contacts, calls, tasks, the installed apps and their
-  adapters.
+  adapters. The session's journal (`~/.local/state/carlos/journal.log`, the backend's and the
+  page's log lines, capped at two files of 2 MB, `shell/src/journal.ts`) and its crash record
+  (`starts`, `crashes.log`) are beside it; Settings › About's "Save a report" writes the versions,
+  the journal's end and the crash record into Downloads (`shell/src/report.ts`), nothing personal.
+- **Safe mode**: `phone/session.sh` counts its starts; the third within two minutes starts the
+  backend with `CARLOS_SAFE=1`, and the page uses carlOS's own lock, home and keyboard for that
+  session and says why (the `safe-mode` controller).
+- **Root**: the person's account is never root: phone images have no sudo, no doas rule and root
+  locked (`scripts/phone-image`; a development image may ask for sudo with the PIN). What carlOS
+  needs root for goes through `carlos-root` ([`docs/updates.md`](docs/updates.md)), an OpenRC
+  service in the `carlos` package that watches `/run/carlos-root/requests/` (writable by the
+  `carlos-root` group) with busybox `inotifyd` and runs only fixed verbs named by the request's
+  file name, never its contents: `check`, `install`, `rollback`, `channel-stable`,
+  `channel-testing`; it answers in `/run/carlos-root/state.json`.
 
 ## The backend
 
@@ -116,8 +129,9 @@ never reaches it: only the page's own context at the page's origin may post on i
   its cover beside; the person's albums come first, and every stream is held inside the folder its
   track was found in.
 - **Privilege**: the backend runs as the person. Power and brightness go through logind. Updates
-  and the disk's encryption expected a root runner that only the NixOS images had: on Alpine, the
-  Updates and Security pages have nothing behind them yet ([Next](#next)).
+  go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
+  and Go back to the carlos version kept before the last install); the disk's encryption expected
+  a runner that only the NixOS images had, so the Security page has nothing behind it yet.
 
 ## The page
 
@@ -329,8 +343,9 @@ model, proposed in [`docs/components.md`](docs/components.md), with its own orde
 3. **Versions and updates.** Versions on the backend, the page and each app; the catalogue signed
    with the package key and a bundle's files checked against it; Update per app in the Store; a
    rollback to the previous version, which is already kept.
-4. **The system's gaps.** A root runner in the `carlos` package (OpenRC and systemd), so Updates
-   runs `apk upgrade`; the Security page out until Alpine has an encryption story; Chromium's
+4. **The system's gaps.** Setting the PIN (the account's password) from carlOS; the testing
+   channel's repository published beside stable; the Security page out until Alpine has an
+   encryption story; Chromium's
    managed policies in the package; host blocking for installed sites (it runs in the Browser's
    frames only); uninstalling an app clears its own partition; downloads checked in an app's own
    partition on the phone.

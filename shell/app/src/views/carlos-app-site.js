@@ -96,7 +96,6 @@ class AppSite extends View {
       who: record.name,
       log: (level, text) => this._log(level, text),
       onConsole: (event) => this._console(event),
-      setPermission: (one, permission, setting) => browser.framePermission(one, permission, setting),
     });
     this.$own(teardown);
   }

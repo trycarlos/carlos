@@ -38,6 +38,7 @@ import type { Store } from "./src/store.ts";
 import { storeService } from "./src/store.ts";
 import type { Terminals } from "./src/terminal.ts";
 import { terminalService } from "./src/terminal.ts";
+import { reportService } from "./src/report.ts";
 import type { Service } from "./host/service.ts";
 
 /** Everything the backend constructs, named so this file does no construction. */
@@ -80,4 +81,5 @@ export const composeServices = (parts: Parts): Service[] => [
   securityService(parts.security),
   storeService(parts.store),
   terminalService(parts.terminals),
+  reportService(parts.app),
 ];

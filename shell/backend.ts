@@ -40,6 +40,11 @@ import { DeviceState } from "./src/device.ts";
 import { gauge, watchPower } from "./src/power.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
+import { installJournal } from "./src/journal.ts";
+
+// Before anything can write to stderr: every `carlos-shell:` line and the page's `$log` lines are
+// teed into the persistent, capped journal ($XDG_STATE_HOME/carlos/journal.log).
+installJournal();
 
 const valueAfter = (args: string[], name: string): string => {
   const at = args.indexOf(name);

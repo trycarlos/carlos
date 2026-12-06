@@ -200,6 +200,35 @@ describe("a controlled frame's access", () => {
     teardown();
   });
 
+  it("tells the backend when a location use starts and stops", async () => {
+    const origin = "https://gps-frame.example";
+    const frame = new FakeFrame();
+    /** @type {boolean[]} */
+    const calls = [];
+    const teardown = attachFrameAccess(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), {
+      token: "gps",
+      subject: { site: origin },
+      appOrigin: origin,
+      who: "example",
+      front: true,
+      log: () => undefined,
+      setPermission: () => undefined,
+      locationInUse: (on) => {
+        calls.push(on);
+      },
+    });
+    ask(frame, "gps", { id: "g1", want: ["location"] }, origin);
+    await until(() => permissions.prompt.value !== null);
+    await permissions.answer("allow");
+    await until(() => frame.answers.length > 0);
+    assert.deepEqual(calls, [true], "the start is reported once");
+    stop(frame, "gps", { id: "g2", stopped: "location" }, origin);
+    await until(() => calls.length > 1);
+    assert.deepEqual(calls, [true, false], "the stop is reported once");
+    teardown();
+    assert.deepEqual(calls, [true, false], "closing after the stop does not report again");
+  });
+
   it("reloads the frame when a permission it uses is taken back", async () => {
     const origin = "https://taken-back.example";
     const frame = new FakeFrame();

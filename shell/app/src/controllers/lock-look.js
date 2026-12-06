@@ -12,6 +12,7 @@ import { partOf } from "../lib/layouts.js";
 import { lookOf } from "../lib/lock-look.js";
 import look from "./look.js";
 import preferences from "./preferences.js";
+import safeMode from "./safe-mode.js";
 
 /** @import { App } from "../../../contract.ts" */
 /** @import { LockPrivacy } from "../lib/lock-lines.js" */
@@ -21,7 +22,8 @@ class LockLook extends Controller {
   lockLooks = resource(() => backend().call.lockLooks(), { name: "lock-look.looks", ready: false });
   /** @type {import("@lightstart/light/signals").Computed<App[]>} */
   looks = computed(() => this.lockLooks.value.value ?? []);
-  look = computed(() => lookOf(this.looks.value, app.args.string("lock") ?? partOf(look.layout.value, "lock", preferences.saved.value?.lockLook)));
+  /** The chosen lock, or null in safe mode so the shell's own lock stands in. */
+  look = computed(() => (safeMode.on.value ? null : lookOf(this.looks.value, app.args.string("lock") ?? partOf(look.layout.value, "lock", preferences.saved.value?.lockLook))));
 
   /** @type {import("@lightstart/light/signals").Computed<LockPrivacy>} */
   privacy = computed(() => ({

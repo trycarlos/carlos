@@ -303,7 +303,10 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   const nextId = (prefix: string): string => prefix + String(++serial);
 
   app.handle("systemInfo", () => Promise.resolve({ ...env.system }));
+  app.handle("saveReport", () => Promise.resolve("carlos-report-demo.txt"));
+  app.handle("safeMode", () => Promise.resolve({ on: false, crashes: 0 }));
   app.handle("framePermission", () => Promise.resolve(undefined));
+  app.handle("locationInUse", () => Promise.resolve(undefined));
   let person = env.freshPerson === true
     ? { name: "", picture: null as string | null }
     : { name: "Jane Doe", picture: env.profilePicture };
@@ -663,6 +666,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     message: "",
     checked: minutesAgo(5),
     server: "http://10.0.2.2:8000/",
+    channel: "stable",
+    changes: [],
+    previous: "",
   };
   const about: About = {
     name: "carlOS",
@@ -700,6 +706,15 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   });
   app.handle("installUpdate", () => {
     updates = { ...updates, state: "installing", message: "" };
+    return Promise.resolve(updates);
+  });
+  app.handle("rollbackUpdate", () => {
+    updates = { ...updates, state: "installing", message: "" };
+    return Promise.resolve(updates);
+  });
+  app.handle("setUpdateChannel", (args: unknown[]) => {
+    const channel = str(args, 0) === "testing" ? "testing" : "stable";
+    updates = { ...updates, channel, message: "Updates come from the " + channel + " channel." };
     return Promise.resolve(updates);
   });
   app.handle("restart", () => Promise.resolve(true));

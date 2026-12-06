@@ -322,7 +322,7 @@ describe("settings", () => {
     });
   });
 
-  it("reads the update state, the server and leaves requests for root", async () => {
+  it("reads the update state, the server, the channel and the changes, and leaves requests for root", async () => {
     await withRoot(async (root) => {
       const osRelease = join(root, "os-release");
       writeFileSync(osRelease, 'NAME="carlOS"\nPRETTY_NAME="carlOS 20261120"\nIMAGE_VERSION="20261120"\n');
@@ -330,17 +330,28 @@ describe("settings", () => {
       mkdirSync(transfers, { recursive: true });
       writeFileSync(join(transfers, "10-uki.transfer"), "[Source]\nType=url-file\nPath=http://second.example/\n");
       writeFileSync(join(transfers, "05-store.transfer"), '[Source]\nPath="http://first.example/"\n');
-      const updateState = join(root, "run", "update.json");
-      write(updateState, '{"state":"installed","available":"20261121","checked":1234,"message":"ready"}\n');
+      const repositories = join(root, "repositories");
+      writeFileSync(repositories, "https://dl-cdn.alpinelinux.org/alpine/v3.24/main\nhttps://packages.trycarlos.dev/alpine/v3.24/carlos/testing\n");
+      const updateState = join(root, "run", "state.json");
+      write(
+        updateState,
+        '{"state":"installed","available":"0.2.1-r1","checked":1234,"message":"ready","previous":"0.2.0-r2","changes":[{"name":"carlos","from":"0.2.0-r2","to":"0.2.1-r1"},{"name":"musl","from":"1.2.5-r0","to":"1.2.5-r1"}]}\n',
+      );
       const requestsDir = join(root, "requests");
-      const settings = new Settings({ osRelease, transfersDir: transfers, updateState, requestsDir, now: () => 999 });
+      const settings = new Settings({ osRelease, transfersDir: transfers, updateState, requestsDir, repositories, now: () => 999 });
       const updates = settings.updates();
       assert.equal(updates.current, "20261120");
       assert.equal(updates.server, "http://first.example/");
-      assert.equal(updates.available, "20261121");
+      assert.equal(updates.available, "0.2.1-r1");
       assert.equal(updates.state, "installed");
       assert.equal(updates.message, "ready");
       assert.equal(updates.checked, 1234);
+      assert.equal(updates.channel, "testing");
+      assert.equal(updates.previous, "0.2.0-r2");
+      assert.deepEqual(updates.changes, [
+        { name: "carlos", from: "0.2.0-r2", to: "0.2.1-r1" },
+        { name: "musl", from: "1.2.5-r0", to: "1.2.5-r1" },
+      ]);
 
       const checking = settings.checkUpdates();
       assert.equal(checking.state, "checking");
@@ -352,10 +363,31 @@ describe("settings", () => {
       assert.equal(installing.state, "installing");
       assert.equal(readFileSync(join(requestsDir, "install"), "utf8"), "999\n");
 
+      const rollingBack = settings.rollbackUpdate();
+      assert.equal(rollingBack.state, "installing");
+      assert.equal(readFileSync(join(requestsDir, "rollback"), "utf8"), "999\n");
+
+      const testing = settings.setUpdateChannel("testing");
+      assert.equal(testing.channel, "testing");
+      assert.equal(readFileSync(join(requestsDir, "channel-testing"), "utf8"), "999\n");
+      assert.throws(() => settings.setUpdateChannel("nightly"), /stable.*testing/);
+
+      writeFileSync(repositories, "https://packages.trycarlos.dev/alpine/v3.24/carlos\n");
+      assert.equal(settings.updates().channel, "stable");
+
       rmSync(updateState);
       assert.deepEqual(
         [settings.updates().state, settings.updates().available, settings.updates().checked],
         ["idle", "", 0],
+      );
+      assert.deepEqual(settings.updates().changes, []);
+      assert.equal(settings.updates().previous, "");
+
+      write(updateState, "{not json\n");
+      assert.deepEqual(
+        [settings.updates().state, settings.updates().available, settings.updates().changes],
+        ["idle", "", []],
+        "a malformed state file reads as idle",
       );
     });
   });
@@ -439,6 +471,8 @@ describe("settings", () => {
         "updates",
         "checkUpdates",
         "installUpdate",
+        "rollbackUpdate",
+        "setUpdateChannel",
         "about",
       ]);
       const privacy = await settings.setBlocking(false);

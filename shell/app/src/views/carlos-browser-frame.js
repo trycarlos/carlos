@@ -145,7 +145,6 @@ class BrowserFrame extends View.props({
       front: () => windows.front.value === "browser" && browser.activeId.value === (this.tab ?? tab).id,
       log: (level, text) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level, text }),
       onConsole: (event) => this.$emit("carlos-browser-frame", { type: "console", id: tab.id, event }),
-      setPermission: (origin, permission, setting) => browser.framePermission(origin, permission, setting),
       forgetOnce: (origin) => browser.forgetSite(origin),
     });
     this.$own(teardown);

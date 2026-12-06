@@ -163,6 +163,8 @@ export const updatesState = (updates) => {
       return "Could not check: " + (updates.message.length > 0 ? updates.message : "unknown error");
     default:
       if (updates.available.length > 0) return "Version " + updates.available + " is available";
+      if (Array.isArray(updates.changes) && updates.changes.length > 0)
+        return updates.changes.length === 1 ? "1 update is available" : updates.changes.length + " updates are available";
       return updates.checked > 0 ? "Up to date, checked " + relativeTime(updates.checked) : "Up to date";
   }
 };

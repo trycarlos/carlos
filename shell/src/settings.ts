@@ -45,6 +45,8 @@ export interface SettingsOptions {
   requestsDir?: string;
   /** What the update runner last reported. */
   updateState?: string;
+  /** /etc/apk/repositories: the carlOS repository line names the update channel. */
+  repositories?: string;
   /** /etc/sysupdate.d: the transfers that name the update server. */
   transfersDir?: string;
   /** /etc/resolv.conf, when resolvectl has no servers. */
@@ -158,7 +160,34 @@ interface UpdateFile {
   state: Updates["state"];
   message: string;
   checked: number;
+  previous: string;
+  changes: Updates["changes"];
 }
+
+/** carlOS's repository line names its channel: the root for stable, a `testing` subdirectory otherwise. */
+export const readUpdateChannel = (path: string): Updates["channel"] => {
+  for (const rawLine of readText(path).split("\n")) {
+    const line = rawLine.trim();
+    if (!line.startsWith("https://packages.trycarlos.dev/")) continue;
+    if (!line.includes("/carlos")) continue;
+    return line.replace(/\/+$/, "").endsWith("/testing") ? "testing" : "stable";
+  }
+  return "stable";
+};
+
+/** The changes the root helper reported; anything it did not write is left out. */
+const updateChangesOf = (value: unknown): Updates["changes"] => {
+  if (!Array.isArray(value)) return [];
+  const changes: Updates["changes"] = [];
+  for (const entry of value) {
+    const record = recordOf(entry);
+    if (record === null) continue;
+    const name = textOf(record["name"]);
+    if (name.length === 0) continue;
+    changes.push({ name, from: textOf(record["from"]), to: textOf(record["to"]) });
+  }
+  return changes;
+};
 
 export class Settings {
   run: Run;
@@ -173,6 +202,7 @@ export class Settings {
   private stopWatching: (() => void) | null;
   requestsDir: string;
   updateState: string;
+  repositories: string;
   transfersDir: string;
   resolvConf: string;
   sysBlock: string;
@@ -194,8 +224,9 @@ export class Settings {
     this.settingsFile = options.settingsFile ?? "/var/lib/carlos/settings.json";
     this.row = {};
     this.stopWatching = null;
-    this.requestsDir = options.requestsDir ?? "/var/lib/carlos/requests";
-    this.updateState = options.updateState ?? "/run/carlos/update.json";
+    this.requestsDir = options.requestsDir ?? "/run/carlos-root/requests";
+    this.updateState = options.updateState ?? "/run/carlos-root/state.json";
+    this.repositories = options.repositories ?? "/etc/apk/repositories";
     this.transfersDir = options.transfersDir ?? "/etc/sysupdate.d";
     this.resolvConf = options.resolvConf ?? "/etc/resolv.conf";
     this.sysBlock = options.sysBlock ?? "/sys/block";
@@ -419,13 +450,17 @@ export class Settings {
   updates(): Updates {
     const release = parseOsRelease(readText(this.osRelease));
     const reported = this.reportedUpdate();
+    const packaged = release["ID"] === "carlos" ? release["VERSION_ID"] ?? "" : "";
     return {
-      current: release["IMAGE_VERSION"] ?? "",
+      current: release["IMAGE_VERSION"] ?? packaged,
       available: reported.available,
       state: reported.state,
       message: reported.message,
       checked: reported.checked,
       server: this.updateServer(),
+      channel: readUpdateChannel(this.repositories),
+      changes: reported.changes,
+      previous: reported.previous,
     };
   }
 
@@ -442,6 +477,25 @@ export class Settings {
     const state = this.updates();
     state.state = "installing";
     state.message = "";
+    return state;
+  }
+
+  rollbackUpdate(): Updates {
+    this.request("rollback");
+    const state = this.updates();
+    state.state = "installing";
+    state.message = "";
+    return state;
+  }
+
+  setUpdateChannel(channel: string): Updates {
+    if (channel !== "stable" && channel !== "testing") {
+      throw new Error('channel must be "stable" or "testing"');
+    }
+    this.request("channel-" + channel);
+    const state = this.updates();
+    state.channel = channel;
+    state.message = "Updates come from the " + channel + " channel.";
     return state;
   }
 
@@ -681,7 +735,7 @@ export class Settings {
   }
 
   private reportedUpdate(): UpdateFile {
-    const idle: UpdateFile = { available: "", state: "idle", message: "", checked: 0 };
+    const idle: UpdateFile = { available: "", state: "idle", message: "", checked: 0, previous: "", changes: [] };
     const record = recordOf(readJson(this.updateState));
     if (record === null) return idle;
     const checked = record["checked"];
@@ -690,6 +744,8 @@ export class Settings {
       state: updateStateOf(record["state"]),
       message: textOf(record["message"]),
       checked: typeof checked === "number" && Number.isFinite(checked) ? checked : 0,
+      previous: textOf(record["previous"]),
+      changes: updateChangesOf(record["changes"]),
     };
   }
 
@@ -790,6 +846,8 @@ export const settingsService = (settings: Settings): Service =>
       method("updates", [], () => settings.updates()),
       method("checkUpdates", [], () => settings.checkUpdates()),
       method("installUpdate", [], () => settings.installUpdate()),
+      method("rollbackUpdate", [], () => settings.rollbackUpdate()),
+      method("setUpdateChannel", ["string"], (args) => settings.setUpdateChannel(args.str(0))),
       method("about", [], () => settings.about()),
     ],
     events: [],

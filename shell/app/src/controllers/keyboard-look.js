@@ -12,6 +12,7 @@ import { resource } from "@lightstart/light/controller/resource";
 import { computed, effect, signal } from "@lightstart/light/signals";
 import app from "../app.js";
 import preferences from "./preferences.js";
+import safeMode from "./safe-mode.js";
 import { backend } from "../lib/backend/index.js";
 import { speaks } from "../lib/components.js";
 import { DEFAULT_LAYOUT, layoutOf } from "../lib/keyboard-layout.js";
@@ -30,8 +31,8 @@ class KeyboardLook extends Controller {
   /** The height the shown package asked for, in pixels (0 until it says). */
   height = signal(0);
 
-  /** The chosen id: the address bar's, else the saved one, "" for carlOS's own. */
-  chosenId = computed(() => app.args.string("keyboard") ?? preferences.saved.value?.keyboardLook ?? "");
+  /** The chosen id: the address bar's, else the saved one, "" for carlOS's own (always "" in safe mode). */
+  chosenId = computed(() => (safeMode.on.value ? "" : app.args.string("keyboard") ?? preferences.saved.value?.keyboardLook ?? ""));
 
   /** The chosen package, null for the built-in keyboard (none chosen, not installed, or a contract carlOS does not serve). @type {import("@lightstart/light/signals").Computed<App | null>} */
   chosen = computed(() => {

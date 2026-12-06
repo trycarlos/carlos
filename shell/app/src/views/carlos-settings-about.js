@@ -33,7 +33,12 @@ class SettingsAbout extends View {
         item("GPU", "The renderer the browser uses", valueText(gpuText, compact)),
         item("Memory", "Available of total", valueText(memory)),
         item("Storage", "Free of total", valueText(storage)),
+        actionItem("Save a report", "For a bug report: the system's log and versions, nothing personal",
+          endBox(settings.reportBusy.value ? "Saving…" : html`<lc-icon name="os-download"></lc-icon>`),
+          () => void settings.saveReport(), settings.reportBusy.value),
       ])}
+      ${settings.reportName.value.length > 0 ? html`<p class="settings-note">Saved to Downloads/${settings.reportName.value}</p>` : nothing}
+      ${settings.reportError.value.length > 0 ? html`<p class="settings-error">${settings.reportError.value}</p>` : nothing}
       ${group(null, [
         actionItem("Run setup again", "The first-use steps: your name, picture and look", endBox(html`<lc-icon name="os-right"></lc-icon>`), () => void settings.runSetup()),
       ])}

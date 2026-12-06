@@ -23,6 +23,11 @@ export interface Api {
    * "location", "clipboard-read" or "notifications"; anything else is refused with an error.
    */
   framePermission(origin: string, permission: "location" | "clipboard-read" | "notifications", setting: "granted" | "denied"): void;
+  /**
+   * A frame started (`true`) or stopped (`false`) using location. The modem's GPS runs only while
+   * any frame uses it, and goes off 30 s after the last; framed positions are fed over CDP.
+   */
+  locationInUse(on: boolean): void;
   /** What Chromium reports about the GPU; `chrome://gpu` cannot open in a controlled frame. */
   gpuInfo(): GpuInfo;
   /** The places Files shows, those that exist under the home. */
@@ -140,8 +145,16 @@ export interface Api {
   checkUpdates(): Updates;
   /** Download and install the newer version into the other slot; same polling as a check. */
   installUpdate(): Updates;
+  /** Put back the carlos package kept before the last install; same polling as a check. */
+  rollbackUpdate(): Updates;
+  /** Make updates come from "stable" or "testing"; answers the state with that channel. */
+  setUpdateChannel(channel: string): Updates;
   /** What the About page shows. */
   about(): About;
+  /** Write a bug report (versions, the journal, the crash record) into Downloads; answers its file name. */
+  saveReport(): string;
+  /** Whether this session came up in safe mode after crashing, and how many crashes are recorded. */
+  safeMode(): SafeMode;
   // Terminal: a login shell in the development environment (nixos/devvm.nix); its output and
   // its end arrive as "terminal" events.
   terminalStatus(): TerminalStatus;
@@ -189,7 +202,7 @@ export interface ScreenSettings {
 }
 
 export interface Updates {
-  /** The running version (IMAGE_VERSION in /etc/os-release), e.g. "20261120". */
+  /** The running version (IMAGE_VERSION in /etc/os-release, else a packaged carlOS's VERSION_ID). */
   current: string;
   /** A newer version the server offers, "" when none is known. */
   available: string;
@@ -201,6 +214,12 @@ export interface Updates {
   checked: number;
   /** The update server's address, from the image. */
   server: string;
+  /** Which channel carlOS's repository line names. */
+  channel: "stable" | "testing";
+  /** What an install would change, the root helper's list. */
+  changes: { name: string; from: string; to: string }[];
+  /** The carlos version a rollback would put back, "" when there is none. */
+  previous: string;
 }
 
 export interface About {
@@ -751,6 +770,13 @@ export interface SystemInfo {
   hostname: string;
   uptime: number;
   kernel: string;
+}
+
+/** The crash-loop guard's answer: safe mode after three starts within two minutes. */
+export interface SafeMode {
+  on: boolean;
+  /** Lines in the session's crash record (at most fifty). */
+  crashes: number;
 }
 
 /** Who is using the machine: their full name and their picture as a data URL, or null. */

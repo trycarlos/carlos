@@ -20,6 +20,7 @@ import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
 import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts";
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
+import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { GpuInfo, SystemInfo } from "../contract.ts";
@@ -429,6 +430,8 @@ export class ChromiumApp {
   fallbackLogged: boolean;
   /** Controlled frame targets: the only ones allowed to download (see watchDownloads). */
   webviewSessions: Set<string>;
+  /** The modem's GPS, fed to controlled frames while any of them uses location. */
+  location: Location;
   /** File names seen in Content-Disposition headers, by response URL. */
   downloadNames: Map<string, string>;
   downloads: Map<string, DownloadRecord>;
@@ -483,6 +486,19 @@ export class ChromiumApp {
     this.framePermissions = new Map();
     this.fallbackLogged = false;
     this.webviewSessions = new Set();
+    this.location = new Location({
+      log: (text) => process.stderr.write("carlos-shell: " + text + "\n"),
+      frames: {
+        sessions: () => this.webviewSessions,
+        send: (sessionId, method, params) => {
+          const cdp = this.cdp;
+          if (cdp === null) return;
+          cdp.send(method, params, sessionId).catch((error: Error) => {
+            process.stderr.write("carlos-shell: a frame's position could not be set: " + error.message + "\n");
+          });
+        },
+      },
+    });
     this.downloadNames = new Map();
     this.downloads = new Map();
     this.downloadReserved = new Set();
@@ -924,6 +940,16 @@ export class ChromiumApp {
   }
 
   /**
+   * A frame started (`true`) or stopped (`false`) using location. The GPS comes on with the first
+   * use and goes off a little after the last; framed positions are fed over CDP meanwhile.
+   * @param on
+   */
+  async locationInUse(on: boolean): Promise<void> {
+    if (on) await this.location.start();
+    else this.location.stop();
+  }
+
+  /**
    * Set a frame origin's permission in every browser context controlled frames live in, and keep it
    * for contexts that appear later. The page decides; this only arranges Chromium's answer. An
    * invalid origin, permission or setting is refused with an error.
@@ -1314,6 +1340,7 @@ export class ChromiumApp {
     const work = async (): Promise<void> => {
       if (controlled) {
         this.webviewSessions.add(id);
+        this.location.attach(id);
         // The frames live in the app's own browser context, where the startup denials (made
         // without a context: the default one) do not reach: once per context seen.
         if (typeof context === "string" && !this.deniedContexts.has(context)) {
@@ -1524,6 +1551,7 @@ export const shellService = (app: ChromiumApp): Service =>
         const value: unknown = app.blocking() ? app.blockedHosts : [];
         return Promise.resolve(value);
       }),
+      method("locationInUse", ["boolean"], (args) => app.locationInUse(args.bool(0))),
       method("cameraUrl", [], () => {
         const camera = app.camera;
         return Promise.resolve(camera !== undefined && app.iwaServer !== null && app.serverOrigin.length > 0 ? app.serverOrigin + "/camera/?k=" + camera.token : "");

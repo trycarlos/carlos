@@ -7,6 +7,7 @@
  */
 import { effect } from "@lightstart/light/signals";
 import apps from "../controllers/apps.js";
+import browser from "../controllers/browser.js";
 import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
 import { accessLine, answerCode, handlePermission } from "../lib/frame.js";
@@ -27,6 +28,7 @@ import { accessLine, answerCode, handlePermission } from "../lib/frame.js";
  *   log: (level: string, text: string) => void,
  *   onConsole?: (event: Event) => void,
  *   setPermission?: (origin: string, permission: string, setting: string) => unknown,
+ *   locationInUse?: (on: boolean) => unknown,
  *   forgetOnce?: (origin: string) => void,
  *   clock?: () => number,
  * }} FrameAccessOptions
@@ -106,11 +108,23 @@ export const attachFrameAccess = (frame, options) => {
    * @returns {Promise<void>}
    */
   const setPermission = async (origin, permission, setting) => {
-    if (typeof options.setPermission !== "function" || origin.length === 0) return;
+    if (origin.length === 0) return;
     try {
-      await options.setPermission(origin, permission, setting);
+      await (options.setPermission ?? ((one, name, value) => browser.framePermission(one, name, value)))(origin, permission, setting);
     } catch (error) {
       log("warn", "could not set " + permission + ": " + String(error));
+    }
+  };
+
+  /**
+   * Tell the backend a location use started or ended, so the GPS runs only while one does.
+   * @param {boolean} on
+   */
+  const locationInUse = (on) => {
+    try {
+      Promise.resolve((options.locationInUse ?? ((value) => browser.locationInUse(value)))(on)).catch((error) => log("warn", "could not tell the backend about location: " + String(error)));
+    } catch (error) {
+      log("warn", "could not tell the backend about location: " + String(error));
     }
   };
 
@@ -142,8 +156,10 @@ export const attachFrameAccess = (frame, options) => {
     const subject = resolve();
     const origin = lastOrigin;
     const key = keyOf(subject, origin);
+    const wasLocation = started.has("location");
     for (const permission of [...started]) permissions.stopped(key, permission);
     started.clear();
+    if (wasLocation) locationInUse(false);
     denyOnce(origin, "location");
     if (typeof options.forgetOnce === "function" && origin.length > 0 && (subject === null || "site" in subject)) options.forgetOnce(origin);
     lastOrigin = "";
@@ -189,6 +205,7 @@ export const attachFrameAccess = (frame, options) => {
         grants.set(permission, line.origin);
       }
       if (permission === "camera" || permission === "microphone" || permission === "location") {
+        if (permission === "location" && !started.has("location")) locationInUse(true);
         started.add(permission);
         permissions.started(key, who(), permission);
       }
@@ -201,8 +218,9 @@ export const attachFrameAccess = (frame, options) => {
   const stopped = (line) => {
     const subject = resolve();
     const permission = line.stopped.permission;
-    started.delete(permission);
+    const was = started.delete(permission);
     permissions.stopped(keyOf(subject, line.origin), permission);
+    if (permission === "location" && was) locationInUse(false);
     if (permission === "location") denyOnce(line.origin, "location");
   };
 

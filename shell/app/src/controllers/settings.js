@@ -91,6 +91,11 @@ class Settings extends Controller {
   updatesConfirm = signal(false);
   about = computed(() => this.aboutInfo.value.value ?? null);
   aboutError = computed(() => this.errorOf("about", this.aboutInfo));
+  /** The report just written (its file name), "" until the person saves one. @type {import("@lightstart/light/signals").Signal<string>} */
+  reportName = signal("");
+  /** Why the report could not be written, "" when it could. @type {import("@lightstart/light/signals").Signal<string>} */
+  reportError = signal("");
+  reportBusy = signal(false);
   gpu = computed(() => this.gpuInfo.value.value ?? null);
   uptimeText = signal("");
   security = computed(() => this.securityInfo.value.value ?? null);
@@ -562,6 +567,21 @@ class Settings extends Controller {
     this.scheduleUpdatesPoll();
   }
 
+  /** Save a bug report into Downloads and say where it went. */
+  async saveReport() {
+    if (this.reportBusy.value) return;
+    this.reportBusy.value = true;
+    this.reportName.value = "";
+    this.reportError.value = "";
+    try {
+      this.reportName.value = await backend().call.saveReport();
+    } catch (error) {
+      this.reportError.value = messageOf(error);
+    } finally {
+      this.reportBusy.value = false;
+    }
+  }
+
   async loadAbout() {
     this.fail("about", null);
     this.uptimeText.value = formatUptime(this.liveUptime());
@@ -739,6 +759,16 @@ class Settings extends Controller {
   async beginInstall() {
     await this.change("updates", () => backend().call.installUpdate(), (answer) => this.updatesInfo.mutate(() => answer));
     this.scheduleUpdatesPoll();
+  }
+
+  async beginRollback() {
+    await this.change("updates", () => backend().call.rollbackUpdate(), (answer) => this.updatesInfo.mutate(() => answer));
+    this.scheduleUpdatesPoll();
+  }
+
+  /** @param {"stable" | "testing"} channel */
+  async setChannel(channel) {
+    await this.change("updates", () => backend().call.setUpdateChannel(channel), (answer) => this.updatesInfo.mutate(() => answer));
   }
 
   async doRestart() {

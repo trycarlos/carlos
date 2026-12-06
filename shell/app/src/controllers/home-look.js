@@ -10,6 +10,7 @@ import { computed, signal } from "@lightstart/light/signals";
 import app from "../app.js";
 import look from "./look.js";
 import preferences from "./preferences.js";
+import safeMode from "./safe-mode.js";
 import { backend } from "../lib/backend/index.js";
 import { argOptionsOf, homeOf, homeOptionsOf, savedOptionsOf } from "../lib/home-look.js";
 import { TILES, partOf } from "../lib/layouts.js";
@@ -25,8 +26,8 @@ class HomeLook extends Controller {
   /** The home package that did not draw in time: the tiles stand in for it until another is chosen. @type {import("@lightstart/light/signals").Signal<string>} */
   failedId = signal("");
 
-  /** The home package to show, or null for the tiles. @type {import("@lightstart/light/signals").Computed<App | null>} */
-  home = computed(() => homeOf(this.homes.value, app.args.string("home") ?? partOf(look.layout.value, "home", preferences.saved.value?.homeLook)));
+  /** The home package to show, or null for the tiles (and in safe mode, so carlOS's own stands in). @type {import("@lightstart/light/signals").Computed<App | null>} */
+  home = computed(() => (safeMode.on.value ? null : homeOf(this.homes.value, app.args.string("home") ?? partOf(look.layout.value, "home", preferences.saved.value?.homeLook))));
 
   /** The home Start shows: the chosen package, unless it failed to draw; null for the tiles. @type {import("@lightstart/light/signals").Computed<App | null>} */
   shown = computed(() => {

@@ -10,6 +10,53 @@
 # except in a /tmp PREFIX, where it stays in PREFIX.
 # Environment: CARLOS_OPEN and CARLOS_CHROMIUM_FLAGS pass through to the backend.
 set -eu
+
+# The crash guard: each start's time, and the backend's unclean exits, under XDG_STATE_HOME (the
+# journal's folder). Three starts within two minutes is a crash loop, and this session sets
+# CARLOS_SAFE=1 for the backend, whose page then uses carlOS's own lock, home and keyboard and says
+# why. These functions are also sourced alone by test/session-guard.test.ts (CARLOS_GUARD_ONLY=1,
+# CARLOS_STATE_DIR naming a temporary folder).
+guard_dir() {
+  printf '%s\n' "${CARLOS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/carlos}"
+}
+
+guard_record_start() {
+  dir=$(guard_dir)
+  mkdir -p "$dir" 2>/dev/null || true
+  date +%s >> "$dir/starts" 2>/dev/null || true
+  [ "$(wc -l < "$dir/starts" 2>/dev/null || echo 0)" -gt 10 ] || return 0
+  tail -n 10 "$dir/starts" > "$dir/starts.new" 2>/dev/null && mv "$dir/starts.new" "$dir/starts" 2>/dev/null || true
+}
+
+guard_recent_starts() {
+  file=${1:-$(guard_dir)/starts}
+  count=0
+  now=$(date +%s)
+  if [ -f "$file" ]; then
+    while IFS= read -r at; do
+      case "$at" in ''|*[!0-9]*) continue ;; esac
+      [ $((now - at)) -le 120 ] && count=$((count + 1))
+    done < "$file"
+  fi
+  printf '%s\n' "$count"
+}
+
+guard_safe() {
+  [ "$(guard_recent_starts "${1:-$(guard_dir)/starts}")" -ge 3 ]
+}
+
+guard_record_crash() {
+  dir=$(guard_dir)
+  mkdir -p "$dir" 2>/dev/null || true
+  printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "${1:-0}" >> "$dir/crashes.log" 2>/dev/null || true
+  [ "$(wc -l < "$dir/crashes.log" 2>/dev/null || echo 0)" -gt 50 ] || return 0
+  tail -n 50 "$dir/crashes.log" > "$dir/crashes.log.new" 2>/dev/null && mv "$dir/crashes.log.new" "$dir/crashes.log" 2>/dev/null || true
+}
+
+if [ "${CARLOS_GUARD_ONLY:-}" = 1 ]; then
+  return 0 2>/dev/null || exit 0
+fi
+
 nested=0
 [ "${1:-}" = --nested ] && { nested=1; shift; }
 prefix=${1:-/tmp/carlos-user}
@@ -34,6 +81,13 @@ stop_old_session() {
 }
 trap 'stop_old_session; exit 0' TERM HUP
 stop_old_session
+
+# Count this start; the third within two minutes makes it a safe one, and the backend is told.
+guard_record_start
+safe=0
+guard_safe && safe=1
+CARLOS_GUARD_STATE=$(guard_dir)
+export CARLOS_GUARD_STATE
 
 # Files shows the person's home and downloads land in ~/Downloads; a /tmp test install keeps its
 # own throwaway home instead.
@@ -83,6 +137,28 @@ swaymsg -t subscribe -m '["output"]' 2>/dev/null | while read -r _; do fit; done
 FIT
 chmod +x "$fit"
 
+# The backend runs through this small runner so an unclean exit (a crash, not a clean stop) leaves
+# its code in crashes.log for the report; a clean stop writes nothing. safe_env passes the safe-mode
+# flag only on a crash-loop start (after sway's exec, which hands the rest to sh -c). Both the runner and the backend inherit CARLOS_GUARD_STATE.
+runner=$XDG_RUNTIME_DIR/carlos-backend
+cat > "$runner" <<'BACKEND'
+#!/bin/sh
+"$@"
+code=$?
+# A stop asked for (SIGHUP, SIGINT, SIGTERM: a new session, a logout, a shutdown) is not a crash.
+case $code in 0|129|130|143) exit "$code" ;; esac
+if [ -n "${CARLOS_GUARD_STATE:-}" ]; then
+  mkdir -p "$CARLOS_GUARD_STATE" 2>/dev/null || true
+  printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$code" >> "$CARLOS_GUARD_STATE/crashes.log" 2>/dev/null || true
+  if [ "$(wc -l < "$CARLOS_GUARD_STATE/crashes.log" 2>/dev/null || echo 0)" -gt 50 ]; then
+    tail -n 50 "$CARLOS_GUARD_STATE/crashes.log" > "$CARLOS_GUARD_STATE/crashes.log.new" 2>/dev/null && mv "$CARLOS_GUARD_STATE/crashes.log.new" "$CARLOS_GUARD_STATE/crashes.log" 2>/dev/null || true
+  fi
+fi
+exit "$code"
+BACKEND
+chmod +x "$runner"
+safe_env=""
+[ "$safe" -eq 1 ] && safe_env="CARLOS_SAFE=1 "
 config=$XDG_RUNTIME_DIR/carlos-sway.conf
 # A key the backend should know of: the script names it in carlos-key ("volume", or "screenshot"
 # and the file), then SIGUSR2 (shell/backend.ts). BusyBox's pkill -x compares the whole command
@@ -198,7 +274,7 @@ exec "$session_start"
 # Scrolling): a phone draws no scrollbar. Cameras come through PipeWire and the portal (libcamera),
 # not the raw V4L2 nodes, which on Qualcomm phones are the camera block's internal pieces.
 # One feature per flag: a comma ends a command in sway's config (the backend merges the flags).
-exec $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light --windowed -- --ozone-platform=wayland --no-startup-window --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
+exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light --windowed -- --ozone-platform=wayland --no-startup-window --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
 CONF
 # Settings of the system's own for sway, from packages (carlos-phone-screen: a phone's screen in a
 # virtual machine); only the files that exist, so sway never reports a missing one.

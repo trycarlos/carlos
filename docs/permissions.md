@@ -192,11 +192,17 @@ end keeps the sign on longer, never off.
 
 **Taking back** a permission in use reloads the frame, which ends its streams and watches.
 
+**Position**: the backend (`shell/src/location.ts`) reads the modem's GPS through ModemManager
+(`mmcli --location-get`) while some frame uses location, and gives every controlled frame
+`Emulation.setGeolocationOverride` (cleared when the last use ends, so a frame then gets "position
+unavailable"). The permission stays the broker's; the override is only the source. The GPS is
+enabled with the first use and disabled 30 s after the last, for the battery; a machine without a
+modem logs once and goes on without a position.
+
 Known limits, for later: the backend's per-origin settings are per context, so a Browser tab on the
-same origin as an installed app shares the app's location grant while it lasts; Chromium on the
-phone has no source of position yet (the GPS through ModemManager or GeoClue, given to frames with
-`Emulation.setGeolocationOverride`, is its own step); a system-level sign from PipeWire's capture
-streams and the camera device's users would catch what a page cannot.
+same origin as an installed app shares the app's location grant while it lasts; cell-tower location
+(where there is no GPS fix) still asks no third party and is its own step; a system-level sign from
+PipeWire's capture streams and the camera device's users would catch what a page cannot.
 
 ## What changes for app records
 

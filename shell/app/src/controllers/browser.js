@@ -168,6 +168,15 @@ class Browser extends Controller {
     return backend().call.framePermission(origin, /** @type {"location" | "clipboard-read" | "notifications"} */ (permission), /** @type {"granted" | "denied"} */ (setting));
   }
 
+  /**
+   * Tell the backend a frame started or stopped using location, so the GPS runs only while one does.
+   * @param {boolean} on
+   * @returns {Promise<void>}
+   */
+  locationInUse(on) {
+    return Promise.resolve(backend().call.locationInUse(on)).catch((error) => this.log("warn", "could not tell the backend about location: " + String(error))).then(() => undefined);
+  }
+
   /** Forget what a tab allowed only this time on an origin it has left. @param {string} origin */
   forgetSite(origin) {
     if (origin.length > 0) permissions.forgetOnce("site:" + origin);
