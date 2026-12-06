@@ -100,6 +100,21 @@ describe("the lock's host on the demo backend", () => {
     lock.unlock();
   });
 
+  it("keeps a shown package when the power key locks again while locked", async () => {
+    lockLook.lockLooks.mutate(() => [plain]);
+    await lockLook.setLook("lock-plain");
+    await opened().settle();
+    lock.lock();
+    await until(() => lock.packageShown.value);
+    power.screenOn.value = false;
+    lock.lock();
+    power.screenOn.value = true;
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    assert.equal(document.querySelector("carlos-lock-fallback"), null);
+    assert.ok(document.querySelector(".lockscreen iframe") !== null);
+    lock.unlock();
+  });
+
   it("gives the package its three seconds once the screen is on, not while it is off", async () => {
     lockLook.lockLooks.mutate(() => [{ ...plain, id: "lock-missing", entry: "/test/fixtures/lock-missing/index.html" }]);
     await opened().settle();

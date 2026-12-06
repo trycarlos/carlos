@@ -80,8 +80,12 @@ class Lock extends Controller {
   lock() {
     this._stopLeaving();
     this._showFace();
-    this.packageShown.value = false;
-    this.fellBack.value = false;
+    // Locking a lock already up (the power key while locked) keeps what it shows: the package said
+    // it was shown once and will not again, so forgetting it would read as a package that failed.
+    if (!this.locked.value) {
+      this.packageShown.value = false;
+      this.fellBack.value = false;
+    }
     this.locked.value = true;
   }
 
