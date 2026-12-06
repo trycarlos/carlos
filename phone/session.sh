@@ -15,6 +15,26 @@ nested=0
 prefix=${1:-/tmp/carlos-user}
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 
+# The backend and the auto-suspend loop are started by sway's exec lines, so they outlive sway: a
+# restarted session would leave the last one's behind, still polling the device, and an orphaned
+# loop takes a missing sway for a dark screen and suspends every 30 s. Stop what an earlier session
+# of this user left, before this one starts. The backend closes Chromium cleanly on SIGTERM, so
+# give it a few seconds before SIGKILL. BusyBox's pkill -x compares the whole command path, so
+# match the backend's own command line, which starts with its path, and the loop's script path.
+stop_old_session() {
+  pkill -TERM -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' || true
+  pkill -TERM -u "$(id -u)" -f '/carlos-autosuspend$' || true
+  i=0
+  while pgrep -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' >/dev/null && [ "$i" -lt 12 ]; do
+    sleep 0.5
+    i=$((i + 1))
+  done
+  pkill -KILL -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' || true
+  pkill -KILL -u "$(id -u)" -f '/carlos-autosuspend$' || true
+}
+trap 'stop_old_session; exit 0' TERM HUP
+stop_old_session
+
 # Files shows the person's home and downloads land in ~/Downloads; a /tmp test install keeps its
 # own throwaway home instead.
 case "$prefix" in
@@ -323,12 +343,21 @@ CONF
 #!/bin/sh
 off_since=""
 last=$(date +%s)
+fails=0
 while sleep 5; do
   now=$(date +%s)
   [ $((now - last)) -gt 20 ] && off_since=""
   last=$now
-  if swaymsg -r -t get_outputs | grep -q '"power": true'; then
-    off_since=""
+  if output=$(swaymsg -r -t get_outputs); then
+    fails=0
+    if printf '%s\n' "$output" | grep -q '"power": true'; then
+      off_since=""
+      continue
+    fi
+  else
+    # sway is gone (a session that ended or was restarted): this loop is an orphan, so leave.
+    fails=$((fails + 1))
+    [ "$fails" -ge 3 ] && exit 0
     continue
   fi
   [ -n "$off_since" ] || off_since=$now
@@ -358,6 +387,7 @@ SLEEP
   set -- elogind-inhibit --what=handle-power-key --who=carlos --why="the shell handles the power key" sway --config "$config"
   [ -n "$bus" ] && set -- "$bus" -- "$@"
   "$@" 2>&1 | logger -t carlos-session
+  stop_old_session
   exit 0
 fi
 
