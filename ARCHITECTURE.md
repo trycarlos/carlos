@@ -216,15 +216,32 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   (Solid, Glass, Tinted, Dark glass, Themed: the theme's ink on its ground).
 - **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
   Start fill in order.
-- **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): permission
-  requests denied, new windows opened in the Browser. The backend pauses every controlled frame as
-  it starts and gives it Chrome's identity (user agent and client hints) before its first request.
+- **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): web
+  permissions through the broker (below), new windows opened in the Browser. The backend pauses
+  every controlled frame as it starts and gives it Chrome's identity (user agent and client hints)
+  before its first request.
+- **The permission broker** (`src/lib/permissions.js`, the `permissions` controller;
+  [`docs/permissions.md`](docs/permissions.md)) answers every request an app makes, the host API's
+  capabilities and a frame's web permissions alike, by one rule: a permission carlOS does not offer,
+  a component asking, another origin inside an app's frame, or an app not declaring it in `uses`
+  is refused; what the person allowed or refused is kept on the installed app (`granted`,
+  `refused`) or, for a Browser site, on the `setting` row (`sitePermissions`); anything else is
+  asked in a prompt over the app (While using the app, Only this time, Don't allow), never for an
+  app not in front or behind the lock. Camera, microphone, location and the rest of the asked
+  kind are never granted at install. A frame's request reaches it through the backend's access
+  shim (`shell/src/access.ts`, in every frame's main world: it asks before `getUserMedia`,
+  geolocation and clipboard reads) and the frame's content script, which relays the ask with the
+  frame's real origin (`src/attach/frame-access.js`); Chromium still enforces: the shell holds the
+  camera and microphone and allows a frame's media request only right after an allowed ask, and
+  the backend's `framePermission` turns an origin's location or clipboard on only while allowed.
+  The status bar shows a dot while the camera, microphone or location is in use; Settings ›
+  Privacy › Permissions and the Store's installed app menu change or take back what was kept.
 
 ## Apps
 
 Every app is one record, `App` in `shell/contract.ts` and `app.json` in `apps/` (`apps/README.md`
 has its fields): its kind, name, icon, colour, layouts, entry, adapter, what it uses and its
-version. `Installed` adds what the person chose: what it may use, a tile on Start, notifications.
+version. `Installed` adds what the person chose: what it was allowed and refused of `uses`, a tile on Start, notifications.
 
 | Kind | What it is | Where it lives |
 |---|---|---|
@@ -257,8 +274,8 @@ version. `Installed` adds what the person chose: what it may use, a tile on Star
   client the apps import). The page (`src/lib/host-api.js`, the `host-api` controller) gives each
   frame a session: a `Port` over the frame's carrier (a controlled frame's console line, checked
   against a per-frame token the app cannot read, and `executeScript` back; a tab's iframe's
-  events), with one serve table of the host's methods, each behind the capability check against
-  the app's `granted` list and the arguments' checks. The values a frame follows are mirrors the
+  events), with one serve table of the host's methods, each behind the arguments' checks and its
+  capability, which the permission broker decides (it may ask the person). The values a frame follows are mirrors the
   shell owns (`system.battery`, the lock's and the home's values below), the occurrences relayed
   events. Every frame view (an app's window, a Browser tab, a component's frame) attaches a frame the same way (`attachFrame`). The methods:
   `app.info` (always), `system.battery` (`system:battery`; `{ present, level, charging }`, also
@@ -307,15 +324,16 @@ model, proposed in [`docs/components.md`](docs/components.md), with its own orde
    home are both Mustache (design/mobile HomeMustacheOpen); the tiles as a home package too; the
    Store leaves lock screens and homes out (they are chosen in Settings).
 2. **More of the host API.** Files in an app's own folder (`files:own`), contacts, the person's
-   pictures, location; per-request prompts for what was not granted at install.
+   pictures, location, each a permission of the broker's table; a source of position for the
+   frames (the GPS through ModemManager or GeoClue).
 3. **Versions and updates.** Versions on the backend, the page and each app; the catalogue signed
    with the package key and a bundle's files checked against it; Update per app in the Store; a
    rollback to the previous version, which is already kept.
 4. **The system's gaps.** A root runner in the `carlos` package (OpenRC and systemd), so Updates
    runs `apk upgrade`; the Security page out until Alpine has an encryption story; Chromium's
    managed policies in the package; host blocking for installed sites (it runs in the Browser's
-   frames only); uninstalling an app clears its own partition; downloads and permissions checked
-   in an app's own partition on the phone.
+   frames only); uninstalling an app clears its own partition; downloads checked in an app's own
+   partition on the phone.
 5. **Later.** What the NixOS track had that Alpine could grow (`ROADMAP.md`, "Later, on Alpine").
 
 ## Decisions

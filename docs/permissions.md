@@ -1,6 +1,6 @@
 # Permissions: one broker for everything an app may do
 
-**Status: design, being built (2026-12-06).** The first step of [the OS review's order](os-review.md#the-order).
+**Status: built (2026-12-06); to check on the phone.** The first step of [the OS review's order](os-review.md#the-order).
 What an app may do on carlOS is decided in one place, by one rule, whichever way the app asks:
 declared up front, approved by the person, visible while used, revocable.
 
@@ -208,11 +208,13 @@ streams and the camera device's users would catch what a page cannot.
 
 ## Steps
 
-1. The table and `decide()`, with tests; `uses` checked in the catalogue.
-2. What is kept: `refused`, site permissions, the backend methods to change them.
-3. The broker and the prompt; the host API's capability check through it.
-4. Frames: web permission requests through the broker, for installed apps and the Browser.
-5. Signs while in use.
-6. Settings › Privacy › Permissions, the app's page, the Browser's site menu.
-7. The catalogue's records; on the phone: WhatsApp records a voice note, a map finds the person,
-   a refused app is refused, a taken-back permission stops.
+1. Done: the table and `decide()`, with tests; `uses` checked in the catalogue.
+2. Done: what is kept: `refused`, site permissions.
+3. Done: the broker and the prompt; the host API's capability check through it.
+4. Done: frames' web permission requests through the broker, for installed apps and the Browser
+   (the access shim, the relay, Chromium's enforcement; `shell/test/access.e2e.test.ts`).
+5. Done: signs while in use.
+6. Done: Settings › Privacy › Permissions and the Store's installed app menu. The Browser's own
+   site menu (from the address bar) is still to do.
+7. Begun: WhatsApp, Telegram and Element declare the microphone and the camera. On the phone:
+   WhatsApp records a voice note, a refused app is refused, a taken-back permission stops.
