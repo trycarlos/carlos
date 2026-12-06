@@ -5,6 +5,7 @@
  * `styles/settings.css`.
  */
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import settings from "../controllers/settings.js";
 import { signalShown } from "../lib/settings.js";
 
@@ -103,7 +104,7 @@ export const checkIcon = (extra = "") => html`
 export const signalIcon = (value) => {
   const shown = signalShown(value);
   return html`
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label=${"Signal " + String(Math.round(value)) + "%"}>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label=${t("settings.parts.signal", { value: String(Math.round(value)) })}>
       <path d="M9 16a5 5 0 0 1 6 0" stroke-opacity=${shown[0] ? "1" : "0.25"}></path>
       <path d="M5.5 12.5a10 10 0 0 1 13 0" stroke-opacity=${shown[1] ? "1" : "0.25"}></path>
       <path d="M2 9a15 15 0 0 1 20 0" stroke-opacity=${shown[2] ? "1" : "0.25"}></path>
@@ -128,7 +129,7 @@ export const pageIcon = (name) => {
  */
 export const slider = (kind, level, min) => html`
   <div class="settings-slider">
-    <lc-slider label=${kind === "volume" ? "Volume" : "Brightness"} min=${String(min)} max="100" value=${String(Math.round(level))}
+    <lc-slider label=${kind === "volume" ? t("settings.parts.volume") : t("settings.parts.brightness")} min=${String(min)} max="100" value=${String(Math.round(level))}
       @input=${(/** @type {CustomEvent<{ value: number }>} */ event) => settings.previewLevel(kind, event.detail.value)}
       @change=${(/** @type {CustomEvent<{ value: number }>} */ event) => settings.commitLevel(kind, event.detail.value)}></lc-slider>
   </div>

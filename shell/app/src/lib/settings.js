@@ -4,14 +4,27 @@
  * a page has been opened. The security page's PIN rules live here too, so they are testable
  * without a page.
  */
+import { interpolate, t } from "@lightstart/i18n";
 import { formatCount as countText, relativeTime as elapsedText } from "./locale.js";
 /** @import { About, Brightness, Display, Network, Privacy, SecurityState, Updates, Volume } from "../../../contract.ts" */
 
 /**
  * @typedef {{ id: string, name: string, icon: string, tint: string, caption: string, view: string, order: number, hidden?: boolean }} Page
  * @typedef {{ network: Network | null, display: Display | null, brightness: Brightness | null, sound: Volume | null, privacy: Privacy | null, security: Pick<SecurityState, "encrypted" | "unlock"> | null, updates: Updates | null, about: About | null }} SummaryState
- * @typedef {ReadonlyArray<readonly [number | string, string]>} Choices
+ * @typedef {ReadonlyArray<readonly [number | string, string, string?]>} Choices
  */
+
+/**
+ * A sentence from the dictionary, or its English fallback before the page has one.
+ * @param {string} key
+ * @param {string} fallback
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+const tr = (key, fallback, params) => {
+  const text = t(key, params);
+  return text === key ? interpolate(fallback, params) : text;
+};
 
 /** @type {ReadonlyArray<Page>} */
 export const PAGES = Object.freeze([
@@ -30,21 +43,37 @@ export const PAGES = Object.freeze([
   { id: "developer", name: "Developer", icon: "terminal", tint: "graphite", caption: "Install a Light app from an address, for making apps.", view: "carlos-settings-developer", order: 10, hidden: true },
 ]);
 
+/**
+ * The translation key of a page's name or caption.
+ * @param {string} id
+ * @returns {string}
+ */
+export const pageNameKey = (id) => "settings.pages." + id + ".name";
+
+/** @param {string} id @returns {string} */
+export const pageCaptionKey = (id) => "settings.pages." + id + ".caption";
+
+/** @param {Page} page @returns {string} */
+export const pageName = (page) => tr(pageNameKey(page.id), page.name);
+
+/** @param {Page} page @returns {string} */
+export const pageCaption = (page) => tr(pageCaptionKey(page.id), page.caption);
+
 export const SCALES = Object.freeze([1, 1.25, 1.5, 1.75, 2]);
 
 /** Screen off after (seconds; 0 is never) and Lock, whose values are the contract's. */
 export const SCREEN_OFF_CHOICES = /** @type {Choices} */ (Object.freeze([
-  [0, "Never"],
-  [30, "30 seconds"],
-  [60, "1 minute"],
-  [120, "2 minutes"],
-  [300, "5 minutes"],
-  [600, "10 minutes"],
+  [0, "Never", "settings.choices.screenOff.never"],
+  [30, "30 seconds", "settings.choices.screenOff.seconds30"],
+  [60, "1 minute", "settings.choices.screenOff.minute1"],
+  [120, "2 minutes", "settings.choices.screenOff.minutes2"],
+  [300, "5 minutes", "settings.choices.screenOff.minutes5"],
+  [600, "10 minutes", "settings.choices.screenOff.minutes10"],
 ]));
 
 export const LOCK_CHOICES = /** @type {Choices} */ (Object.freeze([
-  ["screen-off", "When the screen turns off"],
-  ["power-key", "Only with the power key"],
+  ["screen-off", "When the screen turns off", "settings.choices.lock.screenOff"],
+  ["power-key", "Only with the power key", "settings.choices.lock.powerKey"],
 ]));
 
 /** The interface's languages; each is named in itself, so no translation is needed. */
@@ -56,15 +85,39 @@ export const LANGUAGE_CHOICES = /** @type {Choices} */ (Object.freeze([
 /** @type {Readonly<Record<string, string>>} */
 export const PERMISSION_WORDS = Object.freeze({ block: "Blocked", ask: "Ask", allow: "Allowed" });
 
+/** @type {Readonly<Record<string, string>>} */
+export const PERMISSION_WORD_KEYS = Object.freeze({
+  block: "settings.permissions.words.blocked",
+  ask: "settings.permissions.words.ask",
+  allow: "settings.permissions.words.allowed",
+});
+
+/**
+ * What a permission's answer is called in the Privacy page's list.
+ * @param {string} word
+ * @returns {string}
+ */
+export const permissionWord = (word) => tr(PERMISSION_WORD_KEYS[word] ?? "", PERMISSION_WORDS[word] ?? word);
+
 /** What an app's permission row says now. */
 /** @type {Readonly<Record<string, string>>} */
 export const PERMISSION_STATE_WORDS = Object.freeze({ allow: "Allowed", ask: "Asks", refuse: "Not allowed" });
 
+/** @type {Readonly<Record<string, string>>} */
+export const PERMISSION_STATE_KEYS = Object.freeze({
+  allow: "settings.permissions.state.allowed",
+  ask: "settings.permissions.state.asks",
+  refuse: "settings.permissions.state.notAllowed",
+});
+
+/** @param {string} state @returns {string} */
+export const permissionStateWord = (state) => tr(PERMISSION_STATE_KEYS[state] ?? "", PERMISSION_STATE_WORDS[state] ?? state);
+
 /** The answers the permissions page offers for an asked permission or a site. */
 export const PERMISSION_ANSWERS = /** @type {Choices} */ (Object.freeze([
-  ["allow", "Allow"],
-  ["ask", "Ask every time"],
-  ["refuse", "Don't allow"],
+  ["allow", "Allow", "settings.permissions.answers.allow"],
+  ["ask", "Ask every time", "settings.permissions.answers.ask"],
+  ["refuse", "Don't allow", "settings.permissions.answers.refuse"],
 ]));
 
 /** @type {Readonly<Record<string, readonly [string, string]>>} */
@@ -74,6 +127,38 @@ export const UNLOCK_WORDS = Object.freeze({
   none: ["Not set up", "The data partition has no TPM key."],
 });
 
+/** @type {Readonly<Record<string, readonly [string, string]>>} */
+export const UNLOCK_WORD_KEYS = Object.freeze({
+  tpm: ["settings.security.unlock.tpm.title", "settings.security.unlock.tpm.caption"],
+  "tpm+pin": ["settings.security.unlock.tpmPin.title", "settings.security.unlock.tpmPin.caption"],
+  none: ["settings.security.unlock.none.title", "settings.security.unlock.none.caption"],
+});
+
+/**
+ * The title and caption of an unlock method.
+ * @param {string} unlock
+ * @returns {readonly [string, string]}
+ */
+export const unlockWords = (unlock) => {
+  const words = UNLOCK_WORDS[unlock] ?? UNLOCK_WORDS.none;
+  const keys = UNLOCK_WORD_KEYS[unlock] ?? UNLOCK_WORD_KEYS.none;
+  return [tr(keys[0], words[0]), tr(keys[1], words[1])];
+};
+
+/**
+ * One choice's label in the current language.
+ * @param {readonly [number | string, string, string?]} choice
+ * @returns {string}
+ */
+export const choiceText = (choice) => (choice[2] === undefined ? choice[1] : tr(choice[2], choice[1]));
+
+/**
+ * A choice list with every label in the current language.
+ * @param {Choices} choices
+ * @returns {ReadonlyArray<readonly [number | string, string]>}
+ */
+export const choiceOptions = (choices) => choices.map((choice) => /** @type {const} */ ([choice[0], choiceText(choice)]));
+
 /**
  * @param {Choices} choices
  * @param {unknown} value
@@ -82,7 +167,7 @@ export const UNLOCK_WORDS = Object.freeze({
  */
 export const choiceLabel = (choices, value, fallback) => {
   const found = choices.find((entry) => entry[0] === value);
-  return found === undefined ? fallback : found[1];
+  return found === undefined ? fallback : choiceText(found);
 };
 
 /** @param {unknown} error @returns {string} */
@@ -153,18 +238,28 @@ export const visiblePages = (sound, pages = PAGES) => pages.filter((entry) => en
 export const updatesState = (updates) => {
   switch (updates.state) {
     case "checking":
-      return "Checking…";
+      return tr("settings.updates.state.checking", "Checking…");
     case "installing":
-      return "Installing…";
+      return tr("settings.updates.state.installing", "Installing…");
     case "installed":
-      return "Version " + (updates.available.length > 0 ? updates.available : updates.current) + " is installed: restart to use it";
+      return tr("settings.updates.state.installed", "Version {version} is installed: restart to use it", {
+        version: updates.available.length > 0 ? updates.available : updates.current,
+      });
     case "error":
-      return "Could not check: " + (updates.message.length > 0 ? updates.message : "unknown error");
-    default:
-      if (updates.available.length > 0) return "Version " + updates.available + " is available";
-      if (Array.isArray(updates.changes) && updates.changes.length > 0)
-        return updates.changes.length === 1 ? "1 update is available" : updates.changes.length + " updates are available";
-      return updates.checked > 0 ? "Up to date, checked " + relativeTime(updates.checked) : "Up to date";
+      return tr("settings.updates.state.checkFailed", "Could not check: {message}", {
+        message: updates.message.length > 0 ? updates.message : tr("settings.updates.state.unknownError", "unknown error"),
+      });
+    default: {
+      if (updates.available.length > 0)
+        return tr("settings.updates.state.available", "Version {version} is available", { version: updates.available });
+      if (Array.isArray(updates.changes) && updates.changes.length > 0) {
+        const count = updates.changes.length;
+        return tr("settings.updates.state.changes", count === 1 ? "1 update is available" : count + " updates are available", { count });
+      }
+      return updates.checked > 0
+        ? tr("settings.updates.state.upToDateChecked", "Up to date, checked {when}", { when: relativeTime(updates.checked) })
+        : tr("settings.updates.state.upToDate", "Up to date");
+    }
   }
 };
 
@@ -174,8 +269,8 @@ export const updatesState = (updates) => {
  */
 export const securitySummary = (state) => {
   if (state === null) return "";
-  if (!state.encrypted) return "Not encrypted";
-  return state.unlock === "tpm+pin" ? "Encrypted · PIN" : "Encrypted · TPM";
+  if (!state.encrypted) return tr("settings.security.notEncrypted", "Not encrypted");
+  return tr("settings.security.encrypted", "Encrypted");
 };
 
 /**
@@ -189,32 +284,43 @@ export const summaryFor = (id, state) => {
     const network = state.network;
     if (network === null || network.interfaces.length === 0) return "";
     const iface = network.interfaces.find((entry) => entry.state === "routable") || network.interfaces[0];
-    const kind = iface.kind === "wired" ? "Wired" : iface.kind === "wireless" ? "Wi-Fi" : iface.name;
-    return kind + " · " + (iface.state === "routable" ? "connected" : stateWords(iface.state));
+    const kind = iface.kind === "wired" ? tr("settings.summary.wired", "Wired") : iface.kind === "wireless" ? tr("settings.summary.wifi", "Wi-Fi") : iface.name;
+    const status = iface.state === "routable" ? tr("settings.summary.connected", "connected") : stateWords(iface.state);
+    return kind + " · " + status;
   }
   if (id === "display") {
     const display = state.display;
     if (display === null || display.outputs.length === 0) return "";
     const output = display.outputs[0];
-    const resolution = output.current.width + "×" + output.current.height + " · " + Math.round(output.scale * 100) + "%";
+    const resolution = tr("settings.summary.resolution", "{width}×{height} · {scale}%", {
+      width: output.current.width,
+      height: output.current.height,
+      scale: Math.round(output.scale * 100),
+    });
     const brightness = state.brightness;
-    return brightness !== null && brightness.present === true ? "brightness " + brightness.level + "% · " + resolution : resolution;
+    return brightness !== null && brightness.present === true
+      ? tr("settings.summary.brightness", "brightness {level}% · {resolution}", { level: brightness.level, resolution })
+      : resolution;
   }
   if (id === "sound") {
     const sound = state.sound;
     if (sound === null || sound.present !== true) return "";
-    return sound.muted ? "muted" : "speaker · " + sound.level + "%";
+    return sound.muted ? tr("settings.summary.muted", "muted") : tr("settings.summary.speaker", "speaker · {level}%", { level: sound.level });
   }
   if (id === "privacy") {
     const privacy = state.privacy;
     if (privacy === null) return "";
-    return privacy.blocking ? "Blocking · " + formatCount(privacy.hosts) + " hosts" : "Blocking off";
+    return privacy.blocking
+      ? tr("settings.summary.blockingHosts", privacy.hosts === 1 ? "Blocking · 1 host" : "Blocking · " + formatCount(privacy.hosts) + " hosts", { count: formatCount(privacy.hosts) })
+      : tr("settings.summary.blockingOff", "Blocking off");
   }
   if (id === "security") return securitySummary(state.security);
   if (id === "updates") return state.updates === null ? "" : updatesState(state.updates);
   if (id === "about") {
     if (state.about === null || typeof state.about.version !== "string") return "";
-    return "carlOS " + state.about.version + (state.about.sealed === true ? " · sealed" : "");
+    return state.about.sealed === true
+      ? tr("settings.summary.sealed", "carlOS {version} · sealed", { version: state.about.version })
+      : tr("settings.summary.about", "carlOS {version}", { version: state.about.version });
   }
   return "";
 };
@@ -226,7 +332,7 @@ export const summaryFor = (id, state) => {
  * @returns {string}
  */
 export const pinError = (pin, repeat) => {
-  if (pin !== repeat) return "The two PINs differ.";
-  if (pin.length > 0 && !/^[0-9]{4,32}$/.test(pin)) return "A PIN is 4 to 32 digits.";
+  if (pin !== repeat) return tr("settings.pin.error.differ", "The two PINs differ.");
+  if (pin.length > 0 && !/^[0-9]{4,32}$/.test(pin)) return tr("settings.pin.error.length", "A PIN is 4 to 32 digits.");
   return "";
 };

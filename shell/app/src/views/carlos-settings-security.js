@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import settings from "../controllers/settings.js";
 import { endBox, group, item } from "./carlos-settings-parts.js";
 
@@ -15,23 +16,22 @@ class SettingsSecurity extends View {
     if (state === null)
       return error.length > 0
         ? html`<p class="settings-error">${error}</p>`
-        : html`<p class="settings-note">Checking…</p>`;
+        : html`<p class="settings-note">${t("settings.security.checking")}</p>`;
 
     const encrypted = state.encrypted;
     const rows = [
       item(
-        "Encryption",
-        "This phone's storage is " + (encrypted ? "" : "not ") +
-          "encrypted. Encryption is chosen when the phone is installed.",
-        endBox(html`<span class="settings-state">${encrypted ? "Yes" : "No"}</span>`),
+        t("settings.security.encryption"),
+        encrypted ? t("settings.security.encryptedCaption") : t("settings.security.notEncryptedCaption"),
+        endBox(html`<span class="settings-state">${encrypted ? t("settings.security.yes") : t("settings.security.no")}</span>`),
       ),
     ];
     if (encrypted)
       rows.push(
         item(
-          "Unlocks with",
-          "The disk passphrase, typed on unl0kr's on-screen keyboard at boot. The lock's PIN is a second, separate secret.",
-          endBox(html`<span class="settings-state">Passphrase</span>`),
+          t("settings.security.unlocksWith"),
+          t("settings.security.unlockCaption"),
+          endBox(html`<span class="settings-state">${t("settings.security.passphrase")}</span>`),
         ),
       );
 
@@ -40,12 +40,9 @@ class SettingsSecurity extends View {
       ${state.state === "error" && state.message.length > 0
         ? html`<p class="settings-error">${state.message}</p>`
         : nothing}
-      ${group("Encryption", rows)}
+      ${group(t("settings.security.encryptionGroup"), rows)}
       <p class="settings-note">
-        ${encrypted
-          ? "A lost phone's storage cannot be read without the passphrase. A running, unlocked phone can still be."
-          : "Without encryption, a lost phone's storage can be read."}
-        Encryption is chosen when the phone is installed. See docs/encryption.md.
+        ${encrypted ? t("settings.security.noteEncrypted") : t("settings.security.noteNotEncrypted")}
       </p>
     `;
   }

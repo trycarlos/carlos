@@ -9,6 +9,7 @@ import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
 import { appUrl } from "@lightstart/app";
 import { effect } from "@lightstart/light/signals";
+import { t } from "@lightstart/i18n";
 import appearance from "../controllers/appearance.js";
 import homeLook from "../controllers/home-look.js";
 import lockLook from "../controllers/lock-look.js";
@@ -82,12 +83,12 @@ class SettingsLook extends View {
     const preview = layout.home === TILES || layout.soon ? "" : this.previewUrl(layout.home);
     const ground = look.theme.value.roles.ground;
     const face = layout.soon
-      ? html`<span class="lock-look-fallback">Coming</span>`
+      ? html`<span class="lock-look-fallback">${t("settings.look.coming")}</span>`
       : layout.home === TILES
         ? Array.from({ length: 10 }, (_, index) => html`<i class=${"t" + String(index)}></i>`)
         : html`<span class="lock-look-fallback">${layout.name}</span>${preview.length > 0 ? html`<img src=${preview} alt="" loading="lazy">` : nothing}`;
     return html`
-      <button type="button" class=${"lock-look" + (on ? " on" : "") + (layout.soon ? " soon" : "")} aria-label=${layout.soon ? layout.name + ", coming" : "Use " + layout.name}
+      <button type="button" class=${"lock-look" + (on ? " on" : "") + (layout.soon ? " soon" : "")} aria-label=${layout.soon ? t("settings.look.comingLayout", { name: layout.name }) : t("settings.look.useLayout", { name: layout.name })}
         aria-pressed=${on ? "true" : "false"} ?disabled=${layout.soon} @click=${() => void look.setLayout(layout.id)}>
         <span class=${"lock-look-preview" + (layout.home === TILES ? " home-tiles-preview" : "")} style=${layout.home === TILES ? "" : "background:" + ground}>
           ${face}${on ? CHECK : nothing}
@@ -135,8 +136,8 @@ class SettingsLook extends View {
     }
     const background = BACKGROUNDS.find((entry) => entry.id === appearance.background.value) ?? BACKGROUNDS[0];
     return html`
-      ${group(layout.name, [item("Tiles", "Solid colours, glass over the background, or the theme's", endBox(this.choice("Tiles", appearance.tiles.value, TILE_STYLES, (id) => void appearance.setTiles(id))))])}
-      ${appearance.tiles.value === "themed" ? nothing : this.section("Background", [
+      ${group(layout.name, [item(t("settings.look.tiles"), t("settings.look.tilesCaption"), endBox(this.choice(t("settings.look.tiles"), appearance.tiles.value, TILE_STYLES, (id) => void appearance.setTiles(id))))])}
+      ${appearance.tiles.value === "themed" ? nothing : this.section(t("settings.look.backgroundGroup"), [
         html`<div class="look-backgrounds">
           ${BACKGROUNDS.map((entry) => key(entry.id, html`
             <button type="button" class=${"look-bg" + (entry.id === background.id ? " on" : "")} aria-label=${entry.name} aria-pressed=${entry.id === background.id ? "true" : "false"}
@@ -144,21 +145,22 @@ class SettingsLook extends View {
               <img src=${appUrl("/assets/wallpapers/thumbs/" + entry.file)} alt="" loading="lazy">
             </button>`))}
         </div>`,
-        html`<p class="look-credit">${background.name + " · " + background.credit}</p>`,
+        html`<p class="look-credit">${t("settings.look.credit", { name: background.name, credit: background.credit })}</p>`,
       ])}
     `;
   }
 
   /** The lock screen and the home picked apart from the layout ("" is the layout's own). @param {Layout} layout */
   parts(layout) {
-    const layoutsOwn = { id: "", name: "The layout's" };
+    const layoutsOwn = { id: "", name: t("settings.look.layoutsOwn") };
     const locks = [layoutsOwn, ...lockLook.looks.value.map((entry) => ({ id: entry.id, name: entry.name }))];
-    const homes = [layoutsOwn, { id: TILES, name: "Tiles" }, ...homeLook.homes.value.map((entry) => ({ id: entry.id, name: entry.name }))];
+    const homes = [layoutsOwn, { id: TILES, name: t("settings.look.tilesHome") }, ...homeLook.homes.value.map((entry) => ({ id: entry.id, name: entry.name }))];
     const savedLock = preferences.saved.value?.lockLook ?? "";
     const savedHome = preferences.saved.value?.homeLook ?? "";
-    return group("Lock screen and home", [
-      item("Lock screen", layout.name + "'s, or any other", endBox(this.choice("Lock screen", savedLock, locks, (id) => void lockLook.setLook(id)))),
-      item("Home", layout.name + "'s, or any other", endBox(this.choice("Home", savedHome, homes, (id) => void homeLook.setHome(id)))),
+    const own = t("settings.look.layoutOwnCaption", { name: layout.name });
+    return group(t("settings.look.partsGroup"), [
+      item(t("settings.look.lockScreen"), own, endBox(this.choice(t("settings.look.lockScreen"), savedLock, locks, (id) => void lockLook.setLook(id)))),
+      item(t("settings.look.home"), own, endBox(this.choice(t("settings.look.home"), savedHome, homes, (id) => void homeLook.setHome(id)))),
     ]);
   }
 
@@ -167,11 +169,11 @@ class SettingsLook extends View {
     const theme = look.theme.value;
     const font = appearance.font.value;
     return html`
-      ${this.section("Layout", [html`<div class="lock-looks">${LAYOUTS.map((entry) => key(entry.id, this.layoutCard(entry, entry.id === layout.id)))}</div>`])}
-      ${this.section("Theme", [html`<div class="look-themes">${THEME_ORDER.map((id) => key(id, this.themeSwatch(id, theme.id)))}</div>`])}
+      ${this.section(t("settings.look.layoutGroup"), [html`<div class="lock-looks">${LAYOUTS.map((entry) => key(entry.id, this.layoutCard(entry, entry.id === layout.id)))}</div>`])}
+      ${this.section(t("settings.look.themeGroup"), [html`<div class="look-themes">${THEME_ORDER.map((id) => key(id, this.themeSwatch(id, theme.id)))}</div>`])}
       ${this.layoutOptions(layout)}
       ${this.parts(layout)}
-      ${this.section("Type", [
+      ${this.section(t("settings.look.typeGroup"), [
         html`<div class="look-fonts">
           ${FONTS.map((entry) => html`
             <button type="button" class=${"look-font" + (entry.id === font ? " on" : "")} aria-label=${entry.name} aria-pressed=${entry.id === font ? "true" : "false"}

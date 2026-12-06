@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import pin from "../controllers/pin.js";
 import { button } from "./carlos-settings-parts.js";
 
@@ -31,17 +32,17 @@ class SettingsPin extends View {
     if (sheet.done.length > 0) {
       return html`
         <p class="settings-sheet-caption">${sheet.done}</p>
-        <div slot="actions" class="settings-sheet-actions">${button("Done", () => pin.close(), { primary: true })}</div>
+        <div slot="actions" class="settings-sheet-actions">${button(t("settings.pin.done"), () => pin.close(), { primary: true })}</div>
       `;
     }
     return html`
-      ${sheet.mode === "set" ? nothing : this.field("Current PIN", "current", sheet)}
-      ${sheet.mode === "remove" ? nothing : this.field("New PIN", "next", sheet)}
-      ${sheet.mode === "remove" ? nothing : this.field("Repeat PIN", "repeat", sheet)}
+      ${sheet.mode === "set" ? nothing : this.field(t("settings.pin.current"), "current", sheet)}
+      ${sheet.mode === "remove" ? nothing : this.field(t("settings.pin.next"), "next", sheet)}
+      ${sheet.mode === "remove" ? nothing : this.field(t("settings.pin.repeat"), "repeat", sheet)}
       ${sheet.error.length > 0 ? html`<div class="settings-error">${sheet.error}</div>` : nothing}
       <div slot="actions" class="settings-sheet-actions">
-        ${button("Cancel", () => pin.close())}
-        ${button(sheet.busy ? "Saving…" : sheet.mode === "remove" ? "Remove" : "Save",
+        ${button(t("settings.pin.cancel"), () => pin.close())}
+        ${button(sheet.busy ? t("settings.pin.saving") : sheet.mode === "remove" ? t("settings.pin.remove") : t("settings.pin.save"),
           () => void pin.submit(), { primary: true, disabled: sheet.busy })}
       </div>
     `;
@@ -50,10 +51,10 @@ class SettingsPin extends View {
   render() {
     const sheet = pin.sheet.value;
     if (sheet === null) return nothing;
-    const title = sheet.mode === "set" ? "Set a PIN" : sheet.mode === "change" ? "Change PIN" : "Remove PIN";
+    const title = sheet.mode === "set" ? t("settings.pin.titleSet") : sheet.mode === "change" ? t("settings.pin.titleChange") : t("settings.pin.titleRemove");
     const caption = sheet.mode === "remove"
-      ? "Enter your current PIN to remove it. The lock becomes a swipe."
-      : "Your PIN unlocks the phone and is the password for your account.";
+      ? t("settings.pin.captionRemove")
+      : t("settings.pin.captionSet");
     return html`
       <carlos-sheet class="settings-sheet settings-pin" ?open=${true} ?grip=${true} title=${title} caption=${caption}
         @close=${() => pin.close()}>

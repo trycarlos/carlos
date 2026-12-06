@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import settings from "../controllers/settings.js";
 import { group, item, slider, toggle } from "./carlos-settings-parts.js";
 
@@ -9,12 +10,12 @@ class SettingsSound extends View {
     return html`
       ${settings.soundError.value.length > 0 ? html`<p class="settings-error">${settings.soundError.value}</p>` : nothing}
       ${sound === null ? html`
-        ${settings.soundError.value.length === 0 ? html`<p class="settings-note">Checking…</p>` : nothing}
+        ${settings.soundError.value.length === 0 ? html`<p class="settings-note">${t("settings.sound.checking")}</p>` : nothing}
       ` : sound.present !== true ? html`
-        <p class="settings-note">No speaker.</p>
+        <p class="settings-note">${t("settings.sound.noSpeaker")}</p>
       ` : html`
-        ${group(null, [item("Volume", "How loud the speaker is", slider("volume", sound.level, 0))])}
-        ${group(null, [item("Mute", "Silence the speaker", toggle(sound.muted, "Mute", settings.soundBusy.value, () => void settings.changeMute()))])}
+        ${group(null, [item(t("settings.sound.volume"), t("settings.sound.volumeCaption"), slider("volume", sound.level, 0))])}
+        ${group(null, [item(t("settings.sound.mute"), t("settings.sound.muteCaption"), toggle(sound.muted, t("settings.sound.mute"), settings.soundBusy.value, () => void settings.changeMute()))])}
       `}
     `;
   }

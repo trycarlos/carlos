@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import settings from "../controllers/settings.js";
 import { IP_TYPES } from "../lib/mobile.js";
 import { button, checkIcon } from "./carlos-settings-parts.js";
@@ -41,15 +42,15 @@ class SettingsSheet extends View {
   apn(sheet) {
     const using = settings.mobile.value?.apn;
     const auto = using === undefined || using.mode === "auto";
-    const carrier = sheet.carrier.name.length > 0 ? sheet.carrier.name + (sheet.carrier.code.length > 0 ? " · " + sheet.carrier.code : "") : "No carrier found";
+    const carrier = sheet.carrier.name.length > 0 ? sheet.carrier.name + (sheet.carrier.code.length > 0 ? " · " + sheet.carrier.code : "") : t("settings.sheet.noCarrier");
     const form = sheet.form;
     return html`
-      <carlos-sheet class="settings-sheet settings-apn" ?open=${true} ?grip=${true} title="Access point" caption=${carrier}
+      <carlos-sheet class="settings-sheet settings-apn" ?open=${true} ?grip=${true} title=${t("settings.sheet.apnTitle")} caption=${carrier}
         @close=${() => settings.closeApn()}>
         ${form === null ? html`
           <div class="settings-sheet-options">
             <button type="button" class=${"settings-sheet-option" + (auto ? " on" : "")} ?disabled=${sheet.busy} @click=${() => void settings.chooseApn("auto")}>
-              <span class="settings-sheet-option-text"><span>Automatic</span><small>carlOS chooses from your SIM's carrier</small></span>
+              <span class="settings-sheet-option-text"><span>${t("settings.sheet.auto")}</span><small>${t("settings.sheet.autoCaption")}</small></span>
               ${auto ? checkIcon() : nothing}
             </button>
             ${sheet.entries.map((entry) => {
@@ -62,18 +63,18 @@ class SettingsSheet extends View {
               `);
             })}
             <button type="button" class="settings-sheet-option" ?disabled=${sheet.busy} @click=${() => settings.openApnForm()}>
-              <span class="settings-sheet-option-text"><span>Type your own</span><small>The access point your carrier gives for data</small></span>
+              <span class="settings-sheet-option-text"><span>${t("settings.sheet.typeOwn")}</span><small>${t("settings.sheet.typeOwnCaption")}</small></span>
             </button>
           </div>
-          ${sheet.loading ? html`<div class="settings-sheet-caption">Looking up your carrier's access points…</div>` : nothing}
+          ${sheet.loading ? html`<div class="settings-sheet-caption">${t("settings.sheet.lookingUp")}</div>` : nothing}
           ${sheet.error.length > 0 ? html`<div class="settings-error">${sheet.error}</div>` : nothing}
-          <div slot="actions" class="settings-sheet-actions">${button("Cancel", () => settings.closeApn())}</div>
+          <div slot="actions" class="settings-sheet-actions">${button(t("settings.sheet.cancel"), () => settings.closeApn())}</div>
         ` : html`
-          ${this.apnField("Access point name", "apn", form.apn)}
-          ${this.apnField("Username, if your carrier gives one", "username", form.username)}
-          ${this.apnField("Password, if your carrier gives one", "password", form.password, "password")}
-          <div class="settings-sheet-label">IP version
-            <div class="settings-sheet-seg" role="radiogroup" aria-label="IP version">
+          ${this.apnField(t("settings.sheet.apnName"), "apn", form.apn)}
+          ${this.apnField(t("settings.sheet.username"), "username", form.username)}
+          ${this.apnField(t("settings.sheet.password"), "password", form.password, "password")}
+          <div class="settings-sheet-label">${t("settings.sheet.ipVersion")}
+            <div class="settings-sheet-seg" role="radiogroup" aria-label=${t("settings.sheet.ipVersion")}>
               ${IP_TYPES.map(([value, label]) => key(value || "auto", html`
                 <button type="button" role="radio" aria-checked=${form.ipType === value ? "true" : "false"} class=${form.ipType === value ? "on" : ""}
                   @click=${() => settings.setApnField("ipType", value)}>${label}</button>
@@ -82,8 +83,8 @@ class SettingsSheet extends View {
           </div>
           ${sheet.error.length > 0 ? html`<div class="settings-error">${sheet.error}</div>` : nothing}
           <div slot="actions" class="settings-sheet-actions">
-            ${button("Cancel", () => settings.closeApn())}
-            ${button(sheet.busy ? "Saving…" : "Save", () => void settings.chooseApn("form"), { primary: true, disabled: sheet.busy })}
+            ${button(t("settings.sheet.cancel"), () => settings.closeApn())}
+            ${button(sheet.busy ? t("settings.sheet.saving") : t("settings.sheet.save"), () => void settings.chooseApn("form"), { primary: true, disabled: sheet.busy })}
           </div>
         `}
       </carlos-sheet>
@@ -106,27 +107,27 @@ class SettingsSheet extends View {
               </button>
             `))}
           </div>
-          <div slot="actions" class="settings-sheet-actions">${button("Cancel", () => settings.closeChoice())}</div>
+          <div slot="actions" class="settings-sheet-actions">${button(t("settings.sheet.cancel"), () => settings.closeChoice())}</div>
         </carlos-sheet>
       ` : nothing}
       ${apnSheet === null && choice === null && join !== null ? html`
-        <carlos-sheet class="settings-sheet" ?open=${true} ?grip=${true} title=${join.ssid} caption="Enter the password to join."
+        <carlos-sheet class="settings-sheet" ?open=${true} ?grip=${true} title=${join.ssid} caption=${t("settings.sheet.joinCaption")}
           @close=${() => settings.closeJoin()}>
           <div class="settings-sheet-field">
             <lc-input type=${join.show ? "text" : "password"} class="settings-sheet-input" autocomplete="off" spellcheck="false"
-              aria-label=${"Password for " + join.ssid} .value=${join.password}
+              aria-label=${t("settings.sheet.passwordAria", { ssid: join.ssid })} .value=${join.password}
               @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => settings.setJoinPassword(event.detail.value)}
               @keydown=${(/** @type {KeyboardEvent} */ event) => {
                 if (event.key !== "Enter") return;
                 event.preventDefault();
                 void settings.submitJoin();
               }}></lc-input>
-            ${button(join.show ? "Hide" : "Show", () => settings.toggleJoinShow())}
+            ${button(join.show ? t("settings.sheet.hide") : t("settings.sheet.show"), () => settings.toggleJoinShow())}
           </div>
           ${join.error.length > 0 ? html`<div class="settings-error">${join.error}</div>` : nothing}
           <div slot="actions" class="settings-sheet-actions">
-            ${button("Cancel", () => settings.closeJoin())}
-            ${button(join.busy ? "Connecting…" : "Join", () => void settings.submitJoin(), { primary: true, disabled: join.busy })}
+            ${button(t("settings.sheet.cancel"), () => settings.closeJoin())}
+            ${button(join.busy ? t("settings.sheet.connecting") : t("settings.sheet.join"), () => void settings.submitJoin(), { primary: true, disabled: join.busy })}
           </div>
         </carlos-sheet>
       ` : nothing}

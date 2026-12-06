@@ -6,12 +6,13 @@
  */
 import View from "@lightstart/light";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import apps from "../controllers/apps.js";
 import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
 import settings from "../controllers/settings.js";
 import { PERMISSIONS, labelOf } from "../lib/permissions.js";
-import { PERMISSION_ANSWERS, PERMISSION_STATE_WORDS, relativeTime } from "../lib/settings.js";
+import { PERMISSION_ANSWERS, choiceOptions, permissionStateWord, relativeTime } from "../lib/settings.js";
 import { actionItem, endBox, group, item, toggle, valueText } from "./carlos-settings-parts.js";
 
 /** @import { Installed } from "../../../contract.ts" */
@@ -37,7 +38,7 @@ const stateOf = (record, permission) =>
  */
 const usedAt = (subject, permission) => {
   const entry = permissions.recent.value.find((use) => use.key === subject && use.permission === permission);
-  return entry === undefined ? "" : "Used " + relativeTime(entry.at);
+  return entry === undefined ? "" : t("settings.permissions.used", { when: relativeTime(entry.at) });
 };
 
 class SettingsPermissions extends View {
@@ -48,7 +49,7 @@ class SettingsPermissions extends View {
    * @param {Answer} current
    */
   _choose(title, subject, permission, current) {
-    settings.openChoice(title, PERMISSION_ANSWERS, current, (value) => {
+    settings.openChoice(title, choiceOptions(PERMISSION_ANSWERS), current, (value) => {
       void permissions.set(subject, permission, /** @type {Answer} */ (value));
     });
   }
@@ -64,15 +65,15 @@ class SettingsPermissions extends View {
       return key(record.id, item(record.name, usedAt(subject, permission),
         endBox(toggle(record.notifications, record.name, false, () => void permissions.set(subject, permission, record.notifications ? "refuse" : "allow")))));
     const state = stateOf(record, permission);
-    return key(record.id, actionItem(record.name, usedAt(subject, permission), valueText(PERMISSION_STATE_WORDS[state]),
-      () => this._choose(record.name + ": " + labelOf(permission), subject, permission, state)));
+    return key(record.id, actionItem(record.name, usedAt(subject, permission), valueText(permissionStateWord(state)),
+      () => this._choose(t("settings.permissions.appPermissionTitle", { name: record.name, permission: labelOf(permission) }), subject, permission, state)));
   }
 
   /** @param {Permission} permission */
   _group(permission) {
     const records = apps.installed.value.filter((record) => record.uses.includes(permission.id));
     const entries = records.length === 0
-      ? [item("No app asks for this", "")]
+      ? [item(t("settings.permissions.noApp"), "")]
       : records.map((record) => this._appRow(record, permission.id, permission.kind === "install"));
     return group(labelOf(permission.id), entries);
   }
@@ -82,19 +83,19 @@ class SettingsPermissions extends View {
     const origins = Object.keys(all)
       .filter((origin) => all[origin].granted.length + all[origin].refused.length > 0)
       .sort();
-    if (origins.length === 0) return group("Sites in the Browser", [item("No site has asked for anything", "")]);
+    if (origins.length === 0) return group(t("settings.permissions.sitesGroup"), [item(t("settings.permissions.noSiteAsked"), "")]);
     const groups = origins.map((origin) => {
       const kept = all[origin];
       const ids = [...new Set([...kept.granted, ...kept.refused])].sort();
       const rows = ids.map((permission) => {
         const state = /** @type {Answer} */ (kept.granted.includes(permission) ? "allow" : "refuse");
-        return key(permission, actionItem(labelOf(permission), origin, valueText(PERMISSION_STATE_WORDS[state]),
-          () => this._choose(labelOf(permission) + " on " + origin, "site:" + origin, permission, state)));
+        return key(permission, actionItem(labelOf(permission), origin, valueText(permissionStateWord(state)),
+          () => this._choose(t("settings.permissions.sitePermissionTitle", { permission: labelOf(permission), origin }), "site:" + origin, permission, state)));
       });
-      rows.push(key("forget", actionItem("Forget", "This site will ask again", valueText(origin), () => void settings.forgetSite(origin))));
+      rows.push(key("forget", actionItem(t("settings.permissions.forget"), t("settings.permissions.forgetCaption"), valueText(origin), () => void settings.forgetSite(origin))));
       return group(origin, rows);
     });
-    return html`<div class="settings-eyebrow">Sites in the Browser</div>${groups}`;
+    return html`<div class="settings-eyebrow">${t("settings.permissions.sitesGroup")}</div>${groups}`;
   }
 
   render() {

@@ -5,6 +5,7 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { resource } from "@lightstart/light/controller/resource";
+import { t } from "@lightstart/i18n";
 import { signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { messageOf } from "../lib/settings.js";
@@ -72,7 +73,7 @@ class Reset extends Controller {
     this.busy.value = "settings";
     try {
       await backend().call.resetSettings();
-      this.note.value = "Your settings are back to their defaults.";
+      this.note.value = t("settings.reset.done.settings");
     } catch (error) {
       this.error.value = messageOf(error);
     } finally {
@@ -115,7 +116,7 @@ class Reset extends Controller {
     try {
       await backend().call.eraseEverything(this.keepFiles.value);
       this.sheet.value = null;
-      this.note.value = "Erasing…";
+      this.note.value = t("settings.reset.done.erasing");
     } catch (error) {
       this.error.value = messageOf(error);
       this.busy.value = "";
@@ -139,7 +140,7 @@ class Reset extends Controller {
     this.busy.value = "export";
     try {
       const name = String(await backend().call.exportData(this.passphrase.value));
-      this.note.value = "Saved to Downloads/" + name;
+      this.note.value = t("settings.reset.done.saved", { name });
       this.passphrase.value = "";
     } catch (error) {
       this.error.value = messageOf(error);
@@ -178,7 +179,7 @@ class Reset extends Controller {
     try {
       await backend().call.importData(this.importName.value, this.importPassphrase.value);
       this.sheet.value = null;
-      this.note.value = "Restoring…";
+      this.note.value = t("settings.reset.done.restoring");
     } catch (error) {
       this.error.value = messageOf(error);
       this.busy.value = "";

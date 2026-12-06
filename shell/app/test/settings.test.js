@@ -120,8 +120,8 @@ test("the updates line counts the changes when no carlos version is named", () =
 test("the security summary names the unlock", () => {
   assert.equal(securitySummary(null), "");
   assert.equal(securitySummary({ encrypted: false, unlock: "none" }), "Not encrypted");
-  assert.equal(securitySummary({ encrypted: true, unlock: "tpm" }), "Encrypted · TPM");
-  assert.equal(securitySummary({ encrypted: true, unlock: "tpm+pin" }), "Encrypted · PIN");
+  assert.equal(securitySummary({ encrypted: true, unlock: "tpm" }), "Encrypted");
+  assert.equal(securitySummary({ encrypted: true, unlock: "tpm+pin" }), "Encrypted");
 });
 
 test("a list summary is built from what the page knows", () => {
@@ -140,6 +140,6 @@ test("a list summary is built from what the page knows", () => {
   assert.equal(summaryFor("display", state), "brightness 60% · 1920×1200 · 100%");
   assert.equal(summaryFor("sound", state), "speaker · 40%");
   assert.equal(summaryFor("privacy", state), "Blocking · 10 hosts");
-  assert.equal(summaryFor("security", state), "Encrypted · TPM");
+  assert.equal(summaryFor("security", state), "Encrypted");
   assert.equal(summaryFor("about", state), "carlOS 1 · sealed");
 });

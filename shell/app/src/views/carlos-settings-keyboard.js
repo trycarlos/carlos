@@ -6,6 +6,7 @@
  */
 import View from "@lightstart/light";
 import { key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import keyboardLook from "../controllers/keyboard-look.js";
 import { actionItem, checkIcon, group } from "./carlos-settings-parts.js";
 
@@ -18,20 +19,22 @@ import { actionItem, checkIcon, group } from "./carlos-settings-parts.js";
  * @returns {string}
  */
 const captionOf = (board, failed) => {
-  if (failed) return "It could not be used: carlOS's own stands in";
-  const way = board.keyboard?.mode === "frame" ? "Its own page, a little slower a key" : "A layout, drawn by carlOS's keyboard";
-  return board.description.length > 0 ? board.description + " " + way + "." : way + ".";
+  if (failed) return t("settings.keyboard.failed");
+  const way = board.keyboard?.mode === "frame" ? t("settings.keyboard.wayFrame") : t("settings.keyboard.wayLayout");
+  return board.description.length > 0
+    ? t("settings.keyboard.withDescription", { description: board.description, way })
+    : t("settings.keyboard.caption", { way });
 };
 
 class SettingsKeyboard extends View {
   render() {
     const chosen = keyboardLook.chosenId.value;
     const failed = keyboardLook.failedId.value;
-    const own = actionItem("carlOS", "QWERTY with Portuguese's and Spanish's accents on a long press, Portuguese and English suggestions.",
+    const own = actionItem("carlOS", t("settings.keyboard.ownCaption"),
       chosen === "" ? checkIcon() : null, () => void keyboardLook.setLook(""));
     const boards = keyboardLook.keyboards.value.map((board) => key(board.id, actionItem(board.name, captionOf(board, board.id === failed),
       chosen === board.id ? checkIcon() : null, () => void keyboardLook.setLook(board.id))));
-    return group("Keyboard", [own, ...boards]);
+    return group(t("settings.keyboard.group"), [own, ...boards]);
   }
 }
 

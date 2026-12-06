@@ -5,6 +5,7 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
+import { t } from "@lightstart/i18n";
 import { backend } from "../lib/backend/index.js";
 
 /** @import { PinState } from "../../../contract.ts" */
@@ -69,16 +70,16 @@ class Pin extends Controller {
     const sheet = this.sheet.peek();
     if (sheet === null || sheet.busy || sheet.done.length > 0) return;
     if (sheet.mode !== "set" && sheet.current.length < PIN_MIN) {
-      this.sheet.value = { ...sheet, error: "Enter your current PIN." };
+      this.sheet.value = { ...sheet, error: t("settings.pin.error.current") };
       return;
     }
     if (sheet.mode !== "remove") {
       if (sheet.next.length < PIN_MIN) {
-        this.sheet.value = { ...sheet, error: "A PIN is 4 to 12 digits." };
+        this.sheet.value = { ...sheet, error: t("settings.pin.error.length") };
         return;
       }
       if (sheet.next !== sheet.repeat) {
-        this.sheet.value = { ...sheet, error: "The two PINs do not match." };
+        this.sheet.value = { ...sheet, error: t("settings.pin.error.mismatch") };
         return;
       }
     }
@@ -90,15 +91,15 @@ class Pin extends Controller {
       const baseline = typeof before?.at === "number" ? before.at : 0;
       const answer = await backend().call.setAccountPin(current, next);
       if (answer.state === "error") {
-        this._fail(answer.message.length > 0 ? answer.message : "Could not change the PIN.");
+        this._fail(answer.message.length > 0 ? answer.message : t("settings.pin.error.change"));
         return;
       }
       const result = await this._wait(baseline);
-      if (result.state === "done") this._finish(result.message.length > 0 ? result.message : "PIN changed.");
-      else if (result.state === "error") this._fail(result.message.length > 0 ? result.message : "Could not change the PIN.");
-      else this._fail("The phone did not answer.");
+      if (result.state === "done") this._finish(result.message.length > 0 ? result.message : t("settings.pin.done"));
+      else if (result.state === "error") this._fail(result.message.length > 0 ? result.message : t("settings.pin.error.change"));
+      else this._fail(t("settings.pin.error.noAnswer"));
     } catch (error) {
-      this._fail(error instanceof Error && error.message.length > 0 ? error.message : "Could not change the PIN.");
+      this._fail(error instanceof Error && error.message.length > 0 ? error.message : t("settings.pin.error.change"));
     }
   }
 
@@ -114,7 +115,7 @@ class Pin extends Controller {
         const state = await backend().call.pinState();
         if ((state.state === "done" || state.state === "error") && state.at !== baseline) return state;
       } catch {
-        return { state: "error", message: "Could not read the phone's answer.", at: 0 };
+        return { state: "error", message: t("settings.pin.error.read"), at: 0 };
       }
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }

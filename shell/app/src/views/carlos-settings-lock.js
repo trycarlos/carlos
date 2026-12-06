@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html, key } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import lockLook from "../controllers/lock-look.js";
 import pin from "../controllers/pin.js";
 import { FONTS, fontOf } from "../lib/appearance.js";
@@ -20,12 +21,12 @@ class SettingsLock extends View {
   /** The PIN row: set one when the lock is a swipe, else change or remove it. @returns {Template} */
   pinRow() {
     const required = pin.required.value;
-    return item("PIN", required
-      ? "Your PIN unlocks the phone and is the password for your account."
-      : "No PIN: the lock is a swipe. A PIN also becomes your account's password.",
+    return item(t("settings.lock.pin"), required
+      ? t("settings.lock.pinCaptionSet")
+      : t("settings.lock.pinCaptionNone"),
     endBox(required
-      ? html`${button("Change PIN", () => pin.open("change"))} ${button("Remove PIN", () => pin.open("remove"))}`
-      : button("Set a PIN", () => pin.open("set"))));
+      ? html`${button(t("settings.lock.changePin"), () => pin.open("change"))} ${button(t("settings.lock.removePin"), () => pin.open("remove"))}`
+      : button(t("settings.lock.setPin"), () => pin.open("set"))));
   }
 
   /** @param {string} title @param {ReadonlyArray<unknown>} nodes @returns {Template} */
@@ -69,23 +70,23 @@ class SettingsLock extends View {
     const currentFont = fontOf(lockLook.font.value);
     const privacy = lockLook.privacy.value;
     const rows = [
-      item("Messages", "Who wrote, or only how many", endBox(this.choice("Messages", privacy.messages,
-        [["names", "Names"], ["count", "How many"]], (value) => void lockLook.setPrivacy({ messages: value === "names" ? "names" : "count" })))),
-      item("Next task", "Its title, or only how many are left", endBox(this.choice("Next task", privacy.task,
-        [["title", "Title"], ["count", "How many"]], (value) => void lockLook.setPrivacy({ task: value === "count" ? "count" : "title" })))),
-      item("Weather", "Here and now", endBox(toggle(privacy.weather, "Weather", false, () => void lockLook.setPrivacy({ weather: !privacy.weather })))),
-      item("What's playing", "The song and the artist", endBox(toggle(privacy.music, "What's playing", false, () => void lockLook.setPrivacy({ music: !privacy.music })))),
+      item(t("settings.lock.messages"), t("settings.lock.messagesCaption"), endBox(this.choice(t("settings.lock.messages"), privacy.messages,
+        [["names", t("settings.lock.names")], ["count", t("settings.lock.howMany")]], (value) => void lockLook.setPrivacy({ messages: value === "names" ? "names" : "count" })))),
+      item(t("settings.lock.nextTask"), t("settings.lock.nextTaskCaption"), endBox(this.choice(t("settings.lock.nextTask"), privacy.task,
+        [["title", t("settings.lock.title")], ["count", t("settings.lock.howMany")]], (value) => void lockLook.setPrivacy({ task: value === "count" ? "count" : "title" })))),
+      item(t("settings.lock.weather"), t("settings.lock.weatherCaption"), endBox(toggle(privacy.weather, t("settings.lock.weather"), false, () => void lockLook.setPrivacy({ weather: !privacy.weather })))),
+      item(t("settings.lock.playing"), t("settings.lock.playingCaption"), endBox(toggle(privacy.music, t("settings.lock.playing"), false, () => void lockLook.setPrivacy({ music: !privacy.music })))),
     ];
     return html`
-      ${group("Security", [this.pinRow()])}
-      ${this.section("Typeface", [
+      ${group(t("settings.lock.securityGroup"), [this.pinRow()])}
+      ${this.section(t("settings.lock.typefaceGroup"), [
         html`
           <div class="lock-fonts">
             ${FONTS.map((font) => key(font.id, this.fontButton(font, currentFont)))}
           </div>
         `,
       ])}
-      ${group("On the lock screen", rows)}
+      ${group(t("settings.lock.onLockGroup"), rows)}
       <carlos-settings-pin></carlos-settings-pin>
     `;
   }

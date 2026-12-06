@@ -9,7 +9,7 @@ import language from "../controllers/language.js";
 import { FONTS } from "../lib/appearance.js";
 import { NAV_BUTTONS } from "../lib/navbar.js";
 import { TEXT_SIZES } from "../lib/size.js";
-import { LANGUAGE_CHOICES, LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, choiceLabel } from "../lib/settings.js";
+import { LANGUAGE_CHOICES, LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, choiceLabel, choiceOptions } from "../lib/settings.js";
 import { actionItem, choices, endBox, group, item, slider, valueText } from "./carlos-settings-parts.js";
 /** @import { Output } from "../../../contract.ts" */
 
@@ -17,7 +17,7 @@ class SettingsDisplay extends View {
   lookItem() {
     const font = FONTS.find((entry) => entry.id === appearance.font.value) ?? FONTS[0];
     const caption = [look.layout.value.name, look.theme.value.name, font.name].join(" · ");
-    return actionItem("Look", caption, endBox(html`<lc-icon name="os-right"></lc-icon>`), () => settings.setPage("look"));
+    return actionItem(t("settings.display.look"), caption, endBox(html`<lc-icon name="os-right"></lc-icon>`), () => settings.setPage("look"));
   }
 
   /** @param {Output} output */
@@ -28,7 +28,7 @@ class SettingsDisplay extends View {
     const scaleBusy = settings.displayBusy.value.has(scaleKey);
     const current = output.modes.findIndex((mode) => mode.width === output.current.width && mode.height === output.current.height && mode.refresh === output.current.refresh);
     const select = html`
-      <select class="settings-select" aria-label=${output.name + " resolution"} ?disabled=${modeBusy} .value=${String(Math.max(0, current))}
+      <select class="settings-select" aria-label=${t("settings.display.resolutionAria", { name: output.name })} ?disabled=${modeBusy} .value=${String(Math.max(0, current))}
         @change=${(/** @type {Event} */ event) => {
           const target = /** @type {HTMLSelectElement} */ (event.currentTarget);
           const chosen = output.modes[Number(target.value)];
@@ -40,12 +40,12 @@ class SettingsDisplay extends View {
       </select>
     `;
     const scaleNow = SCALES.find((scale) => Math.abs(output.scale - scale) < 0.001);
-    const seg = choices("Scale", SCALES.map((scale) => ({ value: String(scale), label: Math.round(scale * 100) + "%" })), scaleNow === undefined ? "" : String(scaleNow), (value) => {
+    const seg = choices(t("settings.display.scale"), SCALES.map((scale) => ({ value: String(scale), label: Math.round(scale * 100) + "%" })), scaleNow === undefined ? "" : String(scaleNow), (value) => {
       void settings.changeScale(output.name, Number(value));
     }, scaleBusy);
     return group(output.description.length > 0 ? output.description : output.name, [
-      item("Resolution", "The size and refresh rate", select, settings.displayErrors.value.get(modeKey)),
-      item("Scale", "How large interface elements are", seg, settings.displayErrors.value.get(scaleKey)),
+      item(t("settings.display.resolution"), t("settings.display.resolutionCaption"), select, settings.displayErrors.value.get(modeKey)),
+      item(t("settings.display.scale"), t("settings.display.scaleCaption"), seg, settings.displayErrors.value.get(scaleKey)),
     ]);
   }
 
@@ -65,39 +65,39 @@ class SettingsDisplay extends View {
         ),
       ])}
       ${compact ? group(null, [
-        item("Text size", "Everything on the phone, larger or smaller", choices("Text size", TEXT_SIZES.map((entry) => ({ value: entry.id, label: entry.name })), appearance.textSize.value, (value) => void appearance.setTextSize(value))),
-        item("Navigation buttons", "Across the bottom, or together in the middle", choices("Navigation buttons", NAV_BUTTONS.map((entry) => ({ value: entry.id, label: entry.name })), appearance.navButtons.value, (value) => void appearance.setNavButtons(value === "centred" ? "centred" : "spread"))),
+        item(t("settings.display.textSize"), t("settings.display.textSizeCaption"), choices(t("settings.display.textSize"), TEXT_SIZES.map((entry) => ({ value: entry.id, label: entry.name })), appearance.textSize.value, (value) => void appearance.setTextSize(value))),
+        item(t("settings.display.navButtons"), t("settings.display.navButtonsCaption"), choices(t("settings.display.navButtons"), NAV_BUTTONS.map((entry) => ({ value: entry.id, label: entry.name })), appearance.navButtons.value, (value) => void appearance.setNavButtons(value === "centred" ? "centred" : "spread"))),
       ]) : nothing}
       ${settings.displayError.value.length > 0 ? html`<p class="settings-error">${settings.displayError.value}</p>` : nothing}
       ${display === null ? html`
-        ${settings.displayError.value.length === 0 ? html`<p class="settings-note">Checking…</p>` : nothing}
+        ${settings.displayError.value.length === 0 ? html`<p class="settings-note">${t("settings.display.checking")}</p>` : nothing}
       ` : html`
         ${settings.brightnessError.value.length > 0 ? html`<p class="settings-error">${settings.brightnessError.value}</p>` : nothing}
         ${brightness !== null && brightness.present === true ? group(null, [
-          item("Brightness", "The screen's backlight", slider("brightness", brightness.level, 1)),
+          item(t("settings.display.brightness"), t("settings.display.brightnessCaption"), slider("brightness", brightness.level, 1)),
         ]) : nothing}
         ${compact ? html`
           ${settings.screenError.value.length > 0 ? html`<p class="settings-error">${settings.screenError.value}</p>` : nothing}
           ${screen === null
-            ? settings.screenError.value.length === 0 ? html`<p class="settings-note">Checking…</p>` : nothing
-            : group("Screen", [
+            ? settings.screenError.value.length === 0 ? html`<p class="settings-note">${t("settings.display.checking")}</p>` : nothing
+            : group(t("settings.display.screenGroup"), [
               actionItem(
-                "Screen off after",
-                "Untouched this long, the screen turns off",
-                valueText(choiceLabel(SCREEN_OFF_CHOICES, screen.screenOffSeconds, "1 minute")),
-                () => settings.openChoice("Screen off after", SCREEN_OFF_CHOICES, screen.screenOffSeconds, (value) => { void settings.changeScreenOff(Number(value)); }),
+                t("settings.display.screenOff"),
+                t("settings.display.screenOffCaption"),
+                valueText(choiceLabel(SCREEN_OFF_CHOICES, screen.screenOffSeconds, t("settings.choices.screenOff.minute1"))),
+                () => settings.openChoice(t("settings.display.screenOff"), choiceOptions(SCREEN_OFF_CHOICES), screen.screenOffSeconds, (value) => { void settings.changeScreenOff(Number(value)); }),
                 settings.screenBusy.value,
               ),
               actionItem(
-                "Lock",
-                "When the phone locks itself",
-                valueText(choiceLabel(LOCK_CHOICES, screen.lockOn, "Only with the power key")),
-                () => settings.openChoice("Lock", LOCK_CHOICES, screen.lockOn, (value) => { void settings.changeLockOn(String(value)); }),
+                t("settings.display.lockOn"),
+                t("settings.display.lockOnCaption"),
+                valueText(choiceLabel(LOCK_CHOICES, screen.lockOn, t("settings.choices.lock.powerKey"))),
+                () => settings.openChoice(t("settings.display.lockOn"), choiceOptions(LOCK_CHOICES), screen.lockOn, (value) => { void settings.changeLockOn(String(value)); }),
                 settings.screenBusy.value,
               ),
             ])}
         ` : nothing}
-        ${display.outputs.length === 0 ? html`<p class="settings-note">No outputs.</p>` : nothing}
+        ${display.outputs.length === 0 ? html`<p class="settings-note">${t("settings.display.noOutputs")}</p>` : nothing}
         ${display.outputs.map((output) => key(output.name, this.output(output)))}
       `}
     `;

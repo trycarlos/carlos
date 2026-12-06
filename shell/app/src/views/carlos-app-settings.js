@@ -1,8 +1,9 @@
 import View from "@lightstart/light";
 import { element, html, key, nothing } from "@lightstart/light/html";
+import { t } from "@lightstart/i18n";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
-import { summaryFor, visiblePages } from "../lib/settings.js";
+import { pageCaption, pageName, summaryFor, visiblePages } from "../lib/settings.js";
 import { settingsPages } from "../slots.js";
 import { pageIcon } from "./carlos-settings-parts.js";
 
@@ -53,17 +54,17 @@ class SettingsApp extends View {
           ${pages.map((entry) => html`
             <button type="button" class=${"settings-nav" + (entry.id === settings.page.value ? " on" : "")} @click=${() => settings.setPage(entry.id)}>
               ${pageIcon(entry.icon)}
-              <span>${entry.name}</span>
+              <span>${pageName(entry)}</span>
             </button>
           `)}
         </aside>
         <div class="settings-list">
           <div class="settings-list-head">
-            <div class="settings-list-eyebrow">Settings</div>
-            <h1 class="settings-list-title">settings</h1>
+            <div class="settings-list-eyebrow">${t("settings.app.title")}</div>
+            <h1 class="settings-list-title">${t("settings.app.title")}</h1>
             <div class="settings-list-rows" data-cascade="">
               ${pages.map((entry) => key(entry.id, html`
-                <lc-list-row class="settings-list-row" label=${entry.name} hint=${summaryFor(entry.id, state)} @select=${() => settings.setPage(entry.id)}>
+                <lc-list-row class="settings-list-row" label=${pageName(entry)} hint=${summaryFor(entry.id, state)} @select=${() => settings.setPage(entry.id)}>
                   <span slot="leading" class="settings-list-icon" style=${"background:var(--" + entry.tint + ")"}>${pageIcon(entry.icon)}</span>
                 </lc-list-row>
               `))}
@@ -73,12 +74,12 @@ class SettingsApp extends View {
         <main class="settings-main">
           ${compact && !listing ? html`
             <div class="settings-compact-head">
-              <button type="button" class="settings-back" aria-label="Back to Settings" @click=${() => settings.showList()}><lc-icon name="os-left"></lc-icon></button>
-              <div class="settings-eyebrow">Settings</div>
+              <button type="button" class="settings-back" aria-label=${t("settings.app.back")} @click=${() => settings.showList()}><lc-icon name="os-left"></lc-icon></button>
+              <div class="settings-eyebrow">${t("settings.app.title")}</div>
             </div>
           ` : nothing}
-          <h1>${chosen.name.toLowerCase()}</h1>
-          <p class="settings-sub">${chosen.caption}</p>
+          <h1>${pageName(chosen).toLowerCase()}</h1>
+          <p class="settings-sub">${pageCaption(chosen)}</p>
           ${listing ? nothing : this.body(chosen)}
         </main>
         <carlos-settings-sheet style="display:contents"></carlos-settings-sheet>

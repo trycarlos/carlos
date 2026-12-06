@@ -8,6 +8,7 @@
  * shows where the finger is until the device has the level.
  */
 import { Controller } from "@lightstart/light/controller/class";
+import { t } from "@lightstart/i18n";
 import { resource } from "@lightstart/light/controller/resource";
 import { computed, signal } from "@lightstart/light/signals";
 import { act } from "../lib/actions.js";
@@ -28,7 +29,7 @@ import { apnFormError } from "../lib/mobile.js";
  * @typedef {{ ssid: string, password: string, show: boolean, busy: boolean, error: string }} Join
  * @typedef {{ apn: string, username: string, password: string, ipType: "" | "ipv4" | "ipv6" | "ipv4v6" }} ApnForm
  * @typedef {{ carrier: MobileCarrier, entries: MobileApnEntry[], loading: boolean, form: ApnForm | null, busy: boolean, error: string }} ApnSheet
- * @typedef {{ title: string, options: ReadonlyArray<readonly [number | string, string]>, current: number | string, pick: (value: number | string) => Promise<void> | void }} Choice
+ * @typedef {{ title: string, options: Choices, current: number | string, pick: (value: number | string) => Promise<void> | void }} Choice
  * @typedef {"volume" | "brightness"} LevelKind
  * @typedef {{ granted: string[], refused: string[] }} Kept
  * @typedef {{ [origin: string]: Kept }} SitePermissions
@@ -455,12 +456,12 @@ class Settings extends Controller {
 
   /** @param {string} ssid */
   async joinNetwork(ssid) {
-    this.wifiStatus.value = "Connecting…";
+    this.wifiStatus.value = t("settings.network.connecting");
     const went = await this.change("wifi", () => backend().call.joinWifi(ssid, ""), (answer) => {
       if (!answer.ok) this.fail("wifi", answer.error);
     });
     const joined = went && !this.failures.value.has("wifi");
-    this.wifiStatus.value = joined ? "Connected" : "";
+    this.wifiStatus.value = joined ? t("settings.network.connected") : "";
     if (joined) await this.refreshWifi();
   }
 
@@ -494,7 +495,7 @@ class Settings extends Controller {
       const answer = await backend().call.joinWifi(join.ssid, join.password);
       if (answer.ok) {
         this.join.value = null;
-        this.wifiStatus.value = "Connected";
+        this.wifiStatus.value = t("settings.network.connected");
         await this.refreshWifi();
       } else
         this.join.value = { ...join, busy: false, error: answer.error };
@@ -843,7 +844,7 @@ class Settings extends Controller {
         if (current.state === "idle" && this.wantKey) {
           this.wantKey = false;
           this.recoveryKey.value = await backend().call.takeRecoveryKey();
-          if (this.recoveryKey.value.length === 0) this.fail("security", "The recovery key was made but could not be read.");
+          if (this.recoveryKey.value.length === 0) this.fail("security", t("settings.security.recoveryUnread"));
         }
         if (current.state === "error") this.wantKey = false;
       } catch (failure) {
