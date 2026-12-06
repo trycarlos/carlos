@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import {
   DOUBLE_SPACE_MS,
   LETTERS,
-  SHIFT_LOCK_MS,
   SYMBOLS,
   isDoubleSpace,
   isSentenceEnd,
@@ -86,15 +85,15 @@ describe("shiftAfterSpace", () => {
 });
 
 describe("shiftAfterTap", () => {
-  it("cycles off, once, lock and off", () => {
-    assert.equal(shiftAfterTap("off", Infinity), "once");
-    assert.equal(shiftAfterTap("once", Infinity), "off");
-    assert.equal(shiftAfterTap("lock", Infinity), "off");
+  it("raises the next letter from off, and turns a lock off", () => {
+    assert.equal(shiftAfterTap("off", false), "once");
+    assert.equal(shiftAfterTap("lock", false), "off");
+    assert.equal(shiftAfterTap("lock", true), "off");
   });
 
-  it("locks a once shift tapped again quickly", () => {
-    assert.equal(shiftAfterTap("once", SHIFT_LOCK_MS - 1), "lock");
-    assert.equal(shiftAfterTap("once", SHIFT_LOCK_MS), "off");
+  it("locks the capitals on a second tap however slow, and lowers a sentence's own capital", () => {
+    assert.equal(shiftAfterTap("once", true), "lock");
+    assert.equal(shiftAfterTap("once", false), "off");
   });
 });
 

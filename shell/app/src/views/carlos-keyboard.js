@@ -141,6 +141,7 @@ class KeyboardView extends KeyboardBase {
 
   /** @param {{ x: number, y: number, event: Event, pointerId: number }} start */
   onDragStart({ x, y, event, pointerId }) {
+    keyboard.pressStarted();
     if (event.target instanceof Element) {
       const offer = event.target.closest("[data-offer]");
       if (offer !== null) {

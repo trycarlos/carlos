@@ -15,7 +15,7 @@ import { hostOf } from "../lib/browser.js";
  *   setZoom?: (zoom: number) => unknown,
  *   reload?: () => void,
  *   addContentScripts?: (scripts: unknown[]) => unknown,
- *   executeScript?: (details: { code: string }) => unknown,
+ *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
  *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
  * }} FrameElement
  */

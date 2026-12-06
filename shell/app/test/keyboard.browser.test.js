@@ -8,6 +8,7 @@ import keyboard from "../src/controllers/keyboard.js";
 import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
 import { REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js";
+import { typeCode } from "../src/lib/frame.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
@@ -291,5 +292,143 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await until(() => recorded("insertText").includes("hello "));
     assert.equal(recorded("pressKey").length, 3);
     assert.equal(document.activeElement, input());
+  });
+
+  it("locks the capitals on a second tap of shift, however slow, until shift is tapped again", async () => {
+    await focusField("m");
+    await tap(keyOf("action:shift"));
+    await wait(600);
+    await tap(keyOf("action:shift"));
+    assert.equal(keyboard.shift.value, "lock");
+    await tap(keyOf("char:a"));
+    await tap(keyOf("char:b"));
+    await until(() => input().value === "mAB");
+    assert.equal(keyboard.shift.value, "lock");
+    await tap(keyOf("action:shift"));
+    assert.equal(keyboard.shift.value, "off");
+  });
+
+  it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {
+    /** @type {string[]} */
+    const codes = [];
+    const target = { focus: () => undefined, run: async (/** @type {string} */ code) => { codes.push(code); return [false, true]; } };
+    keyboard.frameField(true, target);
+    for (const key of ["char:w", "char:o", "char:r", "char:d"]) await tap(keyOf(key));
+    await tap(keyOf("action:backspace"));
+    await until(() => codes.length === 5);
+    assert.deepEqual(codes.map((code) => /const op = (.*);/.exec(code)?.[1]), ['{"text":"w"}', '{"text":"o"}', '{"text":"r"}', '{"text":"d"}', '{"key":"Backspace"}']);
+    assert.equal(recorded("insertText").length, 0, "nothing went to the shell's page");
+    keyboard.fieldLeft();
+  });
+
+  it("falls back to the shell's page when none of the frame's frames has a field focused", async () => {
+    keyboard.frameField(true, { focus: () => undefined, run: async () => [false] });
+    await tap(keyOf("char:z"));
+    await until(() => recorded("insertText").includes("z"));
+    keyboard.fieldLeft();
+  });
+
+  it("drops the frame when a field of the shell's own takes the focus", async () => {
+    let ran = 0;
+    keyboard.frameField(true, { focus: () => undefined, run: async () => { ran += 1; return [true]; } });
+    await focusField("m");
+    await tap(keyOf("char:k"));
+    await until(() => input().value === "mk");
+    assert.equal(ran, 0);
+  });
+
+  it("stays up when a press takes the focus from the frame's field, even a key held down", async () => {
+    keyboard.frameField(true, { focus: () => undefined, run: async () => [true] });
+    await wait(900);
+    const at = down(keyOf("char:q"));
+    keyboard.frameField(false, { focus: () => undefined, run: async () => [true] });
+    await wait(500);
+    assert.equal(keyboard.shown.value, true, "still up while the key is held");
+    point(keyboardElement(), "pointerup", at);
+    await wait(700);
+    assert.equal(keyboard.shown.value, true);
+    keyboard.fieldLeft();
+  });
+});
+
+describe("typing in a page's field (typeCode)", () => {
+  /** @param {Parameters<typeof typeCode>[0]} op @returns {unknown} */
+  const type = (op) => new Function("return " + typeCode(op))();
+
+  it("inserts at the caret, deletes before it, and says so in an input event", () => {
+    const box = document.createElement("input");
+    document.body.append(box);
+    box.value = "helo";
+    box.focus();
+    box.setSelectionRange(3, 3);
+    /** @type {string[]} */
+    const heard = [];
+    box.addEventListener("input", (event) => heard.push(/** @type {InputEvent} */ (event).inputType));
+    assert.equal(type({ text: "l" }), true);
+    assert.equal(box.value, "hello");
+    assert.equal(box.selectionStart, 4);
+    box.setSelectionRange(5, 5);
+    type({ key: "Backspace" });
+    assert.equal(box.value, "hell");
+    assert.deepEqual(heard, ["insertText", "deleteContentBackward"]);
+    box.remove();
+  });
+
+  it("leaves a key to the page that handles its keydown", () => {
+    const box = document.createElement("input");
+    document.body.append(box);
+    box.focus();
+    box.addEventListener("keydown", (event) => event.preventDefault());
+    type({ text: "x" });
+    assert.equal(box.value, "");
+    box.remove();
+  });
+
+  it("submits a one-line field's form with Enter, and breaks a text area's line", () => {
+    const form = document.createElement("form");
+    const box = document.createElement("input");
+    form.append(box);
+    document.body.append(form);
+    let submitted = 0;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitted += 1;
+    });
+    box.focus();
+    type({ key: "Enter" });
+    assert.equal(submitted, 1);
+    form.remove();
+    const area = document.createElement("textarea");
+    document.body.append(area);
+    area.value = "one";
+    area.focus();
+    area.setSelectionRange(3, 3);
+    type({ key: "Enter" });
+    type({ text: "two" });
+    assert.equal(area.value, "one\ntwo");
+    area.remove();
+  });
+
+  it("types into an editable element, and into an email field that has no caret", () => {
+    const editable = document.createElement("div");
+    editable.contentEditable = "true";
+    document.body.append(editable);
+    editable.focus();
+    type({ text: "hi" });
+    assert.equal(editable.textContent, "hi");
+    editable.remove();
+    const email = document.createElement("input");
+    email.type = "email";
+    document.body.append(email);
+    email.focus();
+    type({ text: "a" });
+    type({ text: "@" });
+    assert.equal(email.value, "a@");
+    email.remove();
+  });
+
+  it("answers false where no field has the focus", () => {
+    /** @type {HTMLElement} */ (document.activeElement)?.blur?.();
+    assert.equal(type({ text: "a" }), false);
   });
 });

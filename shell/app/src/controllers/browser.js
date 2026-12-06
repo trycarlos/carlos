@@ -39,6 +39,8 @@ import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon,
 class Browser extends Controller {
   /** @type {import("@lightstart/light/signals").Emitter<string>} */
   focusFrame = event();
+  /** Runs code in a tab's frames, as the Browser's view registers it. @type {((id: string, code: string) => Promise<unknown>) | null} */
+  _runner = null;
   /** @type {Signal<BrowserTab[]>} */
   tabs = signal(/** @type {BrowserTab[]} */ ([]));
   activeId = signal("");
@@ -545,14 +547,25 @@ class Browser extends Controller {
   }
 
   /**
-   * A field in a tab's page took or lost focus: the keyboard follows, giving the tab's frame its
-   * focus back before each key.
+   * A field in a tab's page took or lost focus: the keyboard follows, its keys going to the tab's
+   * field (through the view's runner) and the tab's frame given its focus back before each one.
    * @param {string} id
    * @param {boolean} editing
    */
   async _pageEdit(id, editing) {
     const { default: keyboard } = await import("./keyboard.js");
-    keyboard.frameField(editing, () => this.focusFrame.emit(id));
+    keyboard.frameField(editing, {
+      focus: () => this.focusFrame.emit(id),
+      run: async (code) => (this._runner === null ? false : this._runner(id, code)),
+    });
+  }
+
+  /**
+   * How code reaches a tab's frames, from the view that holds them; null when it goes.
+   * @param {((id: string, code: string) => Promise<unknown>) | null} runner
+   */
+  useRunner(runner) {
+    this._runner = runner;
   }
 
   /**

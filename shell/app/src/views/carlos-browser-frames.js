@@ -5,7 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
-import { FRAME_READY } from "../lib/frame.js";
+import { FRAME_READY, runInFrames } from "../lib/frame.js";
 import { hasControlledFrame } from "../attach/frame.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { opensInFrame } from "../lib/browser.js";
@@ -20,7 +20,7 @@ import { META_CODE, hrefOf } from "./carlos-browser-frame.js";
  *   setZoom?: (zoom: number) => unknown,
  *   reload?: () => void,
  *   addContentScripts?: (scripts: unknown[]) => unknown,
- *   executeScript?: (details: { code: string }) => unknown,
+ *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
  *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
  * }} FrameElement
  */
@@ -74,6 +74,17 @@ class BrowserFrames extends View.props({
     const el = this.$('[data-tab="' + id + '"]');
     if (el === null) return null;
     return /** @type {FrameElement} */ (/** @type {unknown} */ (el));
+  }
+
+  /**
+   * Runs code in each frame of a tab's page (the keyboard's typing), answering what they returned.
+   * @param {string} id
+   * @param {string} code
+   * @returns {Promise<unknown>}
+   */
+  async runIn(id, code) {
+    const frame = this.$('[data-tab="' + id + '"]');
+    return frame === null ? false : runInFrames(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), code);
   }
 
   /** @param {string} id */

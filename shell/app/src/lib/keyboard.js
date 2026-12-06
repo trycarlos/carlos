@@ -16,7 +16,6 @@ export const SYMBOLS = ["1234567890", "@#$%&-+()/", "*\"':;!?"];
 export const EDITABLE = "input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], textarea, [contenteditable=''], [contenteditable=true]";
 export const REPEAT_DELAY = 400;
 export const REPEAT_EVERY = 60;
-export const SHIFT_LOCK_MS = 350;
 export const VARIANT_DELAY = 400;
 export const DOUBLE_SPACE_MS = 400;
 /** @type {ReadonlyArray<string>} */
@@ -88,15 +87,16 @@ export const shiftAfterChar = (layer, shift, typed) => {
 export const shiftAfterSpace = (shift, typed) => (isSentenceEnd(typed) ? "once" : shift);
 
 /**
- * What a tap on shift does: lock to off, a second tap on a once shift locks, otherwise off to once.
+ * What a tap on shift does: off to once, a second tap on a once the tap made locks it (the capitals
+ * stay until shift is tapped again), and a once a sentence's start made goes off; lock to off.
  * @param {Shift} shift
- * @param {number} elapsed milliseconds since the previous tap
+ * @param {boolean} tapped whether a once shift came from a tap on shift
  * @returns {Shift}
  */
-export const shiftAfterTap = (shift, elapsed) => {
+export const shiftAfterTap = (shift, tapped) => {
   if (shift === "lock") return "off";
-  if (shift === "once" && elapsed < SHIFT_LOCK_MS) return "lock";
-  return shift === "off" ? "once" : "off";
+  if (shift === "once") return tapped ? "lock" : "off";
+  return "once";
 };
 
 /**
