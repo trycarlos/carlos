@@ -1,6 +1,6 @@
 # carlOS as a serious OS: a review (2026-12-06)
 
-**Status: review and proposals, for discussion.** What carlOS has, what a phone system people trust
+**Status: built on the laptop (2026-12-06), to check on the phone; see [Where it stands](#where-it-stands).** What carlOS has, what a phone system people trust
 needs and carlOS does not have yet, and in what order to close the gaps. Each area ends with its
 proposals; [The order](#the-order) puts them together.
 
@@ -15,6 +15,7 @@ proposals; [The order](#the-order) puts them together.
 - [Language and accessibility](#language-and-accessibility)
 - [How the work is done](#how-the-work-is-done)
 - [The order](#the-order)
+- [Where it stands](#where-it-stands)
 
 ## Trust and permissions
 
@@ -236,3 +237,22 @@ checked on the phone.
 7. **The app guide**: the host API reference, the template, developer install, the review
    checklist, app updates.
 8. **Encryption**, accessibility and the scripted phone check.
+
+## Where it stands
+
+Built, tested on the laptop and committed; none of it is on a phone yet, and no release has been
+cut since 0.2.0-r13. Each line names its design.
+
+| Area | Built | Left |
+|---|---|---|
+| Permissions ([permissions.md](permissions.md)) | The broker for the host API and frames' web permissions, prompts, signs, Settings › Privacy › Permissions, the Browser's Site permissions, installed sites' notifications, a source of position (the modem's GPS) | Checking on the phone: WhatsApp's voice note, a refusal, a take-back; whether the modem gives a GPS fix |
+| The system's root ([updates.md](updates.md)) | `carlos-root` with fixed verbs; no sudo, no doas, root locked on images; the PIN set from carlOS | Busybox's `inotifyd`, `cryptpw`, `chpasswd` as the handler expects them, on the phone |
+| Release ([releasing.md](releasing.md)) | Semantic versions from 0.3.0, `scripts/release`, `scripts/check`, CI on every push, the testing channel | The catalogue's first signature (`scripts/sign-catalogue` on the Mac); CI's first green run on GitHub |
+| Updates ([updates.md](updates.md)) | Settings › Updates through `carlos-root`: channel, check, what changes, install, go back | On the phone |
+| Robustness | The journal, Save a report, the crash-loop guard and safe mode, Reset, Save and Restore your data (encrypted with a passphrase) | On the phone |
+| Privacy | Trackers blocked in installed sites; uninstalling erases the app's partition | A plain privacy statement |
+| Language and accessibility ([translation.md](translation.md)) | Every word of the shell in English and Portuguese (Brazil), the language in Settings › Display; a check that every control has a name | The language in the first-use setup; lock and home packages' own words; a screen reader |
+| Making an app ([apps/](apps/README.md)) | The guide, the generated host API reference, `apps/template`, the developer install, catalogue and bundle signing | |
+| Encryption ([encryption.md](encryption.md)) | `scripts/phone-image --encrypt`, the Security page reading the truth | Building, flashing and measuring an encrypted image |
+| The phone check | `phone/check.mjs` | Its first run on the phone |
+
