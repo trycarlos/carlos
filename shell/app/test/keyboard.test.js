@@ -68,7 +68,11 @@ describe("shiftAfterChar", () => {
 
   it("raises the next letter after a sentence ending", () => {
     assert.equal(shiftAfterChar("letters", "off", ". "), "once");
-    assert.equal(shiftAfterChar("letters", "lock", "! "), "once");
+  });
+
+  it("keeps a lock through letters and sentence endings", () => {
+    assert.equal(shiftAfterChar("letters", "lock", "q"), "lock");
+    assert.equal(shiftAfterChar("letters", "lock", "! "), "lock");
   });
 
   it("leaves symbols alone", () => {
@@ -79,7 +83,7 @@ describe("shiftAfterChar", () => {
 describe("shiftAfterSpace", () => {
   it("raises the next letter after a full stop", () => {
     assert.equal(shiftAfterSpace("off", ". "), "once");
-    assert.equal(shiftAfterSpace("lock", "? "), "once");
+    assert.equal(shiftAfterSpace("lock", "? "), "lock");
     assert.equal(shiftAfterSpace("off", "a "), "off");
   });
 });

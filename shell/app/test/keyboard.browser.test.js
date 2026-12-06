@@ -308,6 +308,23 @@ describe("the on-screen keyboard, on the demo backend", () => {
     assert.equal(keyboard.shift.value, "off");
   });
 
+  it("keeps the capitals locked through the numbers and back, as a password wants", async () => {
+    await focusField("x");
+    await tap(keyOf("action:shift"));
+    await tap(keyOf("action:shift"));
+    await tap(keyOf("char:a"));
+    await tap(keyOf("action:layer"));
+    await opened().settle();
+    await tap(keyOf("char:1"));
+    await tap(keyOf("action:layer"));
+    await opened().settle();
+    await tap(keyOf("char:b"));
+    await until(() => input().value === "xA1B");
+    assert.equal(keyboard.shift.value, "lock");
+    await tap(keyOf("action:shift"));
+    assert.equal(keyboard.shift.value, "off");
+  });
+
   it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {
     /** @type {string[]} */
     const codes = [];

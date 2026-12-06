@@ -294,11 +294,15 @@ class Keyboard extends Controller {
     this.shift.value = next;
   }
 
+  /** Letters and the numbers and symbols, in turn: a lock comes back with the letters (a password's capitals), a once shift goes. */
   toggleLayer() {
     this._beforeKey();
     if (this.layer.value === "letters") {
       this.layer.value = "symbols";
-      this.shift.value = "off";
+      if (this.shift.value !== "lock") {
+        this.shift.value = "off";
+        this._shiftTapped = false;
+      }
     } else this.layer.value = "letters";
   }
 

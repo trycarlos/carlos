@@ -66,25 +66,25 @@ export const isSentenceEnd = (typed) => SENTENCE_ENDS.includes(typed);
 
 /**
  * What the shift is after a character is typed: a once shift goes after a letter, and a sentence
- * ending raises the next letter (even a lock becomes a once shift).
+ * ending raises the next letter; a lock stays until shift is tapped (a password's capitals).
  * @param {Layer} layer
  * @param {Shift} shift
  * @param {string} typed the last two characters typed, after this one
  * @returns {Shift}
  */
 export const shiftAfterChar = (layer, shift, typed) => {
-  if (layer !== "letters") return shift;
+  if (layer !== "letters" || shift === "lock") return shift;
   const next = shift === "once" ? "off" : shift;
   return isSentenceEnd(typed) ? "once" : next;
 };
 
 /**
- * What the shift is after a space: a sentence ending raises the next letter.
+ * What the shift is after a space: a sentence ending raises the next letter, a lock stays.
  * @param {Shift} shift
  * @param {string} typed the last two characters typed, after the space
  * @returns {Shift}
  */
-export const shiftAfterSpace = (shift, typed) => (isSentenceEnd(typed) ? "once" : shift);
+export const shiftAfterSpace = (shift, typed) => (shift !== "lock" && isSentenceEnd(typed) ? "once" : shift);
 
 /**
  * What a tap on shift does: off to once, a second tap on a once the tap made locks it (the capitals
