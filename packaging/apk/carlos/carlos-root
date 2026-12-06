@@ -8,9 +8,12 @@
 #   rollback         reinstall the carlos package kept in /var/lib/carlos-root/previous
 #   channel-stable   point carlOS's repository line at the stable channel
 #   channel-testing  point carlOS's repository line at the testing channel
+#   set-pin          change the session user's password (the lock's PIN) from the request's contents
 #
 # One verb runs at a time (a lock directory). The result is written to state.json atomically:
 #   { state, available, message, checked, previous, changes: [{ name, from, to }] }
+# and set-pin's answer to pin.json in the same shape:
+#   { state: "idle"|"done"|"error", message, at }
 # and every step is logged to syslog as carlos-root. The paths and the commands are fields so the
 # test runs it against a temporary tree and fake apk/logger commands.
 set -eu
@@ -20,11 +23,14 @@ log() { logger -t carlos-root "$*" 2>/dev/null || :; }
 dir=${CARLOS_ROOT_DIR:-/run/carlos-root}
 requests=$dir/requests
 state=$dir/state.json
+pin_state=$dir/pin.json
 previous_dir=${CARLOS_ROOT_PREVIOUS:-/var/lib/carlos-root/previous}
 cache=${CARLOS_ROOT_CACHE:-/var/cache/apk}
 lock=$dir/lock
 repositories=${CARLOS_ROOT_REPOSITORIES:-/etc/apk/repositories}
 repo=${CARLOS_ROOT_REPO:-https://packages.trycarlos.dev}
+shadow=${CARLOS_ROOT_SHADOW:-/etc/shadow}
+user_file=${CARLOS_ROOT_USER_FILE:-/etc/carlos/user}
 
 # inotifyd passes the event, the watched directory and the new file's name. A person (and the test)
 # may pass the verb first instead.
@@ -225,8 +231,139 @@ do_channel() {
   log "channel set to $channel ($line)"
 }
 
+write_pin() {
+  wanted=$1
+  message=$2
+  mkdir -p "$dir"
+  at=$(now_ms)
+  # Every answer is newer than the last, even within the same second, so the page never mistakes
+  # the previous answer for this one.
+  previous_at=$(sed -n 's/.*"at":\([0-9][0-9]*\).*/\1/p' "$pin_state" 2>/dev/null | head -1)
+  if [ -n "$previous_at" ] && [ "$at" -le "$previous_at" ]; then at=$((previous_at + 1)); fi
+  temporary=$pin_state.tmp.$$
+  printf '{"state":"%s","message":"%s","at":%s}\n' \
+    "$(json_safe "$wanted")" "$(json_safe "$message")" "$at" > "$temporary"
+  chmod 0644 "$temporary"
+  mv -f "$temporary" "$pin_state"
+}
+
+# A PIN is empty (none) or 4 to 12 digits; the shell's test keeps digits out of every message.
+valid_pin() {
+  [ -z "${1:-}" ] && return 0
+  case $1 in
+    *[!0-9]*) return 1 ;;
+  esac
+  [ "${#1}" -ge 4 ] && [ "${#1}" -le 12 ]
+}
+
+# The account whose password is the lock's PIN: /etc/carlos/user when the image names one, else user.
+session_user() {
+  found=$(cat "$user_file" 2>/dev/null | head -1 | tr -d '\r\n')
+  [ -n "$found" ] || found=user
+  printf '%s' "$found"
+}
+
+# The user's password hash from shadow; an account that is not there is named so, and refused.
+shadow_hash() {
+  wanted=$1
+  awk -F: -v user="$wanted" '$1 == user { print $2; found = 1; exit } END { if (!found) print "__missing__" }' "$shadow" 2>/dev/null || :
+}
+
+# Hash a PIN with the same salt and method Alpine's busybox provides (cryptpw, else mkpasswd).
+crypt_pin() {
+  # The PIN goes on stdin (-s), never as an argument: another process could read an argument from
+  # the process list while it runs.
+  password=$1
+  method=$2
+  salt=$3
+  for tool in cryptpw mkpasswd; do
+    if command -v "$tool" >/dev/null 2>&1; then
+      printf '%s\n' "$password" | "$tool" -s -m "$method" -S "$salt" 2>/dev/null && return 0
+    fi
+    if printf '%s\n' "$password" | busybox "$tool" -s -m "$method" -S "$salt" 2>/dev/null; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+do_set_pin() {
+  if [ "${pin_missing:-0}" -eq 1 ]; then
+    write_pin error "Could not read the PIN request."
+    log "pin refused"
+    return 0
+  fi
+  if [ -n "${pin_extra:-}" ]; then
+    write_pin error "The PIN request was not understood."
+    log "pin refused"
+    return 0
+  fi
+  current=${pin_current:-}
+  next=${pin_next:-}
+  if ! valid_pin "$current" || ! valid_pin "$next"; then
+    write_pin error "A PIN is 4 to 12 digits."
+    log "pin refused"
+    return 0
+  fi
+  user=$(session_user)
+  hash=$(shadow_hash "$user")
+  if [ "$hash" = "__missing__" ]; then
+    write_pin error "Could not read the account."
+    log "pin refused"
+    return 0
+  fi
+  verified=0
+  case $hash in
+    "")
+      [ -z "$current" ] && verified=1 ;;
+    \$6\$*)
+      rest=${hash#\$6\$}
+      salt=${rest%%\$*}
+      case $salt in
+        rounds=*)
+          write_pin error "The account's password uses a format this phone cannot check."
+          log "pin refused"
+          return 0
+          ;;
+        *)
+          computed=$(crypt_pin "$current" sha512 "$salt" || :)
+          [ -n "$computed" ] && [ "$computed" = "$hash" ] && verified=1
+          ;;
+      esac
+      ;;
+    *)
+      # yescrypt ($y$) and anything busybox cannot hash: refuse rather than guess.
+      write_pin error "The account's password uses a format this phone cannot check."
+      log "pin refused"
+      return 0
+      ;;
+  esac
+  if [ "$verified" -ne 1 ]; then
+    write_pin error "The current PIN is wrong."
+    log "pin refused"
+    return 0
+  fi
+  if [ -z "$next" ]; then
+    if passwd -d "$user" >/dev/null 2>&1; then
+      write_pin done "PIN removed."
+      log "pin changed"
+    else
+      write_pin error "Could not remove the PIN."
+      log "pin refused"
+    fi
+    return 0
+  fi
+  if printf '%s:%s\n' "$user" "$next" | chpasswd -c sha512 >/dev/null 2>&1; then
+    write_pin done "PIN changed."
+    log "pin changed"
+  else
+    write_pin error "Could not change the PIN."
+    log "pin refused"
+  fi
+}
+
 case $verb in
-  check|install|rollback|channel-stable|channel-testing) ;;
+  check|install|rollback|channel-stable|channel-testing|set-pin) ;;
   *)
     if [ -n "$verb" ]; then
       log "ignoring unknown request: $verb"
@@ -238,6 +375,25 @@ case $verb in
     exit 0
     ;;
 esac
+
+# set-pin is the one verb that reads its request: two lines, current then next. It goes at once, and
+# the digits live only in these shell variables until the password is set.
+pin_missing=0
+pin_current=""
+pin_next=""
+pin_extra=""
+if [ "$verb" = set-pin ]; then
+  if [ -f "$requests/$verb" ]; then
+    exec 3<"$requests/$verb"
+    rm -f -- "$requests/$verb" 2>/dev/null || :
+    IFS= read -r pin_current <&3 || pin_current=""
+    IFS= read -r pin_next <&3 || pin_next=""
+    pin_extra=$(cat <&3) || pin_extra=""
+    exec 3<&-
+  else
+    pin_missing=1
+  fi
+fi
 
 # The request goes before the work, so a crash cannot replay it.
 rm -f -- "$requests/$verb" 2>/dev/null || :
@@ -267,6 +423,7 @@ case $verb in
   rollback) do_rollback ;;
   channel-stable) do_channel stable ;;
   channel-testing) do_channel testing ;;
+  set-pin) do_set_pin ;;
 esac
 
 exit 0

@@ -20,7 +20,8 @@ the Updates page, and it says what the phone tests cannot cover.
 
 The `carlos` package's post-install creates the `carlos-root` group and adds the device's user
 (the image's uid 10000, else the first ordinary user) to it. Nothing else is in the group. A file
-in `requests/` is a request; only its *name* is read, never its contents.
+in `requests/` is a request; only its *name* is read, never its contents — except `set-pin`, whose
+two lines are the current and the new PIN, read once and then deleted.
 
 The service runs `busybox inotifyd` on `requests:n` (new files). busybox calls the handler as
 `PROG ACTUAL_EVENTS FILEn [SUBFILE]`, so `carlos-root` is started with the event, the watched
@@ -36,9 +37,17 @@ Only these names mean anything:
 | `rollback` | `apk add` of the kept carlos apk |
 | `channel-stable` | points carlOS's `/etc/apk/repositories` line at stable |
 | `channel-testing` | points it at testing |
+| `set-pin` | reads two lines, current then new PIN, checks the current against `/etc/shadow`, then sets the account's password with `chpasswd -c sha512` (`passwd -d` when the new one is empty) |
 
 Anything else is logged (`logger -t carlos-root`) and removed, never run. The handler never reads a
-request's contents as commands.
+request's contents as commands, and no digit of a PIN ever reaches the log or a state file.
+
+`set-pin` trusts neither the page nor the backend: it reads the account named in `/etc/carlos/user`
+when present, else `user`, and compares the current PIN with the shadow hash using busybox's
+`cryptpw -m sha512 -S <salt>` (or `mkpasswd`). An empty shadow entry accepts only an empty current
+PIN; a `$y$` (yescrypt) hash it cannot reproduce is refused with a message. The answer is
+`/run/carlos-root/pin.json`, written the same way as `state.json`:
+`{ "state": "idle"|"done"|"error", "message": "…", "at": 1765000000000 }`, with no digits.
 
 ## The state file
 
@@ -113,6 +122,12 @@ the new channel); the page polls `updates()` every two seconds while it is busy,
 `checked`, `server`, plus `channel`, `changes` and `previous`. The version is `IMAGE_VERSION` from
 `/etc/os-release` when an image names it, else a packaged carlOS's `VERSION_ID`.
 
+The PIN is `shell/src/auth.ts`'s: `setAccountPin(current, next)` checks `current` through the same
+`unix_chkpwd` check and rate limit as `unlock` (a wrong current PIN is a try), then writes
+`/run/carlos-root/requests/set-pin` with two lines, current then next, atomically and 0600. It
+answers `state: "working"` at once; the page polls `pinState()`, which reads `pin.json`, until it
+says done or error. `next` "" removes the PIN and the lock becomes a swipe again.
+
 ## No passwordless sudo
 
 The images used to write `user ALL=(ALL) NOPASSWD: ALL`, which made anything running as the user
@@ -131,8 +146,9 @@ and reads no request's contents.
 A development image (`CARLOS_DEV_SUDO=1`) gets sudo-rs and `user ALL=(ALL) ALL`, which asks for the
 account's password: it works once a PIN is set.
 
-Still to build: setting the PIN from carlOS (onboarding and Settings › Lock), which changes the
-account's password. Never put a password or a PIN in a file, a command or a commit.
+The PIN is set from carlOS now: Settings › Lock has "Set a PIN", "Change PIN" and "Remove PIN",
+and setup offers an optional "Protect your phone with a PIN" step, both through the same sheet.
+Never put a password or a PIN in a file, a command or a commit.
 
 ## The page
 
@@ -149,10 +165,16 @@ reports a previous version. The words are short: the state line comes from `upda
 - `shell/test/carlos-root.test.ts` (`node --test test/carlos-root.test.ts` in `shell/`): the shell
   script itself, run with `sh` against a temporary tree, with fake `apk` and `logger` first on
   `PATH`. It covers an unknown verb ignored, `check` writing state from `apk version` output, the
-  lock refusing a second run, `install` keeping the previous apk, `rollback` adding it, and the
-  channel line switching. It lives under `shell/test/` because that is where the backend's tests
-  run (Node with `node --test`, no Alpine VM needed).
+  lock refusing a second run, `install` keeping the previous apk, `rollback` adding it, the
+  channel line switching, and `set-pin` (the right and a wrong current PIN, a malformed request, a
+  yescrypt refusal, removing it, the request gone, and no digits in the log or `pin.json`). It
+  lives under `shell/test/` because that is where the backend's tests run (Node with `node
+  --test`, no Alpine VM needed).
+- `shell/test/auth.test.ts`: the PIN change's validation, the current PIN checked through the
+  injected check and counted in the rate limit, and the request file's 0600 two-line content.
 - `shell/app/test/settings.test.js`: the updates line, including the changes count.
+- `shell/app/test/settings-pin.browser.test.js`: the PIN sheet on the demo backend, setting one and
+  waiting for the helper's answer.
 
 ## Not verified without a phone
 
@@ -166,3 +188,9 @@ reports a previous version. The words are short: the state line comes from `upda
   and that `/run` is mounted tmpfs so the service's start recreates the tree each boot.
 - That the published repository will have a `testing/` path, and that the stable line keeps
   serving.
+- That Alpine's busybox has `cryptpw` (or `mkpasswd`) with `-m sha512 -S <salt>`, that
+  `chpasswd -c sha512` and `passwd -d` change and clear the account in this image's `/etc/shadow`,
+  and which hash its `set-pin` first sees (an empty entry on a fresh image, `$6$` after the first
+  set, or `$y$` if another tool set it, which this helper refuses).
+- That the account is the one `/etc/carlos/user` names when the image writes that file, else
+  `user`.

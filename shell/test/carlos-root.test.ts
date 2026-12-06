@@ -20,10 +20,14 @@ interface Tree {
   previous: string;
   cache: string;
   repositories: string;
+  shadow: string;
+  userFile: string;
+  pin: string;
   bin: string;
   env: NodeJS.ProcessEnv;
   log(): string;
   state(): Record<string, unknown> | null;
+  pinState(): Record<string, unknown> | null;
 }
 
 const FAKE_APK = `#!/bin/sh
@@ -53,6 +57,35 @@ const FAKE_LOGGER = `#!/bin/sh
 exit 0
 `;
 
+// A made-up crypt(3): the hash names its salt and the password it was made from, so a shadow line
+// the test writes by hand can match. Never a real PIN.
+const FAKE_CRYPTPW = `#!/bin/sh
+method=sha512
+salt=
+password=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -m) method=\${2:-}; shift 2 ;;
+    -S) salt=\${2:-}; shift 2 ;;
+    -s) IFS= read -r password; shift ;;
+    *) echo "the PIN must come on stdin, not as an argument" >&2; exit 2 ;;
+  esac
+done
+[ -n "\${FAKE_CRYPT_LOG:-}" ] && printf '%s %s ***\\n' "$method" "$salt" >> "$FAKE_CRYPT_LOG"
+printf '$6$%s$%s' "$salt" "$password"
+`;
+
+const FAKE_CHPASSWD = `#!/bin/sh
+[ -n "\${FAKE_CHPASSWD_LOG:-}" ] && printf 'args %s\\n' "$*" >> "$FAKE_CHPASSWD_LOG"
+[ -n "\${FAKE_CHPASSWD_LOG:-}" ] && { printf 'stdin '; cat; printf '\\n'; } >> "$FAKE_CHPASSWD_LOG"
+exit 0
+`;
+
+const FAKE_PASSWD = `#!/bin/sh
+[ -n "\${FAKE_PASSWD_LOG:-}" ] && printf '%s\\n' "$*" >> "$FAKE_PASSWD_LOG"
+exit 0
+`;
+
 const makeTree = (): Tree => {
   const root = mkdtempSync(join(tmpdir(), "carlos-root-"));
   const run = join(root, "run");
@@ -60,10 +93,18 @@ const makeTree = (): Tree => {
   const previous = join(root, "previous");
   const cache = join(root, "cache");
   const repositories = join(root, "repositories");
+  const shadow = join(root, "shadow");
+  const userFile = join(root, "user");
+  const pin = join(run, "pin.json");
   const bin = join(root, "bin");
   for (const dir of [run, requests, previous, cache, bin]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(bin, "apk"), FAKE_APK, { mode: 0o755 });
   writeFileSync(join(bin, "logger"), FAKE_LOGGER, { mode: 0o755 });
+  writeFileSync(join(bin, "cryptpw"), FAKE_CRYPTPW, { mode: 0o755 });
+  writeFileSync(join(bin, "chpasswd"), FAKE_CHPASSWD, { mode: 0o755 });
+  writeFileSync(join(bin, "passwd"), FAKE_PASSWD, { mode: 0o755 });
+  writeFileSync(shadow, "user::0:0:::::\n");
+  writeFileSync(userFile, "");
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     PATH: bin + ":" + (process.env.PATH ?? ""),
@@ -71,11 +112,16 @@ const makeTree = (): Tree => {
     CARLOS_ROOT_PREVIOUS: previous,
     CARLOS_ROOT_CACHE: cache,
     CARLOS_ROOT_REPOSITORIES: repositories,
+    CARLOS_ROOT_SHADOW: shadow,
+    CARLOS_ROOT_USER_FILE: userFile,
     FAKE_APK_LOG: join(root, "apk.log"),
     FAKE_LOGGER_LOG: join(root, "logger.log"),
     FAKE_APK_VERSION: join(root, "version.txt"),
     FAKE_APK_INFO: join(root, "info.txt"),
     FAKE_APK_MARK: join(root, "upgraded"),
+    FAKE_CRYPT_LOG: join(root, "crypt.log"),
+    FAKE_CHPASSWD_LOG: join(root, "chpasswd.log"),
+    FAKE_PASSWD_LOG: join(root, "passwd.log"),
   };
   return {
     root,
@@ -84,6 +130,9 @@ const makeTree = (): Tree => {
     previous,
     cache,
     repositories,
+    shadow,
+    userFile,
+    pin,
     bin,
     env,
     log(): string {
@@ -96,6 +145,13 @@ const makeTree = (): Tree => {
     state(): Record<string, unknown> | null {
       try {
         return JSON.parse(readFileSync(join(run, "state.json"), "utf8")) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    },
+    pinState(): Record<string, unknown> | null {
+      try {
+        return JSON.parse(readFileSync(pin, "utf8")) as Record<string, unknown>;
       } catch {
         return null;
       }
@@ -187,6 +243,74 @@ describe("carlos-root", () => {
       assert.equal(state?.["available"], "0.1.0-r1");
       assert.equal(state?.["previous"], "");
       assert.equal(existsSync(kept), false, "the package is used up");
+    });
+  });
+
+  it("changes the PIN when the current one matches shadow, and says only that", () => {
+    withTree((tree) => {
+      writeFileSync(tree.shadow, "user:$6$abc$2468:0:0:::::\n");
+      writeFileSync(join(tree.requests, "set-pin"), "2468\n1357\n");
+      run(tree, "set-pin");
+      assert.equal(existsSync(join(tree.requests, "set-pin")), false, "the request is gone");
+      const chpasswd = readFileSync(tree.env.FAKE_CHPASSWD_LOG ?? "", "utf8");
+      assert.match(chpasswd, /args -c sha512/);
+      assert.match(chpasswd, /stdin user:1357\n/);
+      assert.equal(tree.pinState()?.["state"], "done");
+      assert.equal(tree.pinState()?.["message"], "PIN changed.");
+      assert.match(tree.log(), /pin changed/);
+      assert.doesNotMatch(tree.log(), /2468|1357/);
+      assert.doesNotMatch(JSON.stringify(tree.pinState()), /2468|1357/);
+    });
+  });
+
+  it("removes the PIN when the new one is empty", () => {
+    withTree((tree) => {
+      writeFileSync(tree.shadow, "user:$6$abc$2468:0:0:::::\n");
+      writeFileSync(join(tree.requests, "set-pin"), "2468\n\n");
+      run(tree, "set-pin");
+      assert.equal(readFileSync(tree.env.FAKE_PASSWD_LOG ?? "", "utf8").trim(), "-d user");
+      assert.equal(tree.pinState()?.["state"], "done");
+      assert.equal(tree.pinState()?.["message"], "PIN removed.");
+      assert.match(tree.log(), /pin changed/);
+      assert.doesNotMatch(tree.log(), /2468/);
+    });
+  });
+
+  it("refuses a wrong current PIN without changing anything", () => {
+    withTree((tree) => {
+      writeFileSync(tree.shadow, "user:$6$abc$2468:0:0:::::\n");
+      writeFileSync(join(tree.requests, "set-pin"), "0000\n1357\n");
+      run(tree, "set-pin");
+      assert.equal(tree.pinState()?.["state"], "error");
+      assert.equal(tree.pinState()?.["message"], "The current PIN is wrong.");
+      assert.equal(existsSync(tree.env.FAKE_CHPASSWD_LOG ?? ""), false);
+      assert.match(tree.log(), /pin refused/);
+      assert.doesNotMatch(tree.log(), /0000|1357|2468/);
+    });
+  });
+
+  it("refuses a malformed request, and it is gone all the same", () => {
+    withTree((tree) => {
+      writeFileSync(tree.shadow, "user:$6$abc$2468:0:0:::::\n");
+      writeFileSync(join(tree.requests, "set-pin"), "12\n1357\n");
+      run(tree, "set-pin");
+      assert.equal(tree.pinState()?.["state"], "error");
+      assert.equal(tree.pinState()?.["message"], "A PIN is 4 to 12 digits.");
+      assert.equal(existsSync(join(tree.requests, "set-pin")), false);
+      assert.match(tree.log(), /pin refused/);
+      assert.doesNotMatch(tree.log(), /12|1357/);
+    });
+  });
+
+  it("refuses a yescrypt password the busybox cannot hash", () => {
+    withTree((tree) => {
+      writeFileSync(tree.shadow, "user:$y$j9T$saltsalt$hash:0:0:::::\n");
+      writeFileSync(join(tree.requests, "set-pin"), "2468\n1357\n");
+      run(tree, "set-pin");
+      assert.equal(tree.pinState()?.["state"], "error");
+      assert.match(String(tree.pinState()?.["message"]), /cannot check/);
+      assert.match(tree.log(), /pin refused/);
+      assert.doesNotMatch(tree.log(), /2468|1357/);
     });
   });
 
