@@ -64,8 +64,12 @@ const blocklistArg = valueAfter(args, "--blocklist");
 const stateArg = valueAfter(args, "--state");
 const stateDir = stateArg.length > 0 ? stateArg : dirname(userDataDir);
 const settingsArg = valueAfter(args, "--settings") || join(stateDir, "settings.json");
+// The old NixOS runner's folder, which Security and the platform still name; updates go to
+// carlos-root's (/run/carlos-root, Settings' own defaults) unless --requests or --update-state say
+// otherwise: these defaults used to apply to updates too, so a check went where nothing listened.
 const requestsArg = valueAfter(args, "--requests") || "/var/lib/carlos/requests";
-const updateStateArg = valueAfter(args, "--update-state") || "/run/carlos/update.json";
+const updateRequestsArg = valueAfter(args, "--requests");
+const updateStateArg = valueAfter(args, "--update-state");
 const webArg = valueAfter(args, "--web");
 const web = webArg.length > 0 ? webArg : join(dirname(process.execPath), "web");
 const systemAppsArg = valueAfter(args, "--system-apps");
@@ -87,7 +91,7 @@ const music = new Music(home, { system: musicSystemArg.length > 0 ? musicSystemA
 const app = new ChromiumApp({ web, launcher, chromium, userDataDir, downloads: downloadsArg.length > 0 ? downloadsArg : undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, settings: settingsArg, flags, iwa, iwaPort, camera, music, windowed });
 const files = new Files(home);
 const photos = new Photos(home);
-const settings = new Settings({ settingsFile: settingsArg, requestsDir: requestsArg, updateState: updateStateArg, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, home });
+const settings = new Settings({ settingsFile: settingsArg, requestsDir: updateRequestsArg || undefined, updateState: updateStateArg || undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, home });
 app.blocking = () => settings.blocking();
 const devices = new Devices();
 const network = new Network({ stateFile: join(stateDir, "mobile-apn.json") });

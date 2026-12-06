@@ -7,7 +7,9 @@
 description="carlOS's root helper for updates and rollback"
 
 command="/bin/busybox"
-command_args="inotifyd /usr/lib/carlos/carlos-root /run/carlos-root/requests:n"
+# n: a file made in the folder; y: one renamed into it (the backend writes set-pin beside it and
+# renames it in, so the handler never reads half a request).
+command_args="inotifyd /usr/lib/carlos/carlos-root /run/carlos-root/requests:ny"
 command_background=true
 pidfile="/run/carlos-root/inotifyd.pid"
 
