@@ -567,8 +567,10 @@ describe("ChromiumApp", () => {
       assert.equal(grew, true, "a second open event made a new tab");
       const reached = await waitFor(async () => requests.some((path) => path.startsWith("/opened")), 30000);
       assert.equal(reached, true, "the opened tab reached the test server");
-      const logged = await waitFor(async () => logs.includes("info browser: tab loaded " + openUrl), 30000);
+      // The journal names the site, never the address (docs/privacy.md).
+      const logged = await waitFor(async () => logs.some((line) => line.startsWith("info browser: tab loaded 127.0.0.1")), 30000);
       assert.equal(logged, true, "the backend saw the tab load");
+      assert.equal(logs.some((line) => line.includes("/opened")), false, "no log line carries the page's path");
     } finally {
       app.quit();
       await delay(1000);
