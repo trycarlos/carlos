@@ -13,6 +13,7 @@ jobs:
   quick:
     name: Quick checks
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: carlos
@@ -73,6 +74,7 @@ jobs:
   full:
     name: Full checks
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: carlos
@@ -141,5 +143,9 @@ jobs:
         working-directory: carlos/shell/app
         run: ./node_modules/.bin/light build
 
+      # The end-to-end tests run nightly on their own (e2e.yml): beside the rest they starved
+      # Chromium on CI's machines.
       - name: Full checks
+        env:
+          CARLOS_E2E: "0"
         run: scripts/check
