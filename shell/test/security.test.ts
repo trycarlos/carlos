@@ -13,6 +13,8 @@ const withSecurity = (run: (root: string, security: Security) => void): void => 
       requestsDir: join(root, "requests"),
       stateFile: join(root, "security.json"),
       recoveryFile: join(root, "recovery-key"),
+      mapperPath: join(root, "mapper"),
+      crypttabFile: join(root, "crypttab"),
     }));
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -26,12 +28,34 @@ describe("security", () => {
     });
   });
 
-  it("reads the runner's report, and narrows what it does not know", () => {
+  it("reads the system's mapping as the truth, and the runner's report for the rest", () => {
     withSecurity((root, security) => {
+      writeFileSync(join(root, "mapper"), "");
       writeFileSync(join(root, "security.json"), JSON.stringify({ encrypted: true, unlock: "tpm+pin", recoveryKey: true, state: "idle", message: "" }));
       assert.deepEqual(security.status(), { encrypted: true, unlock: "tpm+pin", recoveryKey: true, state: "idle", message: "" });
       writeFileSync(join(root, "security.json"), JSON.stringify({ encrypted: "yes", unlock: "fido2", state: "odd" }));
+      assert.deepEqual(security.status(), { encrypted: true, unlock: "none", recoveryKey: false, state: "idle", message: "" });
+    });
+  });
+
+  it("does not believe a stale runner file when the system is not encrypted", () => {
+    withSecurity((root, security) => {
+      writeFileSync(join(root, "security.json"), JSON.stringify({ encrypted: true, unlock: "tpm+pin", recoveryKey: true }));
       assert.deepEqual(security.status(), { encrypted: false, unlock: "none", recoveryKey: false, state: "idle", message: "" });
+    });
+  });
+
+  it("takes the root mapping from crypttab when the device node is not there", () => {
+    withSecurity((root, security) => {
+      writeFileSync(join(root, "crypttab"), "# comment\nroot UUID=abc none luks\n");
+      assert.equal(security.encrypted(), true);
+    });
+  });
+
+  it("ignores a commented or unrelated crypttab line", () => {
+    withSecurity((root, security) => {
+      writeFileSync(join(root, "crypttab"), "# root UUID=abc none luks\nswap UUID=def none luks\n");
+      assert.equal(security.encrypted(), false);
     });
   });
 

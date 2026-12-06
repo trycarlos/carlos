@@ -1,12 +1,17 @@
 #!/bin/sh
-# scripts/phone-image excalibur [--ssh KEYS.pub]: carlOS's image for a phone, built with pmbootstrap
-# from postmarketOS's device packages (kernel, firmware, modem) and carlOS's published, signed
-# packages, so the phone then updates from packages.trycarlos.dev. Runs on Linux with pmbootstrap
-# (scripts/pmb-vm's VM on the Mac, natively for arm64) and sudo or doas; scripts/phone-image-mac
-# runs it there from the laptop.
+# scripts/phone-image excalibur [--encrypt] [--ssh KEYS.pub]: carlOS's image for a phone, built
+# with pmbootstrap from postmarketOS's device packages (kernel, firmware, modem) and carlOS's
+# published, signed packages, so the phone then updates from packages.trycarlos.dev. Runs on Linux
+# with pmbootstrap (scripts/pmb-vm's VM on the Mac, natively for arm64) and sudo or doas;
+# scripts/phone-image-mac runs it there from the laptop.
 #
 # Output: images/carlos-VERSION-PHONE/ in this repository (ignored by git) with the images, the
 # patched U-Boot, SHA256SUMS and flash.sh, the fastboot steps.
+#
+# --encrypt builds the root image as a LUKS container (pmbootstrap install --fde), unlocked at boot
+# by unl0kr in the initramfs with a passphrase. The passphrase is asked once, on the terminal (or
+# read from fd 3 / stdin when they are not a terminal, as scripts/phone-image-mac does); it is
+# never an argument, a file or a log line. See docs/encryption.md. Without --encrypt nothing changes.
 #
 # The phone's user is `user`, as the VM's, without a password until the person sets a PIN (the lock
 # is a swipe until then), and with no way to root: no sudo, no doas, root locked. Root is reached
@@ -14,14 +19,52 @@
 # (a test image); without it nothing listens on the network. CARLOS_DEV_SUDO=1 makes a development
 # image with sudo-rs and `user ALL=(ALL) ALL`, which asks for the account's password (the PIN).
 set -eu
-phone=${1:-}
+phone=""
+keys=""
+encrypt=""
+while [ $# -gt 0 ]; do
+  case $1 in
+    --ssh)
+      [ $# -ge 2 ] || { echo "--ssh needs a file of public keys" >&2; exit 2; }
+      keys=$(readlink -f "$2")
+      shift 2
+      ;;
+    --encrypt) encrypt=1; shift ;;
+    -*) echo "usage: scripts/phone-image excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2 ;;
+    *)
+      [ -z "$phone" ] || { echo "usage: scripts/phone-image excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2; }
+      phone=$1
+      shift
+      ;;
+  esac
+done
 case $phone in
   # The device's postmarketOS port, and carlOS's own package for the phone (its device tree's fixes).
   excalibur) device=xiaomi-miatoll phone_package=carlos-xiaomi-excalibur ;;
-  *) echo "usage: scripts/phone-image excalibur [--ssh KEYS.pub]" >&2; exit 2 ;;
+  *) echo "usage: scripts/phone-image excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2 ;;
 esac
-keys=""
-if [ "${2:-}" = --ssh ]; then keys=$(readlink -f "${3:?--ssh needs a file of public keys}"); fi
+
+# The full-disk passphrase, once: fd 3 if the caller opened one, else the terminal, else stdin (a
+# pipe from scripts/phone-image-mac). It stays in a shell variable; PMB_FDE_PASSWORD is only set
+# around pmbootstrap's install, which writes it to a temporary file of its own and never logs it.
+fde_pass=""
+if [ -n "$encrypt" ]; then
+  if [ -e /dev/fd/3 ]; then
+    IFS= read -r fde_pass <&3 || [ -n "$fde_pass" ] || true
+  elif [ -t 0 ]; then
+    printf 'Full-disk encryption passphrase: ' >&2
+    stty -echo 2>/dev/null || true
+    trap 'stty echo 2>/dev/null || true' EXIT INT TERM
+    IFS= read -r fde_pass || true
+    stty echo 2>/dev/null || true
+    trap - EXIT INT TERM
+    printf '\n' >&2
+  else
+    IFS= read -r fde_pass || true
+  fi
+  [ -n "$fde_pass" ] || { echo "a non-empty passphrase is needed for --encrypt" >&2; exit 1; }
+fi
+
 here=$(cd "$(dirname "$0")/.." && pwd)
 channel=v26.06
 arch=aarch64
@@ -48,6 +91,9 @@ git -C "$work/cache_git/pmaports" checkout -q "$channel"
 recommends=font-droid,font-droid-nonlatin,font-twemoji,carlos-sample-music
 [ "${CARLOS_DEV_SUDO:-}" = 1 ] && recommends=sudo-rs,$recommends
 extra=$recommends,carlos-autologin,$phone_package
+# unl0kr provides postmarketos-fde-unlocker (the initramfs already depends on it); naming it here
+# keeps the on-screen unlocker in the image even if provider priorities change.
+[ -n "$encrypt" ] && extra="$extra,unl0kr"
 ssh_keys=False
 if [ -n "$keys" ]; then extra="$extra,openssh-server"; ssh_keys=True; fi
 # boot_size 256: the miatoll family's kernel partition is `cache`, 384 MiB (small-boot patch).
@@ -115,7 +161,17 @@ cp "$here/keys/carlos-packages.rsa.pub" "$work/cache_git/pmaports/main/postmarke
 echo "building carlOS $version for $phone ($device)"
 pmb -y zap
 pmb chroot -- true
-pmb install --no-recommends --password 000000
+# aes-xts-plain64 is pmbootstrap's default cipher; naming it keeps the choice explicit. unl0kr is
+# the fleet's default unlocker in v26.06 (the package added above). The passphrase reaches
+# cryptsetup through pmbootstrap's PMB_FDE_PASSWORD, never through argv.
+if [ -n "$encrypt" ]; then
+  PMB_FDE_PASSWORD=$fde_pass
+  export PMB_FDE_PASSWORD
+  pmb install --no-recommends --password 000000 --fde --cipher aes-xts-plain64
+  unset PMB_FDE_PASSWORD
+else
+  pmb install --no-recommends --password 000000
+fi
 pmb shutdown
 
 name=carlos-$version-$phone
@@ -132,8 +188,29 @@ $as_root chown "$(id -u):$(id -g)" "$out"/*.img
 # only through its root helper's fixed verbs (carlos-root, docs/updates.md). A development image
 # (CARLOS_DEV_SUDO=1) gets sudo-rs and a rule that asks for the account's password, so a PIN must be
 # set before it works.
+#
+# With --encrypt root.img is a LUKS container, so it is opened before these edits and closed after
+# them. The passphrase comes from the one read above, through cryptsetup's stdin, not a file or an
+# argument. This keeps pmbootstrap's own install path untouched (the alternative, an edit step
+# patched into pmbootstrap before encryption, would diverge from upstream).
+if [ -n "$encrypt" ]; then
+  command -v cryptsetup >/dev/null || {
+    if command -v apk >/dev/null; then
+      $as_root apk add -q cryptsetup
+    else
+      echo "cryptsetup is needed to edit an encrypted root.img" >&2
+      exit 1
+    fi
+  }
+fi
 mnt=$(mktemp -d)
-$as_root mount -o loop "$out/root.img" "$mnt"
+mapper=carlos-root
+if [ -n "$encrypt" ]; then
+  printf '%s' "$fde_pass" | $as_root cryptsetup luksOpen --key-file - "$out/root.img" "$mapper"
+  $as_root mount "/dev/mapper/$mapper" "$mnt"
+else
+  $as_root mount -o loop "$out/root.img" "$mnt"
+fi
 $as_root sed -i 's/^user:[^:]*:/user::/; s/^root:[^:]*:/root:!:/' "$mnt/etc/shadow"
 $as_root rm -f "$mnt/etc/sudoers.d/carlos-phone"
 for doas in "$mnt/etc/doas.conf" "$mnt"/etc/doas.d/*.conf; do
@@ -152,8 +229,13 @@ date +%s | $as_root tee "$mnt/etc/carlos/build-time" >/dev/null
 $as_root sh "$here/scripts/prepare-profile" "$mnt" || true
 $as_root umount "$mnt"
 # A full check after the mount, or the first boot's resize2fs refuses to grow it to the phone's
-# userdata partition ("run e2fsck -f first").
-$as_root e2fsck -fy "$out/root.img" >/dev/null || [ $? -le 1 ]
+# userdata partition ("run e2fsck -f first"). On an encrypted image it runs on the opened mapping.
+if [ -n "$encrypt" ]; then
+  $as_root e2fsck -fy "/dev/mapper/$mapper" >/dev/null || [ $? -le 1 ]
+  $as_root cryptsetup close "$mapper"
+else
+  $as_root e2fsck -fy "$out/root.img" >/dev/null || [ $? -le 1 ]
+fi
 rmdir "$mnt"
 
 # U-Boot, which boots the kernel from `cache`: the family's only release, patched so this phone's

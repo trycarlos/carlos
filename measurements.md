@@ -330,3 +330,13 @@ renderer, which on this phone handles it 46 ms after the lift where the page's w
 text in the field included, takes 24; the host API's hop back is 14 ms. Chromium's memory did not
 move with the frame (678 MiB with the page's keyboard, 665 MiB with the probe's, within a run's
 spread), and every one of the 80 keys arrived.
+
+## Encryption (to measure on the phone)
+
+Placeholder: with `scripts/phone-image excalibur --encrypt`, measure on the Redmi Note 9 Pro Max,
+against an unencrypted image of the same carlOS version, and fill this in: boot time to unl0kr and
+to the lock (fresh flash and after a reboot); unl0kr's on-screen keyboard on the FocalTech
+touchscreen (a passphrase typed, a wrong one retried); suspend and resume, and a call waking the
+phone, with the disk unlocked; and `cryptsetup benchmark` on the SM7125 (aes-xts encrypt and
+decrypt, MiB/s), with `cryptsetup luksDump` for the cipher, key size and KDF iterations. See
+`docs/encryption.md`.

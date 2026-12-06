@@ -1,15 +1,37 @@
 #!/bin/sh
-# scripts/phone-image-mac excalibur [--ssh KEYS.pub]: builds carlOS's image for a phone on the Mac,
-# in scripts/pmb-vm's Alpine VM (pmbootstrap, natively for arm64), and fetches it into images/ here.
-# CARLOS_MAC must be set to the Mac, as user@host. It copies only what scripts/phone-image needs to
-# the Mac (never its checkout, which other jobs use) and runs there as the job /tmp/phone-image.sh.
+# scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]: builds carlOS's image for a
+# phone on the Mac, in scripts/pmb-vm's Alpine VM (pmbootstrap, natively for arm64), and fetches it
+# into images/ here. CARLOS_MAC must be set to the Mac, as user@host. It copies only what
+# scripts/phone-image needs to the Mac (never its checkout, which other jobs use) and runs there as
+# the job /tmp/phone-image.sh.
+#
+# With --encrypt the passphrase is asked here, once, and written down the ssh pipe as the job's
+# stdin; it is never a file, an argument or a log line. The build then runs in the foreground, since
+# it needs that pipe. See docs/encryption.md.
 #
 # Then, with the phone in fastboot mode: sh images/carlos-VERSION-PHONE/flash.sh
 set -eu
 mac=${CARLOS_MAC:?set CARLOS_MAC to the Mac that builds, user@host}
-phone=${1:?usage: scripts/phone-image-mac excalibur [--ssh KEYS.pub]}
+phone=""
 keys=""
-if [ "${2:-}" = --ssh ]; then keys=${3:?--ssh needs a file of public keys}; fi
+encrypt=""
+while [ $# -gt 0 ]; do
+  case $1 in
+    --ssh)
+      [ $# -ge 2 ] || { echo "--ssh needs a file of public keys" >&2; exit 2; }
+      keys=$2
+      shift 2
+      ;;
+    --encrypt) encrypt=1; shift ;;
+    -*) echo "usage: scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2 ;;
+    *)
+      [ -z "$phone" ] || { echo "usage: scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2; }
+      phone=$1
+      shift
+      ;;
+  esac
+done
+[ -n "$phone" ] || { echo "usage: scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2; }
 here=$(cd "$(dirname "$0")/.." && pwd)
 # The version the image must carry: the repository's, so a build just after a publish waits for it.
 version=$(sed -n 's/^pkgver=//p' "$here/packaging/apk/carlos/APKBUILD")
@@ -28,21 +50,46 @@ tar -C "$here" -c scripts/pmb-vm scripts/phone-image scripts/prepare-profile key
   packaging/apk/postmarketos-ui-carlos skills/carlos/scripts/pmbootstrap-small-boot.patch \
   skills/carlos/scripts/uboot-match-patch.py | tar -x -C "$stage/src"
 args=$phone
-if [ -n "$keys" ]; then cp "$keys" "$stage/src/ssh-keys.pub"; args="$phone --ssh carlos/ssh-keys.pub"; fi
+[ -n "$encrypt" ] && args="$args --encrypt"
+if [ -n "$keys" ]; then cp "$keys" "$stage/src/ssh-keys.pub"; args="$args --ssh carlos/ssh-keys.pub"; fi
 cat > "$stage/job.sh" <<EOF
 export PATH=\$HOME/.local/bin:/run/current-system/sw/bin:/opt/homebrew/bin:\$PATH
 set -eu
 src=/tmp/phone-image-src
+if [ "${encrypt:-}" = 1 ]; then
+  IFS= read -r fde_pass || true
+  [ -n "\$fde_pass" ] || { echo "no passphrase on stdin" >&2; exit 1; }
+fi
 sh \$src/scripts/pmb-vm up
 tar -C \$src -c . | sh \$src/scripts/pmb-vm ssh 'rm -rf carlos && mkdir carlos && tar -x -C carlos'
-sh \$src/scripts/pmb-vm ssh 'CARLOS_VERSION=$version sh carlos/scripts/phone-image $args'
+if [ "${encrypt:-}" = 1 ]; then
+  printf '%s\n' "\$fde_pass" | sh \$src/scripts/pmb-vm ssh 'CARLOS_VERSION=$version sh carlos/scripts/phone-image $args'
+else
+  sh \$src/scripts/pmb-vm ssh 'CARLOS_VERSION=$version sh carlos/scripts/phone-image $args'
+fi
 echo DONE
 EOF
 COPYFILE_DISABLE=1 tar -C "$stage/src" -c . | ssh_mac 'rm -rf /tmp/phone-image-src && mkdir /tmp/phone-image-src && tar -x -C /tmp/phone-image-src'
 scp -q "$stage/job.sh" "$mac:/tmp/phone-image.sh"
-ssh_mac 'nohup caffeinate -i sh /tmp/phone-image.sh > /tmp/phone-image.log 2>&1 < /dev/null &'
-echo "building on the Mac (ssh $mac tail -f /tmp/phone-image.log)"
-while ssh_mac 'pgrep -f "sh /tmp/phone-image.sh" >/dev/null'; do sleep 15; done
+
+if [ -n "$encrypt" ]; then
+  # The passphrase for the disk, asked once here and piped to the job; the job hands it to the
+  # inner ssh, and phone-image reads it from stdin (never a file, argv or the log).
+  [ -t 0 ] || { echo "--encrypt needs a terminal, for the passphrase" >&2; exit 1; }
+  printf 'Full-disk encryption passphrase: ' >&2
+  stty -echo 2>/dev/null || true
+  trap 'stty echo 2>/dev/null || true; rm -rf "$stage"' EXIT INT TERM
+  IFS= read -r fde_pass || true
+  stty echo 2>/dev/null || true
+  printf '\n' >&2
+  [ -n "$fde_pass" ] || { echo "a non-empty passphrase is needed" >&2; exit 1; }
+  echo "building on the Mac with encryption (this asks for nothing else)"
+  printf '%s\n' "$fde_pass" | ssh_mac 'caffeinate -i sh /tmp/phone-image.sh > /tmp/phone-image.log 2>&1'
+else
+  ssh_mac 'nohup caffeinate -i sh /tmp/phone-image.sh > /tmp/phone-image.log 2>&1 < /dev/null &'
+  echo "building on the Mac (ssh $mac tail -f /tmp/phone-image.log)"
+  while ssh_mac 'pgrep -f "sh /tmp/phone-image.sh" >/dev/null'; do sleep 15; done
+fi
 ssh_mac 'tail -1 /tmp/phone-image.log' | grep -q DONE || { ssh_mac 'grep -E "ERROR|error" /tmp/phone-image.log | tail -5' >&2; echo "the build failed: ssh $mac cat /tmp/phone-image.log" >&2; exit 1; }
 
 # The image, compressed on the way (the root image is mostly empty space).
