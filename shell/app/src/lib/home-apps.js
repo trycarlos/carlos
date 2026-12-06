@@ -1,22 +1,22 @@
 /**
  * @file The apps a home package lists (home.apps): the person's first block in a set order, every
  * other app by name, and the dock's four; each with its mark (a picture, a glyph from the shell's
- * icon set as a URL the package can load, or letters, on its colour in the theme, and `on`: in its
- * square, or as a glyph in the ink when the contrast rule says its colour vanishes on the ground)
+ * icon set as a URL the package can load, or letters, on its colour in the theme, in its square;
+ * when the contrast rule says that colour vanishes on the ground, on a tone of the ground instead)
  * and what it has to say live.
  */
 
 /** @import { App } from "../../../contract.ts" */
 
-import { markOf } from "./mark.js";
-import { markOn } from "./theme.js";
+import { inkOn, markOf } from "./mark.js";
+import { markOn, markTone } from "./theme.js";
 
 /**
  * @typedef {{ image: string, glyph: string, text: string, color: string, ink: boolean, on: "square" | "ink" }} HomeMark
  * @typedef {{ id: string, name: string, mark: HomeMark, live: string }} HomeApp
  * @typedef {{ pinned: HomeApp[], others: HomeApp[], dock: HomeApp[] }} HomeApps
  * @typedef {{ id: string, record: App, start: boolean }} HomeEntry
- * @typedef {{ entries: readonly HomeEntry[], live: Readonly<Record<string, string>>, icons: string, ground?: string }} HomeAppsInput
+ * @typedef {{ entries: readonly HomeEntry[], live: Readonly<Record<string, string>>, icons: string, ground?: string, ink?: string }} HomeAppsInput
  */
 
 /** The shell's apps a home's first block starts with, in this order; then the installed ones on Start. */
@@ -33,15 +33,27 @@ export const BLOCK = 10;
  * @param {Readonly<Record<string, string>>} live
  * @param {string} icons where the shell's icons are served, ending in "/"
  * @param {string} ground the theme's ground, for the contrast rule
+ * @param {string} ink the theme's ink: a mark whose colour vanishes on the ground gets a square in
+ *   a tone between the two (markTone), its glyph in what reads on it; with no ink, its glyph alone
  * @returns {HomeApp}
  */
-const homeAppOf = (entry, live, icons, ground) => {
+const homeAppOf = (entry, live, icons, ground, ink) => {
   const mark = markOf(entry.record);
   const glyph = mark.image.length === 0 && mark.glyph.length > 0 ? icons + "os-" + mark.glyph + ".svg" : "";
+  const vanishes = mark.image.length === 0 && markOn(mark.color, ground) === "ink";
+  const tone = vanishes && ink.length > 0 ? markTone(ground, ink) : "";
+  const color = tone.length > 0 ? tone : mark.color;
   return {
     id: entry.id,
     name: entry.record.name,
-    mark: { image: mark.image, glyph, text: mark.image.length === 0 && glyph.length === 0 ? mark.text : "", color: mark.color, ink: mark.ink, on: mark.image.length > 0 ? "square" : markOn(mark.color, ground) },
+    mark: {
+      image: mark.image,
+      glyph,
+      text: mark.image.length === 0 && glyph.length === 0 ? mark.text : "",
+      color,
+      ink: tone.length > 0 ? inkOn(tone) : mark.ink,
+      on: vanishes && tone.length === 0 ? "ink" : "square",
+    },
     live: live[entry.id] ?? "",
   };
 };
@@ -66,9 +78,9 @@ export const homeApps = (input) => {
     .sort((a, b) => a.record.name.localeCompare(b.record.name));
   const dock = DOCK.map((id) => byId.get(id)).filter((entry) => entry !== undefined);
   return {
-    pinned: pinned.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "")),
-    others: others.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "")),
-    dock: dock.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "")),
+    pinned: pinned.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "")),
+    others: others.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "")),
+    dock: dock.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "")),
   };
 };
 

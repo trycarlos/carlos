@@ -256,6 +256,7 @@ class HostApi extends Controller {
       live: homeLive({ hub: hub.summary.value.apps, missed: start.missedCalls.value, tasksLeft: Math.max(0, state.total - state.done) }),
       icons: system.controlledFrames.peek() ? "/.carlos/icons/" : "/icons/",
       ground: look.theme.value.roles.ground,
+      ink: look.theme.value.roles.text,
     });
   }
 

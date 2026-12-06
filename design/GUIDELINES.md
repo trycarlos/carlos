@@ -145,8 +145,9 @@ out: the lock's own clock says it.
   accent.
 - **The contrast rule.** Body text 4.5:1 at least against what it sits on; large text and icons
   3:1; every preset is checked. An app's mark whose colour is too close to the ground to be told apart
-  (ΔE under 30: the hue counts as well as the lightness) loses its square and draws its glyph in
-  the ink (the Browser on Cobalt, the Store on Palette).
+  (ΔE under 30: the hue counts as well as the lightness) keeps a square in a tone of the ground,
+  55% of the way to the ink, its glyph in what reads on it (the Browser on Cobalt, the Store on
+  Palette): every app keeps its square, in the theme's own family.
 - **Looks never bring colours.** A lock screen or a home draws only with the theme it is given; it
   may suggest a theme, never impose one.
 

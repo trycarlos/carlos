@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { generateThemeVariables } from "@lightstart/light/theme/tokens";
-import { appColorIn, contrast, derive, distance, lightThemeOf, markOn, packageThemeOf, themeOf } from "../theme/theme.js";
+import { appColorIn, contrast, derive, distance, hexColor, lightThemeOf, markOn, markTone, packageThemeOf, themeOf } from "../theme/theme.js";
 import { DEFAULT_THEME, THEMES } from "../theme/themes.js";
 
 describe("the themes", () => {
@@ -65,6 +65,16 @@ describe("the contrast rule for marks", () => {
     assert.equal(markOn("#d80073", THEMES.cobalt.roles.ground), "square", "Music's magenta is as dark as cobalt but its hue stands clear");
     assert.equal(markOn("#0b0e14", THEMES.night.roles.ground), "ink", "Terminal on Night");
     assert.equal(markOn("var(--color-teal)", THEMES.cobalt.roles.ground), "square", "a colour it cannot read keeps its square");
+  });
+
+  it("gives a mark that vanishes a square in a tone of the ground, told apart on every preset", () => {
+    for (const theme of Object.values(THEMES)) {
+      const { ground, text } = theme.roles;
+      const tone = markTone(ground, text);
+      const [a, b] = [hexColor(tone), hexColor(ground)];
+      assert.ok(a !== null && b !== null, theme.id);
+      assert.ok(distance(a, b) >= 30, theme.id + ": " + tone + " on " + ground);
+    }
   });
 
   it("measures how far apart colours look, hue included", () => {

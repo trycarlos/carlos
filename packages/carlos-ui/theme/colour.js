@@ -95,6 +95,19 @@ export const distance = (a, b) => {
 /** The contrast rule for marks: an app's colour this close to the ground (ΔE) loses its square, and its glyph is drawn in the ink. */
 export const MARK_DISTANCE = 30;
 
+/** How far a vanishing mark's square sits from the ground towards the ink (markTone). */
+export const MARK_TONE = 0.55;
+
+/**
+ * The square a mark gets when its own colour vanishes on the ground (markOn says "ink"): a tone of
+ * the ground, MARK_TONE of the way to the ink, so it keeps a square in the theme's own family
+ * (Palette's dark teal beside its teal) instead of a bare glyph.
+ * @param {string} ground
+ * @param {string} ink
+ * @returns {string}
+ */
+export const markTone = (ground, ink) => mix(ink, ground, MARK_TONE);
+
 /**
  * How an app's mark is drawn on a ground: in its square, or, when its colour is too close to the
  * ground to be told apart (ΔE under MARK_DISTANCE), its glyph in the ink. A colour that is not

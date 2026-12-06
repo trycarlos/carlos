@@ -104,6 +104,17 @@ describe("the apps a home lists", () => {
     assert.equal(listed.others.find((app) => app.id === "messages")?.live, "6 new");
   });
 
+  it("gives a mark whose colour vanishes on the ground a square in a tone of it, not a bare glyph", () => {
+    const ground = "#0abfbc";
+    const teal = [{ id: "browser", record: record("browser", { color: ground }), start: true }];
+    const [browser] = homeApps({ entries: teal, live: {}, icons: "/icons/", ground, ink: "#29221f" }).pinned;
+    assert.equal(browser?.mark.on, "square");
+    assert.notEqual(browser?.mark.color, ground);
+    assert.equal(browser?.mark.ink, false, "a light glyph on the dark tone");
+    const [bare] = homeApps({ entries: teal, live: {}, icons: "/icons/", ground }).pinned;
+    assert.equal(bare?.mark.on, "ink", "with no ink given, its glyph alone as before");
+  });
+
   it("says what is new, missed or left in a few words", () => {
     assert.deepEqual(homeLive({ hub: [{ id: "messages", count: 6 }, { id: "whatsapp", count: 0 }], missed: 1, tasksLeft: 4 }), { messages: "6 new", phone: "1 missed", tasks: "4 left" });
     assert.deepEqual(homeLive({ hub: [], missed: 0, tasksLeft: 0 }), {});

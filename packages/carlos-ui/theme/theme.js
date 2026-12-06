@@ -8,7 +8,7 @@
  * components read too.
  */
 
-import { contrast, deriveRoles, distance, hexColor, luminance, markOn, mix } from "./colour.js";
+import { contrast, deriveRoles, distance, hexColor, luminance, markOn, markTone, mix } from "./colour.js";
 import { APP_TILES, DEFAULT_THEME, THEMES } from "./themes.js";
 
 /** @import { Theme } from "./themes.js" */
@@ -17,7 +17,7 @@ import { APP_TILES, DEFAULT_THEME, THEMES } from "./themes.js";
  * @typedef {{ id: string, name: string, scheme: "dark" | "light", ground: string, ink: string, inkDim: string, accent: string, onAccent: string, surface: string, raised: string, font: string, fontUrl: string, apps: Record<string, string> }} PackageTheme
  */
 
-export { contrast, distance, hexColor, markOn, mix };
+export { contrast, distance, hexColor, markOn, markTone, mix };
 
 /**
  * Every role of a seed (`deriveRoles`), with the status colours and shadows of its scheme's preset.
