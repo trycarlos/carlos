@@ -90,6 +90,16 @@ const formatUptime = (seconds: number): string => {
   return parts.join(" ") + " (" + String(total) + " seconds)";
 };
 
+/** A line with every http(s) address cut to its origin: the path, the query and the fragment go. */
+export const redactAddresses = (line: string): string =>
+  line.replace(/\bhttps?:\/\/[^\s"'<>]+/gi, (address) => {
+    try {
+      return new URL(address).origin;
+    } catch {
+      return "[address]";
+    }
+  });
+
 const lastLines = (text: string, count: number): string[] => {
   const lines = text.split(/\r?\n/);
   while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
@@ -167,12 +177,15 @@ export class Report {
     }
   }
 
-  /** The two journal files, oldest first, trimmed to the last `count` lines together. */
+  /**
+   * The two journal files, oldest first, trimmed to the last `count` lines together, every address
+   * cut to its site (redactAddresses): a report is for a bug, never for where the person went.
+   */
   journalLines(count = 2000): string[] {
     const rotated = readText(join(this.stateDir, "journal.1.log"));
     const current = readText(join(this.stateDir, "journal.log"));
     const combined = (rotated.length > 0 ? rotated : "") + current;
-    return lastLines(combined, count);
+    return lastLines(combined, count).map(redactAddresses);
   }
 
   /** The session's crash record, newest last (the session keeps at most fifty). */

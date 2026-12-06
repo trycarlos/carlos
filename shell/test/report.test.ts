@@ -104,3 +104,12 @@ describe("the bug report", () => {
     });
   });
 });
+
+describe("the report's journal", () => {
+  it("cuts every address to its site", async () => {
+    const { redactAddresses } = await import("../src/report.ts");
+    assert.equal(redactAddresses("tab loaded https://example.com/inbox?id=7#top done"), "tab loaded https://example.com done");
+    assert.equal(redactAddresses("x http://10.0.0.2:8000/a/b y"), "x http://10.0.0.2:8000 y");
+    assert.equal(redactAddresses("no address here"), "no address here");
+  });
+});

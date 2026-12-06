@@ -222,7 +222,7 @@ class Browser extends Controller {
     if (tab === null) return;
     const blocked = tab.blocked + 1;
     this._update(id, { blocked });
-    if (blocked === 1) this.log("info", "blocked on " + tab.url + ": " + host);
+    if (blocked === 1) this.log("info", "blocked on " + hostForTab(tab.url) + ": " + host);
   }
 
   /** @param {string} id @returns {SiteState} */
@@ -518,7 +518,7 @@ class Browser extends Controller {
   shownOutside(id) {
     const tab = this.get(id);
     if (tab === null || !tab.loading) return;
-    this.log("info", "tab outside " + tab.url);
+    this.log("info", "tab outside " + hostForTab(tab.url));
     this._update(id, { loading: false, title: hostForTab(tab.url) });
   }
 
@@ -526,7 +526,7 @@ class Browser extends Controller {
   started(id) {
     const tab = this.get(id);
     if (tab === null) return;
-    if (tab.blocked > 0) this.log("info", "blocked " + String(tab.blocked) + " on " + (tab.url.length > 0 ? tab.url : "a page"));
+    if (tab.blocked > 0) this.log("info", "blocked " + String(tab.blocked) + " on " + (tab.url.length > 0 ? hostForTab(tab.url) : "a page"));
     this._update(id, { loading: true, blocked: 0 });
   }
 
@@ -552,7 +552,7 @@ class Browser extends Controller {
       at = history.length - 1;
     }
     this._update(id, { url, title: hostForTab(url), loading: false, history, historyAt: at });
-    this.log("info", "tab loaded " + url);
+    this.log("info", "tab loaded " + hostForTab(url));
   }
 
   /**
@@ -579,7 +579,7 @@ class Browser extends Controller {
     const detail = /** @type {{ url?: unknown, reason?: unknown } | undefined} */ (event);
     const url = typeof detail?.url === "string" && detail.url.length > 0 ? detail.url : tab.url;
     const reason = typeof detail?.reason === "string" && detail.reason.length > 0 ? " " + detail.reason : "";
-    this.log("info", "tab failed " + url + reason);
+    this.log("info", "tab failed " + hostForTab(url) + reason);
     this._update(id, { loading: false });
   }
 
