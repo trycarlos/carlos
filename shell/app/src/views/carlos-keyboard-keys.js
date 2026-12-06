@@ -1,6 +1,6 @@
 /**
  * @file The keyboard's layer: its rows of letters or symbols, the third row's shift and Backspace
- * and the bottom row's space and Enter. It also reads the board's keys for the presses, which map a
+ * and the bottom row's space and Enter; or the number pad, for a number or a phone number. It also reads the board's keys for the presses, which map a
  * finger's point to a key across every row.
  */
 import View from "@lightstart/light";
@@ -129,17 +129,20 @@ export const pickVariant = (root, id, x, y) => {
 class KeyboardKeys extends View.props({
   layer: T.string({ defaultValue: "letters" }),
   shift: T.string({ defaultValue: "off" }),
+  enter: T.string({ defaultValue: "enter" }),
+  extra: T.string({ defaultValue: "." }),
   down: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
 }) {
   render() {
     const layer = this.layer;
+    if (layer === "pad") return html`<carlos-keyboard-pad .extra=${this.extra} .enter=${this.enter} .down=${this.down}></carlos-keyboard-pad>`;
     const chars = layer === "letters" ? LETTERS : SYMBOLS;
     const upper = layer === "letters" && this.shift !== "off";
     return html`
       <carlos-keyboard-row .chars=${chars[0]} .upper=${upper} .down=${this.down}></carlos-keyboard-row>
       <carlos-keyboard-row .chars=${chars[1]} .upper=${upper} .down=${this.down} .inset=${chars[1].length < 10}></carlos-keyboard-row>
       <carlos-keyboard-third .chars=${chars[2]} .layer=${layer} .shift=${this.shift} .upper=${upper} .down=${this.down}></carlos-keyboard-third>
-      <carlos-keyboard-bottom .layer=${layer} .upper=${upper} .down=${this.down}></carlos-keyboard-bottom>
+      <carlos-keyboard-bottom .layer=${layer} .upper=${upper} .enter=${this.enter} .down=${this.down}></carlos-keyboard-bottom>
     `;
   }
 }

@@ -4,25 +4,32 @@ import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import {
+  PAD_NUMBER,
+  PAD_TEL,
+  PLAIN_FIELD,
+  describeField,
   isDoubleSpace,
   isWordChar,
+  layerFor,
   shiftAfterChar,
   shiftAfterSpace,
   shiftAfterTap,
+  shiftFor,
 } from "../lib/keyboard.js";
 import { createSuggest } from "../lib/suggest.js";
-import { typeCode, typedInFrame } from "../lib/frame.js";
+import { typedInFrame } from "../lib/frame.js";
 
-/** @import { Layer, Shift } from "../lib/keyboard.js" */
+/** @import { EnterKey, FieldAttrs, FieldInfo, Layer, Shift } from "../lib/keyboard.js" */
 /** @import { Offers } from "../lib/suggest.js" */
 
 /**
  * The focused field as carlos-root reads it: the word before its caret (null in a page's field,
- * where only the keyboard's count is known) and whether it is empty.
- * @typedef {{ word: string | null, empty: boolean }} Field
- * A field in a page's frame the keys go to: `focus` gives the frame element the focus back, `run`
- * runs code in each of its frames (`executeScript`) and answers what they returned.
- * @typedef {{ focus: () => void, run: (code: string) => Promise<unknown> }} FrameTarget
+ * where only the keyboard's count is known), whether it is empty, and what it asks of the keyboard.
+ * @typedef {{ word: string | null, empty: boolean, info: FieldInfo }} Field
+ * Where the keys go: the shell's own page, or a page's frame (`focus` gives the frame element the
+ * focus back). `type` types one key into the focused field there and answers whether a field took
+ * it (true, or a frame's answers, one a frame).
+ * @typedef {{ focus: () => void, type: (op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown> }} KeyTarget
  */
 
 class Keyboard extends Controller {
@@ -33,6 +40,10 @@ class Keyboard extends Controller {
   shift = signal(/** @type {Shift} */ ("off"));
   /** @type {import("@lightstart/light/signals").Signal<Offers>} */
   offers = signal(/** @type {Offers} */ (["", "", ""]));
+  /** What Enter does in the focused field, for its label. @type {import("@lightstart/light/signals").Signal<EnterKey>} */
+  enterKey = signal(/** @type {EnterKey} */ ("enter"));
+  /** The key beside 0 on the number pad: + for a phone number, else a decimal point. */
+  padKey = signal(".");
   typed = "";
   word = "";
   lastSpaceAt = 0;
@@ -40,8 +51,10 @@ class Keyboard extends Controller {
   _shiftTapped = false;
   /** @type {(() => void) | null} */
   beforeKey = null;
-  /** @type {FrameTarget | null} */
+  /** A page's frame whose field the keys go to. @type {KeyTarget | null} */
   _frame = null;
+  /** The shell's own page, as carlos-root hands it in. @type {KeyTarget | null} */
+  _page = null;
   /** Every key's edit in order, the frame's answers being asynchronous. @type {Promise<unknown>} */
   _queue = Promise.resolve();
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -49,7 +62,7 @@ class Keyboard extends Controller {
   _lastFrameKeyAt = 0;
   _suggest = createSuggest();
   /** @type {Field} */
-  _field = { word: null, empty: false };
+  _field = { word: null, empty: false, info: PLAIN_FIELD };
   /** @type {import("@lightstart/light/signals").Emitter<void>} */
   blurField = event();
   /** @type {(() => void) | null} */
@@ -75,13 +88,39 @@ class Keyboard extends Controller {
     this._suggest = createSuggest({ storage });
   }
 
-  /** A field took the focus. @param {Field} field */
+  /**
+   * How keys reach the shell's own fields (carlos-root hands it in): typed in the page itself.
+   * @param {KeyTarget | null} target
+   */
+  usePage(target) {
+    this._page = target;
+  }
+
+  /** A field of the shell's own took the focus. @param {Field} field */
   fieldFocused(field) {
     this._field = field;
     this._dropFrame();
     if (system.size.value !== "compact") return;
-    this.open();
+    this._follow();
+  }
+
+  /** The keyboard opens for the focused field, or takes to it if it is open already. */
+  _follow() {
+    if (this.shown.value) this._applyField();
+    else this.open();
     this._showOffers(true);
+  }
+
+  /** What the focused field asks: its layer, its starting shift, Enter's label, no suggestions where it has none. */
+  _applyField() {
+    const info = this._field.info;
+    this.layer.value = layerFor(info);
+    this.shift.value = shiftFor(info, this._field.empty);
+    this._shiftTapped = false;
+    this.enterKey.value = info.enter;
+    this.padKey.value = info.kind === "tel" ? PAD_TEL : PAD_NUMBER;
+    this.word = "";
+    if (!info.suggest) this.offers.value = ["", "", ""];
   }
 
   /**
@@ -91,9 +130,10 @@ class Keyboard extends Controller {
    * the keyboard takes the focus from the frame, which the frame hears as its field losing it). The
    * keys go to that frame's field (`target.run`), whatever has the focus.
    * @param {boolean} editing
-   * @param {FrameTarget} target
+   * @param {KeyTarget} target
+   * @param {FieldAttrs | null} [attrs] the field's attributes, as the frame's field script read them
    */
-  frameField(editing, target) {
+  frameField(editing, target, attrs = null) {
     if (system.size.value !== "compact") return;
     this._clearFrameTimer();
     if (editing) {
@@ -102,7 +142,8 @@ class Keyboard extends Controller {
         this._lastFrameKeyAt = Date.now();
         target.focus();
       };
-      this.open();
+      if (attrs !== null) this._field = { word: null, empty: false, info: describeField(attrs) };
+      this._follow();
       return;
     }
     if (this._typing()) return;
@@ -145,7 +186,7 @@ class Keyboard extends Controller {
 
   /** The focus left the fields (not for another field or a page's frame). @returns {void} */
   fieldLeft() {
-    this._field = { word: null, empty: false };
+    this._field = { word: null, empty: false, info: PLAIN_FIELD };
     this._dropFrame();
     this.close();
   }
@@ -155,19 +196,20 @@ class Keyboard extends Controller {
   }
 
   /**
-   * One edit, after those before it: in a frame's field when one is the target (the shell's page
-   * when none of its frames had a field focused), else through the backend in the shell's page.
+   * One edit, after those before it, in the focused field: a frame's when one is the target, then
+   * the shell's own page's; through the backend (Chromium's own input) only when neither had a
+   * field to take it.
    * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
    * @returns {Promise<unknown>}
    */
   _send(op) {
-    const frame = this._frame;
+    const targets = [this._frame, this._page].filter((one) => one !== null);
     const viaBackend = () => {
       const call = backend().call;
       return "text" in op ? call.insertText(op.text) : call.pressKey(op.key);
     };
     const edit = async () => {
-      if (frame !== null && typedInFrame(await frame.run(typeCode(op)))) return;
+      for (const target of targets) if (typedInFrame(await target.type(op))) return;
       await viaBackend();
     };
     this._queue = this._queue.then(edit).catch((error) => {
@@ -191,10 +233,6 @@ class Keyboard extends Controller {
     return this._field.word;
   }
 
-  /** @returns {boolean} */
-  _fieldEmpty() {
-    return this._field.empty;
-  }
 
   /**
    * @param {boolean} [fromField] after the field itself changed or took focus
@@ -204,11 +242,11 @@ class Keyboard extends Controller {
       const known = this._fieldWord();
       if (known !== null) this.word = known;
     }
-    this.offers.value = this._suggest.suggest(this.word);
+    this.offers.value = this._field.info.suggest ? this._suggest.suggest(this.word) : ["", "", ""];
   }
 
   _endWord() {
-    if (this.word.length > 0) this._suggest.learn(this.word);
+    if (this.word.length > 0 && this._field.info.suggest) this._suggest.learn(this.word);
     this.word = "";
     this._showOffers();
   }
@@ -233,10 +271,8 @@ class Keyboard extends Controller {
     this._putLayer();
     this.typed = "";
     this.lastSpaceAt = 0;
-    this.word = "";
     this.offers.value = ["", "", ""];
-    this.shift.value = this._fieldEmpty() ? "once" : "off";
-    this._shiftTapped = false;
+    this._applyField();
     void this._suggest.load();
   }
 
@@ -266,7 +302,7 @@ class Keyboard extends Controller {
       this.word += char;
       this._showOffers();
     } else this._endWord();
-    this.shift.value = shiftAfterChar(this.layer.value, this.shift.value, this.typed);
+    this.shift.value = shiftAfterChar(this.layer.value, this.shift.value, this.typed, this._field.info.capitalize);
     if (this.shift.value !== "lock") this._shiftTapped = false;
   }
 
@@ -283,7 +319,7 @@ class Keyboard extends Controller {
       this.typed = (this.typed + " ").slice(-2);
     }
     this.lastSpaceAt = now;
-    this.shift.value = shiftAfterSpace(this.shift.value, this.typed);
+    this.shift.value = shiftAfterSpace(this.shift.value, this.typed, this._field.info.capitalize);
     if (this.shift.value !== "lock") this._shiftTapped = false;
   }
 
@@ -297,7 +333,8 @@ class Keyboard extends Controller {
   /** Letters and the numbers and symbols, in turn: a lock comes back with the letters (a password's capitals), a once shift goes. */
   toggleLayer() {
     this._beforeKey();
-    if (this.layer.value === "letters") {
+    if (this.layer.value === "pad") this.layer.value = "letters";
+    else if (this.layer.value === "letters") {
       this.layer.value = "symbols";
       if (this.shift.value !== "lock") {
         this.shift.value = "off";
@@ -334,7 +371,7 @@ class Keyboard extends Controller {
     this._beforeKey();
     for (let i = 0; i < count; i++) void this._press("Backspace");
     await this._insert(choice + " ");
-    this._suggest.learn(choice);
+    if (this._field.info.suggest) this._suggest.learn(choice);
     this.typed = (choice + " ").slice(-2);
     this.lastSpaceAt = 0;
     if (this.layer.value === "letters" && this.shift.value === "once") this.shift.value = "off";

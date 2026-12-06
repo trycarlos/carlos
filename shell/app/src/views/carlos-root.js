@@ -26,26 +26,35 @@ import power, { ACTIVITY } from "../controllers/power.js";
 import system from "../controllers/system.js";
 import weather from "../controllers/weather.js";
 import windows from "../controllers/windows.js";
-import { EDITABLE, wordBefore } from "../lib/keyboard.js";
+import { EDITABLE, describeField, wordBefore } from "../lib/keyboard.js";
+import { fieldAttrs, typeInto } from "../attach/type.js";
 import { attachAudio } from "../attach/audio.js";
 import { hasControlledFrame } from "../attach/frame.js";
 import music from "../controllers/music.js";
 import preferences from "../controllers/preferences.js";
 
 /**
- * What the keyboard knows of a field: in one of the shell's own, the word before the caret; in a
- * page's, nothing (null), only the keyboard's own count.
+ * What the keyboard knows of one of the shell's own fields: the word before the caret, whether it
+ * is empty, and what it asks for (its kind, its Enter, how it capitalises).
  * @param {Element} field
  * @returns {import("../controllers/keyboard.js").Field}
  */
 const fieldOf = (field) => {
-  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-    return { word: typeof field.selectionStart === "number" ? wordBefore(field.value, field.selectionStart) : null, empty: field.value === "" };
-  return { word: null, empty: (field.textContent || "") === "" };
+  const info = describeField(fieldAttrs(field));
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+    let caret = null;
+    try {
+      caret = field.selectionStart;
+    } catch {}
+    return { word: typeof caret === "number" ? wordBefore(field.value, caret) : null, empty: field.value === "", info };
+  }
+  return { word: null, empty: (field.textContent || "") === "", info };
 };
 
 class Root extends View {
   connected() {
+    keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op) });
+    this.$own(() => keyboard.usePage(null));
     const page = document.documentElement;
     const body = document.body;
     const bound = [

@@ -3,6 +3,10 @@ import { describe, it } from "node:test";
 import {
   DOUBLE_SPACE_MS,
   LETTERS,
+  PLAIN_FIELD,
+  describeField,
+  layerFor,
+  shiftFor,
   SYMBOLS,
   isDoubleSpace,
   isSentenceEnd,
@@ -106,5 +110,57 @@ describe("isDoubleSpace", () => {
     assert.equal(isDoubleSpace("a ", 1000, 1000 - (DOUBLE_SPACE_MS - 1)), true);
     assert.equal(isDoubleSpace("a ", 1000, 1000 - DOUBLE_SPACE_MS), false);
     assert.equal(isDoubleSpace("ab", 1000, 999), false);
+  });
+});
+
+describe("describeField", () => {
+  it("reads a field's kind from its type and inputmode", () => {
+    assert.equal(describeField({ type: "password" }).kind, "password");
+    assert.equal(describeField({ type: "number" }).kind, "number");
+    assert.equal(describeField({ inputmode: "decimal" }).kind, "number");
+    assert.equal(describeField({ type: "tel" }).kind, "tel");
+    assert.equal(describeField({ type: "email" }).kind, "email");
+    assert.equal(describeField({ inputmode: "url" }).kind, "url");
+    assert.equal(describeField({ type: "search" }).kind, "search");
+    assert.equal(describeField({}).kind, "text");
+  });
+
+  it("labels Enter as the field asks, a search field's Search", () => {
+    assert.equal(describeField({ enterkeyhint: "send" }).enter, "send");
+    assert.equal(describeField({ enterkeyhint: "GO" }).enter, "go");
+    assert.equal(describeField({ type: "search" }).enter, "search");
+    assert.equal(describeField({ enterkeyhint: "whatever" }).enter, "enter");
+  });
+
+  it("never capitalises or suggests in a password, an address or a number", () => {
+    for (const type of ["password", "email", "url", "number", "tel"]) {
+      const info = describeField({ type });
+      assert.equal(info.capitalize, "none", type);
+      assert.equal(info.suggest, false, type);
+    }
+  });
+
+  it("follows autocapitalize, autocorrect and spellcheck in prose", () => {
+    assert.equal(describeField({}).capitalize, "sentences");
+    assert.equal(describeField({ autocapitalize: "words" }).capitalize, "words");
+    assert.equal(describeField({ autocapitalize: "off" }).capitalize, "none");
+    assert.equal(describeField({ autocorrect: "off" }).suggest, false);
+    assert.equal(describeField({ spellcheck: "false" }).suggest, false);
+    assert.deepEqual(describeField({}), PLAIN_FIELD);
+  });
+
+  it("opens a number on the pad and starts the shift as the field capitalises", () => {
+    assert.equal(layerFor(describeField({ type: "tel" })), "pad");
+    assert.equal(layerFor(describeField({})), "letters");
+    assert.equal(shiftFor(describeField({}), true), "once");
+    assert.equal(shiftFor(describeField({}), false), "off");
+    assert.equal(shiftFor(describeField({ type: "password" }), true), "off");
+    assert.equal(shiftFor(describeField({ autocapitalize: "characters" }), false), "lock");
+  });
+
+  it("raises after every space where the field capitalises by word, and never where it does not", () => {
+    assert.equal(shiftAfterSpace("off", "a ", "words"), "once");
+    assert.equal(shiftAfterSpace("off", ". ", "none"), "off");
+    assert.equal(shiftAfterChar("letters", "off", "! ", "none"), "off");
   });
 });

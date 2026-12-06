@@ -23,9 +23,9 @@ class BrowserApp extends View {
       const frames = /** @type {{ focusFrame: (id: string) => void } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
       frames?.focusFrame(id);
     }));
-    browser.useRunner((id, code) => {
-      const frames = /** @type {{ runIn: (id: string, code: string) => Promise<unknown> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
-      return frames === null ? Promise.resolve(false) : frames.runIn(id, code);
+    browser.useRunner((id, op) => {
+      const frames = /** @type {{ typeIn: (id: string, op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+      return frames === null ? Promise.resolve(false) : frames.typeIn(id, op);
     });
     this.$own(() => browser.useRunner(null));
     if (browser.tabs.value.length === 0) browser.createTab("");

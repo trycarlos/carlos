@@ -64,6 +64,13 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.enter.word {
+  font: var(--font-label);
+}
+/* The number pad: three wide keys a row, its digits larger than the letters'. */
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.pad {
+  font-size: 24px;
+}
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key svg {
   width: 20px;
   height: 20px;

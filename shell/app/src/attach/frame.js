@@ -1,13 +1,15 @@
 /**
  * @file What the page itself answers about a web frame: whether it has a controlled frame at all,
  * the script it gets on a phone so a long press opens no desktop menu, and the one helper that
- * opens a host session on a frame and its transport. The frame's data, the permission and window
- * requests and the adapter scripts are in lib/frame.js.
+ * opens a host session on a frame and its transport, and the frame as the keyboard's target for a
+ * field in its page. The frame's data, the permission and window requests and the adapter scripts
+ * are in lib/frame.js.
  */
 import host from "../controllers/host-api.js";
 import { MESSAGE_EVENT, REQUEST_EVENT } from "../lib/host-api.js";
 import { CLIENT_CODE } from "../lib/host-scripts.js";
 import { attachLightFrame } from "../lib/light-frame.js";
+import { typeCode } from "./type.js";
 
 /** @import { Installed } from "../../../contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -89,3 +91,23 @@ export const attachFrame = async (frame, record, options) => {
   (doc.head ?? doc.documentElement).append(script);
   script.remove();
 };
+
+/**
+ * Code run in each of a frame element's frames (`executeScript` with allFrames), answering what
+ * they returned; false where the element cannot run code.
+ * @param {FrameElement} frame
+ * @param {string} code
+ * @returns {Promise<unknown>}
+ */
+export const runInFrames = async (frame, code) => {
+  const run = frame.executeScript;
+  return typeof run === "function" ? run.call(frame, { code, allFrames: true }) : false;
+};
+
+/**
+ * A frame element as the keyboard's target for a field in its page: its focus given back, and each
+ * key typed in its frames (`typeCode`).
+ * @param {FrameElement & HTMLElement} frame
+ * @returns {import("../controllers/keyboard.js").KeyTarget}
+ */
+export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) => runInFrames(frame, typeCode(op)) });

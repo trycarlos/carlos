@@ -236,7 +236,7 @@ class KeyboardView extends KeyboardBase {
     });
     return html`
       <carlos-keyboard-strip .offers=${offers} .shown=${shown}></carlos-keyboard-strip>
-      <carlos-keyboard-keys .layer=${layer} .shift=${shift} .down=${down}></carlos-keyboard-keys>
+      <carlos-keyboard-keys .layer=${layer} .shift=${shift} .enter=${keyboard.enterKey.value} .extra=${keyboard.padKey.value} .down=${down}></carlos-keyboard-keys>
       <carlos-keyboard-preview .items=${previews}></carlos-keyboard-preview>
       <carlos-keyboard-variants .items=${popups}></carlos-keyboard-variants>
     `;

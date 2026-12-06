@@ -8,7 +8,7 @@ import keyboard from "../src/controllers/keyboard.js";
 import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
 import { REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js";
-import { typeCode } from "../src/lib/frame.js";
+import { typeCode, typeInto } from "../src/attach/type.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
@@ -170,6 +170,14 @@ describe("the on-screen keyboard, on the demo backend", () => {
       return originalRequest(name, payload);
     };
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    // The shell's own fields are typed in the page itself (attach/type.js): recorded on the way.
+    keyboard.usePage({
+      focus: () => undefined,
+      type: async (op) => {
+        calls.push("text" in op ? ["insertText", op.text] : ["pressKey", op.key]);
+        return typeInto(op);
+      },
+    });
     system.width.value = 390;
     lock.unlock();
     field = document.createElement("input");
@@ -325,21 +333,89 @@ describe("the on-screen keyboard, on the demo backend", () => {
     assert.equal(keyboard.shift.value, "off");
   });
 
+  /**
+   * A field of its own, focused, for what it asks of the keyboard.
+   * @param {Record<string, string>} attributes
+   * @returns {Promise<HTMLInputElement>}
+   */
+  const ownField = async (attributes) => {
+    input().blur();
+    await opened().settle();
+    const box = document.createElement("input");
+    for (const [name, value] of Object.entries(attributes)) box.setAttribute(name, value);
+    document.body.append(box);
+    box.focus();
+    await opened().settle();
+    await until(() => keyboard.shown.value && !keyboardElement().hidden);
+    captureless(keyboardElement());
+    return box;
+  };
+
+  it("opens a number field on the pad, types its digits, and goes to the letters from it", async () => {
+    const box = await ownField({ type: "number" });
+    assert.equal(keyboard.layer.value, "pad");
+    await opened().settle();
+    await tap(keyOf("char:4"));
+    await tap(keyOf("char:2"));
+    await until(() => box.value === "42");
+    await tap(keyOf("action:layer"));
+    assert.equal(keyboard.layer.value, "letters");
+    box.remove();
+  });
+
+  it("gives a phone number the pad with +", async () => {
+    const box = await ownField({ type: "tel" });
+    await opened().settle();
+    await tap(keyOf("char:+"));
+    await tap(keyOf("char:5"));
+    await until(() => box.value === "+5");
+    box.remove();
+  });
+
+  it("suggests and learns nothing in a password, and starts it without a capital", async () => {
+    const box = await ownField({ type: "password" });
+    assert.equal(keyboard.shift.value, "off");
+    for (const key of ["char:h", "char:e", "char:l"]) await tap(keyOf(key));
+    await until(() => box.value === "hel");
+    assert.deepEqual(keyboard.offers.value, ["", "", ""]);
+    box.remove();
+  });
+
+  it("labels Enter as the field asks", async () => {
+    const box = await ownField({ enterkeyhint: "send" });
+    await opened().settle();
+    const enter = keyOf("action:enter");
+    assert.equal(enter.textContent?.trim(), "Send");
+    box.remove();
+    const search = await ownField({ type: "search" });
+    await opened().settle();
+    assert.equal(keyOf("action:enter").textContent?.trim(), "Search");
+    search.remove();
+  });
+
+  it("takes what a frame says of its field: a phone number on the pad", async () => {
+    keyboard.frameField(true, { focus: () => undefined, type: async () => [true] }, { type: "tel" });
+    await opened().settle();
+    assert.equal(keyboard.layer.value, "pad");
+    assert.equal(keyboard.padKey.value, "+");
+    keyboard.fieldLeft();
+  });
+
   it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {
-    /** @type {string[]} */
-    const codes = [];
-    const target = { focus: () => undefined, run: async (/** @type {string} */ code) => { codes.push(code); return [false, true]; } };
+    /** @type {unknown[]} */
+    const ops = [];
+    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [false, true]; } };
     keyboard.frameField(true, target);
     for (const key of ["char:w", "char:o", "char:r", "char:d"]) await tap(keyOf(key));
     await tap(keyOf("action:backspace"));
-    await until(() => codes.length === 5);
-    assert.deepEqual(codes.map((code) => /const op = (.*);/.exec(code)?.[1]), ['{"text":"w"}', '{"text":"o"}', '{"text":"r"}', '{"text":"d"}', '{"key":"Backspace"}']);
+    await until(() => ops.length === 5);
+    assert.deepEqual(ops, [{ text: "w" }, { text: "o" }, { text: "r" }, { text: "d" }, { key: "Backspace" }]);
     assert.equal(recorded("insertText").length, 0, "nothing went to the shell's page");
     keyboard.fieldLeft();
   });
 
   it("falls back to the shell's page when none of the frame's frames has a field focused", async () => {
-    keyboard.frameField(true, { focus: () => undefined, run: async () => [false] });
+    keyboard.frameField(true, { focus: () => undefined, type: async () => [false] });
     await tap(keyOf("char:z"));
     await until(() => recorded("insertText").includes("z"));
     keyboard.fieldLeft();
@@ -347,7 +423,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
 
   it("drops the frame when a field of the shell's own takes the focus", async () => {
     let ran = 0;
-    keyboard.frameField(true, { focus: () => undefined, run: async () => { ran += 1; return [true]; } });
+    keyboard.frameField(true, { focus: () => undefined, type: async () => { ran += 1; return [true]; } });
     await focusField("m");
     await tap(keyOf("char:k"));
     await until(() => input().value === "mk");
@@ -355,10 +431,10 @@ describe("the on-screen keyboard, on the demo backend", () => {
   });
 
   it("stays up when a press takes the focus from the frame's field, even a key held down", async () => {
-    keyboard.frameField(true, { focus: () => undefined, run: async () => [true] });
+    keyboard.frameField(true, { focus: () => undefined, type: async () => [true] });
     await wait(900);
     const at = down(keyOf("char:q"));
-    keyboard.frameField(false, { focus: () => undefined, run: async () => [true] });
+    keyboard.frameField(false, { focus: () => undefined, type: async () => [true] });
     await wait(500);
     assert.equal(keyboard.shown.value, true, "still up while the key is held");
     point(keyboardElement(), "pointerup", at);
@@ -368,9 +444,18 @@ describe("the on-screen keyboard, on the demo backend", () => {
   });
 });
 
-describe("typing in a page's field (typeCode)", () => {
-  /** @param {Parameters<typeof typeCode>[0]} op @returns {unknown} */
-  const type = (op) => new Function("return " + typeCode(op))();
+describe("typing in a page's field (typeInto)", () => {
+  /** @param {Parameters<typeof typeInto>[0]} op @returns {unknown} */
+  const type = (op) => typeInto(op);
+
+  it("runs as the code a frame is given (typeCode), reading nothing from around it", () => {
+    const box = document.createElement("input");
+    document.body.append(box);
+    box.focus();
+    assert.equal(new Function("return " + typeCode({ text: "q" }))(), true);
+    assert.equal(box.value, "q");
+    box.remove();
+  });
 
   it("inserts at the caret, deletes before it, and says so in an input event", () => {
     const box = document.createElement("input");

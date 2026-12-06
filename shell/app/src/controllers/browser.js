@@ -39,7 +39,7 @@ import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon,
 class Browser extends Controller {
   /** @type {import("@lightstart/light/signals").Emitter<string>} */
   focusFrame = event();
-  /** Runs code in a tab's frames, as the Browser's view registers it. @type {((id: string, code: string) => Promise<unknown>) | null} */
+  /** Types a key in a tab's frames, as the Browser's view registers it. @type {((id: string, op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown>) | null} */
   _runner = null;
   /** @type {Signal<BrowserTab[]>} */
   tabs = signal(/** @type {BrowserTab[]} */ ([]));
@@ -551,18 +551,19 @@ class Browser extends Controller {
    * field (through the view's runner) and the tab's frame given its focus back before each one.
    * @param {string} id
    * @param {boolean} editing
+   * @param {import("../lib/keyboard.js").FieldAttrs | null} field the field's attributes, when one took the focus
    */
-  async _pageEdit(id, editing) {
+  async _pageEdit(id, editing, field) {
     const { default: keyboard } = await import("./keyboard.js");
     keyboard.frameField(editing, {
       focus: () => this.focusFrame.emit(id),
-      run: async (code) => (this._runner === null ? false : this._runner(id, code)),
-    });
+      type: async (op) => (this._runner === null ? false : this._runner(id, op)),
+    }, field);
   }
 
   /**
-   * How code reaches a tab's frames, from the view that holds them; null when it goes.
-   * @param {((id: string, code: string) => Promise<unknown>) | null} runner
+   * How keys reach a tab's frames, from the view that holds them; null when it goes.
+   * @param {((id: string, op: { text: string } | { key: "Backspace" | "Enter" }) => Promise<unknown>) | null} runner
    */
   useRunner(runner) {
     this._runner = runner;
@@ -585,7 +586,8 @@ class Browser extends Controller {
     if (typeof data !== "object" || data === null || Array.isArray(data)) return;
     const value = /** @type {Record<string, unknown>} */ (data);
     if (typeof value.edit === "boolean") {
-      void this._pageEdit(id, value.edit);
+      const field = typeof value.field === "object" && value.field !== null ? /** @type {import("../lib/keyboard.js").FieldAttrs} */ (value.field) : null;
+      void this._pageEdit(id, value.edit, field);
       return;
     }
     if (value.key === "Power") {

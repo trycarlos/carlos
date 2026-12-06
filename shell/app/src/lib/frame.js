@@ -102,7 +102,8 @@ export const resetZoom = (frame) => {
 /**
  * The script that tells the shell when a field in a frame takes or loses the focus (and takes it
  * again when the page comes back into view): a console line carrying the frame's token and
- * `{ "edit": true | false }`, which the shell's frame hears as a console message. It runs in the
+ * `{ "edit": true, "field": { its attributes } }` or `{ "edit": false }`, which the shell's frame
+ * hears as a console message. It runs in the
  * content scripts' own world, so the page cannot read the token to speak for it.
  * @param {string} token
  * @returns {string}
@@ -110,111 +111,17 @@ export const resetZoom = (frame) => {
 export const fieldScript = (token) => `(() => {
   const token = ${JSON.stringify(token)};
   const editable = (node) => node instanceof Element && (node.isContentEditable || node.matches("input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], input[type=tel], textarea"));
+  const attrs = (node) => ({ tag: node.tagName.toLowerCase(), type: node.getAttribute("type") || "", inputmode: node.getAttribute("inputmode") || "", enterkeyhint: node.getAttribute("enterkeyhint") || "", autocapitalize: node.getAttribute("autocapitalize") || "", autocorrect: node.getAttribute("autocorrect") || "", spellcheck: node.getAttribute("spellcheck") || "", multiline: node instanceof HTMLTextAreaElement || node.isContentEditable });
   addEventListener("focusin", (event) => {
-    if (editable(event.target)) console.log(token + JSON.stringify({ edit: true }));
+    if (editable(event.target)) console.log(token + JSON.stringify({ edit: true, field: attrs(event.target) }));
   }, true);
   addEventListener("focusout", (event) => {
     if (editable(event.target)) console.log(token + JSON.stringify({ edit: false }));
   }, true);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && editable(document.activeElement)) console.log(token + JSON.stringify({ edit: true }));
+    if (document.visibilityState === "visible" && editable(document.activeElement)) console.log(token + JSON.stringify({ edit: true, field: attrs(document.activeElement) }));
   });
 })();`;
-
-/**
- * What carlOS's keyboard does in a frame's focused field, as `executeScript` code run in each of
- * its frames: a key's events (a page that cancels the keydown handles the key itself), then the
- * edit at the caret and the input event, so the text lands whether or not the frame has the focus
- * (a tap on the keyboard takes it, and giving it back by focusing the frame element does not reach
- * the page inside: text sent to the shell's own page then went nowhere after the first key).
- * Enter submits a one-line field's form and breaks the line in a text area or an editable element.
- * The script answers true where a field took it, false where none is focused.
- * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
- * @returns {string}
- */
-export const typeCode = (op) => `(() => {
-  const op = ${JSON.stringify(op)};
-  let el = document.activeElement;
-  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
-  const field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
-  if (!el || (!field && !el.isContentEditable) || el.readOnly || el.disabled) return false;
-  const name = "key" in op ? op.key : op.text;
-  const single = "key" in op || [...op.text].length === 1;
-  const codes = { Backspace: 8, Enter: 13 };
-  const keyEvent = (type) => el.dispatchEvent(new KeyboardEvent(type, { key: name, code: "key" in op ? name : "", keyCode: codes[name] ?? 0, which: codes[name] ?? 0, bubbles: true, cancelable: true, composed: true }));
-  if (single && !keyEvent("keydown")) {
-    keyEvent("keyup");
-    return true;
-  }
-  if (op.key === "Enter" && el instanceof HTMLInputElement) {
-    keyEvent("keypress");
-    keyEvent("keyup");
-    const form = el.form;
-    if (form) {
-      if (typeof form.requestSubmit === "function") form.requestSubmit();
-      else form.submit();
-    }
-    return true;
-  }
-  const text = op.key === "Enter" ? "\\n" : "text" in op ? op.text : "";
-  const inputType = op.key === "Backspace" ? "deleteContentBackward" : op.key === "Enter" ? "insertLineBreak" : "insertText";
-  const data = op.key === "Backspace" ? null : text;
-  const before = el.dispatchEvent(new InputEvent("beforeinput", { inputType, data, bubbles: true, cancelable: true, composed: true }));
-  if (before) {
-    if (field) {
-      let start = null;
-      let end = null;
-      try {
-        start = el.selectionStart;
-        end = el.selectionEnd;
-      } catch {}
-      if (start === null || end === null) {
-        el.value = op.key === "Backspace" ? el.value.slice(0, -1) : el.value + text;
-      } else if (op.key === "Backspace") {
-        if (start === end && start > 0) el.setRangeText("", start - 1, end, "end");
-        else if (start !== end) el.setRangeText("", start, end, "end");
-      } else el.setRangeText(text, start, end, "end");
-    } else {
-      const selection = el.ownerDocument.getSelection();
-      if (selection && selection.rangeCount > 0) {
-        if (op.key === "Backspace" && selection.isCollapsed) selection.modify("extend", "backward", "character");
-        const range = selection.getRangeAt(0);
-        range.deleteContents();
-        if (text.length > 0) {
-          const node = el.ownerDocument.createTextNode(text);
-          range.insertNode(node);
-          range.setStartAfter(node);
-          range.collapse(true);
-          selection.removeAllRanges();
-          selection.addRange(range);
-        }
-      }
-    }
-    el.dispatchEvent(new InputEvent("input", { inputType, data, bubbles: true, composed: true }));
-  }
-  if (single) keyEvent("keyup");
-  return true;
-})()`;
-
-/**
- * Code run in each of a frame element's frames (`executeScript` with allFrames), answering what
- * they returned; false where the element cannot run code.
- * @param {FrameElement} frame
- * @param {string} code
- * @returns {Promise<unknown>}
- */
-export const runInFrames = async (frame, code) => {
-  const run = frame.executeScript;
-  return typeof run === "function" ? run.call(frame, { code, allFrames: true }) : false;
-};
-
-/**
- * A frame element as the keyboard's target for a field in its page: its focus given back, and the
- * keys' code run in its frames.
- * @param {FrameElement & HTMLElement} frame
- * @returns {{ focus: () => void, run: (code: string) => Promise<unknown> }}
- */
-export const frameTarget = (frame) => ({ focus: () => frame.focus(), run: (code) => runInFrames(frame, code) });
 
 /**
  * Whether a frame's `executeScript` answer says a field took what was typed (one answer a frame).
@@ -239,17 +146,19 @@ export const fieldScripts = (token, urlPatterns = ["http://*/*", "https://*/*"])
 }];
 
 /**
- * What a frame's console line says about its fields: true when one took the focus, false when it
- * lost it, null when the line is not the frame's (another token, or not about a field).
+ * What a frame's console line says about its fields: a field took the focus (with its attributes)
+ * or one lost it; null when the line is not the frame's token's.
  * @param {string} token
  * @param {unknown} message
- * @returns {boolean | null}
+ * @returns {{ edit: boolean, field: import("./keyboard.js").FieldAttrs | null } | null}
  */
 export const fieldEdit = (token, message) => {
   if (typeof message !== "string" || token.length === 0 || !message.startsWith(token)) return null;
   try {
     const value = JSON.parse(message.slice(token.length));
-    return typeof value === "object" && value !== null && typeof value.edit === "boolean" ? value.edit : null;
+    if (typeof value !== "object" || value === null || typeof value.edit !== "boolean") return null;
+    const field = typeof value.field === "object" && value.field !== null ? value.field : null;
+    return { edit: value.edit, field };
   } catch {
     return null;
   }

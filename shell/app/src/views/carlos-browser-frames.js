@@ -5,7 +5,9 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
-import { FRAME_READY, runInFrames } from "../lib/frame.js";
+import { FRAME_READY } from "../lib/frame.js";
+import { runInFrames } from "../attach/frame.js";
+import { typeCode } from "../attach/type.js";
 import { hasControlledFrame } from "../attach/frame.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { opensInFrame } from "../lib/browser.js";
@@ -77,14 +79,14 @@ class BrowserFrames extends View.props({
   }
 
   /**
-   * Runs code in each frame of a tab's page (the keyboard's typing), answering what they returned.
+   * Types a key in each frame of a tab's page (the keyboard's), answering what they returned.
    * @param {string} id
-   * @param {string} code
+   * @param {{ text: string } | { key: "Backspace" | "Enter" }} op
    * @returns {Promise<unknown>}
    */
-  async runIn(id, code) {
+  async typeIn(id, op) {
     const frame = this.$('[data-tab="' + id + '"]');
-    return frame === null ? false : runInFrames(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), code);
+    return frame === null ? false : runInFrames(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), typeCode(op));
   }
 
   /** @param {string} id */

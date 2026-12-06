@@ -7,7 +7,8 @@ import windows from "../controllers/windows.js";
 import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
 import { opensInFrame } from "../lib/browser.js";
-import { FRAME_READY, adapterScripts, fieldEdit, fieldScripts, frameTarget, handlePermission, newWindowRequest, resetZoom } from "../lib/frame.js";
+import { FRAME_READY, adapterScripts, fieldEdit, fieldScripts, handlePermission, newWindowRequest, resetZoom } from "../lib/frame.js";
+import { frameTarget } from "../attach/frame.js";
 import { hasControlledFrame, noMenuScripts, attachFrame } from "../attach/frame.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn } from "../lib/installed.js";
@@ -143,7 +144,7 @@ class AppSite extends View {
     if (frame instanceof HTMLElement) {
       const editing = fieldEdit(this._fieldTokens.get(frame) ?? "", message);
       if (editing !== null) {
-        keyboard.frameField(editing, frameTarget(/** @type {FrameElement & HTMLElement} */ (frame)));
+        keyboard.frameField(editing.edit, frameTarget(/** @type {FrameElement & HTMLElement} */ (frame)), editing.field);
         return;
       }
     }

@@ -252,7 +252,13 @@ Each step ends tested, measured where it claims something, and checked on the ph
    choice per component stays in its controller (lock-look, home-look) until then.
 3. **Text delivery and the field, for every keyboard.** The one delivery for every field, the
    shell's own included; the field described (`keyboard.field`); the current built-in keyboard
-   using them.
+   using them. *Done (2026-12-06):* `attach/type.js`'s `typeInto` types a key into the focused
+   field of the document it runs in, called directly in the shell's page and run as code in a
+   frame's (Chromium's own input only when neither had a field); a field is described from its
+   attributes (`describeField`: its kind, its Enter, how it capitalises, whether to suggest), a
+   frame's field script sending them as its field takes the focus; the keyboard opens a number or
+   a phone number on a number pad, labels Enter as the field asks, and suggests and learns nothing
+   in a password, an address or a number.
 4. **The keyboard's contract, measured.** `keyboard.*` in the host API and `@carlos/host/keyboard`;
    the current keyboard moved into `apps/keyboard-carlos` behind it; the touch-to-text time measured
    on the phone against today's. The decision on the frame's cost is made here.

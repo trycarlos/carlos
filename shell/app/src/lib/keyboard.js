@@ -1,19 +1,37 @@
 /**
  * @file The on-screen keyboard's rules, away from the DOM: the two layouts, the accents and symbols
  * a held key offers, which characters count as a word, the sentence endings that shift the next
- * letter, the shift tap's once/lock cycle, and the double space that becomes a full stop. The
+ * letter, the shift tap's once/lock cycle, the double space that becomes a full stop, and what a
+ * field is (its kind, its Enter, how it capitalises, whether to suggest and learn). The
  * keyboard can't read a page's field, so it also knows how to read the word before a caret in one
  * of the shell's own fields.
  */
 
-/** @typedef {"letters" | "symbols"} Layer */
+/** @typedef {"letters" | "symbols" | "pad"} Layer */
+/** @typedef {"text" | "password" | "email" | "number" | "tel" | "url" | "search"} FieldKind */
+/** @typedef {"enter" | "done" | "go" | "next" | "previous" | "search" | "send"} EnterKey */
+/** @typedef {"sentences" | "words" | "characters" | "none"} Capitalize */
+/**
+ * What a field asks of the keyboard: its kind, what Enter does, how it capitalises, and whether
+ * the keyboard may suggest words and learn what is typed (never in a password, an address or a
+ * number).
+ * @typedef {{ kind: FieldKind, enter: EnterKey, capitalize: Capitalize, suggest: boolean }} FieldInfo
+ */
+/**
+ * A field's attributes as read from it, in the shell's page or a frame's (the field script).
+ * @typedef {{ tag?: string, type?: string, inputmode?: string, enterkeyhint?: string, autocapitalize?: string, autocorrect?: string, spellcheck?: string, multiline?: boolean }} FieldAttrs
+ */
 /** @typedef {"off" | "once" | "lock"} Shift */
 
 /** @type {ReadonlyArray<string>} */
 export const LETTERS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 /** @type {ReadonlyArray<string>} */
 export const SYMBOLS = ["1234567890", "@#$%&-+()/", "*\"':;!?"];
-export const EDITABLE = "input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], textarea, [contenteditable=''], [contenteditable=true]";
+/** The number pad's rows, and the keys beside 0 for a number and for a phone number. @type {ReadonlyArray<string>} */
+export const PAD = ["123", "456", "789"];
+export const PAD_NUMBER = ".";
+export const PAD_TEL = "+";
+export const EDITABLE = "input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], input[type=tel], textarea, [contenteditable=''], [contenteditable=true]";
 export const REPEAT_DELAY = 400;
 export const REPEAT_EVERY = 60;
 export const VARIANT_DELAY = 400;
@@ -42,6 +60,7 @@ const SYMBOL_VARIANTS = { "-": "–—", ".": "…", "?": "¿", "!": "¡", $: "�
  * @returns {string[]}
  */
 export const variantsFor = (layer, char, shift) => {
+  if (layer === "pad") return [];
   if (layer === "letters") {
     const list = LETTER_VARIANTS[char.toLowerCase()];
     if (list === undefined) return [];
@@ -50,6 +69,58 @@ export const variantsFor = (layer, char, shift) => {
   const list = SYMBOL_VARIANTS[char];
   return list === undefined ? [] : [...list];
 };
+
+/** @type {ReadonlyArray<EnterKey>} */
+const ENTER_KEYS = ["enter", "done", "go", "next", "previous", "search", "send"];
+
+/**
+ * What a field asks of the keyboard, from its attributes: `type` and `inputmode` give its kind,
+ * `enterkeyhint` its Enter (a search field's is Search), `autocapitalize` how it capitalises (an
+ * address, a number or a password never), and `autocorrect` and `spellcheck` whether words are
+ * suggested (never where the kind is not prose).
+ * @param {FieldAttrs} attrs
+ * @returns {FieldInfo}
+ */
+export const describeField = (attrs) => {
+  const type = (attrs.type ?? "").toLowerCase();
+  const mode = (attrs.inputmode ?? "").toLowerCase();
+  /** @type {FieldKind} */
+  const kind = type === "password" ? "password"
+    : type === "number" || mode === "numeric" || mode === "decimal" ? "number"
+      : type === "tel" || mode === "tel" ? "tel"
+        : type === "email" || mode === "email" ? "email"
+          : type === "url" || mode === "url" ? "url"
+            : type === "search" || mode === "search" ? "search"
+              : "text";
+  const hint = /** @type {EnterKey} */ ((attrs.enterkeyhint ?? "").toLowerCase());
+  const enter = ENTER_KEYS.includes(hint) ? hint : kind === "search" ? "search" : "enter";
+  const prose = kind === "text" || kind === "search";
+  const asked = (attrs.autocapitalize ?? "").toLowerCase();
+  /** @type {Capitalize} */
+  const capitalize = !prose || kind === "search" || asked === "off" || asked === "none" ? "none"
+    : asked === "words" || asked === "characters" ? asked : "sentences";
+  const suggest = prose && (attrs.autocorrect ?? "").toLowerCase() !== "off" && (attrs.spellcheck ?? "") !== "false";
+  return { kind, enter, capitalize, suggest };
+};
+
+/** A field nothing is known of: prose, capitalised by sentence, Enter as Enter. @type {FieldInfo} */
+export const PLAIN_FIELD = Object.freeze({ kind: "text", enter: "enter", capitalize: "sentences", suggest: true });
+
+/**
+ * The layer a field opens on: the number pad for a number or a phone number, else the letters.
+ * @param {FieldInfo} info
+ * @returns {Layer}
+ */
+export const layerFor = (info) => (info.kind === "number" || info.kind === "tel" ? "pad" : "letters");
+
+/**
+ * The shift a field starts with: a sentence's capital in an empty field that capitalises by
+ * sentence or word, the lock where it capitalises every character, else off.
+ * @param {FieldInfo} info
+ * @param {boolean} empty
+ * @returns {Shift}
+ */
+export const shiftFor = (info, empty) => (info.capitalize === "characters" ? "lock" : empty && (info.capitalize === "sentences" || info.capitalize === "words") ? "once" : "off");
 
 /**
  * Whether a typed character belongs to the word being typed (a letter or an apostrophe).
@@ -66,25 +137,33 @@ export const isSentenceEnd = (typed) => SENTENCE_ENDS.includes(typed);
 
 /**
  * What the shift is after a character is typed: a once shift goes after a letter, and a sentence
- * ending raises the next letter; a lock stays until shift is tapped (a password's capitals).
+ * ending raises the next letter where the field capitalises by sentence; a lock stays until shift
+ * is tapped (a password's capitals).
  * @param {Layer} layer
  * @param {Shift} shift
  * @param {string} typed the last two characters typed, after this one
+ * @param {Capitalize} [capitalize]
  * @returns {Shift}
  */
-export const shiftAfterChar = (layer, shift, typed) => {
+export const shiftAfterChar = (layer, shift, typed, capitalize = "sentences") => {
   if (layer !== "letters" || shift === "lock") return shift;
   const next = shift === "once" ? "off" : shift;
-  return isSentenceEnd(typed) ? "once" : next;
+  return capitalize === "sentences" && isSentenceEnd(typed) ? "once" : next;
 };
 
 /**
- * What the shift is after a space: a sentence ending raises the next letter, a lock stays.
+ * What the shift is after a space: a sentence ending raises the next letter where the field
+ * capitalises by sentence, every space where it capitalises by word; a lock stays.
  * @param {Shift} shift
  * @param {string} typed the last two characters typed, after the space
+ * @param {Capitalize} [capitalize]
  * @returns {Shift}
  */
-export const shiftAfterSpace = (shift, typed) => (shift !== "lock" && isSentenceEnd(typed) ? "once" : shift);
+export const shiftAfterSpace = (shift, typed, capitalize = "sentences") => {
+  if (shift === "lock") return shift;
+  if (capitalize === "words") return "once";
+  return capitalize === "sentences" && isSentenceEnd(typed) ? "once" : shift;
+};
 
 /**
  * What a tap on shift does: off to once, a second tap on a once the tap made locks it (the capitals
