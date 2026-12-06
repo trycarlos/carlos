@@ -1,0 +1,168 @@
+# Updates, the root helper and sudo
+
+carlOS runs the session as `user`; updates and a rollback need root. This is how that happens
+without giving the user root: a small OpenRC service with fixed verbs, and a repository line that
+names a channel. It is the design of `packaging/apk/carlos/carlos-root`, `carlos-root.initd` and
+the Updates page, and it says what the phone tests cannot cover.
+
+## The root helper: `carlos-root`
+
+`carlos` ships `/usr/lib/carlos/carlos-root` (a busybox-ash handler) and
+`/etc/init.d/carlos-root` (OpenRC). At boot the service makes the tree:
+
+```
+/run/carlos-root/                 root:root 0755
+/run/carlos-root/requests/        root:carlos-root 0770   the session's user may write here
+/run/carlos-root/state.json       root:root 0644         everyone may read the answer
+/run/carlos-root/lock/            root:root               one verb at a time
+/var/lib/carlos-root/previous/    root:root 0700          the carlos package kept for rollback
+```
+
+The `carlos` package's post-install creates the `carlos-root` group and adds the device's user
+(the image's uid 10000, else the first ordinary user) to it. Nothing else is in the group. A file
+in `requests/` is a request; only its *name* is read, never its contents.
+
+The service runs `busybox inotifyd` on `requests:n` (new files). busybox calls the handler as
+`PROG ACTUAL_EVENTS FILEn [SUBFILE]`, so `carlos-root` is started with the event, the watched
+directory and the new file's name as `$1`, `$2`, `$3`. The handler removes the request first, so a
+crash cannot replay it, then runs one verb under the lock directory.
+
+Only these names mean anything:
+
+| Verb | What it does |
+|---|---|
+| `check` | `apk update`, then lists `apk version -l '<'` (carlOS's packages among them) |
+| `install` | keeps the installed carlos apk, then `apk upgrade` |
+| `rollback` | `apk add` of the kept carlos apk |
+| `channel-stable` | points carlOS's `/etc/apk/repositories` line at stable |
+| `channel-testing` | points it at testing |
+
+Anything else is logged (`logger -t carlos-root`) and removed, never run. The handler never reads a
+request's contents as commands.
+
+## The state file
+
+Every verb writes `/run/carlos-root/state.json` atomically (a temporary file in the same directory,
+then `mv`):
+
+```json
+{
+  "state": "idle",
+  "available": "0.2.1-r1",
+  "message": "2 updates are available.",
+  "checked": 1765000000000,
+  "previous": "0.2.0-r13",
+  "changes": [
+    { "name": "carlos", "from": "0.2.0-r13", "to": "0.2.1-r1" },
+    { "name": "musl", "from": "1.2.5-r0", "to": "1.2.5-r1" }
+  ]
+}
+```
+
+`state` is `idle`, `checking`, `installing`, `installed` or `error`; `available` is the new carlos
+version when there is one; `previous` is the carlos version a rollback would put back (empty when
+there is none); `changes` is what an install would change. `checked` is milliseconds since the
+epoch. A malformed or missing file reads as idle, with no changes and no previous version.
+
+## Rollback
+
+Before an install that upgrades `carlos`, the handler learns the installed version (`apk info -v
+carlos`), clears `/var/lib/carlos-root/previous/`, and keeps that one package there: from
+`/var/cache/apk` when it is still there, else `apk fetch -o` it from the signed repository. Only
+the last previous package is kept (`carlos-apk-cache` otherwise empties the apk cache after every
+transaction). `rollback` runs `apk add /var/lib/carlos-root/previous/carlos-<v>.apk`: signatures
+are still checked against `/etc/apk/keys/carlos-packages.rsa.pub`, so neither the fetch nor the
+rollback needs `--allow-untrusted`, and the used file is removed.
+
+The limit is deliberate: *only the `carlos` package* goes back, not Alpine's or postmarketOS's
+packages that the same install upgraded. A bad Alpine package is undone by installing its older
+version by hand; carlOS's own pieces are what has a one-tap way back.
+
+## Channels
+
+carlOS's repository is added by `postmarketos-ui-carlos` as
+
+```
+https://packages.trycarlos.dev/alpine/v3.24/carlos
+```
+
+Stable is that line; testing is the same repository's `testing/` subdirectory:
+
+```
+https://packages.trycarlos.dev/alpine/v3.24/carlos/testing
+```
+
+`channel-stable` and `channel-testing` rewrite that one line (leaving every other repository line
+alone). The backend reads the channel from the line, so the page and the helper agree. Publishing
+must produce the `testing/` path for this to be a real channel; that is the release script's work,
+not this helper's.
+
+## The backend
+
+`shell/src/settings.ts` writes the request files and reads the answer:
+
+- requests: `/run/carlos-root/requests/check`, `install`, `rollback`, `channel-stable`,
+  `channel-testing` (`SettingsOptions.requestsDir` in tests);
+- state: `/run/carlos-root/state.json` (`SettingsOptions.updateState`);
+- channel: `/etc/apk/repositories` (`SettingsOptions.repositories`).
+
+`checkUpdates()`, `installUpdate()`, `rollbackUpdate()` and `setUpdateChannel(channel)` write the
+request and answer at once with `state: "checking"` or `"installing"` (the channel change answers
+the new channel); the page polls `updates()` every two seconds while it is busy, as before.
+`updates()` returns the contract's `Updates`: `current`, `available`, `state`, `message`,
+`checked`, `server`, plus `channel`, `changes` and `previous`. The version is `IMAGE_VERSION` from
+`/etc/os-release` when an image names it, else a packaged carlOS's `VERSION_ID`.
+
+## No passwordless sudo
+
+The images used to write `user ALL=(ALL) NOPASSWD: ALL`, which made anything running as the user
+root without a question. Now nothing makes the user root (`scripts/phone-image`):
+
+- sudo-rs, postmarketOS's recommended sudo, is left out of the image;
+- doas's `permit` rules are removed;
+- root's own password is locked (`root:!`).
+
+The user still has no password on a fresh image (the shadow entry is emptied, as before), because
+the lock's PIN is the account's password, checked by the setuid `unix_chkpwd` (`shell/src/auth.ts`):
+with no password the lock is a swipe, until the person sets a PIN. With no sudo and no doas, a
+passwordless account is not a way to root. `carlos-root` reaches root only through its fixed verbs
+and reads no request's contents.
+
+A development image (`CARLOS_DEV_SUDO=1`) gets sudo-rs and `user ALL=(ALL) ALL`, which asks for the
+account's password: it works once a PIN is set.
+
+Still to build: setting the PIN from carlOS (onboarding and Settings › Lock), which changes the
+account's password. Never put a password or a PIN in a file, a command or a commit.
+
+## The page
+
+Settings › Updates shows the current version and server, a Stable / Testing choice, the `changes`
+list ("What would change"), Check, Install, and "Go back to `<previous>`" whenever the helper
+reports a previous version. The words are short: the state line comes from `updatesState` in
+`shell/app/src/lib/settings.js`, with the changes count when no carlos version is named.
+
+## Tests
+
+- `shell/test/settings.test.ts`: the request file names (`check`, `install`, `rollback`,
+  `channel-testing`), every field of the state file (including `previous` and `changes`), a
+  malformed file read as idle, and the channel from a fake `/etc/apk/repositories`.
+- `shell/test/carlos-root.test.ts` (`node --test test/carlos-root.test.ts` in `shell/`): the shell
+  script itself, run with `sh` against a temporary tree, with fake `apk` and `logger` first on
+  `PATH`. It covers an unknown verb ignored, `check` writing state from `apk version` output, the
+  lock refusing a second run, `install` keeping the previous apk, `rollback` adding it, and the
+  channel line switching. It lives under `shell/test/` because that is where the backend's tests
+  run (Node with `node --test`, no Alpine VM needed).
+- `shell/app/test/settings.test.js`: the updates line, including the changes count.
+
+## Not verified without a phone
+
+- That Alpine's busybox really has `inotifyd` and calls the handler with the documented arguments,
+  and that OpenRC's `command_background` + `pidfile` supervises it as intended.
+- That `apk version -l '<'` on Alpine 3.24 (apk-tools 3) prints the shape the parser expects:
+  `name-version < version [tag]`. A format change would leave `changes` empty.
+- That `apk add` of a local, older, signed carlos apk downgrades cleanly; and that
+  `apk fetch -o DIR carlos=<version>` names the file `carlos-<version>.apk`.
+- That the group and the 0770 directory are enough for the session's user to write only requests,
+  and that `/run` is mounted tmpfs so the service's start recreates the tree each boot.
+- That the published repository will have a `testing/` path, and that the stable line keeps
+  serving.

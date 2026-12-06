@@ -1,0 +1,272 @@
+#!/bin/sh
+# carlos-root: carlOS's root helper, run by the carlos-root OpenRC service. busybox inotifyd calls
+# it as `carlos-root EVENT WATCHED_DIR SUBFILE` for each file created in /run/carlos-root/requests/;
+# the file's name is the verb, its contents are never read. Only these names mean anything:
+#
+#   check            apk update, then list what can be upgraded (carlOS's packages first)
+#   install          apk upgrade, keeping the previous carlos package for a rollback
+#   rollback         reinstall the carlos package kept in /var/lib/carlos-root/previous
+#   channel-stable   point carlOS's repository line at the stable channel
+#   channel-testing  point carlOS's repository line at the testing channel
+#
+# One verb runs at a time (a lock directory). The result is written to state.json atomically:
+#   { state, available, message, checked, previous, changes: [{ name, from, to }] }
+# and every step is logged to syslog as carlos-root. The paths and the commands are fields so the
+# test runs it against a temporary tree and fake apk/logger commands.
+set -eu
+
+log() { logger -t carlos-root "$*" 2>/dev/null || :; }
+
+dir=${CARLOS_ROOT_DIR:-/run/carlos-root}
+requests=$dir/requests
+state=$dir/state.json
+previous_dir=${CARLOS_ROOT_PREVIOUS:-/var/lib/carlos-root/previous}
+cache=${CARLOS_ROOT_CACHE:-/var/cache/apk}
+lock=$dir/lock
+repositories=${CARLOS_ROOT_REPOSITORIES:-/etc/apk/repositories}
+repo=${CARLOS_ROOT_REPO:-https://packages.trycarlos.dev}
+
+# inotifyd passes the event, the watched directory and the new file's name. A person (and the test)
+# may pass the verb first instead.
+event=${1:-}
+watched=${2:-}
+verb=${3:-}
+if [ -z "$verb" ]; then
+  case $event in
+    check|install|rollback|channel-stable|channel-testing) verb=$event ;;
+  esac
+fi
+
+now_ms() { echo $(( $(date +%s) * 1000 )); }
+
+json_safe() {
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\r\n'
+}
+
+write_state() {
+  wanted=$1
+  available=$2
+  message=$3
+  checked=$4
+  previous=$5
+  changes=$6
+  mkdir -p "$dir"
+  temporary=$state.tmp.$$
+  printf '{"state":"%s","available":"%s","message":"%s","checked":%s,"previous":"%s","changes":%s}\n' \
+    "$(json_safe "$wanted")" "$(json_safe "$available")" "$(json_safe "$message")" \
+    "$checked" "$(json_safe "$previous")" "$changes" > "$temporary"
+  chmod 0644 "$temporary"
+  mv -f "$temporary" "$state"
+}
+
+# The previous field of the state as it stands, so a check or channel change keeps it.
+state_previous() {
+  sed -n 's/.*"previous":"\([^"]*\)".*/\1/p' "$state" 2>/dev/null | head -1
+}
+
+# Each apk line looks like `carlos-0.2.0-r13 < 0.2.0-r14 carlos` (apk-tools 3) or the same without
+# the trailing repository tag. The name is the part before the last -<digit>; the old version is the
+# rest. Writes name, from and to, tab-separated, to the file named by $1.
+collect_changes() {
+  parts=$1
+  : > "$parts"
+  while read -r namever operation to rest; do
+    [ -n "${namever:-}" ] || continue
+    [ "${operation:-}" = "<" ] || continue
+    case $namever in
+      *-r[0-9]*) ;;
+      *) continue ;;
+    esac
+    revision=${namever##*-r}
+    trimmed=${namever%-r*}
+    name=${trimmed%-*}
+    from=${trimmed##*-}-r$revision
+    [ -n "$name" ] || continue
+    printf '%s\t%s\t%s\n' "$name" "$from" "$to" >> "$parts"
+  done
+}
+
+changes_json() {
+  parts=$1
+  first=1
+  printf '['
+  while IFS='	' read -r name from to; do
+    [ -n "${name:-}" ] || continue
+    if [ "$first" -eq 1 ]; then first=0; else printf ','; fi
+    printf '{"name":"%s","from":"%s","to":"%s"}' \
+      "$(json_safe "$name")" "$(json_safe "$from")" "$(json_safe "$to")"
+  done < "$parts"
+  printf ']'
+}
+
+carlos_to() {
+  awk -F '\t' '$1 == "carlos" { print $3; exit }' "$1"
+}
+
+# carlOS's own packages are shown before Alpine's.
+carlos_first() {
+  parts=$1
+  sorted=$parts.sorted
+  { grep -E '^carlos' "$parts" 2>/dev/null || :; grep -v -E '^carlos' "$parts" 2>/dev/null || :; } > "$sorted"
+  mv -f "$sorted" "$parts"
+}
+
+installed_carlos() {
+  version=$(apk info -v carlos 2>/dev/null | sed -n 's/^carlos-//p' | head -1)
+  if [ -z "$version" ]; then
+    version=$(apk list --installed carlos 2>/dev/null | awk 'NR == 1 { sub(/^carlos-/, "", $1); print $1 }')
+  fi
+  printf '%s' "$version"
+}
+
+do_check() {
+  previous=$(state_previous)
+  write_state checking "" "Checking for updates…" 0 "$previous" "[]"
+  if ! apk update >/dev/null 2>&1; then
+    write_state error "" "Could not refresh the package lists." "$(now_ms)" "$previous" "[]"
+    log "check: apk update failed"
+    return 0
+  fi
+  parts=$dir/changes.parts.$$
+  apk version -l '<' 2>/dev/null | collect_changes "$parts" || :
+  carlos_first "$parts"
+  changes=$(changes_json "$parts")
+  available=$(carlos_to "$parts")
+  count=$(wc -l < "$parts" | tr -d ' ')
+  rm -f "$parts"
+  if [ "$count" -eq 0 ]; then
+    write_state idle "" "Up to date." "$(now_ms)" "$previous" "[]"
+    log "check: up to date"
+    return 0
+  fi
+  if [ "$count" -eq 1 ]; then message="1 update is available."; else message="$count updates are available."; fi
+  write_state idle "$available" "$message" "$(now_ms)" "$previous" "$changes"
+  log "check: $message"
+}
+
+do_install() {
+  version=$(installed_carlos)
+  previous=""
+  if [ -n "$version" ]; then
+    mkdir -p "$previous_dir"
+    rm -f "$previous_dir"/carlos-*.apk
+    kept=$previous_dir/carlos-$version.apk
+    if [ -f "$cache/carlos-$version.apk" ]; then
+      cp "$cache/carlos-$version.apk" "$kept"
+    else
+      apk fetch -o "$previous_dir" "carlos=$version" >/dev/null 2>&1 || :
+    fi
+    [ -f "$kept" ] && previous=$version
+  fi
+  parts=$dir/changes.parts.$$
+  apk version -l '<' 2>/dev/null | collect_changes "$parts" || :
+  carlos_first "$parts"
+  changes=$(changes_json "$parts")
+  available=$(carlos_to "$parts")
+  rm -f "$parts"
+  write_state installing "" "Installing updates…" "$(now_ms)" "$previous" "$changes"
+  if apk upgrade >"$dir/install.log" 2>&1; then
+    installed=$(installed_carlos)
+    write_state installed "$installed" "Updates installed. Restart to use them." "$(now_ms)" "$previous" "$changes"
+    log "installed ${installed:-updates}; previous carlos ${previous:-none}"
+  else
+    message=$(tail -n 1 "$dir/install.log" 2>/dev/null || echo "apk upgrade failed")
+    write_state error "" "Could not install: $message" "$(now_ms)" "$previous" "$changes"
+    log "install failed: $message"
+  fi
+  rm -f "$dir/install.log"
+}
+
+do_rollback() {
+  kept=""
+  for candidate in "$previous_dir"/carlos-*.apk; do
+    [ -f "$candidate" ] || continue
+    kept=$candidate
+  done
+  if [ -z "$kept" ]; then
+    write_state error "" "There is no previous version to go back to." "$(now_ms)" "" "[]"
+    log "rollback: no previous carlos package"
+    return 0
+  fi
+  name=$(basename "$kept")
+  version=${name#carlos-}
+  version=${version%.apk}
+  write_state installing "" "Going back to carlos $version…" "$(now_ms)" "$version" "[]"
+  if apk add "$kept" >"$dir/rollback.log" 2>&1; then
+    rm -f "$kept"
+    write_state installed "$version" "Went back to carlos $version. Restart to use it." "$(now_ms)" "" "[]"
+    log "rolled back to carlos $version"
+  else
+    message=$(tail -n 1 "$dir/rollback.log" 2>/dev/null || echo "apk add failed")
+    write_state error "$version" "Could not go back: $message" "$(now_ms)" "$version" "[]"
+    log "rollback failed: $message"
+  fi
+  rm -f "$dir/rollback.log"
+}
+
+do_channel() {
+  channel=$1
+  current=$(grep -E '^https://packages.trycarlos.dev/.*/carlos' "$repositories" 2>/dev/null | head -1 || :)
+  base=${current%/stable}
+  base=${base%/testing}
+  if [ -z "$base" ]; then
+    release=$(cut -d. -f1,2 /etc/alpine-release 2>/dev/null || echo "")
+    base=$repo/alpine/v$release/carlos
+    [ "$release" = "" ] && base=$repo/alpine/v3.24/carlos
+  fi
+  if [ "$channel" = "testing" ]; then line=$base/testing; else line=$base; fi
+  mkdir -p "$(dirname "$repositories")"
+  temporary=$repositories.tmp.$$
+  grep -v -E '^https://packages.trycarlos.dev/.*/carlos' "$repositories" > "$temporary" 2>/dev/null || :
+  printf '%s\n' "$line" >> "$temporary"
+  cat "$temporary" > "$repositories"
+  rm -f "$temporary"
+  write_state idle "" "Updates come from the $channel channel." "$(now_ms)" "$(state_previous)" "[]"
+  log "channel set to $channel ($line)"
+}
+
+case $verb in
+  check|install|rollback|channel-stable|channel-testing) ;;
+  *)
+    if [ -n "$verb" ]; then
+      log "ignoring unknown request: $verb"
+      case $verb in
+        */*|.*) ;;
+        *) rm -f -- "$requests/$verb" 2>/dev/null || : ;;
+      esac
+    fi
+    exit 0
+    ;;
+esac
+
+# The request goes before the work, so a crash cannot replay it.
+rm -f -- "$requests/$verb" 2>/dev/null || :
+
+mkdir -p "$dir"
+if mkdir "$lock" 2>/dev/null; then
+  :
+else
+  holder=$(cat "$lock/pid" 2>/dev/null || echo "")
+  if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null; then
+    log "busy, ignoring $verb"
+    exit 0
+  fi
+  rm -rf "$lock"
+  if ! mkdir "$lock" 2>/dev/null; then
+    log "busy, ignoring $verb"
+    exit 0
+  fi
+fi
+printf '%s\n' "$$" > "$lock/pid"
+cleanup() { rm -rf "$lock"; }
+trap cleanup EXIT INT TERM HUP
+
+case $verb in
+  check) do_check ;;
+  install) do_install ;;
+  rollback) do_rollback ;;
+  channel-stable) do_channel stable ;;
+  channel-testing) do_channel testing ;;
+esac
+
+exit 0

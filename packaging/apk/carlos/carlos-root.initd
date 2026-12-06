@@ -1,0 +1,27 @@
+#!/sbin/openrc-run
+# carlos-root (OpenRC): carlOS's root helper. It owns /run/carlos-root, whose requests/ directory the
+# session's user may write to (they are in the carlos-root group) but not read from others, and it
+# watches it with busybox inotifyd. Each new file's name is a verb; the handler, /usr/lib/carlos/
+# carlos-root, runs it and writes the answer to state.json, which everyone may read.
+
+description="carlOS's root helper for updates and rollback"
+
+command="/bin/busybox"
+command_args="inotifyd /usr/lib/carlos/carlos-root /run/carlos-root/requests:n"
+command_background=true
+pidfile="/run/carlos-root/inotifyd.pid"
+
+depend() {
+	after dbus
+}
+
+start_pre() {
+	checkpath -d -m 0755 /run/carlos-root
+	checkpath -d -m 0770 -o root -g carlos-root /run/carlos-root/requests
+	if [ ! -f /run/carlos-root/state.json ]; then
+		printf '{"state":"idle","available":"","message":"","checked":0,"previous":"","changes":[]}\n' \
+			> /run/carlos-root/state.json
+	fi
+	chmod 0644 /run/carlos-root/state.json
+	checkpath -d -m 0700 /var/lib/carlos-root/previous
+}

@@ -8,9 +8,11 @@
 # Output: images/carlos-VERSION-PHONE/ in this repository (ignored by git) with the images, the
 # patched U-Boot, SHA256SUMS and flash.sh, the fastboot steps.
 #
-# The phone's user is `user`, without a password, as the VM's: carlOS's lock is a swipe and sudo
-# asks for nothing. --ssh adds openssh-server with those public keys (a test image); without it
-# nothing listens on the network.
+# The phone's user is `user`, as the VM's, without a password until the person sets a PIN (the lock
+# is a swipe until then), and with no way to root: no sudo, no doas, root locked. Root is reached
+# only through carlOS's root helper (carlos-root). --ssh adds openssh-server with those public keys
+# (a test image); without it nothing listens on the network. CARLOS_DEV_SUDO=1 makes a development
+# image with sudo-rs and `user ALL=(ALL) ALL`, which asks for the account's password (the PIN).
 set -eu
 phone=${1:-}
 case $phone in
@@ -38,11 +40,13 @@ if [ ! -d "$work/cache_git/pmaports" ]; then
 fi
 git -C "$work/cache_git/pmaports" checkout -q "$channel"
 
-# pmbootstrap's recommended packages, chosen here (install --no-recommends): sudo-rs (postmarketos-base's),
-# the fonts for other scripts and emoji (postmarketos-base-ui's) and carlOS's sample music; not
+# pmbootstrap's recommended packages, chosen here (install --no-recommends): the fonts for other
+# scripts and emoji (postmarketos-base-ui's) and carlOS's sample music; sudo-rs (postmarketos-base's)
+# only on a development image (CARLOS_DEV_SUDO=1), so a phone has no sudo at all; not
 # postmarketos-base-ui's `lang`, every program's translations (137 MB, 31 packages), which carlOS's
 # own interface never reads (Chromium's own, chromium-lang, comes as carlos's dependency).
-recommends=sudo-rs,font-droid,font-droid-nonlatin,font-twemoji,carlos-sample-music
+recommends=font-droid,font-droid-nonlatin,font-twemoji,carlos-sample-music
+[ "${CARLOS_DEV_SUDO:-}" = 1 ] && recommends=sudo-rs,$recommends
 extra=$recommends,carlos-autologin,$phone_package
 ssh_keys=False
 if [ -n "$keys" ]; then extra="$extra,openssh-server"; ssh_keys=True; fi
@@ -122,14 +126,25 @@ $as_root cp "$rootfs/$device-boot.img" "$out/boot.img"
 $as_root cp "$rootfs/$device-root.img" "$out/root.img"
 $as_root chown "$(id -u):$(id -g)" "$out"/*.img
 
-# No password: pmbootstrap always sets one, so the user's shadow entry is emptied and sudo asks
-# for nothing (a sudoers rule), on the root image.
+# The user has no password until the person sets a PIN (the lock is a swipe until then:
+# pmbootstrap always sets one, so the shadow entry is emptied), and nothing makes that account root:
+# no sudo (sudo-rs is left out above), no doas rule, root's own password locked. carlOS reaches root
+# only through its root helper's fixed verbs (carlos-root, docs/updates.md). A development image
+# (CARLOS_DEV_SUDO=1) gets sudo-rs and a rule that asks for the account's password, so a PIN must be
+# set before it works.
 mnt=$(mktemp -d)
 $as_root mount -o loop "$out/root.img" "$mnt"
-$as_root sed -i 's/^user:[^:]*:/user::/' "$mnt/etc/shadow"
-echo 'user ALL=(ALL) NOPASSWD: ALL' | $as_root tee "$mnt/etc/sudoers.d/carlos-phone" >/dev/null
-$as_root chmod 440 "$mnt/etc/sudoers.d/carlos-phone"
-$as_root grep -q '^user::' "$mnt/etc/shadow" && echo "the phone's user has no password"
+$as_root sed -i 's/^user:[^:]*:/user::/; s/^root:[^:]*:/root:!:/' "$mnt/etc/shadow"
+$as_root rm -f "$mnt/etc/sudoers.d/carlos-phone"
+for doas in "$mnt/etc/doas.conf" "$mnt"/etc/doas.d/*.conf; do
+  [ -f "$doas" ] && $as_root sed -i '/^[[:space:]]*permit/d' "$doas"
+done
+if [ "${CARLOS_DEV_SUDO:-}" = 1 ]; then
+  echo 'user ALL=(ALL) ALL' | $as_root tee "$mnt/etc/sudoers.d/carlos-phone" >/dev/null
+  $as_root chmod 440 "$mnt/etc/sudoers.d/carlos-phone"
+  echo "the phone's user may sudo once a PIN is set (CARLOS_DEV_SUDO=1)"
+fi
+$as_root grep -q '^user::' "$mnt/etc/shadow" && echo "the phone's user has no password until a PIN is set, and no way to root"
 # The image's build time: the earliest its clock starts at (carlos-clock), not 1970.
 $as_root mkdir -p "$mnt/etc/carlos"
 date +%s | $as_root tee "$mnt/etc/carlos/build-time" >/dev/null
