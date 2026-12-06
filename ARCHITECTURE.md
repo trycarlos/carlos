@@ -242,6 +242,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   it, `clearPartition` in `src/app.ts`). The backend pauses
   every controlled frame as it starts and gives it Chrome's identity (user agent and client hints)
   before its first request.
+- **Language**: every word the shell draws goes through Light's i18n (`t("<area>.<key>")`), with a
+  dictionary per area in English and Portuguese (Brazil) (`src/locales/`, `docs/translation.md`);
+  the `setting` row's `language` chooses (Settings › Display), and dates, times and numbers follow
+  it through `Intl` (`src/lib/locale.js`). `test/locales.test.js` keeps both languages' keys and
+  holes the same, and the check `carlos-os/view-control-names` that every control has a name.
 - **The permission broker** (`src/lib/permissions.js`, the `permissions` controller;
   [`docs/permissions.md`](docs/permissions.md)) answers every request an app makes, the host API's
   capabilities and a frame's web permissions alike, by one rule: a permission carlOS does not offer,
