@@ -131,7 +131,7 @@ test("a list summary is built from what the page knows", () => {
     display: { outputs: [{ name: "Virtual-1", description: "", current: { width: 1920, height: 1200, refresh: 60 }, modes: [], scale: 1 }] },
     brightness: { present: true, level: 60 },
     sound: { present: true, level: 40, muted: false },
-    privacy: { blocking: true, hosts: 10, permissions: [] },
+    privacy: { blocking: true, hosts: 10 },
     security: { encrypted: true, unlock: "tpm" },
     updates: { current: "1", available: "", state: "idle", message: "", checked: 0, server: "", channel: "stable", changes: [], previous: "" },
     about: { name: "carlOS", version: "1", sealed: true, hostname: "", kernel: "", uptime: 0, memory: { total: 0, available: 0 }, storage: { total: 0, free: 0 } },

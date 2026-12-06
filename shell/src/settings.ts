@@ -405,14 +405,6 @@ export class Settings {
     return {
       blocking: this.blocking(),
       hosts,
-      permissions: [
-        { name: "Location", setting: "block", note: "Sites cannot ask where you are." },
-        { name: "Camera", setting: "block", note: "Sites cannot use the camera." },
-        { name: "Microphone", setting: "block", note: "Sites cannot use the microphone." },
-        { name: "Notifications", setting: "block", note: "Sites cannot send notifications." },
-        { name: "Downloads", setting: "allow", note: "Files download into Home › Downloads." },
-        { name: "Pop-ups", setting: "allow", note: "Links open as tabs." },
-      ],
     };
   }
 

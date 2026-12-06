@@ -58,12 +58,6 @@ export const createDemoDevice = (): DemoDevice => {
   let privacy: Privacy = {
     blocking: true,
     hosts: 80412,
-    permissions: [
-      { name: "Location", setting: "ask", note: "Asks each time" },
-      { name: "Camera and microphone", setting: "ask", note: "Asks each time" },
-      { name: "Notifications", setting: "block", note: "Never asked: sites are refused" },
-      { name: "Pop-ups", setting: "allow", note: "Opened as tabs" },
-    ],
   };
 
   const setApn = (choice: Record<string, unknown>): void => {
@@ -90,7 +84,7 @@ export const createDemoDevice = (): DemoDevice => {
       airplane: { ...airplane },
       volume: { ...volume },
       brightness: { ...brightness },
-      privacy: { ...privacy, permissions: privacy.permissions.map((entry) => ({ ...entry })) },
+      privacy: { ...privacy },
     }),
     act: (name, payload) => {
       if (name === "device.setBrightness") brightness = { present: true, level: levelOf(payload) };

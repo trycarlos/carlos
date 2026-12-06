@@ -112,10 +112,9 @@ export interface Brightness {
 
 export interface Privacy {
   blocking: boolean;
-  /** Hosts in the list. */
+  /** Hosts in the list (0 when none is installed: nothing is blocked). What sites may do is the
+   * permission broker's (docs/permissions.md), not a reading. */
   hosts: number;
-  /** Site permissions as they are today: a fixed list, each "block", "ask" or "allow". */
-  permissions: { name: string; setting: "block" | "ask" | "allow"; note: string }[];
 }
 
 /** Each reading the backend owns, by name. */

@@ -152,15 +152,16 @@ describe("ChromiumApp", () => {
       assert.equal(service.name, "shell");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["blocklist", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "gpuInfo", "systemInfo"],
+        ["blocklist", "locationInUse", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "gpuInfo", "systemInfo"],
       );
       assert.deepEqual(service.events, ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "tick"]);
 
-      const info = (await service.methods[7]!.invoke(new Args([]))) as Record<string, unknown>;
+      const byName = (name: string) => service.methods.find((entry) => entry.name === name)!;
+      const info = (await byName("systemInfo").invoke(new Args([]))) as Record<string, unknown>;
       assert.equal(info["hostname"], hostname());
       assert.equal(info["kernel"], release());
 
-      const hosted = await service.methods[3]!.invoke(new Args([["127.0.0.1"]]));
+      const hosted = await byName("setNotifyHosts").invoke(new Args([["127.0.0.1"]]));
       assert.equal(hosted, true);
     } finally {
       rmSync(userDataDir, { recursive: true, force: true });

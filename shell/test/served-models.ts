@@ -26,7 +26,7 @@ export const fixedDevice = (): DeviceParts => {
     airplane: () => Promise.resolve({ present: true, on: false }),
     volume: () => Promise.resolve({ present: true, level: 40, muted: false }),
     brightness: () => Promise.resolve({ present: true, level: 60 }),
-    privacy: () => Promise.resolve({ blocking: true, hosts: 0, permissions: [] }),
+    privacy: () => Promise.resolve({ blocking: true, hosts: 0 }),
     setBrightness: refuse,
     setVolume: refuse,
     setMuted: refuse,

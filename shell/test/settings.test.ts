@@ -266,17 +266,6 @@ describe("settings", () => {
       const privacy = settings.privacy();
       assert.equal(privacy.blocking, true);
       assert.equal(privacy.hosts, 2);
-      assert.deepEqual(
-        privacy.permissions.map((entry) => [entry.name, entry.setting]),
-        [
-          ["Location", "block"],
-          ["Camera", "block"],
-          ["Microphone", "block"],
-          ["Notifications", "block"],
-          ["Downloads", "allow"],
-          ["Pop-ups", "allow"],
-        ],
-      );
       const off = await settings.setBlocking(false);
       assert.equal(off.blocking, false);
       assert.equal((await settingModel.get("device"))?.["blocking"], false, "kept in the person's setting row");
