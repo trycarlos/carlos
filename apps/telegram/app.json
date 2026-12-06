@@ -22,7 +22,9 @@
   "window": null,
   "adapter": null,
   "uses": [
-    "notifications"
+    "notifications",
+    "microphone",
+    "camera"
   ],
   "version": "",
   "tested": []

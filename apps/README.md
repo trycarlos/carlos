@@ -115,7 +115,12 @@ old one.
 - `entry`: the site's https URL for `site` and `pwa`; the bundle's folder for `light` and `lockscreen`, relative to the app's folder and ending in `/` (e.g. `bundle/`); `""` for `shell`.
 - `window`: a desktop's `{ "width", "height", "bare" }`, or `null` for the default.
 - `adapter`: a site's phone layout, with `css` and `js` paths beside this record and `runAt` (`document-idle` or `document-start`), or `null`.
-- `uses`: what it asks carlOS for, e.g. `notifications`, `location`, `files:pictures`. The person allows each at install.
+- `uses`: the permissions it may ask carlOS for, ids of the one table in
+  [`shell/app/src/lib/permissions.js`](../shell/app/src/lib/permissions.js) (`notifications`, `camera`,
+  `microphone`, `location`, `clipboard-read`, `system:battery`, ...); `catalogue.py` refuses any other.
+  An app can never use what it does not declare. The install sheet turns on the low-risk ones
+  (notifications, battery, network); the rest (camera, microphone, location, ...) are asked for the
+  first time the app needs one ([`docs/permissions.md`](../docs/permissions.md)).
 - `version`: its version, `""` when it has none. Change it whenever the adapter changes: an installed app's adapter is the one fetched at its install; a `light` or `lockscreen` bundle has a version, and it must match its `files.json`.
 - `lock`: a `lockscreen`'s look, and `null` for every other kind: `{ "themes": [...], "defaultTheme", "mark", "preview" }`. Each theme is `{ "id", "name", "ground", "ink", "inkDim", "accent" }`: the id is `[a-z0-9-]{1,40}`, the name 1 to 40 characters and the four colours `#rrggbb`. `defaultTheme` names one of the themes. `mark` (the shell draws it over the PIN keypad) and `preview` (Settings' picture) are files in the bundle, relative to its folder; either may be `""`.
 - `tested`: at most 10 entries of `date`, `device` and `os`, newest first.

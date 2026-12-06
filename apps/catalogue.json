@@ -115,7 +115,9 @@
       "window": null,
       "adapter": null,
       "uses": [
-        "notifications"
+        "notifications",
+        "microphone",
+        "camera"
       ],
       "version": "",
       "lock": null,
@@ -536,7 +538,9 @@
       "window": null,
       "adapter": null,
       "uses": [
-        "notifications"
+        "notifications",
+        "microphone",
+        "camera"
       ],
       "version": "",
       "lock": null,
@@ -573,7 +577,9 @@
         "runAt": "document-idle"
       },
       "uses": [
-        "notifications"
+        "notifications",
+        "microphone",
+        "camera"
       ],
       "version": "2026.11.21",
       "lock": null,
