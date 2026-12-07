@@ -78,7 +78,32 @@ const dash = args.indexOf("--");
 // Chromium's flags: those after `--`, then any in CARLOS_CHROMIUM_FLAGS (space-separated), which a
 // development image's drop-in sets to try GPU and rendering options without a rebuild.
 const extraFlags = (process.env.CARLOS_CHROMIUM_FLAGS ?? "").split(" ").filter((flag) => flag.length > 0);
-const flags = [...(dash >= 0 ? args.slice(dash + 1) : []), ...extraFlags];
+// Sites see the language picked in Settings at the session's start; a change applies at the next
+// session. The row is the last "device" line of the setting model's JSON Lines log; without one,
+// no flag (Chromium's own default).
+const languageFlags = (): string[] => {
+  let language = "";
+  try {
+    for (const line of readFileSync(join(stateDir, "db", "setting.jsonl"), "utf8").split("\n")) {
+      if (line.trim().length === 0) continue;
+      let row: unknown = null;
+      try {
+        row = JSON.parse(line) as unknown;
+      } catch {
+        continue;
+      }
+      if (row === null || typeof row !== "object" || Array.isArray(row)) continue;
+      const record = row as Record<string, unknown>;
+      if (record["id"] === "device" && typeof record["language"] === "string") language = record["language"];
+    }
+  } catch {
+    return [];
+  }
+  if (language === "pt") return ["--lang=pt-BR", "--accept-lang=pt-BR,pt,en-US,en"];
+  if (language === "en") return ["--lang=en-US", "--accept-lang=en-US,en"];
+  return [];
+};
+const flags = [...(dash >= 0 ? args.slice(dash + 1) : []), ...extraFlags, ...languageFlags()];
 const iwa = !args.includes("--no-iwa");
 // The phone's session places the window itself and wants no fullscreen request (see ChromiumApp).
 const windowed = args.includes("--windowed");

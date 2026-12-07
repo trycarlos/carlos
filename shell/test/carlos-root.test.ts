@@ -1,11 +1,12 @@
 /**
  * @file The root helper's handler, run as a shell script against a temporary tree with fake apk and
  * logger commands first on PATH: an unknown verb ignored, a check's state, the lock, an install that
- * keeps the previous carlos package, a rollback that adds it, and the channel switch.
+ * keeps the previous carlos package, a rollback that adds it, the channel switch, the PIN and the
+ * time zone.
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,11 +24,16 @@ interface Tree {
   shadow: string;
   userFile: string;
   pin: string;
+  zoneInfo: string;
+  localtime: string;
+  timezoneFile: string;
+  timezoneState: string;
   bin: string;
   env: NodeJS.ProcessEnv;
   log(): string;
   state(): Record<string, unknown> | null;
   pinState(): Record<string, unknown> | null;
+  zoneState(): Record<string, unknown> | null;
 }
 
 const FAKE_APK = `#!/bin/sh
@@ -96,8 +102,17 @@ const makeTree = (): Tree => {
   const shadow = join(root, "shadow");
   const userFile = join(root, "user");
   const pin = join(run, "pin.json");
+  const zoneInfo = join(root, "zoneinfo");
+  const localtime = join(root, "localtime");
+  const timezoneFile = join(root, "timezone");
+  const timezoneState = join(run, "timezone.json");
   const bin = join(root, "bin");
-  for (const dir of [run, requests, previous, cache, bin]) mkdirSync(dir, { recursive: true });
+  for (const dir of [run, requests, previous, cache, bin, join(zoneInfo, "America"), join(zoneInfo, "Europe")]) {
+    mkdirSync(dir, { recursive: true });
+  }
+  writeFileSync(join(zoneInfo, "UTC"), "UTC\n");
+  writeFileSync(join(zoneInfo, "America", "Sao_Paulo"), "BR\n");
+  writeFileSync(join(zoneInfo, "Europe", "Lisbon"), "PT\n");
   writeFileSync(join(bin, "apk"), FAKE_APK, { mode: 0o755 });
   writeFileSync(join(bin, "logger"), FAKE_LOGGER, { mode: 0o755 });
   writeFileSync(join(bin, "cryptpw"), FAKE_CRYPTPW, { mode: 0o755 });
@@ -115,6 +130,9 @@ const makeTree = (): Tree => {
     CARLOS_ROOT_WORLD: join(root, "world"),
     CARLOS_ROOT_SHADOW: shadow,
     CARLOS_ROOT_USER_FILE: userFile,
+    CARLOS_ROOT_ZONEINFO: zoneInfo,
+    CARLOS_ROOT_LOCALTIME: localtime,
+    CARLOS_ROOT_TIMEZONE_FILE: timezoneFile,
     FAKE_APK_LOG: join(root, "apk.log"),
     FAKE_LOGGER_LOG: join(root, "logger.log"),
     FAKE_APK_VERSION: join(root, "version.txt"),
@@ -135,6 +153,10 @@ const makeTree = (): Tree => {
     shadow,
     userFile,
     pin,
+    zoneInfo,
+    localtime,
+    timezoneFile,
+    timezoneState,
     bin,
     env,
     log(): string {
@@ -154,6 +176,13 @@ const makeTree = (): Tree => {
     pinState(): Record<string, unknown> | null {
       try {
         return JSON.parse(readFileSync(pin, "utf8")) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    },
+    zoneState(): Record<string, unknown> | null {
+      try {
+        return JSON.parse(readFileSync(timezoneState, "utf8")) as Record<string, unknown>;
       } catch {
         return null;
       }
@@ -345,6 +374,50 @@ describe("carlos-root", () => {
         "https://dl-cdn.alpinelinux.org/alpine/v3.24/main\nhttps://packages.trycarlos.dev/alpine/v3.24/carlos\n",
       );
       assert.equal(tree.state()?.["state"], "idle");
+    });
+  });
+
+  it("sets the time zone's link and /etc/timezone from the request", () => {
+    withTree((tree) => {
+      writeFileSync(join(tree.requests, "timezone"), "America/Sao_Paulo\n");
+      run(tree, "timezone");
+      assert.equal(existsSync(join(tree.requests, "timezone")), false, "the request is gone");
+      assert.equal(readlinkSync(tree.localtime), join(tree.zoneInfo, "America", "Sao_Paulo"));
+      assert.equal(readFileSync(tree.timezoneFile, "utf8"), "America/Sao_Paulo\n");
+      assert.equal(tree.zoneState()?.["state"], "idle");
+      assert.equal(tree.zoneState()?.["zone"], "America/Sao_Paulo");
+      assert.match(String(tree.zoneState()?.["message"]), /America\/Sao_Paulo/);
+      assert.match(tree.log(), /time zone set to America\/Sao_Paulo/);
+    });
+  });
+
+  it("refuses a zone path that escapes /usr/share/zoneinfo", () => {
+    withTree((tree) => {
+      writeFileSync(tree.localtime, "not a link yet\n");
+      writeFileSync(tree.timezoneFile, "UTC\n");
+      writeFileSync(join(tree.requests, "timezone"), "../etc/passwd\n");
+      run(tree, "timezone");
+      assert.equal(existsSync(join(tree.requests, "timezone")), false, "the request is gone");
+      assert.equal(readFileSync(tree.localtime, "utf8"), "not a link yet\n");
+      assert.equal(readFileSync(tree.timezoneFile, "utf8"), "UTC\n");
+      assert.equal(tree.zoneState()?.["state"], "error");
+      assert.match(tree.log(), /time zone refused/);
+    });
+  });
+
+  it("refuses an absent zone and garbage, changing nothing", () => {
+    withTree((tree) => {
+      writeFileSync(tree.localtime, "not a link yet\n");
+      writeFileSync(tree.timezoneFile, "UTC\n");
+      for (const asked of ["Nowhere/Atlantis\n", "not a zone! #\n"]) {
+        writeFileSync(join(tree.requests, "timezone"), asked);
+        run(tree, "timezone");
+        assert.equal(existsSync(join(tree.requests, "timezone")), false, "the request is gone");
+        assert.equal(readFileSync(tree.localtime, "utf8"), "not a link yet\n");
+        assert.equal(readFileSync(tree.timezoneFile, "utf8"), "UTC\n");
+        assert.equal(tree.zoneState()?.["state"], "error");
+        assert.match(tree.log(), /time zone refused/);
+      }
     });
   });
 });

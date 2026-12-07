@@ -14,6 +14,8 @@ the Updates page, and it says what the phone tests cannot cover.
 /run/carlos-root/                 root:root 0755
 /run/carlos-root/requests/        root:carlos-root 0770   the session's user may write here
 /run/carlos-root/state.json       root:root 0644         everyone may read the answer
+/run/carlos-root/pin.json         root:root 0644         set-pin's answer
+/run/carlos-root/timezone.json    root:root 0644         timezone's answer
 /run/carlos-root/lock/            root:root               one verb at a time
 /var/lib/carlos-root/previous/    root:root 0700          the carlos package kept for rollback
 ```
@@ -21,7 +23,8 @@ the Updates page, and it says what the phone tests cannot cover.
 The `carlos` package's post-install creates the `carlos-root` group and adds the device's user
 (the image's uid 10000, else the first ordinary user) to it. Nothing else is in the group. A file
 in `requests/` is a request; only its *name* is read, never its contents — except `set-pin`, whose
-two lines are the current and the new PIN, read once and then deleted.
+two lines are the current and the new PIN, and `timezone`, whose one line is the zone name, each
+read once and then deleted.
 
 The service runs `busybox inotifyd` on `requests:n` (new files). busybox calls the handler as
 `PROG ACTUAL_EVENTS FILEn [SUBFILE]`, so `carlos-root` is started with the event, the watched
@@ -38,6 +41,7 @@ Only these names mean anything:
 | `channel-stable` | points carlOS's `/etc/apk/repositories` line at stable |
 | `channel-testing` | points it at testing |
 | `set-pin` | reads two lines, current then new PIN, checks the current against `/etc/shadow`, then sets the account's password with `chpasswd -c sha512` (`passwd -d` when the new one is empty) |
+| `timezone` | reads one line, a zone under `/usr/share/zoneinfo`, then links it to `/etc/localtime` and writes `/etc/timezone`, as Alpine's `setup-timezone` does |
 
 Anything else is logged (`logger -t carlos-root`) and removed, never run. The handler never reads a
 request's contents as commands, and no digit of a PIN ever reaches the log or a state file.
@@ -48,6 +52,15 @@ when present, else `user`, and compares the current PIN with the shadow hash usi
 PIN; a `$y$` (yescrypt) hash it cannot reproduce is refused with a message. The answer is
 `/run/carlos-root/pin.json`, written the same way as `state.json`:
 `{ "state": "idle"|"done"|"error", "message": "…", "at": 1765000000000 }`, with no digits.
+
+`timezone` trusts neither the page nor the backend: it accepts only a name matching
+`^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$` (so `..` and an absolute path cannot be named) that is a
+regular file under `/usr/share/zoneinfo/`, with the path built from that name alone. It then does
+what `setup-timezone` does: `ln -sf /usr/share/zoneinfo/<zone> /etc/localtime` and
+`/etc/timezone` holding the name. The answer is `/run/carlos-root/timezone.json`, written like
+`pin.json`: `{ "state": "idle"|"error", "message": "…", "zone": "…", "at": … }`. A refusal answers
+`error` and changes neither file. The zone database and the two paths are fields
+(`CARLOS_ROOT_ZONEINFO`, `CARLOS_ROOT_LOCALTIME`, `CARLOS_ROOT_TIMEZONE_FILE`) for the test.
 
 The `carlos` package sets the helper up in `carlos.post-install` and again in `carlos.post-upgrade`
 (apk runs post-install only on a first install, so a phone updated from 0.2.0 needs the second),
@@ -117,6 +130,8 @@ not this helper's.
 
 - requests: `/run/carlos-root/requests/check`, `install`, `rollback`, `channel-stable`,
   `channel-testing` (`SettingsOptions.requestsDir` in tests);
+- time zone request: `/run/carlos-root/requests/timezone`, written at `.timezone.tmp` and renamed
+  in; its answer is `/run/carlos-root/timezone.json` (`shell/src/timezone.ts`);
 - state: `/run/carlos-root/state.json` (`SettingsOptions.updateState`);
 - channel: `/etc/apk/repositories` (`SettingsOptions.repositories`);
 - notes: `<repository>/notes/<version>.md`, the repository root beside `aarch64/` for both
@@ -197,10 +212,15 @@ The words are short: the state line comes from `updatesState` in
   script itself, run with `sh` against a temporary tree, with fake `apk` and `logger` first on
   `PATH`. It covers an unknown verb ignored, `check` writing state from `apk version` output, the
   lock refusing a second run, `install` keeping the previous apk, `rollback` adding it, the
-  channel line switching, and `set-pin` (the right and a wrong current PIN, a malformed request, a
-  yescrypt refusal, removing it, the request gone, and no digits in the log or `pin.json`). It
-  lives under `shell/test/` because that is where the backend's tests run (Node with `node
-  --test`, no Alpine VM needed).
+  channel line switching, `set-pin` (the right and a wrong current PIN, a malformed request, a
+  yescrypt refusal, removing it, the request gone, and no digits in the log or `pin.json`), and
+  `timezone` (a valid zone's link, `/etc/timezone` and answer; `../etc/passwd`, an absent zone and
+  garbage refused without changing either file; the request gone). It lives under `shell/test/`
+  because that is where the backend's tests run (Node with `node --test`, no Alpine VM needed).
+- `shell/test/timezone.test.ts`: the MCC→country table (724 BR, 310–316 US, 234/235 GB, 268 PT),
+  zone1970.tab and zone.tab parsing (countries, order, fallback), the modem's offset parser, the
+  link's name, and a whole reading against a fake tree and fake `mmcli`; `setTimeZone` writes a
+  renamed request and refuses a path that could leave the database.
 - `shell/test/auth.test.ts`: the PIN change's validation, the current PIN checked through the
   injected check and counted in the rate limit, and the request file's 0600 two-line content.
 - `shell/app/test/settings.test.js`: the updates line, including the changes count.
@@ -227,6 +247,9 @@ The words are short: the state line comes from `updatesState` in
   `apk fetch -o DIR carlos=<version>` names the file `carlos-<version>.apk`.
 - That the group and the 0770 directory are enough for the session's user to write only requests,
   and that `/run` is mounted tmpfs so the service's start recreates the tree each boot.
+- That the phone's `/usr/share/zoneinfo/zone1970.tab` and the zones it names are present, and that
+  `/etc/localtime` is a symlink into `/usr/share/zoneinfo` (Alpine's `setup-timezone` layout), so
+  `timeZone()` reads the same name the helper wrote.
 - That the published repository will have a `testing/` path, and that the stable line keeps
   serving.
 - That Alpine's busybox has `cryptpw` (or `mkpasswd`) with `-m sha512 -S <salt>`, that

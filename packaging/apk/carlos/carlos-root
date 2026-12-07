@@ -9,11 +9,14 @@
 #   channel-stable   point carlOS's repository line at the stable channel
 #   channel-testing  point carlOS's repository line at the testing channel
 #   set-pin          change the session user's password (the lock's PIN) from the request's contents
+#   timezone         set the system's time zone from the request's contents
 #
 # One verb runs at a time (a lock directory). The result is written to state.json atomically:
 #   { state, available, message, checked, previous, changes: [{ name, from, to }] }
 # and set-pin's answer to pin.json in the same shape:
 #   { state: "idle"|"done"|"error", message, at }
+# and timezone's answer to timezone.json:
+#   { state: "idle"|"error", message, zone, at }
 # and every step is logged to syslog as carlos-root. The paths and the commands are fields so the
 # test runs it against a temporary tree and fake apk/logger commands.
 set -eu
@@ -24,6 +27,7 @@ dir=${CARLOS_ROOT_DIR:-/run/carlos-root}
 requests=$dir/requests
 state=$dir/state.json
 pin_state=$dir/pin.json
+timezone_state=$dir/timezone.json
 previous_dir=${CARLOS_ROOT_PREVIOUS:-/var/lib/carlos-root/previous}
 cache=${CARLOS_ROOT_CACHE:-/var/cache/apk}
 lock=$dir/lock
@@ -32,6 +36,9 @@ world=${CARLOS_ROOT_WORLD:-/etc/apk/world}
 repo=${CARLOS_ROOT_REPO:-https://packages.trycarlos.dev}
 shadow=${CARLOS_ROOT_SHADOW:-/etc/shadow}
 user_file=${CARLOS_ROOT_USER_FILE:-/etc/carlos/user}
+zoneinfo=${CARLOS_ROOT_ZONEINFO:-/usr/share/zoneinfo}
+localtime=${CARLOS_ROOT_LOCALTIME:-/etc/localtime}
+timezone_file=${CARLOS_ROOT_TIMEZONE_FILE:-/etc/timezone}
 
 # inotifyd passes the event, the watched directory and the new file's name. A person (and the test)
 # may pass the verb first instead.
@@ -40,7 +47,7 @@ watched=${2:-}
 verb=${3:-}
 if [ -z "$verb" ]; then
   case $event in
-    check|install|rollback|channel-stable|channel-testing) verb=$event ;;
+    check|install|rollback|channel-stable|channel-testing|set-pin|timezone) verb=$event ;;
   esac
 fi
 
@@ -263,6 +270,64 @@ write_pin() {
   mv -f "$temporary" "$pin_state"
 }
 
+write_timezone() {
+  wanted=$1
+  message=$2
+  zone=$3
+  mkdir -p "$dir"
+  at=$(now_ms)
+  previous_at=$(sed -n 's/.*"at":\([0-9][0-9]*\).*/\1/p' "$timezone_state" 2>/dev/null | head -1)
+  if [ -n "$previous_at" ] && [ "$at" -le "$previous_at" ]; then at=$((previous_at + 1)); fi
+  temporary=$timezone_state.tmp.$$
+  printf '{"state":"%s","message":"%s","zone":"%s","at":%s}\n' \
+    "$(json_safe "$wanted")" "$(json_safe "$message")" "$(json_safe "$zone")" "$at" > "$temporary"
+  chmod 0644 "$temporary"
+  mv -f "$temporary" "$timezone_state"
+}
+
+# A zone name: letters, digits, _, + and - in one to three parts (UTC is one part), so "" and ".."
+# cannot name a path outside /usr/share/zoneinfo.
+valid_zone() {
+  zone=${1:-}
+  [ -n "$zone" ] || return 1
+  case $zone in
+    *..*) return 1 ;;
+    /*|*/|*//*) return 1 ;;
+    *[!A-Za-z0-9_+/-]*) return 1 ;;
+  esac
+  slashes=$(printf '%s' "$zone" | tr -cd '/' | wc -c)
+  [ "$slashes" -le 2 ]
+}
+
+do_timezone() {
+  if [ "${zone_missing:-0}" -eq 1 ]; then
+    write_timezone error "Could not read the time zone request." ""
+    log "time zone refused"
+    return 0
+  fi
+  zone=${zone_name:-}
+  if ! valid_zone "$zone"; then
+    write_timezone error "The time zone was not understood." ""
+    log "time zone refused"
+    return 0
+  fi
+  if [ ! -f "$zoneinfo/$zone" ]; then
+    write_timezone error "There is no such time zone." ""
+    log "time zone refused"
+    return 0
+  fi
+  # Alpine's setup-timezone: the zone's file becomes /etc/localtime (a symlink into the database)
+  # and /etc/timezone names it. A failure of either is refused, never half applied.
+  mkdir -p "$(dirname "$localtime")" "$(dirname "$timezone_file")"
+  if ln -sf "$zoneinfo/$zone" "$localtime" && printf '%s\n' "$zone" > "$timezone_file"; then
+    write_timezone idle "Time zone set to $zone." "$zone"
+    log "time zone set to $zone"
+  else
+    write_timezone error "Could not set the time zone." ""
+    log "time zone refused"
+  fi
+}
+
 # A PIN is empty (none) or 4 to 12 digits; the shell's test keeps digits out of every message.
 valid_pin() {
   [ -z "${1:-}" ] && return 0
@@ -379,7 +444,7 @@ do_set_pin() {
 }
 
 case $verb in
-  check|install|rollback|channel-stable|channel-testing|set-pin) ;;
+  check|install|rollback|channel-stable|channel-testing|set-pin|timezone) ;;
   *)
     if [ -n "$verb" ]; then
       log "ignoring unknown request: $verb"
@@ -408,6 +473,20 @@ if [ "$verb" = set-pin ]; then
     exec 3<&-
   else
     pin_missing=1
+  fi
+fi
+
+# The time zone is the request's one line; it goes at once, before the work.
+zone_missing=0
+zone_name=""
+if [ "$verb" = timezone ]; then
+  if [ -f "$requests/$verb" ]; then
+    exec 3<"$requests/$verb"
+    rm -f -- "$requests/$verb" 2>/dev/null || :
+    IFS= read -r zone_name <&3 || zone_name=""
+    exec 3<&-
+  else
+    zone_missing=1
   fi
 fi
 
@@ -440,6 +519,7 @@ case $verb in
   channel-stable) do_channel stable ;;
   channel-testing) do_channel testing ;;
   set-pin) do_set_pin ;;
+  timezone) do_timezone ;;
 esac
 
 exit 0

@@ -314,6 +314,21 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("framePermission", () => Promise.resolve(undefined));
   app.handle("locationInUse", () => Promise.resolve(undefined));
   app.handle("locateOnce", () => Promise.resolve({ latitude: -22.9, longitude: -43.2 }));
+  let demoZone = "America/Sao_Paulo";
+  const zoneState = () => ({ zone: demoZone, networkCountry: "BR", networkOffset: -180, countryZones: ["America/Noronha", "America/Belem", "America/Fortaleza", "America/Recife", "America/Araguaina", "America/Maceio", "America/Bahia", "America/Sao_Paulo", "America/Campo_Grande", "America/Cuiaba", "America/Santarem", "America/Porto_Velho", "America/Boa_Vista", "America/Manaus", "America/Eirunepe", "America/Rio_Branco"], state: "idle" as const, message: "" });
+  app.handle("timeZone", () => Promise.resolve(zoneState()));
+  app.handle("timeZones", () => Promise.resolve([
+    { zone: "America/Sao_Paulo", countries: ["BR"] },
+    { zone: "America/Manaus", countries: ["BR"] },
+    { zone: "Europe/Lisbon", countries: ["PT"] },
+    { zone: "Europe/London", countries: ["GB", "GG", "IM", "JE"] },
+    { zone: "America/New_York", countries: ["US"] },
+    { zone: "UTC", countries: [] },
+  ]));
+  app.handle("setTimeZone", (args: unknown[]) => {
+    demoZone = str(args, 0) || demoZone;
+    return Promise.resolve(zoneState());
+  });
   let person = env.freshPerson === true
     ? { name: "", picture: null as string | null }
     : { name: "Jane Doe", picture: env.profilePicture };

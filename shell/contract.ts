@@ -23,6 +23,12 @@ export interface Api {
    * "location", "clipboard-read" or "notifications"; anything else is refused with an error.
    */
   framePermission(origin: string, permission: "location" | "clipboard-read" | "notifications", setting: "granted" | "denied"): void;
+  /** The system's time zone, the mobile network's country and its zones, and carlos-root's last answer. */
+  timeZone(): TimeZoneState;
+  /** Every zone the system knows (zone1970.tab) with the countries it covers, for a picker. */
+  timeZones(): TimeZoneEntry[];
+  /** Ask carlos-root to set the system's zone (a name under /usr/share/zoneinfo); poll timeZone() for the answer. */
+  setTimeZone(zone: string): TimeZoneState;
   /**
    * A frame started (`true`) or stopped (`false`) using location. The modem's GPS runs only while
    * any frame uses it, and goes off 30 s after the last; framed positions are fed over CDP.
@@ -941,4 +947,26 @@ export interface HomeRuns {
 /** What the page sends to the backend. */
 export interface PageEvents {
   shown: string;
+}
+
+/** The system's time zone as carlOS knows it (docs/translation.md, "Region and time zone"). */
+export interface TimeZoneState {
+  /** The zone the system runs in now (/etc/localtime's name, e.g. "America/Sao_Paulo"); "" when unknown. */
+  zone: string;
+  /** The mobile network's country, ISO 3166 alpha-2 from its MCC (e.g. "BR"); "" without a network. */
+  networkCountry: string;
+  /** The network's UTC offset in minutes now, when the network gives it; null otherwise. */
+  networkOffset: number | null;
+  /** The zones of networkCountry, as zone1970.tab lists them. */
+  countryZones: string[];
+  /** carlos-root's answer to the last setTimeZone. */
+  state: "idle" | "setting" | "error";
+  message: string;
+}
+
+/** One zone of the system's database and the countries it covers. */
+export interface TimeZoneEntry {
+  zone: string;
+  /** ISO 3166 alpha-2 codes. */
+  countries: string[];
 }

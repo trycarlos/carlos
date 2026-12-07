@@ -34,6 +34,7 @@ import type { SessionOptions } from "./src/session.ts";
 import { sessionService } from "./src/session.ts";
 import type { Settings } from "./src/settings.ts";
 import { settingsService } from "./src/settings.ts";
+import { TimeZones, timeZoneService } from "./src/timezone.ts";
 import type { Security } from "./src/security.ts";
 import { securityService } from "./src/security.ts";
 import type { Store } from "./src/store.ts";
@@ -80,6 +81,7 @@ export const composeServices = (parts: Parts): Service[] => [
   networkService(parts.network),
   sessionService(parts.session),
   settingsService(parts.settings),
+  timeZoneService(new TimeZones()),
   securityService(parts.security),
   storeService(parts.store),
   terminalService(parts.terminals),

@@ -31,6 +31,12 @@ const setting = defineModel("setting", {
   navButtons: T.string({ defaultValue: "spread" }),
   /** The interface's language: "en" or "pt" (Brazilian Portuguese). */
   language: T.string({ defaultValue: "en" }),
+  /** Date and number formats as a BCP 47 locale ("pt-BR", "en-US", "en-GB"); "" follows the language. */
+  region: T.string({ defaultValue: "" }),
+  /** "h23" a 24-hour clock, "h12" a 12-hour one, "" the region's own. */
+  hourCycle: T.string({ defaultValue: "" }),
+  /** "" chooses the zone from the mobile network (automatic), else a zone name the person picked. */
+  timeZone: T.string({ defaultValue: "" }),
   /**
    * Where the weather comes from: "city" for a place the person picked, "here" for the modem's GPS,
    * "off" when they turned it off, and "" for automatic (here, once they allow it).
