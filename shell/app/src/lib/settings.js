@@ -233,6 +233,83 @@ export const pageAvailable = (id, sound) => id !== "sound" || (sound !== null &&
 export const visiblePages = (sound, pages = PAGES) => pages.filter((entry) => entry.hidden !== true && pageAvailable(entry.id, sound));
 
 /**
+ * A version as a person reads it: the package release r0 is left out, any other kept.
+ * @param {string} version
+ * @returns {string}
+ */
+export const updateVersion = (version) => version.replace(/-r0$/, "");
+
+/**
+ * Whether a package is carlOS's own, folded into its one update rather than listed separately.
+ * @param {string} name
+ * @returns {boolean}
+ */
+export const carlosPackage = (name) => name === "carlos" || name === "postmarketos-ui-carlos" || name.startsWith("carlos-");
+
+/**
+ * The changes beyond carlOS's own packages.
+ * @param {ReadonlyArray<{ name: string, from: string, to: string }>} changes
+ * @returns {Array<{ name: string, from: string, to: string }>}
+ */
+export const otherUpdates = (changes) => changes.filter((change) => !carlosPackage(change.name));
+
+/**
+ * @typedef {{ kind: "heading", text: string } | { kind: "list", items: string[] } | { kind: "paragraph", text: string }} UpdateNote
+ */
+
+/**
+ * Release notes as plain blocks: a heading, a paragraph or a list, never HTML. The notes' first
+ * "# carlOS x" title is left out, since the page's own title already names the version.
+ * @param {string} text
+ * @returns {UpdateNote[]}
+ */
+export const updateNotes = (text) => {
+  /** @type {UpdateNote[]} */
+  const blocks = [];
+  /** @type {string[]} */
+  let paragraph = [];
+  /** @type {string[]} */
+  let list = [];
+  const flushParagraph = () => {
+    if (paragraph.length === 0) return;
+    blocks.push({ kind: "paragraph", text: paragraph.join(" ") });
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (list.length === 0) return;
+    blocks.push({ kind: "list", items: list });
+    list = [];
+  };
+  const flush = () => {
+    flushParagraph();
+    flushList();
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (line.length === 0) {
+      flush();
+      continue;
+    }
+    if (blocks.length === 0 && paragraph.length === 0 && list.length === 0 && /^#\s+/.test(line)) continue;
+    if (/^#{1,6}\s+/.test(line)) {
+      flush();
+      blocks.push({ kind: "heading", text: line.replace(/^#{1,6}\s+/, "") });
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      flushParagraph();
+      list.push(line.replace(/^[-*]\s+/, ""));
+      continue;
+    }
+    flushList();
+    paragraph.push(line);
+  }
+  flush();
+  return blocks;
+};
+
+/**
+ * The Settings list's one quiet line for the page.
  * @param {Updates} updates
  * @returns {string}
  */
@@ -243,23 +320,17 @@ export const updatesState = (updates) => {
     case "installing":
       return tr("settings.updates.state.installing", "Installing…");
     case "installed":
-      return tr("settings.updates.state.installed", "Version {version} is installed: restart to use it", {
-        version: updates.available.length > 0 ? updates.available : updates.current,
-      });
+      return tr("settings.updates.state.installed", "Restart to finish");
     case "error":
-      return tr("settings.updates.state.checkFailed", "Could not check: {message}", {
-        message: updates.message.length > 0 ? updates.message : tr("settings.updates.state.unknownError", "unknown error"),
-      });
+      return tr("settings.updates.state.checkFailed", "Couldn't check");
     default: {
-      if (updates.available.length > 0)
-        return tr("settings.updates.state.available", "Version {version} is available", { version: updates.available });
+      if (updates.available.length > 0 && updates.available !== updates.current)
+        return tr("settings.updates.state.available", "carlOS {version} available", { version: updateVersion(updates.available) });
       if (Array.isArray(updates.changes) && updates.changes.length > 0) {
         const count = updates.changes.length;
-        return tr("settings.updates.state.changes", count === 1 ? "1 update is available" : count + " updates are available", { count });
+        return tr("settings.updates.state.changes", count === 1 ? "1 update available" : count + " updates available", { count: formatCount(count) });
       }
-      return updates.checked > 0
-        ? tr("settings.updates.state.upToDateChecked", "Up to date, checked {when}", { when: relativeTime(updates.checked) })
-        : tr("settings.updates.state.upToDate", "Up to date");
+      return tr("settings.updates.state.upToDate", "Up to date");
     }
   }
 };

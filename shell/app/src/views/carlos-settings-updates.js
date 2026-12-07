@@ -1,10 +1,14 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
-import updates, { noteParagraphs } from "../controllers/updates.js";
-import { updatesState } from "../lib/settings.js";
-import { button, choices, endBox, group, item } from "./carlos-settings-parts.js";
+import updates from "../controllers/updates.js";
+import { otherUpdates, relativeTime, updateNotes, updateVersion } from "../lib/settings.js";
+import { actionItem, button, choices, endBox, group, item } from "./carlos-settings-parts.js";
 
+/** @import { Updates } from "../../../contract.ts" */
+
+/** @typedef {ReturnType<typeof html>} Template */
 /** @typedef {{ value: string, label: string }} ChannelOption */
 
 /** @type {ReadonlyArray<ChannelOption>} */
@@ -14,6 +18,9 @@ const CHANNELS = [
 ];
 
 class SettingsUpdates extends View {
+  /** Whether the system packages beyond carlOS are shown. */
+  othersOpen = signal(false);
+
   connected() {
     void updates.reopen();
     return null;
@@ -21,74 +28,157 @@ class SettingsUpdates extends View {
 
   render() {
     const current = updates.updates.value;
-    const busy = updates.busy.value || (current !== null && (current.state === "checking" || current.state === "installing"));
     return html`
-      ${updates.error.value.length > 0 ? html`<p class="settings-error">${updates.error.value}</p>` : nothing}
-      ${current === null ? html`
-        ${updates.error.value.length === 0 ? html`<p class="settings-note">${t("settings.updates.checking")}</p>` : nothing}
-      ` : html`
-        ${group(null, [
-          item(
-            t("settings.updates.version", { version: current.current.length > 0 ? current.current : "…" }),
-            current.server.length > 0 ? t("settings.updates.server", { server: current.server }) : t("settings.updates.noServer"),
-            null,
-          ),
-        ])}
-        ${group(t("settings.updates.channelGroup"), [
-          item(
-            current.channel === "testing" ? t("settings.updates.channel.testing") : t("settings.updates.channel.stable"),
-            current.channel === "testing" ? t("settings.updates.channel.testingCaption") : t("settings.updates.channel.stableCaption"),
-            choices(t("settings.updates.channelLabel"), CHANNELS.map((entry) => ({ value: entry.value, label: t(entry.label) })), current.channel, (value) => void updates.setChannel(/** @type {"stable" | "testing"} */ (value)), busy),
-          ),
-        ])}
+      ${this.hero(current)}
+      ${current === null ? nothing : html`
         ${this.notes(current)}
-        ${this.changes(current)}
-        ${group(null, [item(t("settings.updates.label"), t("settings.updates.caption"), this.actions(current, busy))])}
+        ${this.otherChanges(current)}
+        ${this.settingsGroup(current)}
       `}
     `;
   }
 
-  /** @param {import("../../../contract.ts").Updates} current */
-  notes(current) {
-    if (current.available.length === 0 || current.available === current.current) return nothing;
-    const paragraphs = noteParagraphs(updates.notes.value);
-    if (paragraphs.length === 0) return nothing;
-    return group(t("settings.updates.notesGroup"), paragraphs.map((paragraph) => html`<p class="settings-note">${paragraph}</p>`));
-  }
+  /** @param {Updates | null} current @returns {Template} */
+  hero(current) {
+    const error = updates.error.value;
+    const state = current === null ? "checking" : current.state;
+    const busy = updates.busy.value || state === "checking" || state === "installing";
+    const currentVersion = current !== null && current.current.length > 0 ? updateVersion(current.current) : "…";
 
-  /** @param {import("../../../contract.ts").Updates} current */
-  changes(current) {
-    const entries = Array.isArray(current.changes) ? current.changes : [];
-    if (entries.length === 0) return nothing;
-    return group(t("settings.updates.changesGroup"), entries.map((change) =>
-      item(change.name, change.from.length > 0 ? t("settings.updates.changeFromTo", { from: change.from, to: change.to }) : t("settings.updates.changeTo", { to: change.to })),
-    ));
-  }
-
-  /** @param {import("../../../contract.ts").Updates} current @param {boolean} busy */
-  actions(current, busy) {
-    if (updates.confirm.value)
-      return endBox(
-        html`<span class="settings-confirm">${t("settings.updates.restartNow")}</span>`,
-        button(t("settings.updates.cancel"), () => { updates.confirm.value = false; }),
-        button(t("settings.updates.restart"), () => void updates.restart(), { primary: true, disabled: updates.busy.value }),
+    if (error.length > 0 && state !== "checking" && state !== "installing")
+      return this.heroBlock(
+        t("settings.updates.errorTitle"),
+        error,
+        button(t("settings.updates.retry"), () => void updates.check(), { primary: true, disabled: updates.busy.value }),
       );
 
-    const state = html`<span class="settings-state">${updatesState(current)}</span>`;
-    const back = current.previous.length > 0 && !busy
-      ? button(t("settings.updates.goBack", { version: current.previous }), () => void updates.rollback())
-      : nothing;
+    if (current === null || state === "checking")
+      return this.heroBlock(
+        t("settings.updates.title", { version: currentVersion }),
+        t("settings.updates.checkingLine"),
+        button(t("settings.updates.check"), null, { primary: true, disabled: true }),
+      );
 
-    if (current.state === "installed")
-      return endBox(state, back, button(t("settings.updates.restartAction"), () => { updates.confirm.value = true; }, { primary: true, disabled: busy }));
+    if (state === "installing") {
+      const version = current.available.length > 0 ? updateVersion(current.available) : currentVersion;
+      return this.heroBlock(t("settings.updates.installingTitle", { version }), t("settings.updates.installingLine"), nothing);
+    }
 
-    if (current.state === "checking" || current.state === "installing")
-      return endBox(state, button(current.state === "checking" ? t("settings.updates.checking") : t("settings.updates.installing"), null, { primary: true, disabled: true }));
+    if (state === "error")
+      return this.heroBlock(
+        t("settings.updates.errorTitle"),
+        current.message.length > 0 ? current.message : t("settings.updates.unknownError"),
+        button(t("settings.updates.retry"), () => void updates.check(), { primary: true, disabled: updates.busy.value }),
+      );
 
-    if (current.state === "idle" && current.available.length > 0)
-      return endBox(state, back, button(t("settings.updates.install", { version: current.available }), () => void updates.install(), { primary: true, disabled: busy }));
+    if (state === "installed") {
+      const version = updateVersion(current.available.length > 0 ? current.available : current.current);
+      return this.heroBlock(
+        t("settings.updates.readyTitle", { version }),
+        t("settings.updates.readyLine"),
+        updates.confirm.value ? this.confirm() : button(t("settings.updates.restartAction"), () => { updates.confirm.value = true; }, { primary: true, disabled: busy }),
+      );
+    }
 
-    return endBox(state, back, button(t("settings.updates.check"), () => void updates.check(), { primary: true, disabled: busy }));
+    if (current.available.length > 0 && current.available !== current.current) {
+      const version = updateVersion(current.available);
+      return this.heroBlock(
+        t("settings.updates.availableTitle", { version }),
+        t("settings.updates.availableLine", { version: currentVersion }),
+        button(t("settings.updates.install"), () => void updates.install(), { primary: true, disabled: busy }),
+      );
+    }
+
+    const checked = current.checked > 0
+      ? t("settings.updates.upToDateLine", { when: relativeTime(current.checked) })
+      : t("settings.updates.upToDateLineNoWhen");
+    return this.heroBlock(
+      t("settings.updates.title", { version: currentVersion }),
+      checked,
+      button(t("settings.updates.check"), () => void updates.check(), { primary: true, disabled: busy }),
+    );
+  }
+
+  /** @returns {Template} */
+  confirm() {
+    return html`
+      <div class="settings-updates-confirm">
+        <span class="settings-updates-confirm-text">${updates.sessionRestartEnough() ? t("settings.updates.restartSessionNow") : t("settings.updates.restartNow")}</span>
+        ${button(t("settings.updates.cancel"), () => { updates.confirm.value = false; })}
+        ${button(t("settings.updates.restart"), () => void updates.restart(), { primary: true, disabled: updates.busy.value })}
+      </div>
+    `;
+  }
+
+  /**
+   * @param {string} title
+   * @param {string} line
+   * @param {Template | typeof nothing} action
+   * @returns {Template}
+   */
+  heroBlock(title, line, action) {
+    return html`
+      <div class="settings-updates-hero">
+        <h2 class="settings-updates-title">${title}</h2>
+        <p class="settings-updates-line">${line}</p>
+        ${action === nothing ? nothing : html`<div class="settings-updates-action">${action}</div>`}
+      </div>
+    `;
+  }
+
+  /** @param {Updates} current @returns {Template | typeof nothing} */
+  notes(current) {
+    const available = current.state === "installed" || (current.state === "idle" && current.available.length > 0 && current.available !== current.current);
+    if (!available) return nothing;
+    const blocks = updateNotes(updates.notes.value);
+    if (blocks.length === 0) return nothing;
+    return group(t("settings.updates.notesGroup"), [
+      html`<div class="settings-updates-notes">
+        ${blocks.map((block, index) => {
+          if (block.kind === "heading") return html`<p class="settings-updates-note-heading" data-note=${index}>${block.text}</p>`;
+          if (block.kind === "list") return html`<ul class="settings-updates-note-list" data-note=${index}>${block.items.map((text) => html`<li>${text}</li>`)}</ul>`;
+          return html`<p class="settings-note" data-note=${index}>${block.text}</p>`;
+        })}
+      </div>`,
+    ]);
+  }
+
+  /** @param {Updates} current @returns {Template | typeof nothing} */
+  otherChanges(current) {
+    const entries = Array.isArray(current.changes) ? otherUpdates(current.changes) : [];
+    if (entries.length === 0) return nothing;
+    const open = this.othersOpen.value;
+    const label = t(entries.length === 1 ? "settings.updates.systemUpdate" : "settings.updates.systemUpdates", { count: entries.length });
+    return group(t("settings.updates.otherGroup"), [
+      actionItem(label, "", endBox(html`<lc-icon name=${open ? "os-up" : "os-down"}></lc-icon>`), () => { this.othersOpen.value = !open; }),
+      ...(open ? entries.map((change) => item(
+        change.name,
+        change.from.length > 0 ? t("settings.updates.changeFromTo", { from: change.from, to: change.to }) : t("settings.updates.changeTo", { to: change.to }),
+      )) : []),
+    ]);
+  }
+
+  /** @param {Updates} current @returns {Template} */
+  settingsGroup(current) {
+    const busy = updates.busy.value || current.state === "checking" || current.state === "installing";
+    const caption = current.channel === "testing" ? t("settings.updates.channel.testingCaption") : t("settings.updates.channel.stableCaption");
+    const rows = [
+      item(
+        t("settings.updates.channelGroup"),
+        caption,
+        endBox(choices(t("settings.updates.channelLabel"), CHANNELS.map((entry) => ({ value: entry.value, label: t(entry.label) })), current.channel, (value) => void updates.setChannel(/** @type {"stable" | "testing"} */ (value)), busy)),
+      ),
+    ];
+    // Going back is for when the version running disappoints: only while nothing newer waits.
+    const settled = current.state === "idle" && current.available.length === 0;
+    if (current.previous.length > 0 && !busy && settled)
+      rows.push(actionItem(
+        t("settings.updates.goBack", { version: updateVersion(current.previous) }),
+        t("settings.updates.goBackCaption"),
+        null,
+        () => void updates.rollback(),
+      ));
+    return group(t("settings.updates.optionsGroup"), rows);
   }
 }
 

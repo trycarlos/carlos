@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import {
   LOCK_CHOICES,
   SCREEN_OFF_CHOICES,
+  carlosPackage,
   choiceLabel,
   clampLevel,
   formatCount,
   formatUptime,
   gigabytes,
+  otherUpdates,
   pageAvailable,
   pinError,
   relativeTime,
@@ -16,6 +18,8 @@ import {
   signalShown,
   stateWords,
   summaryFor,
+  updateNotes,
+  updateVersion,
   updatesState,
   visiblePages,
 } from "../src/lib/settings.js";
@@ -97,12 +101,12 @@ test("the updates line follows the update's state", () => {
   /** @param {Partial<import("../../contract.ts").Updates>} patch */
   const withState = (patch) => ({ ...base, ...patch });
   assert.equal(updatesState(base), "Up to date");
-  assert.equal(updatesState(withState({ available: "20261201" })), "Version 20261201 is available");
+  assert.equal(updatesState(withState({ available: "0.3.2" })), "carlOS 0.3.2 available");
+  assert.equal(updatesState(withState({ available: "0.3.2-r0" })), "carlOS 0.3.2 available");
   assert.equal(updatesState(withState({ state: "checking" })), "Checking…");
   assert.equal(updatesState(withState({ state: "installing" })), "Installing…");
-  assert.equal(updatesState(withState({ state: "installed", available: "20261201" })), "Version 20261201 is installed: restart to use it");
-  assert.equal(updatesState(withState({ state: "error", message: "" })), "Could not check: unknown error");
-  assert.equal(updatesState(withState({ state: "error", message: "offline" })), "Could not check: offline");
+  assert.equal(updatesState(withState({ state: "installed", available: "0.3.2" })), "Restart to finish");
+  assert.equal(updatesState(withState({ state: "error", message: "offline" })), "Couldn't check");
 });
 
 test("the updates line counts the changes when no carlos version is named", () => {
@@ -112,9 +116,39 @@ test("the updates line counts the changes when no carlos version is named", () =
     { name: "carlos", from: "0.2.0-r2", to: "0.2.0-r3" },
     { name: "musl", from: "1.2.5-r0", to: "1.2.5-r1" },
   ];
-  assert.equal(updatesState({ ...base, changes }), "2 updates are available");
-  assert.equal(updatesState({ ...base, changes: [changes[0]] }), "1 update is available");
-  assert.equal(updatesState({ ...base, available: "0.3.0", changes }), "Version 0.3.0 is available");
+  assert.equal(updatesState({ ...base, changes }), "2 updates available");
+  assert.equal(updatesState({ ...base, changes: [changes[0]] }), "1 update available");
+  assert.equal(updatesState({ ...base, available: "0.3.0", changes }), "carlOS 0.3.0 available");
+});
+
+test("a version hides the r0 package release and keeps any other", () => {
+  assert.equal(updateVersion("0.3.2-r0"), "0.3.2");
+  assert.equal(updateVersion("0.3.2-r1"), "0.3.2-r1");
+  assert.equal(updateVersion("0.3.2"), "0.3.2");
+});
+
+test("carlOS's own packages are folded into its update, the rest listed", () => {
+  assert.equal(carlosPackage("carlos"), true);
+  assert.equal(carlosPackage("carlos-ui"), true);
+  assert.equal(carlosPackage("postmarketos-ui-carlos"), true);
+  assert.equal(carlosPackage("musl"), false);
+  const changes = [
+    { name: "carlos", from: "0.3.1-r0", to: "0.3.2-r0" },
+    { name: "carlos-ui", from: "1", to: "2" },
+    { name: "musl", from: "1.2.5-r0", to: "1.2.5-r1" },
+    { name: "linux-postmarketos", from: "6.12", to: "6.13" },
+  ];
+  assert.deepEqual(otherUpdates(changes).map((change) => change.name), ["musl", "linux-postmarketos"]);
+});
+
+test("release notes become plain blocks without their first title", () => {
+  const notes = "# carlOS 0.3.2\n\n## Faster\n\nA quicker shell.\nand a calmer home.\n\n- One\n- Two\n";
+  assert.deepEqual(updateNotes(notes), [
+    { kind: "heading", text: "Faster" },
+    { kind: "paragraph", text: "A quicker shell. and a calmer home." },
+    { kind: "list", items: ["One", "Two"] },
+  ]);
+  assert.deepEqual(updateNotes(""), []);
 });
 
 test("the security summary names the unlock", () => {
