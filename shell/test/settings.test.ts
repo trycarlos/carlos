@@ -330,6 +330,22 @@ describe("settings", () => {
     });
   });
 
+  it("knows the running carlOS from its start, not the os-release an install just replaced", async () => {
+    await withRoot(async (root) => {
+      const osRelease = join(root, "os-release");
+      writeFileSync(osRelease, 'ID=carlos\nVERSION_ID="0.3.0"\nCARLOS_PACKAGE="0.3.0-r0"\n');
+      const updateState = join(root, "run", "state.json");
+      write(updateState, '{"state":"idle","available":"0.3.0-r1","checked":1,"message":"","previous":"","changes":[]}\n');
+      const settings = new Settings({ osRelease, updateState, requestsDir: join(root, "requests"), now: () => 1 });
+      assert.equal(settings.updates().current, "0.3.0-r0");
+      writeFileSync(osRelease, 'ID=carlos\nVERSION_ID="0.3.0"\nCARLOS_PACKAGE="0.3.0-r1"\n');
+      write(updateState, '{"state":"installed","available":"0.3.0-r1","checked":2,"message":"Restart to use them.","previous":"0.3.0-r0","changes":[]}\n');
+      const after = settings.updates();
+      assert.equal(after.current, "0.3.0-r0", "still the carlOS running until the restart");
+      assert.equal(after.state, "installed", "so Restart now is offered");
+    });
+  });
+
   it("reads the update state, the server, the channel and the changes, and leaves requests for root", async () => {
     await withRoot(async (root) => {
       const osRelease = join(root, "os-release");

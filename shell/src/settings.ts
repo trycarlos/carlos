@@ -211,6 +211,8 @@ export class Settings {
   netRoot: string;
   meminfo: string;
   osRelease: string;
+  /** os-release as this backend found it at its start: the carlOS running, which an install replaces on disk before the restart. */
+  private runningRelease: Record<string, string> | null = null;
   /** The old file the blocking, the screen's timeout and when to lock were kept in. */
   settingsFile: string;
   /** The person's `setting` row as last read. */
@@ -458,7 +460,8 @@ export class Settings {
   }
 
   updates(): Updates {
-    const release = parseOsRelease(readText(this.osRelease));
+    if (this.runningRelease === null) this.runningRelease = parseOsRelease(readText(this.osRelease));
+    const release = this.runningRelease;
     const reported = this.reportedUpdate();
     // The carlos package's whole version (CARLOS_PACKAGE, with its -rN), else the release's.
     const packaged = release["ID"] === "carlos" ? release["CARLOS_PACKAGE"] ?? release["VERSION_ID"] ?? "" : "";

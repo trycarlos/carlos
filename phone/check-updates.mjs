@@ -467,12 +467,22 @@ echo DONE
           const text = await stateText();
           return text.includes(newVersion) && /available|disponível/i.test(text);
         }, UPDATE_TIMEOUT_MS, "the newer version to be offered");
+        // A version is announced once (controllers/updates.js keeps the last one announced): a run
+        // after an earlier one that reached this step finds it announced already, not a new notice.
+        const before = await page.evaluate("localStorage.getItem('carlos.updates.announced') || ''");
+        let fresh = true;
         await until(async () => {
           const titles = await noticeTitles();
-          return titles.some((title) => title.includes(newVersion) && /available|disponível/i.test(title));
+          if (titles.some((title) => title.includes(newVersion) && /available|disponível/i.test(title))) return true;
+          const announced = await page.evaluate("localStorage.getItem('carlos.updates.announced') || ''");
+          if (announced === newVersion && before === newVersion) {
+            fresh = false;
+            return true;
+          }
+          return false;
         }, 30000, "the 'is available' notification");
         await closeQuick();
-        return newVersion + " is offered and announced";
+        return newVersion + (fresh ? " is offered and announced" : " is offered (announced already, by an earlier run)");
       });
       if (!checked) return;
 
