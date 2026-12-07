@@ -28,6 +28,7 @@ previous_dir=${CARLOS_ROOT_PREVIOUS:-/var/lib/carlos-root/previous}
 cache=${CARLOS_ROOT_CACHE:-/var/cache/apk}
 lock=$dir/lock
 repositories=${CARLOS_ROOT_REPOSITORIES:-/etc/apk/repositories}
+world=${CARLOS_ROOT_WORLD:-/etc/apk/world}
 repo=${CARLOS_ROOT_REPO:-https://packages.trycarlos.dev}
 shadow=${CARLOS_ROOT_SHADOW:-/etc/shadow}
 user_file=${CARLOS_ROOT_USER_FILE:-/etc/carlos/user}
@@ -150,6 +151,11 @@ do_check() {
   log "check: $message"
 }
 
+unpin_carlos() {
+  [ -f "$world" ] || return 0
+  sed -i -E 's/^(carlos(-[a-z0-9-]+)?)(><[^[:space:]]*|=[^[:space:]]*)$/\1/' "$world"
+}
+
 do_install() {
   version=$(installed_carlos)
   previous=""
@@ -171,6 +177,10 @@ do_install() {
   available=$(carlos_to "$parts")
   rm -f "$parts"
   write_state installing "" "Installing updates…" "$(now_ms)" "$previous" "$changes"
+  # carlOS's own packages named plainly in apk's world: one added from a file (phone/try-packages,
+  # a rollback) is pinned to it there (`carlos><hash`), and apk upgrade never moves a pinned package,
+  # so such a phone found every release and installed none.
+  unpin_carlos
   if apk upgrade >"$dir/install.log" 2>&1; then
     installed=$(installed_carlos)
     write_state installed "$installed" "Updates installed. Restart to use them." "$(now_ms)" "$previous" "$changes"

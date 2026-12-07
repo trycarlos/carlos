@@ -112,6 +112,7 @@ const makeTree = (): Tree => {
     CARLOS_ROOT_PREVIOUS: previous,
     CARLOS_ROOT_CACHE: cache,
     CARLOS_ROOT_REPOSITORIES: repositories,
+    CARLOS_ROOT_WORLD: join(root, "world"),
     CARLOS_ROOT_SHADOW: shadow,
     CARLOS_ROOT_USER_FILE: userFile,
     FAKE_APK_LOG: join(root, "apk.log"),
@@ -228,6 +229,17 @@ describe("carlos-root", () => {
       assert.equal(state?.["previous"], "0.2.0-r13");
       assert.equal(state?.["available"], "0.2.0-r14");
       assert.deepEqual(state?.["changes"], [{ name: "carlos", from: "0.2.0-r13", to: "0.2.0-r14" }]);
+    });
+  });
+
+  it("releases carlOS's packages pinned to a file before it installs, and nothing else", () => {
+    withTree((tree) => {
+      const world = tree.env.CARLOS_ROOT_WORLD ?? "";
+      writeFileSync(world, "busybox\ncarlos><Q19YNd5UM2CH5evQb=\ncarlos-autologin><Q1pp=\ncarlos-release=0.3.0-r0\ncarlos-sample-music\nfoo><Q1x=\n");
+      writeFileSync(tree.env.FAKE_APK_INFO ?? "", "carlos-0.3.0-r0\n");
+      writeFileSync(tree.env.FAKE_APK_VERSION ?? "", "carlos-0.3.0-r0 < 0.3.0-r1 carlos\n");
+      run(tree, "install");
+      assert.equal(readFileSync(world, "utf8"), "busybox\ncarlos\ncarlos-autologin\ncarlos-release\ncarlos-sample-music\nfoo><Q1x=\n");
     });
   });
 
