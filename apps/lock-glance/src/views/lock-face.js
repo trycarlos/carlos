@@ -10,8 +10,8 @@ import { lightThemeOf } from "@carlos/host";
 import { html, nothing, svg } from "@lightstart/light/html";
 import lock from "../controllers/lock.js";
 import { SELAWIK, fontFace } from "@carlos/ui/look/face.js";
-import { dateText } from "@carlos/ui/look/words.js";
-import { PEEK, SWIPE, TAP, clockText, donePercent, releaseDecision, shellImage } from "../lib/glance.js";
+import { clockText, dateText, t } from "../lib/words.js";
+import { PEEK, SWIPE, TAP, donePercent, releaseDecision, shellImage } from "../lib/glance.js";
 
 /** @import { Mark } from "../controllers/lock.js" */
 
@@ -153,6 +153,7 @@ class LockFace extends View {
 
   render() {
     const now = lock.now.value;
+    const language = lock.language.value;
     const glance = lock.glance.value;
     const person = glance.person;
     const today = glance.today;
@@ -169,8 +170,8 @@ class LockFace extends View {
             </div>
             <div class="lock-tile lock-glass lock-clock">
               <span class="lock-mark">${LOCK}</span>
-              <div class="lock-clock-time">${clockText(now)}</div>
-              <div class="lock-clock-date">${dateText(now, ", ")}</div>
+              <div class="lock-clock-time">${clockText(now, language)}</div>
+              <div class="lock-clock-date">${dateText(now, language)}</div>
               ${weather === null ? nothing : html`
                 <div class="lock-clock-weather">
                   <span class="lock-weather-icon">${glyph("/.carlos/icons/os-" + weather.icon + ".svg")}</span>
@@ -180,26 +181,26 @@ class LockFace extends View {
             ${today === null ? nothing : html`
               <div class="lock-tile lock-glass lock-today">
                 <div class="lock-today-head">
-                  <span class="lock-today-eyebrow">Today</span>
+                  <span class="lock-today-eyebrow">${t(language, "today")}</span>
                   <div class="lock-today-bar"><i style=${"width:" + String(donePercent(today.done, today.total)) + "%"}></i></div>
-                  <span class="lock-today-done">${String(today.done) + " of " + String(today.total) + " done"}</span>
+                  <span class="lock-today-done">${t(language, "done", { done: today.done, total: today.total })}</span>
                 </div>
                 ${today.next === null ? nothing : html`
                   <div class="lock-today-next">
-                    <span class="lock-today-next-text">${"next: " + today.next.title}</span>
+                    <span class="lock-today-next-text">${t(language, "next", { title: today.next.title })}</span>
                     ${today.next.project === null ? nothing : html`<span class="lock-today-meta"><span class="lock-dot" style=${"background:" + today.next.project.color}></span><span>${today.next.project.name}</span></span>`}
                   </div>`}
               </div>`}
             ${glance.hub.total === 0 ? nothing : html`
               <div class="lock-tile lock-hub">
-                <span class="lock-hub-eyebrow">Messages</span>
-                <span class="lock-hub-big">${String(glance.hub.total) + " new"}</span>
+                <span class="lock-hub-eyebrow">${t(language, "messages")}</span>
+                <span class="lock-hub-big">${t(language, "new", { count: glance.hub.total })}</span>
                 <div class="lock-hub-apps">${glance.hub.apps.map((app) => square(app))}</div>
               </div>`}
             ${glance.projects.map((project) => html`
               <div class="lock-tile lock-project" style=${"--carlos-tile:" + project.color}>
                 <div class="lock-live">
-                  <span class="lock-line lock-dim">${String(project.open) + " open"}</span>
+                  <span class="lock-line lock-dim">${t(language, "open", { count: project.open })}</span>
                   ${project.next === null ? nothing : html`<span class="lock-line">${project.next}</span>`}
                 </div>
                 <span class="lock-name">${project.name}</span>
@@ -207,8 +208,8 @@ class LockFace extends View {
           </div>
         </div>
         <div class="lock-hint" ?hidden=${pin}>
-          <span class="lock-hint-text">Swipe up to unlock</span>
-          <button type="button" class="lock-handle" aria-label="Unlock" @click=${() => void this._go()}>${LOCK}</button>
+          <span class="lock-hint-text">${t(language, "swipe")}</span>
+          <button type="button" class="lock-handle" aria-label=${t(language, "unlock")} @click=${() => void this._go()}>${LOCK}</button>
         </div>
       </div>
     `;

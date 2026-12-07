@@ -15,7 +15,7 @@ import { follow, isMusic, whenCarlos } from "@carlos/host";
  * @typedef {{ image: string, glyph: string, text: string, color: string, ink: boolean, on?: "square" | "ink" }} Mark
  * @typedef {{ id: string, name: string, mark: Mark, live: string }} HomeApp
  * @typedef {{ pinned: HomeApp[], others: HomeApp[], dock: HomeApp[] }} Apps
- * @typedef {{ theme: Theme, options: Record<string, string>, insets: { top: number, bottom: number }, person?: { name: string } }} Info
+ * @typedef {{ theme: Theme, options: Record<string, string>, insets: { top: number, bottom: number }, person?: { name: string }, language?: string }} Info
  */
 
 /** @type {Theme} */
@@ -34,6 +34,8 @@ class Home extends Controller {
   options = signal(/** @type {Record<string, string>} */ ({ layout: "lines", marks: "square" }));
   insets = signal({ top: 44, bottom: 62 });
   name = signal("");
+  /** The person's language, as `home.info` gives it. @type {import("@lightstart/light/signals").Signal<"en" | "pt">} */
+  language = signal(/** @type {"en" | "pt"} */ ("en"));
   /** @type {import("@lightstart/light/signals").Signal<Line[]>} */
   lines = signal(/** @type {Line[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Signal<Apps>} */
@@ -72,6 +74,7 @@ class Home extends Controller {
     if (typeof info.options === "object" && info.options !== null) this.options.value = { ...this.options.value, ...info.options };
     if (typeof info.insets === "object" && info.insets !== null) this.insets.value = info.insets;
     if (typeof info.person?.name === "string") this.name.value = info.person.name;
+    this.language.value = info.language === "pt" ? "pt" : "en";
   }
 
   async _start() {

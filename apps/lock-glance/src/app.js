@@ -25,7 +25,7 @@ const dev = typeof window === "undefined" ? null : installDevCarlos({
   id: "lock-glance",
   name: "Glance",
   answers: {
-    "lock.info": () => ({ theme, privacy: { messages: "count", task: "title", weather: true, music: true }, pinRequired: false, now: Date.now() }),
+    "lock.info": () => ({ theme, privacy: { messages: "count", task: "title", weather: true, music: true }, pinRequired: false, language: "en", now: Date.now() }),
     "lock.glance": () => glance,
     "lock.theme": () => ({ ...theme }),
     "lock.unlock": () => "open",

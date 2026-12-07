@@ -1,12 +1,29 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import lock, { EMPTY } from "../src/controllers/lock.js";
-import { clockText, donePercent, releaseDecision, shellImage } from "../src/lib/glance.js";
+import { clockText, dateText, t } from "../src/lib/words.js";
+import { donePercent, releaseDecision, shellImage } from "../src/lib/glance.js";
 
 describe("the tiles' words", () => {
   it("writes the time as the old lock did", () => {
     const date = new Date(2026, 11, 2, 20, 2);
     assert.equal(clockText(date), "20:02");
+    assert.equal(clockText(date, "pt"), "20:02");
+  });
+
+  it("speaks English or Portuguese", () => {
+    assert.equal(t("en", "swipe"), "Swipe up to unlock");
+    assert.equal(t("pt", "swipe"), "Deslize para cima para desbloquear");
+    assert.equal(t("en", "done", { done: 3, total: 7 }), "3 of 7 done");
+    assert.equal(t("pt", "done", { done: 3, total: 7 }), "3 de 7 concluídas");
+    assert.equal(t("pt", "new", { count: 4 }), "4 novas");
+    assert.equal(t("pt", "new", { count: 1 }), "1 nova");
+  });
+
+  it("writes the date through Intl in the person's language", () => {
+    const date = new Date(2026, 11, 2, 20, 2);
+    assert.equal(dateText(date, "en"), "Wednesday, 2 December");
+    assert.equal(dateText(date, "pt"), "quarta-feira, 2 de dezembro");
   });
 
   it("fills Today's bar by what is done", () => {

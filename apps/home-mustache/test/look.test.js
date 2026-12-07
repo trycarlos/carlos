@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { BLOCK, appBlocks, blocksOf, contrast, greeting, lineApp, lineWord } from "../src/lib/look.js";
+import { dateText } from "../src/lib/words.js";
 
 const record = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 
@@ -11,6 +12,18 @@ describe("the face's words", () => {
     assert.equal(greeting(afternoon, "Alan Meira"), "Good afternoon, Alan");
     assert.equal(greeting(new Date(2026, 11, 2, 8, 0), ""), "Good morning");
     assert.equal(greeting(new Date(2026, 11, 2, 21, 0), "Ana"), "Good evening, Ana");
+  });
+
+  it("greets in Portuguese", () => {
+    assert.equal(greeting(new Date(2026, 11, 2, 14, 32), "Alan Meira", "pt"), "Boa tarde, Alan");
+    assert.equal(greeting(new Date(2026, 11, 2, 8, 0), "", "pt"), "Bom dia");
+    assert.equal(greeting(new Date(2026, 11, 2, 21, 0), "Ana", "pt"), "Boa noite, Ana");
+  });
+
+  it("writes the date through Intl in the person's language", () => {
+    const date = new Date(2026, 11, 2, 20, 2);
+    assert.equal(dateText(date, "en"), "Wednesday, 2 December");
+    assert.equal(dateText(date, "pt"), "quarta-feira, 2 de dezembro");
   });
 });
 
@@ -49,6 +62,7 @@ describe("the lines as doors", () => {
 
   it("become words with their line as the caption", () => {
     assert.deepEqual(lineWord({ kind: "next", label: "Next", text: "Book the flat", detail: "14:00" }), { word: "Today", caption: "Book the flat · 14:00", app: "tasks" });
+    assert.deepEqual(lineWord({ kind: "next", label: "Next", text: "Book the flat", detail: "14:00" }, "pt"), { word: "Hoje", caption: "Book the flat · 14:00", app: "tasks" });
   });
 });
 

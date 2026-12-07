@@ -3,6 +3,8 @@
  * blocks, where a line leads, and colour contrast for the presets (carlOS's, shared).
  */
 
+import { t } from "./words.js";
+
 export { contrast } from "@carlos/ui/theme/colour.js";
 
 /** How many apps a block holds: two columns of five. */
@@ -15,13 +17,15 @@ export const WORDS = 8;
  * The greeting in the clock's place: the hour's, to the person's first name when there is one.
  * @param {Date} date
  * @param {string} name
+ * @param {"en" | "pt"} [language]
  * @returns {string}
  */
-export const greeting = (date, name) => {
+export const greeting = (date, name, language = "en") => {
   const hour = date.getHours();
-  const words = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const key = hour < 5 ? "greeting.evening" : hour < 12 ? "greeting.morning" : hour < 18 ? "greeting.afternoon" : "greeting.evening";
+  const words = t(language, key);
   const first = name.trim().split(/\s+/)[0] ?? "";
-  return first.length > 0 ? words + ", " + first : words;
+  return first.length > 0 ? t(language, "greeting.to", { greeting: words, name: first }) : words;
 };
 
 /**
@@ -64,15 +68,19 @@ const LINE_APPS = Object.freeze({ messages: "messages", next: "tasks", playing: 
 export const lineApp = (kind) => LINE_APPS[kind] ?? "";
 
 /** @type {Readonly<Record<string, string>>} */
-const LINE_WORDS = Object.freeze({ messages: "Messages", next: "Today", playing: "Music", weather: "Weather", battery: "Battery" });
+const LINE_WORDS = Object.freeze({ messages: "word.messages", next: "word.next", playing: "word.playing", weather: "word.weather", battery: "word.battery" });
 
 /**
  * A line as the Words layout says it: the word, and the line as its caption.
  * @param {{ kind: string, label: string, text: string, detail: string }} line
+ * @param {"en" | "pt"} [language]
  * @returns {{ word: string, caption: string, app: string }}
  */
-export const lineWord = (line) => ({
-  word: LINE_WORDS[line.kind] ?? line.label,
-  caption: line.detail.length > 0 ? line.text + " · " + line.detail : line.text,
-  app: lineApp(line.kind),
-});
+export const lineWord = (line, language = "en") => {
+  const key = LINE_WORDS[line.kind];
+  return {
+    word: key === undefined ? line.label : t(language, key),
+    caption: line.detail.length > 0 ? line.text + " · " + line.detail : line.text,
+    app: lineApp(line.kind),
+  };
+};

@@ -47,7 +47,7 @@ Only a `lockscreen` package.
 
 | Method | Permission | Arguments | Answers |
 |---|---|---|---|
-| `lock.info` | None | Takes no arguments. | `{ theme, privacy, pinRequired, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, and the time. |
+| `lock.info` | None | Takes no arguments. | `{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time. |
 | `lock.lines` | None | Takes no arguments. | The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored. |
 | `lock.glance` | None | Takes no arguments. | `{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored. |
 | `lock.unlock` | None | Takes no arguments. | `"open"` when the shell opens, or `"pin"` when it shows its own keypad. |
@@ -64,7 +64,7 @@ Only a `home` package.
 
 | Method | Permission | Arguments | Answers |
 |---|---|---|---|
-| `home.info` | None | Takes no arguments. | `{ theme, options, insets, person, now }`: the theme, the chosen settings, the bars' heights and the person's name. |
+| `home.info` | None | Takes no arguments. | `{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time. |
 | `home.lines` | None | Takes no arguments. | The lock's lines, unfiltered: a home is behind the lock. |
 | `home.apps` | None | Takes no arguments. | `{ pinned, others, dock }`: each app with its mark; also mirrored. |
 | `home.music` | None | Takes no arguments. | The song, or `null`; also mirrored. |

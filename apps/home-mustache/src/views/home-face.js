@@ -13,7 +13,7 @@ import { html, key, nothing } from "@lightstart/light/html";
 import home from "../controllers/home.js";
 import { SELAWIK, fontFace } from "@carlos/ui/look/face.js";
 import { NEXT, PAUSE, PLAY, PREVIOUS, songAt, timeLeft } from "@carlos/ui/look/music.js";
-import { dateText } from "@carlos/ui/look/words.js";
+import { dateText, t } from "../lib/words.js";
 import { BLOCK, WORDS, appBlocks, blocksOf, greeting, lineApp, lineWord } from "../lib/look.js";
 
 /** @import { HomeApp } from "../controllers/home.js" */
@@ -80,25 +80,25 @@ class HomeFace extends View {
     </button>`;
   }
 
-  /** @param {Music} music @param {Date} now */
-  music(music, now) {
+  /** @param {Music} music @param {Date} now @param {"en" | "pt"} language */
+  music(music, now, language) {
     const at = songAt(music, now.getTime());
     const share = music.duration > 0 ? Math.min(100, (at / music.duration) * 100) : 0;
     return html`
-      <dt>${music.playing ? "Playing" : "Paused"}</dt>
+      <dt>${music.playing ? t(language, "playing") : t(language, "paused")}</dt>
       <dd class="mh-music">
         <button type="button" class="mh-line" @click=${() => home.open("music")}>${music.title}${music.artist.length > 0 ? html` <small>· ${music.artist}</small>` : nothing}</button>
         ${music.duration > 0 ? html`<div class="mh-progress"><span class="line"><i style=${"width:" + share.toFixed(1) + "%"}></i></span><span>${timeLeft(at, music.duration)}</span></div>` : nothing}
         <div class="mh-controls">
-          <button type="button" aria-label="Previous" @click=${() => void home.control("previous")}>${PREVIOUS}</button>
-          <button type="button" class="pp" aria-label=${music.playing ? "Pause" : "Play"} @click=${() => void home.control("toggle")}>${music.playing ? PAUSE : PLAY}</button>
-          <button type="button" aria-label="Next" @click=${() => void home.control("next")}>${NEXT}</button>
+          <button type="button" aria-label=${t(language, "previous")} @click=${() => void home.control("previous")}>${PREVIOUS}</button>
+          <button type="button" class="pp" aria-label=${music.playing ? t(language, "pause") : t(language, "play")} @click=${() => void home.control("toggle")}>${music.playing ? PAUSE : PLAY}</button>
+          <button type="button" aria-label=${t(language, "next")} @click=${() => void home.control("next")}>${NEXT}</button>
         </div>
       </dd>`;
   }
 
-  /** @param {Line[]} lines @param {Music | null} music @param {Date} now */
-  glance(lines, music, now) {
+  /** @param {Line[]} lines @param {Music | null} music @param {Date} now @param {"en" | "pt"} language */
+  glance(lines, music, now, language) {
     const shown = music === null ? lines : lines.filter((line) => line.kind !== "playing" && line.kind !== "weather");
     return html`<dl class="mh-glance">
       ${shown.map((line) => {
@@ -106,25 +106,25 @@ class HomeFace extends View {
         const words = html`${line.text}${line.detail.length > 0 ? html` <small>· ${line.detail}</small>` : nothing}`;
         return html`<dt>${line.label}</dt><dd>${app.length > 0 ? html`<button type="button" class="mh-line" @click=${() => home.open(app)}>${words}</button>` : html`<span class="mh-line">${words}</span>`}</dd>`;
       })}
-      ${music === null ? nothing : this.music(music, now)}
+      ${music === null ? nothing : this.music(music, now, language)}
     </dl>`;
   }
 
-  /** @param {HomeApp[][]} blocks @param {string} marks */
-  blocks(blocks, marks) {
-    return html`<div class="mh-pages" aria-label="Apps">
+  /** @param {HomeApp[][]} blocks @param {string} marks @param {"en" | "pt"} language */
+  blocks(blocks, marks, language) {
+    return html`<div class="mh-pages" aria-label=${t(language, "apps")}>
       ${blocks.map((block, index) => key(index, html`<div class="mh-block">${block.map((app) => this.app(app, marks))}</div>`))}
     </div>`;
   }
 
-  /** @param {Line[]} lines @param {HomeApp[]} pinned @param {HomeApp[]} others */
-  words(lines, pinned, others) {
+  /** @param {Line[]} lines @param {HomeApp[]} pinned @param {HomeApp[]} others @param {"en" | "pt"} language */
+  words(lines, pinned, others, language) {
     const items = [
-      ...lines.map(lineWord).filter((item) => item.app.length > 0),
+      ...lines.map((line) => lineWord(line, language)).filter((item) => item.app.length > 0),
       ...pinned.map((app) => ({ word: app.name, caption: app.live, app: app.id })),
     ];
     const rest = others.map((app) => ({ word: app.name, caption: app.live, app: app.id }));
-    return html`<div class="mh-pages words" aria-label="Apps">
+    return html`<div class="mh-pages words" aria-label=${t(language, "apps")}>
       ${blocksOf(items, rest, WORDS).map((page, index) => key(index, html`<div class="mh-block">
         ${page.map((item) => html`<button type="button" class="mh-word" @click=${() => home.open(item.app)}><span>${item.word}</span>${item.caption.length > 0 ? html`<small>${item.caption}</small>` : nothing}</button>`)}
       </div>`))}
@@ -143,6 +143,7 @@ class HomeFace extends View {
 
   render() {
     const now = home.now.value;
+    const language = home.language.value;
     const options = home.options.value;
     const layout = options.layout === "words" ? "words" : "lines";
     const marks = options.marks === "glyph" || options.marks === "plain" ? options.marks : "square";
@@ -151,11 +152,11 @@ class HomeFace extends View {
     return html`
       <div class=${"mh " + layout + (home.ready.value ? " ready" : "")}>
         <div class="mh-face">
-          <div class="mh-date">${dateText(now)}</div>
-          <div class="mh-hi">${greeting(now, home.name.value)}</div>
+          <div class="mh-date">${dateText(now, language)}</div>
+          <div class="mh-hi">${greeting(now, home.name.value, language)}</div>
           ${layout === "words"
-            ? this.words(lines, apps.pinned, apps.others)
-            : html`${this.glance(lines, home.music.value, now)}${this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks)}`}
+            ? this.words(lines, apps.pinned, apps.others, language)
+            : html`${this.glance(lines, home.music.value, now, language)}${this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks, language)}`}
         </div>
         ${this.dock(apps.dock)}
       </div>

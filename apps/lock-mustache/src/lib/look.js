@@ -3,6 +3,8 @@
  * along the foot while it slides, and colour contrast for the presets (carlOS's, shared).
  */
 
+import { localeOf } from "./words.js";
+
 export { contrast } from "@carlos/ui/theme/colour.js";
 
 /** The last stretch before the lock, in pixels, where the lock pulls the mustache in. */
@@ -14,9 +16,14 @@ export const MARK_WIDTH = 76;
 /**
  * The hours and the minutes, stacked: ["14", "32"].
  * @param {Date} date
+ * @param {"en" | "pt"} [language]
  * @returns {[string, string]}
  */
-export const clockParts = (date) => [String(date.getHours()).padStart(2, "0"), String(date.getMinutes()).padStart(2, "0")];
+export const clockParts = (date, language = "en") => {
+  const parts = new Intl.DateTimeFormat(localeOf(language), { hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(date);
+  const value = (/** @type {string} */ type) => parts.find((part) => part.type === type)?.value ?? "";
+  return [value("hour"), value("minute")];
+};
 
 /**
  * How far the mustache is along its track, 0 at home and 1 at the lock.

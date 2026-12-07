@@ -45,6 +45,8 @@ class Lock extends Controller {
   now = signal(new Date());
   /** @type {import("@lightstart/light/signals").Signal<Phase>} */
   phase = signal(/** @type {Phase} */ ("face"));
+  /** The person's language, as `lock.info` gives it. @type {import("@lightstart/light/signals").Signal<"en" | "pt">} */
+  language = signal(/** @type {"en" | "pt"} */ ("en"));
 
   /** @type {Carlos | null} */
   _carlos = null;
@@ -70,18 +72,32 @@ class Lock extends Controller {
     this._carlos = carlos;
     if (this._drawn) void carlos.request("lock.shown").catch(() => null);
     await carlos.ready;
-    const info = /** @type {{ theme?: Theme } | null} */ (await carlos.request("lock.info").catch(() => null));
+    const info = /** @type {{ theme?: Theme, language?: string } | null} */ (await carlos.request("lock.info").catch(() => null));
     if (info !== null && info.theme !== undefined) this.theme.value = info.theme;
+    if (info !== null) this.language.value = info.language === "pt" ? "pt" : "en";
     this.$own(follow("lock.glance", this.glance, isGlance));
     this.$own(follow("lock.theme", this.theme));
     this.$own(carlos.on("lock.wake", () => {
       this.now.value = new Date();
+      void this._refresh(carlos);
     }));
     this.$own(carlos.on("lock.pin", (/** @type {unknown} */ value) => {
       const state = typeof value === "object" && value !== null ? Reflect.get(value, "state") : "";
       if (state === "shown") this.phase.value = "pin";
       else if (state === "cancelled") this.phase.value = "face";
     }));
+  }
+
+  /**
+   * Reads the info again when the screen comes on, so a language chosen while it was off reaches
+   * the tiles.
+   * @param {Carlos} carlos
+   * @returns {Promise<void>}
+   */
+  async _refresh(carlos) {
+    const info = /** @type {{ theme?: Theme, language?: string } | null} */ (await carlos.request("lock.info").catch(() => null));
+    if (info !== null && info.theme !== undefined) this.theme.value = info.theme;
+    if (info !== null) this.language.value = info.language === "pt" ? "pt" : "en";
   }
 
   shown() {

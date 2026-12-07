@@ -22,7 +22,7 @@ const dev = typeof window === "undefined" ? null : installDevCarlos({
   id: "lock-mustache",
   name: "Mustache",
   answers: {
-    "lock.info": () => ({ theme, privacy: { messages: "names", task: "title", weather: true, music: true }, pinRequired: false, now: Date.now() }),
+    "lock.info": () => ({ theme, privacy: { messages: "names", task: "title", weather: true, music: true }, pinRequired: false, language: "en", now: Date.now() }),
     "lock.lines": () => lines,
     "lock.music": () => ({ ...music }),
     "lock.theme": () => ({ ...theme }),

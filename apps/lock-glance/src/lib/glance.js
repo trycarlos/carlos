@@ -1,20 +1,13 @@
 /**
- * @file Glance's pure parts: the clock and the date as the tiles write them, how far Today is
- * done, when a released swipe opens the lock, and where a file of the shell's is (on the package's
- * origin on carlOS, in the page's own folders in a tab).
+ * @file Glance's pure parts: how far Today is done, when a released swipe opens the lock, and
+ * where a file of the shell's is (on the package's origin on carlOS, in the page's own folders in
+ * a tab). The words and the clock are in words.js.
  */
 
 /** The swipe: how far up a finger lifts the face before it lets go (a share of the height), the peek a touch gives, and how far a finger moves before it is a drag. */
 export const SWIPE = 0.4;
 export const PEEK = 24;
 export const TAP = 10;
-
-/**
- * "20:22".
- * @param {Date} date
- * @returns {string}
- */
-export const clockText = (date) => String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
 
 /**
  * Today's bar, 0 to 100.

@@ -12,7 +12,7 @@ const params = new URLSearchParams(typeof location === "undefined" ? "" : locati
 const theme = { id: "cobalt", name: "Cobalt", ground: "#2457c5", ink: "#f3ead8", inkDim: "#e3dcd4", accent: "#f3ead8", font: "Selawik, sans-serif", fontUrl: "" };
 /** @type {Record<string, string>} */
 const options = { layout: params.get("layout") ?? "lines", marks: params.get("marks") ?? "square" };
-const info = () => ({ theme, options, insets: { top: 44, bottom: 62 }, person: { name: "Alan" }, now: Date.now() });
+const info = () => ({ theme, options, insets: { top: 44, bottom: 62 }, person: { name: "Alan" }, language: params.get("lang") === "pt" ? "pt" : "en", now: Date.now() });
 const lines = [
   { kind: "messages", label: "Messages", text: "Mãe, Ana, Bruno", detail: "6 new" },
   { kind: "next", label: "Next", text: "Book the flat", detail: "14:00" },

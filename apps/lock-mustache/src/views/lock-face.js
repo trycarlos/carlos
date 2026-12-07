@@ -13,7 +13,7 @@ import { html, nothing, svg } from "@lightstart/light/html";
 import lock from "../controllers/lock.js";
 import { SELAWIK, fontFace } from "@carlos/ui/look/face.js";
 import { NEXT, PAUSE, PLAY, PREVIOUS, songAt, timeLeft } from "@carlos/ui/look/music.js";
-import { dateText } from "@carlos/ui/look/words.js";
+import { dateText, t } from "../lib/words.js";
 import { MARK_WIDTH, clockParts, linesBeside, progressOf, pulled, tiltOf } from "../lib/look.js";
 
 const MUSTACHE = "M128 114 C136 104 146 101 156 102 C170 104 182 116 195 127 C205 135 217 133 223 124 C229 114 228 99 217 93 C209 89 199 90 192 96 C199 84 214 79 228 83 C242 88 247 106 243 124 C239 146 224 161 200 168 C180 174 160 175 146 172 C138 170 132 165 128 158 Z M 128 114 C 120 104 110 101 100 102 C 86 104 74 116 61 127 C 51 135 39 133 33 124 C 27 114 28 99 39 93 C 47 89 57 90 64 96 C 57 84 42 79 28 83 C 14 88 9 106 13 124 C 17 146 32 161 56 168 C 76 174 96 175 110 172 C 118 170 124 165 128 158 Z";
@@ -240,44 +240,46 @@ class LockFace extends View {
    * which act without unlocking.
    * @param {import("@carlos/host").Music} music
    * @param {Date} now
+   * @param {"en" | "pt"} language
    */
-  music(music, now) {
+  music(music, now, language) {
     const at = songAt(music, now.getTime());
     const share = music.duration > 0 ? Math.min(100, (at / music.duration) * 100) : 0;
     const stop = (/** @type {Event} */ event) => event.stopPropagation();
     return html`
-      <dt>${music.playing ? "Playing" : "Paused"}</dt>
+      <dt>${music.playing ? t(language, "playing") : t(language, "paused")}</dt>
       <dd class="mu-music">
         <div class="mu-song">${music.title}${music.artist.length > 0 ? html` <small>· ${music.artist}</small>` : nothing}</div>
         ${music.duration > 0 ? html`<div class="mu-progress"><span class="line"><i style=${"width:" + share.toFixed(1) + "%"}></i></span><span>${timeLeft(at, music.duration)}</span></div>` : nothing}
         <div class="mu-controls" @pointerdown=${stop}>
-          <button type="button" aria-label="Previous" @click=${() => void lock.control("previous")}>${PREVIOUS}</button>
-          <button type="button" class="pp" aria-label=${music.playing ? "Pause" : "Play"} @click=${() => void lock.control("toggle")}>${music.playing ? PAUSE : PLAY}</button>
-          <button type="button" aria-label="Next" @click=${() => void lock.control("next")}>${NEXT}</button>
+          <button type="button" aria-label=${t(language, "previous")} @click=${() => void lock.control("previous")}>${PREVIOUS}</button>
+          <button type="button" class="pp" aria-label=${music.playing ? t(language, "pause") : t(language, "play")} @click=${() => void lock.control("toggle")}>${music.playing ? PAUSE : PLAY}</button>
+          <button type="button" aria-label=${t(language, "next")} @click=${() => void lock.control("next")}>${NEXT}</button>
         </div>
       </dd>`;
   }
 
   render() {
     const now = lock.now.value;
-    const [hours, minutes] = clockParts(now);
+    const language = lock.language.value;
+    const [hours, minutes] = clockParts(now, language);
     const phase = lock.phase.value;
     const lines = lock.lines.value;
     const music = lock.music.value;
     return html`
       <div class=${"mu " + phase}>
         <div class="mu-face">
-          <div class="mu-date">${dateText(now)}</div>
+          <div class="mu-date">${dateText(now, language)}</div>
           <div class="mu-clock" aria-label=${hours + ":" + minutes}><span>${hours}</span><span>${minutes}</span></div>
           <dl class="mu-glance">
             ${linesBeside(lines, music !== null).map((line) => html`<dt>${line.label}</dt><dd>${line.text}${line.detail.length > 0 ? html` <small>· ${line.detail}</small>` : nothing}</dd>`)}
-            ${music === null ? nothing : this.music(music, now)}
+            ${music === null ? nothing : this.music(music, now, language)}
           </dl>
         </div>
-        <div class="mu-slide" role="button" tabindex="0" aria-label="Unlock" ?hidden=${phase === "pin"}
+        <div class="mu-slide" role="button" tabindex="0" aria-label=${t(language, "unlock")} ?hidden=${phase === "pin"}
           @keydown=${(/** @type {KeyboardEvent} */ event) => this._key(event)}>
           <span class="mu-handle" @click=${(/** @type {MouseEvent} */ event) => { if (event.detail === 0) this._tap(); }}>${mark(MARK_WIDTH)}</span>
-          <span class="mu-hint">Slide to unlock</span>
+          <span class="mu-hint">${t(language, "slide")}</span>
           <span class="mu-lock" @click=${() => this._tap()}>${LOCK}</span>
         </div>
         <div class="mu-boot" hidden>${mark(MARK_WIDTH)}</div>

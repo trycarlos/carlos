@@ -245,8 +245,8 @@
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.0.1",
-      "filesHash": "fff244eeb508353910cf398846d946a5c62a396ad442fb0b86dda472db141f97",
+      "version": "1.0.2",
+      "filesHash": "c7554c5c995d4cfb99444f17173c4718f38f8fb12e08e32e5a388dba60df2192",
       "lock": null,
       "home": {
         "theme": "cobalt",
@@ -415,8 +415,8 @@
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.0.1",
-      "filesHash": "b303f419a5a4a2a5a76e06a94e6688c71487873d35a57fcdb8bd5a8a10603d57",
+      "version": "1.0.2",
+      "filesHash": "8f62ccc225028a2793851bf80482660ea4858977ddea65a73772c07b6929b7d6",
       "lock": {
         "theme": "night",
         "mark": "mark.svg",
@@ -450,8 +450,8 @@
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.0.1",
-      "filesHash": "038eafba556b9c95d24e587f46cd33ea7e2b217cb803e517f020ee3603af2283",
+      "version": "1.0.2",
+      "filesHash": "475f42ac8b9f5999e027c79830a0a8ca1746c730beb39e93adbb2d84f21b3c00",
       "lock": {
         "theme": "cobalt",
         "mark": "mark.svg",

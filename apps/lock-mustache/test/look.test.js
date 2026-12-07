@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import lock, { COBALT } from "../src/controllers/lock.js";
 import { PULL, clockParts, contrast, linesBeside, progressOf, pulled, tiltOf } from "../src/lib/look.js";
+import { dateText, t } from "../src/lib/words.js";
 
 const record = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 
@@ -10,6 +11,19 @@ describe("the face's words", () => {
   it("writes the clock stacked", () => {
     const date = new Date(2026, 11, 2, 9, 5);
     assert.deepEqual(clockParts(date), ["09", "05"]);
+    assert.deepEqual(clockParts(date, "pt"), ["09", "05"]);
+  });
+
+  it("slides and unlocks in English or Portuguese", () => {
+    assert.equal(t("en", "slide"), "Slide to unlock");
+    assert.equal(t("pt", "slide"), "Deslize para desbloquear");
+    assert.equal(t("pt", "unlock"), "Desbloquear");
+  });
+
+  it("writes the date through Intl in the person's language", () => {
+    const date = new Date(2026, 11, 2, 20, 2);
+    assert.equal(dateText(date, "en"), "Wednesday, 2 December");
+    assert.equal(dateText(date, "pt"), "quarta-feira, 2 de dezembro");
   });
 });
 

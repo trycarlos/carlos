@@ -36,6 +36,7 @@ import keyboard from "./keyboard.js";
 import keyboardLook from "./keyboard-look.js";
 import hub from "./hub.js";
 import lock from "./lock.js";
+import language from "./language.js";
 import lockLook from "./lock-look.js";
 import look from "./look.js";
 import music from "./music.js";
@@ -277,7 +278,7 @@ class HostApi extends Controller {
   }
 
   _homeInfoValue() {
-    return { theme: look.packageTheme.value, options: homeLook.options.value, insets: this.insets.peek(), person: { name: person.name.value }, now: Date.now() };
+    return { theme: look.packageTheme.value, options: homeLook.options.value, insets: this.insets.peek(), person: { name: person.name.value }, language: language.current.value, now: Date.now() };
   }
 
   _linesValue() {
@@ -389,7 +390,7 @@ class HostApi extends Controller {
       try {
         pinRequired = (await backend().call.pinRequired()) !== false;
       } catch {}
-      value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, pinRequired, now: Date.now() };
+      value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, pinRequired, language: language.current.value, now: Date.now() };
     } else if (method === "lock.lines") value = this._linesValue();
     else if (method === "lock.music") value = this._musicValue();
     else if (method === "lock.music.toggle" || method === "lock.music.next" || method === "lock.music.previous") {
