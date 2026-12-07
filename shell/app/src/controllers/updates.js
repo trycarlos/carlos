@@ -65,6 +65,10 @@ export const firstNoteLine = (text) => {
 /** A note's plain-text paragraphs, blank-line separated. @param {string} text @returns {string[]} */
 export const noteParagraphs = (text) => text.split(/\n\s*\n/).map((block) => block.trim()).filter((block) => block.length > 0);
 
+
+/** carlOS's own packages: carlos, carlos-* and postmarketos-ui-carlos. @param {string} name */
+export const isCarlosPackage = (name) => name === "carlos" || name.startsWith("carlos-") || name === "postmarketos-ui-carlos";
+
 class UpdatesController extends Controller {
   info = resource(() => backend().call.updates(), { ready: false, name: "settings.updates" });
   /** The system's update state, null until the backend's first answer. */
@@ -343,10 +347,20 @@ class UpdatesController extends Controller {
     }
   }
 
+  /** Whether what was installed is carlOS's own only: then a new session is enough, no reboot. */
+  sessionRestartEnough() {
+    const current = this.updates.value;
+    const changes = current !== null && Array.isArray(current.changes) ? current.changes : [];
+    return changes.length > 0 && changes.every((change) => isCarlosPackage(change.name));
+  }
+
   async restart() {
     this.confirm.value = false;
     try {
-      await backend().call.restart();
+      // carlOS's own packages are the shell and its scripts: a new session (a few seconds) runs them;
+      // anything else (the kernel, a library) needs the phone restarted.
+      if (this.sessionRestartEnough()) await backend().call.leaveSession();
+      else await backend().call.restart();
     } catch (error) {
       this.failure.value = messageOf(error);
       return;

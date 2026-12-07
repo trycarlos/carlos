@@ -1,6 +1,18 @@
 #!/bin/sh
 # /etc/apk/commit_hooks.d/carlos-apk-cache: apk keeps every package it downloads in its cache
 # (/var/cache/apk), so each upgrade left its packages behind, Chromium's alone 150 MB a time; after
-# each install or upgrade the downloaded packages go, and the repositories' indexes stay.
+# each install or upgrade the downloaded packages go, and the repositories' indexes stay. carlOS's
+# own packages at the versions now installed stay (a few MB): the next update keeps them aside for
+# Settings › Updates' Go back (carlos-root), since the repository holds only the newest release.
 [ "$1" = post-commit ] || exit 0
-rm -f /var/cache/apk/*.apk
+keep=""
+for name in carlos carlos-autologin carlos-release; do
+  version=$(apk list --installed "$name" 2>/dev/null | awk -v n="$name" '{ v = $1; sub("^" n "-", "", v); print v; exit }')
+  [ -n "$version" ] && keep="$keep $name-$version.apk"
+done
+for file in /var/cache/apk/*.apk; do
+  [ -e "$file" ] || continue
+  base=${file##*/}
+  case " $keep " in *" $base "*) continue ;; esac
+  rm -f "$file"
+done

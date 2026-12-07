@@ -119,6 +119,7 @@ const makeTree = (): Tree => {
     FAKE_LOGGER_LOG: join(root, "logger.log"),
     FAKE_APK_VERSION: join(root, "version.txt"),
     FAKE_APK_INFO: join(root, "info.txt"),
+    FAKE_APK_LIST: join(root, "list.txt"),
     FAKE_APK_MARK: join(root, "upgraded"),
     FAKE_CRYPT_LOG: join(root, "crypt.log"),
     FAKE_CHPASSWD_LOG: join(root, "chpasswd.log"),
@@ -220,6 +221,7 @@ describe("carlos-root", () => {
   it("installs after keeping the previous carlos package", () => {
     withTree((tree) => {
       writeFileSync(tree.env.FAKE_APK_INFO ?? "", "carlos-0.2.0-r13\n");
+      writeFileSync(tree.env.FAKE_APK_LIST ?? "", "carlos-0.2.0-r13 aarch64 {carlos} (MIT) [installed]\n");
       writeFileSync(tree.env.FAKE_APK_VERSION ?? "", "carlos-0.2.0-r13 < 0.2.0-r14 carlos\n");
       writeFileSync(join(tree.cache, "carlos-0.2.0-r13.apk"), "the old package\n");
       run(tree, "install");

@@ -160,15 +160,20 @@ do_install() {
   version=$(installed_carlos)
   previous=""
   if [ -n "$version" ]; then
+    # carlOS's packages as installed now, together (carlos-autologin and carlos-release follow
+    # carlos's version): from apk's cache, where carlos-apk-cache leaves them, else the repository.
     mkdir -p "$previous_dir"
-    rm -f "$previous_dir"/carlos-*.apk
-    kept=$previous_dir/carlos-$version.apk
-    if [ -f "$cache/carlos-$version.apk" ]; then
-      cp "$cache/carlos-$version.apk" "$kept"
-    else
-      apk fetch -o "$previous_dir" "carlos=$version" >/dev/null 2>&1 || :
-    fi
-    [ -f "$kept" ] && previous=$version
+    rm -f "$previous_dir"/*.apk
+    for name in carlos carlos-autologin carlos-release; do
+      at=$(apk list --installed "$name" 2>/dev/null | awk -v n="$name" '{ v = $1; sub("^" n "-", "", v); print v; exit }')
+      [ -n "$at" ] || continue
+      if [ -f "$cache/$name-$at.apk" ]; then
+        cp "$cache/$name-$at.apk" "$previous_dir/"
+      else
+        apk fetch -o "$previous_dir" "$name=$at" >/dev/null 2>&1 || :
+      fi
+    done
+    [ -f "$previous_dir/carlos-$version.apk" ] && previous=$version
   fi
   parts=$dir/changes.parts.$$
   apk version -l '<' 2>/dev/null | collect_changes "$parts" || :
@@ -195,7 +200,7 @@ do_install() {
 
 do_rollback() {
   kept=""
-  for candidate in "$previous_dir"/carlos-*.apk; do
+  for candidate in "$previous_dir"/carlos-[0-9]*.apk; do
     [ -f "$candidate" ] || continue
     kept=$candidate
   done
@@ -208,8 +213,9 @@ do_rollback() {
   version=${name#carlos-}
   version=${version%.apk}
   write_state installing "" "Going back to carlos $version…" "$(now_ms)" "$version" "[]"
-  if apk add "$kept" >"$dir/rollback.log" 2>&1; then
-    rm -f "$kept"
+  # Every package kept with it (carlos-autologin, carlos-release), so they stay at one version.
+  if apk add "$previous_dir"/*.apk >"$dir/rollback.log" 2>&1; then
+    rm -f "$previous_dir"/*.apk
     write_state installed "$version" "Went back to carlos $version. Restart to use it." "$(now_ms)" "" "[]"
     log "rolled back to carlos $version"
   else
