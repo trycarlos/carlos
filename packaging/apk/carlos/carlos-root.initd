@@ -20,6 +20,9 @@ depend() {
 start_pre() {
 	checkpath -d -m 0755 /run/carlos-root
 	checkpath -d -m 0770 -o root -g carlos-root /run/carlos-root/requests
+	# A request left from before the watch began would never be seen again (only a new file is), and
+	# would hide the next one of its name: they go, and the page asks again.
+	find /run/carlos-root/requests -mindepth 1 -maxdepth 1 -exec rm -f {} + 2>/dev/null || :
 	if [ ! -f /run/carlos-root/state.json ]; then
 		printf '{"state":"idle","available":"","message":"","checked":0,"previous":"","changes":[]}\n' \
 			> /run/carlos-root/state.json

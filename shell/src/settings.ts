@@ -3,7 +3,7 @@
  * may ask for, the system's update state and what About shows. Every outside reach is a field
  * (a command runner, a path or a clock), so tests run it against fakes.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statfsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { hostname as osHostname, release as osKernel, uptime as osUptime } from "node:os";
 import { join } from "node:path";
 import type {
@@ -841,6 +841,9 @@ export class Settings {
   private request(action: string): void {
     try {
       mkdirSync(this.requestsDir, { recursive: true });
+      // A new file every time: carlos-root sees a file made, never one rewritten, so a request left
+      // unanswered would otherwise hide every later one of its name.
+      rmSync(join(this.requestsDir, action), { force: true });
       writeFileSync(join(this.requestsDir, action), String(this.now()) + "\n", { mode: 0o644 });
     } catch (error) {
       throw new Error("could not ask the system to " + action + ": " + messageOf(error));
