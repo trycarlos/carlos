@@ -442,6 +442,7 @@ describe("settings", () => {
         assert.equal(readUpdateRepository(repositories), base, "the channel's /testing is taken off");
         const settings = new Settings({ repositories });
         assert.equal(await settings.updateNotes("0.3.0"), "# carlOS 0.3.0\n\nA change.\n");
+        assert.equal(await settings.updateNotes("0.3.0-r0"), "# carlOS 0.3.0\n\nA change.\n", "the package version finds its release's notes");
         assert.equal(await settings.updateNotes("0.2.0"), "", "an older release has no notes");
         assert.equal(await settings.updateNotes("big"), "", "more than 32 KB is refused");
         assert.equal(await settings.updateNotes("../secret"), "", "a version is a file name, not a path");

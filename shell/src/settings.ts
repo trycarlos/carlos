@@ -485,6 +485,14 @@ export class Settings {
   /** The release notes of `version` from the package repository's `notes/` folder; "" when missing or too big. */
   async updateNotes(version: string): Promise<string> {
     if (!/^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(version)) return "";
+    // A release's notes are named by its version (notes/0.3.0.md); the phone knows the package's
+    // (0.3.0-r0): that first, then the release's.
+    const exact = await this.updateNotesFor(version);
+    const release = version.replace(/-r\d+$/, "");
+    return exact.length > 0 || release === version ? exact : this.updateNotesFor(release);
+  }
+
+  private async updateNotesFor(version: string): Promise<string> {
     const base = (this.updateNotesBase.length > 0 ? this.updateNotesBase : readUpdateRepository(this.repositories)).replace(/\/+$/, "");
     if (base.length === 0) return "";
     let url = "";
