@@ -21,6 +21,7 @@ import type {
   Entry,
   Installed,
   Listing,
+  LoginOffer,
   Message,
   MobileApns,
   MusicAlbum,
@@ -30,6 +31,7 @@ import type {
   PinState,
   Place,
   Project,
+  SavedLogin,
   SecurityState,
   Storage,
   Task,
@@ -43,6 +45,11 @@ export interface DemoCatalogue {
   base: string;
   apps: App[];
   defaults: CatalogueDefault[];
+}
+
+/** A demo login with its made-up password, which stays here and never in a SavedLogin. */
+interface DemoLogin extends SavedLogin {
+  password: string;
 }
 
 /** A conversation's messages as `conversations.json` keeps them: each offset in minutes before now. */
@@ -328,6 +335,95 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("setTimeZone", (args: unknown[]) => {
     demoZone = str(args, 0) || demoZone;
     return Promise.resolve(zoneState());
+  });
+  // carlOS's own logins, in memory: two made-up GitHub ones, and the same answers the real store gives.
+  const demoLoginOrigin = (origin: string): string => {
+    const value = origin.toLowerCase();
+    if (!/^(https:\/\/[a-z0-9._-]+|http:\/\/(?:localhost|127\.0\.0\.1))(?::([0-9]{1,5}))?$/.test(value)) {
+      throw new Error("origin must be https://host or http://localhost, with a port");
+    }
+    return value;
+  };
+  const demoLoginUsername = (username: string): string => {
+    if (username.length > 256) throw new Error("username must be at most 256 characters");
+    if (username.includes("\0")) throw new Error("username must not contain NUL");
+    return username;
+  };
+  const demoLoginPassword = (password: string): string => {
+    if (password.length < 1 || password.length > 512) throw new Error("password must be 1 to 512 characters");
+    if (password.includes("\0")) throw new Error("password must not contain NUL");
+    return password;
+  };
+  const demoLoginSaved = (login: DemoLogin): SavedLogin => ({
+    id: login.id,
+    origin: login.origin,
+    username: login.username,
+    created: login.created,
+    used: login.used,
+  });
+  let demoLogins: DemoLogin[] = [
+    { id: "login-github-ana", origin: "https://github.com", username: "ana@example.com", password: "demo-paper-lantern", created: minutesAgo(120), used: 0 },
+    { id: "login-github-work", origin: "https://github.com", username: "ana-work", password: "demo-orange-kettle", created: minutesAgo(30), used: 0 },
+  ];
+  let demoNever: string[] = [];
+  app.handle("logins", (args: unknown[]) => {
+    const wanted = str(args, 0).toLowerCase();
+    const list = demoLogins.filter((login) => wanted.length === 0 || login.origin === wanted).map(demoLoginSaved);
+    list.sort((a, b) => (a.origin < b.origin ? -1 : a.origin > b.origin ? 1 : a.username < b.username ? -1 : a.username > b.username ? 1 : 0));
+    return Promise.resolve(list);
+  });
+  app.handle("loginPassword", (args: unknown[]) => {
+    const id = str(args, 0);
+    const login = demoLogins.find((entry) => entry.id === id);
+    if (login === undefined) return Promise.resolve(null);
+    login.used = now();
+    return Promise.resolve(login.password);
+  });
+  app.handle("saveLogin", (args: unknown[]) => {
+    const origin = demoLoginOrigin(str(args, 0));
+    const username = demoLoginUsername(str(args, 1));
+    const password = demoLoginPassword(str(args, 2));
+    const existing = demoLogins.find((login) => login.origin === origin && login.username === username);
+    if (existing !== undefined) {
+      existing.password = password;
+      return Promise.resolve(demoLoginSaved(existing));
+    }
+    const login: DemoLogin = { id: nextId("login-"), origin, username, password, created: now(), used: 0 };
+    demoLogins.push(login);
+    return Promise.resolve(demoLoginSaved(login));
+  });
+  app.handle("offerLogin", (args: unknown[]) => {
+    const origin = demoLoginOrigin(str(args, 0));
+    const username = demoLoginUsername(str(args, 1));
+    const password = demoLoginPassword(str(args, 2));
+    if (demoNever.includes(origin)) return Promise.resolve({ ask: "none" } satisfies LoginOffer);
+    const existing = demoLogins.find((login) => login.origin === origin && login.username === username);
+    if (existing !== undefined && existing.password === password) return Promise.resolve({ ask: "none" } satisfies LoginOffer);
+    if (existing !== undefined) return Promise.resolve({ ask: "update", id: existing.id } satisfies LoginOffer);
+    if (username.length > 0) {
+      const unnamed = demoLogins.find((login) => login.origin === origin && login.username.length === 0 && login.password === password);
+      if (unnamed !== undefined) {
+        unnamed.username = username;
+        return Promise.resolve({ ask: "none" } satisfies LoginOffer);
+      }
+    }
+    return Promise.resolve({ ask: "save" } satisfies LoginOffer);
+  });
+  app.handle("removeLogin", (args: unknown[]) => {
+    const id = str(args, 0);
+    const at = demoLogins.findIndex((login) => login.id === id);
+    if (at < 0) return Promise.resolve(false);
+    demoLogins = demoLogins.filter((login) => login.id !== id);
+    return Promise.resolve(true);
+  });
+  app.handle("neverSaveLogins", () => Promise.resolve([...demoNever]));
+  app.handle("setNeverSaveLogin", (args: unknown[]) => {
+    const origin = demoLoginOrigin(str(args, 0));
+    const never = args[1] === true;
+    const at = demoNever.indexOf(origin);
+    if (never && at < 0) demoNever = [...demoNever, origin];
+    else if (!never && at >= 0) demoNever = demoNever.filter((entry) => entry !== origin);
+    return Promise.resolve([...demoNever]);
   });
   let person = env.freshPerson === true
     ? { name: "", picture: null as string | null }

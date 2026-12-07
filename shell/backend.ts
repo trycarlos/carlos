@@ -22,6 +22,7 @@ import { Contacts } from "./src/contacts.ts";
 import { Calls } from "./src/calls.ts";
 import { Tasks } from "./src/tasks.ts";
 import { Store } from "./src/store.ts";
+import { Passwords } from "./src/passwords.ts";
 import { setLightApps } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
 import { Auth } from "./src/auth.ts";
@@ -160,6 +161,9 @@ const store = new Store({
 });
 setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id) });
 
+// carlOS's own logins for sites live in the state folder, on the phone only.
+const passwords = new Passwords({ dir: stateDir });
+
 // The development environment's agent: over cloud-hypervisor's vsock in a VM, or its own socket
 // in the container (nixos/devvm.nix).
 const security = new Security({ requestsDir: requestsArg });
@@ -187,6 +191,7 @@ host = new ServiceHost(
     security,
     store,
     terminals,
+    passwords,
     session: {},
   }),
 );

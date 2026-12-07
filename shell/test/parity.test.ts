@@ -18,6 +18,7 @@ import { Me } from "../src/me.ts";
 import { Messages } from "../src/messages.ts";
 import { Music } from "../src/music.ts";
 import { Network } from "../src/network.ts";
+import { Passwords } from "../src/passwords.ts";
 import { Photos } from "../src/photos.ts";
 import { Security } from "../src/security.ts";
 import { Settings } from "../src/settings.ts";
@@ -95,6 +96,7 @@ describe("backend parity", () => {
       const security = new Security({ requestsDir: requests });
       const store = new Store({ dir: state, cache });
       const terminals = new Terminals({ vsockPath: join(root, "vsock"), unixPath: join(root, "agent.sock"), emit: () => {} });
+      const passwords = new Passwords({ dir: state });
       const app = new ChromiumApp({
         web: join(root, "web"),
         light: join(root, "light"),
@@ -123,6 +125,7 @@ describe("backend parity", () => {
           security,
           store,
           terminals,
+          passwords,
           session: { run: runner },
         }),
       );

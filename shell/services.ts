@@ -41,6 +41,8 @@ import type { Store } from "./src/store.ts";
 import { storeService } from "./src/store.ts";
 import type { Terminals } from "./src/terminal.ts";
 import { terminalService } from "./src/terminal.ts";
+import type { Passwords } from "./src/passwords.ts";
+import { passwordsService } from "./src/passwords.ts";
 import { reportService } from "./src/report.ts";
 import type { Service } from "./host/service.ts";
 
@@ -62,6 +64,7 @@ export interface Parts {
   security: Security;
   store: Store;
   terminals: Terminals;
+  passwords: Passwords;
   session: SessionOptions;
 }
 
@@ -85,6 +88,7 @@ export const composeServices = (parts: Parts): Service[] => [
   securityService(parts.security),
   storeService(parts.store),
   terminalService(parts.terminals),
+  passwordsService(parts.passwords),
   reportService(parts.app),
   resetService(new Reset()),
   exportService(new Export({ stateDir: stateDirOf(parts.app.userDataDir), downloads: parts.app.downloadsDir })),

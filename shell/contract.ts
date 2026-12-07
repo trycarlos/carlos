@@ -145,6 +145,23 @@ export interface Api {
   /** The access points the provider database lists for the SIM's home carrier. */
   mobileApns(): MobileApns;
 
+  // Passwords: carlOS's own store, on the phone only (docs/passwords.md). The page gets a password
+  // only by asking for one login's, to fill it into its site or show it in Settings.
+  /** The saved logins for `origin` (as location.origin: scheme, host, port), or every one when `origin` is "", sorted by origin then username; never their passwords. */
+  logins(origin: string): SavedLogin[];
+  /** One login's password, null when the id is unknown; marks the login used now. */
+  loginPassword(id: string): string | null;
+  /** Save a login; one with the same origin and username gets the new password and keeps its id. */
+  saveLogin(origin: string, username: string, password: string): SavedLogin;
+  /** What to ask about a login a site's form just sent (LoginOffer). */
+  offerLogin(origin: string, username: string, password: string): LoginOffer;
+  /** Remove a saved login; false when the id is unknown. */
+  removeLogin(id: string): boolean;
+  /** The origins whose logins carlOS never offers to save. */
+  neverSaveLogins(): string[];
+  /** Add an origin to neverSaveLogins (`never` true) or take it back; answers the new list. */
+  setNeverSaveLogin(origin: string, never: boolean): string[];
+
   // Settings. Every page answers its whole state; a change answers the page's new state.
   /** The outputs the compositor drives, with their modes (from sway's IPC). */
   display(): Display;
@@ -718,6 +735,24 @@ export interface MobileApns {
   carrier: MobileCarrier;
   entries: MobileApnEntry[];
 }
+
+/** A login carlOS keeps for a site, without its password. `created` and `used` are epoch milliseconds; `used` is 0 until first filled. */
+export interface SavedLogin {
+  id: string;
+  origin: string;
+  username: string;
+  created: number;
+  used: number;
+}
+
+/**
+ * What to ask about a login a site's form sent: "none" when it is already saved with this password,
+ * when its origin is in neverSaveLogins, or when a login saved with an empty username has this same
+ * password (the store then gives that login this username itself, which is how a generated password
+ * saved before the person typed their name gets it); "save" for a new one; "update" when this
+ * username is saved for the origin with another password (`id` is that login).
+ */
+export type LoginOffer = { ask: "none" } | { ask: "save" } | { ask: "update"; id: string };
 
 export interface Storage {
   /** Bytes. */
