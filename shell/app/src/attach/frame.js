@@ -105,6 +105,33 @@ export const runInFrames = async (frame, code) => {
 };
 
 /**
+ * One step back or forward in a frame's own history, which holds a page's in-page moves (a site
+ * that changes its address without loading a page) as well as its loads. A controlled frame answers
+ * `canGoBack` with a promise, so it is awaited; answers whether the frame went.
+ * @param {FrameElement} frame
+ * @param {"back" | "forward"} direction
+ * @returns {Promise<boolean>}
+ */
+export const frameGo = async (frame, direction) => {
+  const can = direction === "back" ? frame.canGoBack : frame.canGoForward;
+  let able = false;
+  try {
+    able = typeof can === "function" ? (await can.call(frame)) === true : false;
+  } catch {
+    able = false;
+  }
+  if (!able) return false;
+  const go = direction === "back" ? frame.back ?? frame.goBack : frame.forward;
+  if (typeof go !== "function") return false;
+  try {
+    await go.call(frame);
+  } catch {
+    return false;
+  }
+  return true;
+};
+
+/**
  * A frame element as the keyboard's target for a field in its page: its focus given back, and each
  * key typed in its frames (`typeCode`).
  * @param {FrameElement & HTMLElement} frame

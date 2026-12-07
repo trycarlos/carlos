@@ -33,7 +33,12 @@ class BrowserApp extends View {
       const frames = /** @type {{ fillIn: (id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
       return frames === null ? Promise.resolve(null) : frames.fillIn(id, login, options);
     });
+    browser.useNavRunner((id, direction) => {
+      const frames = /** @type {{ goIn: (id: string, direction: "back" | "forward") => Promise<boolean> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+      return frames === null ? Promise.resolve(false) : frames.goIn(id, direction);
+    });
     this.$own(() => browser.useRunner(null));
+    this.$own(() => browser.useNavRunner(null));
     this.$own(() => browser.useFillRunner(null));
     if (browser.tabs.value.length === 0) browser.createTab("");
     return null;
@@ -51,8 +56,8 @@ class BrowserApp extends View {
   /** @param {ToolbarEvent} detail */
   _onToolbar(detail) {
     const compact = system.size.value === "compact";
-    if (detail.type === "back") browser.goBack();
-    else if (detail.type === "forward") browser.goForward();
+    if (detail.type === "back") void browser.goBack();
+    else if (detail.type === "forward") void browser.goForward();
     else if (detail.type === "reload") browser.reload();
     else if (detail.type === "address-focus") browser.focusAddress();
     else if (detail.type === "address-input") browser.addressText.value = detail.value ?? "";
@@ -97,7 +102,7 @@ class BrowserApp extends View {
     if (detail.type === "close") browser.moreOpen.value = false;
     else if (detail.type === "forward") {
       browser.moreOpen.value = false;
-      browser.goForward();
+      void browser.goForward();
     } else if (detail.type === "reload") {
       browser.moreOpen.value = false;
       browser.reload();

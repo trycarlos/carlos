@@ -50,6 +50,8 @@ class Browser extends Controller {
   _runner = null;
   /** Fills a login in a tab's frames, as the Browser's view registers it. @type {((id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null>) | null} */
   _fillRunner = null;
+  /** Goes back or forward in a tab's frame's own history, as the Browser's view registers it. @type {((id: string, direction: "back" | "forward") => Promise<boolean>) | null} */
+  _navRunner = null;
   /** @type {Signal<BrowserTab[]>} */
   tabs = signal(/** @type {BrowserTab[]} */ ([]));
   activeId = signal("");
@@ -488,14 +490,42 @@ class Browser extends Controller {
     return this.canGo(this.activeTab(), "forward");
   }
 
-  goBack() {
+  /**
+   * Back in the active tab: its frame's own history first (which holds a site's in-page moves),
+   * then the loads the tab remembers. Answers whether it went.
+   * @returns {Promise<boolean>}
+   */
+  async goBack() {
+    return this._go("back");
+  }
+
+  /**
+   * @param {"back" | "forward"} direction
+   * @returns {Promise<boolean>}
+   */
+  async _go(direction) {
+    const tab = this.activeTab();
+    if (tab === null) return false;
+    if (this._navRunner !== null && (await this._navRunner(tab.id, direction))) return true;
+    if (!this.canGo(this.activeTab(), direction)) return false;
+    if (direction === "back") this._loadBack();
+    else this._loadForward();
+    return true;
+  }
+
+  _loadBack() {
     const tab = this.activeTab();
     if (tab === null || tab.historyAt <= 0) return;
     const target = tab.history[tab.historyAt - 1];
     this._update(tab.id, { url: target, title: hostForTab(target), pageTitle: "", loading: true, historyAt: tab.historyAt - 1 });
   }
 
-  goForward() {
+  /** @returns {Promise<boolean>} */
+  async goForward() {
+    return this._go("forward");
+  }
+
+  _loadForward() {
     const tab = this.activeTab();
     if (tab === null || tab.historyAt >= tab.history.length - 1) return;
     const target = tab.history[tab.historyAt + 1];
@@ -647,6 +677,14 @@ class Browser extends Controller {
   }
 
   /**
+   * How Back and Forward reach a tab's frame, from the view that holds them; null when it goes.
+   * @param {((id: string, direction: "back" | "forward") => Promise<boolean>) | null} runner
+   */
+  useNavRunner(runner) {
+    this._navRunner = runner;
+  }
+
+  /**
    * How a login reaches a tab's frames (a password fill), from the view that holds them; null when
    * it goes.
    * @param {((id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null>) | null} runner
@@ -717,8 +755,8 @@ class Browser extends Controller {
       const tab = this.activeTab();
       if (tab !== null) this.closeTab(tab.id);
     } else if (action === "reload") this.reload();
-    else if (action === "back") this.goBack();
-    else if (action === "forward") this.goForward();
+    else if (action === "back") void this.goBack();
+    else if (action === "forward") void this.goForward();
     else if (action === "zoom-in") this.zoomBy(0.1);
     else if (action === "zoom-out") this.zoomBy(-0.1);
     else if (action === "zoom-reset") this.resetZoom();
@@ -768,11 +806,11 @@ class Browser extends Controller {
       this.showTabs.value = false;
       return true;
     }
-    if (this.canGoBack()) {
-      this.goBack();
-      return true;
-    }
-    return false;
+    if (this.activeTab() === null) return false;
+    void this.goBack().then((went) => {
+      if (!went) windows.home();
+    });
+    return true;
   }
 }
 

@@ -6,7 +6,7 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
 import { FRAME_READY } from "../lib/frame.js";
-import { runInFrames } from "../attach/frame.js";
+import { frameGo, runInFrames } from "../attach/frame.js";
 import { typeCode } from "../attach/type.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { hasControlledFrame } from "../attach/frame.js";
@@ -101,6 +101,17 @@ class BrowserFrames extends View.props({
     const frame = this.$('[data-tab="' + id + '"]');
     if (frame === null) return null;
     return filledInFrame(await runInFrames(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), fillCode(login, options)));
+  }
+
+  /**
+   * One step back or forward in a tab's own history; answers whether its frame went.
+   * @param {string} id
+   * @param {"back" | "forward"} direction
+   * @returns {Promise<boolean>}
+   */
+  async goIn(id, direction) {
+    const frame = this.$('[data-tab="' + id + '"]');
+    return frame === null ? false : frameGo(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), direction);
   }
 
   /** @param {string} id */

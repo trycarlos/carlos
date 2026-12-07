@@ -11,7 +11,7 @@ import { opensInFrame } from "../lib/browser.js";
 import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { attachFrame, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
+import { attachFrame, frameGo, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn } from "../lib/installed.js";
@@ -69,14 +69,18 @@ class AppSite extends View {
     journal.write(level, "app " + String(this._appId) + ": " + text);
   }
 
-  /** @returns {boolean} */
+  /**
+   * Back goes back in the page's own history; with nothing to go back to, the window goes home as
+   * Back does anywhere else. The frame answers whether it can go back later, so the press is taken
+   * at once and Home follows when it cannot.
+   * @returns {boolean}
+   */
   back() {
     const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe, iframe"));
     if (frame === null) return false;
-    const can = typeof frame.canGoBack === "function" ? frame.canGoBack() : false;
-    if (can !== true) return false;
-    if (typeof frame.back === "function") frame.back();
-    else if (typeof frame.goBack === "function") frame.goBack();
+    void frameGo(frame, "back").then((went) => {
+      if (!went) windows.home();
+    });
     return true;
   }
 
