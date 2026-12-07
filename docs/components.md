@@ -121,7 +121,9 @@ Components are trusted more than apps by what they see, so they get less, not mo
   those. This needs request blocking in a component's partition (today host blocking runs in the
   Browser's frames only: ARCHITECTURE.md, Next).
 - **Secrets stay with the system.** The PIN never reaches a lock. A keyboard is told when the
-  field is a password: it shows no suggestions, learns nothing, and keeps no history of it.
+  field is a password: it shows no suggestions, learns nothing, and keeps no history of it. Saved
+  logins are the system's too (docs/passwords.md): the strip is given their usernames, never their
+  passwords, and a fill happens in the frame, not the keyboard.
 - **Its storage is its own.** A partition per package; uninstalling removes it.
 - **Third-party components are reviewed.** The catalogue's components are read before they are
   listed, as an adapter is today, and signed with the package key once the catalogue is
@@ -169,7 +171,8 @@ The first component designed in full, and the first that is not a look: it is an
   (text, password, email, number, phone, URL, search, from `type` and `inputmode`), the label of
   Enter (`enterkeyhint`: go, search, send, next, done), whether to capitalise (`autocapitalize`)
   and correct (`autocorrect`, `spellcheck`; never in a password), the word before the caret, and
-  whether the field is empty. Mirrored as `keyboard.field`.
+  whether the field is empty. Mirrored as `keyboard.field`. A login field adds its role and, for
+  the shell's own stroke, the saved usernames the strip offers; no password crosses to a package.
 - **Showing and hiding**: the keyboard follows the focus (a field in a frame a moment late, so
   moving between fields does not drop it), the back gesture hides it, the room it takes is given
   to the app above it.

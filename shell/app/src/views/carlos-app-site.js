@@ -6,10 +6,12 @@ import host from "../controllers/host-api.js";
 import windows from "../controllers/windows.js";
 import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
+import passwords from "../controllers/passwords.js";
 import { opensInFrame } from "../lib/browser.js";
-import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom } from "../lib/frame.js";
+import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin } from "../lib/frame.js";
+import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { attachFrame, frameTarget, hasControlledFrame, noMenuScripts } from "../attach/frame.js";
+import { attachFrame, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn } from "../lib/installed.js";
@@ -147,9 +149,17 @@ class AppSite extends View {
     if (typeof message !== "string") return;
     const frame = event.currentTarget;
     if (frame instanceof HTMLElement) {
-      const editing = fieldEdit(this._fieldTokens.get(frame) ?? "", message);
+      const token = this._fieldTokens.get(frame) ?? "";
+      const editing = fieldEdit(token, message);
       if (editing !== null) {
-        keyboard.frameField(editing.edit, frameTarget(/** @type {FrameElement & HTMLElement} */ (frame)), editing.field);
+        const target = /** @type {FrameElement & HTMLElement} */ (frame);
+        keyboard.frameField(editing.edit, frameTarget(target), editing.field);
+        void passwords.field(editing.edit, editing.origin, editing.role, { fill: async (login, options) => filledInFrame(await runInFrames(target, fillCode(login, options))) });
+        return;
+      }
+      const sent = sentLogin(token, message);
+      if (sent !== null) {
+        void passwords.sentLogin(sent.origin, sent.login);
         return;
       }
     }
@@ -161,49 +171,15 @@ class AppSite extends View {
     if (message === FRAME_READY) this._log("info", "ready");
   }
 
-  /** @param {Installed} record */
-  onCarlos(record) {
-    return html`
-      <div class="view outside">
-        <div class="outside-card">
-          <carlos-app-mark class="outside-mark" .app=${record}></carlos-app-mark>
-          <h2>${record.name} runs on carlOS</h2>
-          <p>On a carlOS phone it opens right here, in its own window. A browser tab cannot run an installed app.</p>
-        </div>
-      </div>
-    `;
-  }
-
-  /** @param {Installed} record */
-  outside(record) {
-    const host = (() => {
-      try {
-        return new URL(record.entry).hostname.replace(/^www\./, "");
-      } catch {
-        return record.name;
-      }
-    })();
-    return html`
-      <div class="view outside">
-        <div class="outside-card">
-          <carlos-app-mark class="outside-mark" .app=${record}></carlos-app-mark>
-          <h2>${record.name} opens in a new tab</h2>
-          <p>On a carlOS phone it opens right here. In a browser tab, ${host} doesn't allow being shown inside another page.</p>
-          <button type="button" class="outside-open" @click=${() => window.open(record.entry, "_blank", "noopener")}>Open ${host}</button>
-        </div>
-      </div>
-    `;
-  }
-
   render() {
     const record = this.record();
     if (record === null) return nothing;
     this.style.setProperty("--carlos-app-color", record.color.length > 0 ? record.color : "var(--color-surface)");
     this.style.setProperty("--carlos-app-fg", textOn(record.color));
     if (record.kind === "light") {
-      if (!hasControlledFrame()) return html`<div class="views">${this.onCarlos(record)}</div>`;
+      if (!hasControlledFrame()) return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"carlos"}></carlos-app-site-fallback></div>`;
       if (this._origin === null) return html`<div class="view"></div>`;
-      if (this._origin.length === 0) return html`<div class="views">${this.onCarlos(record)}</div>`;
+      if (this._origin.length === 0) return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"carlos"}></carlos-app-site-fallback></div>`;
       const origin = this._origin;
       return element("controlledframe", {
         class: "view",
@@ -231,7 +207,7 @@ class AppSite extends View {
         src: record.entry,
         "@load": () => this._log("info", "loaded " + record.entry),
       }, nothing);
-    return html`<div class="views">${this.outside(record)}</div>`;
+    return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"outside"}></carlos-app-site-fallback></div>`;
   }
 
   updated() {

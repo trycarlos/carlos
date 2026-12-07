@@ -8,6 +8,7 @@ import { html, key } from "@lightstart/light/html";
 import { FRAME_READY } from "../lib/frame.js";
 import { runInFrames } from "../attach/frame.js";
 import { typeCode } from "../attach/type.js";
+import { fillCode, filledInFrame } from "../attach/fill.js";
 import { hasControlledFrame } from "../attach/frame.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { opensInFrame } from "../lib/browser.js";
@@ -87,6 +88,19 @@ class BrowserFrames extends View.props({
   async typeIn(id, op) {
     const frame = this.$('[data-tab="' + id + '"]');
     return frame === null ? false : runInFrames(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), typeCode(op));
+  }
+
+  /**
+   * Fills a login in each frame of a tab's page, answering what the frame whose origin it is filled.
+   * @param {string} id
+   * @param {{ origin: string, username: string, password: string }} login
+   * @param {{ mode: "login" | "strong", fromUsername?: boolean }} options
+   * @returns {Promise<{ filled: boolean, username: string } | null>}
+   */
+  async fillIn(id, login, options) {
+    const frame = this.$('[data-tab="' + id + '"]');
+    if (frame === null) return null;
+    return filledInFrame(await runInFrames(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), fillCode(login, options)));
   }
 
   /** @param {string} id */

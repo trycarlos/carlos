@@ -76,6 +76,12 @@ class Keyboard extends Controller {
   blurField = event();
   /** @type {(() => void) | null} */
   _layer = null;
+  /** Whether the focused field is a login field, where words are never offered or learned. */
+  _loginField = false;
+  /** @type {import("../lib/passwords.js").LoginOfferEntry[]} */
+  _logins = [];
+  /** @type {((index: number) => void) | null} */
+  _loginAccept = null;
 
   constructor() {
     super("keyboard");
@@ -289,6 +295,27 @@ class Keyboard extends Controller {
 
 
   /**
+   * What the strip offers in a login field: up to two saved logins and the strong password, or
+   * nothing. A tap is the passwords controller's, not a word's.
+   * @param {import("../lib/passwords.js").LoginOfferEntry[]} offers
+   * @param {((index: number) => void) | null} accept
+   */
+  showLogins(offers, accept) {
+    this._loginField = true;
+    this._logins = offers;
+    this._loginAccept = accept;
+    this._showOffers();
+  }
+
+  /** The focused field is not a login one again: words may be suggested as usual. */
+  clearLogins() {
+    this._loginField = false;
+    this._logins = [];
+    this._loginAccept = null;
+    this._showOffers();
+  }
+
+  /**
    * @param {boolean} [fromField] after the field itself changed or took focus
    */
   _showOffers(fromField = false) {
@@ -296,11 +323,15 @@ class Keyboard extends Controller {
       const known = this._fieldWord();
       if (known !== null) this.word = known;
     }
+    if (this._loginField) {
+      this.offers.value = [this._logins[0]?.text ?? "", this._logins[1]?.text ?? "", this._logins[2]?.text ?? ""];
+      return;
+    }
     this.offers.value = this._field.info.suggest ? this._suggest.suggest(this.word) : ["", "", ""];
   }
 
   _endWord() {
-    if (this.word.length > 0 && this._field.info.suggest) this._suggest.learn(this.word);
+    if (this.word.length > 0 && this._field.info.suggest && !this._loginField) this._suggest.learn(this.word);
     this.word = "";
     this._showOffers();
   }
@@ -341,6 +372,9 @@ class Keyboard extends Controller {
     this._shiftTapped = false;
     this.typed = "";
     this.lastSpaceAt = 0;
+    this._loginField = false;
+    this._logins = [];
+    this._loginAccept = null;
   }
 
   toggle() {
@@ -468,6 +502,10 @@ class Keyboard extends Controller {
    */
   async acceptOffer(index) {
     this._undo = null;
+    if (this._loginAccept !== null) {
+      this._loginAccept(index);
+      return;
+    }
     const choice = this.offers.value[index];
     if (!choice) return;
     const known = this._fieldWord();

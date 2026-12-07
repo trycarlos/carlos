@@ -35,7 +35,7 @@ these pieces fit together updates this file in the same commit (`AGENTS.md`).
 │        platform facts, the loopback server (the page, keyed streams)                          │
 │  services: files · photos · music · camera · me · auth · messages · contacts · calls · modem ·│
 │            tasks · devices · network · session · power · settings · security · store ·        │
-│            terminal · shell                                                                    │
+│            terminal · passwords · shell                                                        │
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
                                                 │
           Alpine Linux 3.24 (OpenRC) or postmarketOS v26.06 (systemd), from apk packages
@@ -68,7 +68,8 @@ tag `nixos-final`.
   browser profile, settings, messages, contacts, calls, tasks, the installed apps and their
   adapters. The session's journal (`~/.local/state/carlos/journal.log`, the backend's and the
   page's log lines, capped at two files of 2 MB, `shell/src/journal.ts`) and its crash record
-  (`starts`, `crashes.log`) are beside it; Settings › About's "Save a report" writes the versions,
+  (`starts`, `crashes.log`) are beside it; carlOS's saved logins are in `passwords.json` there
+  (mode 0600, `shell/src/passwords.ts`); Settings › About's "Save a report" writes the versions,
   the journal's end and the crash record into Downloads (`shell/src/report.ts`), nothing personal.
   Settings › Reset puts the `setting` row back to its defaults (the name in `me.json` and whether
   setup is done stay), and Erase writes `~/.local/state/carlos/erase`, which `phone/session.sh`
@@ -241,7 +242,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   uninstalling an app clears its own partition (`persist:app-<id>`, through a frame briefly made in
   it, `clearPartition` in `src/app.ts`). The backend pauses
   every controlled frame as it starts and gives it Chrome's identity (user agent and client hints)
-  before its first request.
+  before its first request. The frame's field script reports each focused field's login role and,
+  when a form sends a password, the sent login with the frame's real origin; those lines are handed
+  to the passwords controller and never logged.
 - **Language**: every word the shell draws goes through Light's i18n (`t("<area>.<key>")`), with a
   dictionary per area in English and Portuguese (Brazil) (`src/locales/`, `docs/translation.md`);
   the `setting` row's `language` chooses (Settings › Display), and dates, times and numbers follow
@@ -263,6 +266,17 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   the backend's `framePermission` turns an origin's location or clipboard on only while allowed.
   The status bar shows a dot while the camera, microphone or location is in use; Settings ›
   Privacy › Permissions and the Store's installed app menu change or take back what was kept.
+- **Passwords** (`src/lib/passwords.js`, the `passwords` controller, `src/attach/fill.js`;
+  [`docs/passwords.md`](docs/passwords.md)): the backend keeps the person's logins for sites in
+  `passwords.json` in the state folder (mode `0600`, on the phone only), and answers every
+  password's value, so no secret reaches the keyboard. The strip of a login field is offered the
+  site's saved usernames (most recently used first) and, for a new password or a site with none, a
+  strong one made without a bias or a confusable character; a tap fills the username and password
+  through the frame, only where `location.origin` is the login's, with the native value setter and
+  input and change events. A sent login carlOS does not know asks *Save* / *Not now* / *Never for
+  this site* in a prompt, keeping the password in memory only until the answer or two minutes.
+  Settings › Passwords lists the logins by site, shows or copies a password after the PIN
+  (`unlock`), removes one, and lists the never-save origins.
 
 ## Apps
 

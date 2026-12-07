@@ -128,15 +128,70 @@ export const fieldScript = (token) => `(() => {
   const token = ${JSON.stringify(token)};
   const editable = (node) => node instanceof Element && (node.isContentEditable || node.matches("input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], input[type=tel], textarea"));
   const attrs = (node) => ({ tag: node.tagName.toLowerCase(), type: node.getAttribute("type") || "", inputmode: node.getAttribute("inputmode") || "", enterkeyhint: node.getAttribute("enterkeyhint") || "", autocapitalize: node.getAttribute("autocapitalize") || "", autocorrect: node.getAttribute("autocorrect") || "", spellcheck: node.getAttribute("spellcheck") || "", multiline: node instanceof HTMLTextAreaElement || node.isContentEditable });
+  const typeOf = (node) => (node.getAttribute("type") || "").toLowerCase();
+  const roleOf = (node) => {
+    if (!(node instanceof HTMLInputElement)) return "";
+    const type = typeOf(node);
+    const auto = (node.getAttribute("autocomplete") || "").toLowerCase();
+    if (type === "password") {
+      if (auto.indexOf("new-password") !== -1) return "new-password";
+      const form = node.form;
+      if (form && form.querySelectorAll('input[type="password"]').length >= 2) return "new-password";
+      return "password";
+    }
+    if (type === "email" || type === "text" || type === "") {
+      if (auto.indexOf("username") !== -1 || auto.indexOf("email") !== -1 || type === "email") return "username";
+      const form = node.form;
+      if (form) {
+        const inputs = Array.prototype.slice.call(form.querySelectorAll("input"));
+        const at = inputs.indexOf(node);
+        const next = at >= 0 ? inputs[at + 1] : null;
+        if (next && typeOf(next) === "password") return "username";
+      }
+    }
+    return "";
+  };
+  const usernameOf = (form) => {
+    if (!form) return "";
+    for (const input of form.querySelectorAll("input")) if (roleOf(input) === "username") return input.value;
+    return "";
+  };
+  const report = (node) => console.log(token + JSON.stringify({ edit: true, field: attrs(node), origin: location.origin, role: roleOf(node) }));
   addEventListener("focusin", (event) => {
-    if (editable(event.target)) console.log(token + JSON.stringify({ edit: true, field: attrs(event.target) }));
+    if (editable(event.target)) report(event.target);
   }, true);
   addEventListener("focusout", (event) => {
-    if (editable(event.target)) console.log(token + JSON.stringify({ edit: false }));
+    if (editable(event.target)) console.log(token + JSON.stringify({ edit: false, origin: location.origin }));
   }, true);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && editable(document.activeElement)) console.log(token + JSON.stringify({ edit: true, field: attrs(document.activeElement) }));
+    if (document.visibilityState === "visible" && editable(document.activeElement)) report(document.activeElement);
   });
+  const sent = [];
+  const sendLogin = (form) => {
+    if (!form) return;
+    let password = "";
+    for (const input of form.querySelectorAll('input[type="password"]')) if (input.value) { password = input.value; break; }
+    if (!password) return;
+    const username = usernameOf(form);
+    const key = JSON.stringify([username, password]);
+    if (sent.indexOf(key) !== -1) return;
+    sent.push(key);
+    console.log(token + JSON.stringify({ login: { username: username, password: password }, origin: location.origin }));
+  };
+  document.addEventListener("submit", (event) => {
+    if (event.target instanceof HTMLFormElement) sendLogin(event.target);
+  }, true);
+  document.addEventListener("keydown", (event) => {
+    const node = event.target;
+    if (event.key === "Enter" && node instanceof HTMLInputElement && typeOf(node) === "password") sendLogin(node.form);
+  }, true);
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest("button, input[type=submit], input[type=image]");
+    if (!button || (button instanceof HTMLButtonElement && button.type !== "submit")) return;
+    sendLogin(button instanceof HTMLButtonElement ? button.form : button.closest("form"));
+  }, true);
 })();`;
 
 /**
@@ -260,7 +315,7 @@ export const answerCode = (id, allowed) =>
  * or one lost it; null when the line is not the frame's token's.
  * @param {string} token
  * @param {unknown} message
- * @returns {{ edit: boolean, field: import("./keyboard.js").FieldAttrs | null } | null}
+ * @returns {{ edit: boolean, field: import("./keyboard.js").FieldAttrs | null, origin: string, role: import("./passwords.js").LoginRole } | null}
  */
 export const fieldEdit = (token, message) => {
   if (typeof message !== "string" || token.length === 0 || !message.startsWith(token)) return null;
@@ -268,7 +323,36 @@ export const fieldEdit = (token, message) => {
     const value = JSON.parse(message.slice(token.length));
     if (typeof value !== "object" || value === null || typeof value.edit !== "boolean") return null;
     const field = typeof value.field === "object" && value.field !== null ? value.field : null;
-    return { edit: value.edit, field };
+    const origin = typeof value.origin === "string" && value.origin.length <= 2048 ? value.origin : "";
+    const roles = ["password", "new-password", "username"];
+    const role = typeof value.role === "string" && roles.includes(value.role) ? value.role : "";
+    return { edit: value.edit, field, origin, role };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * What a frame's console line says about a login it sent: its origin and the username and password
+ * the form held, with none of it logged; null when the line is not the frame's token's or malformed.
+ * @param {string} token
+ * @param {unknown} message
+ * @returns {{ origin: string, login: { username: string, password: string } } | null}
+ */
+export const sentLogin = (token, message) => {
+  if (typeof message !== "string" || token.length === 0 || !message.startsWith(token)) return null;
+  try {
+    const value = JSON.parse(message.slice(token.length));
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    const origin = value.origin;
+    const login = value.login;
+    if (typeof origin !== "string" || origin.length === 0 || origin.length > 2048) return null;
+    if (typeof login !== "object" || login === null || Array.isArray(login)) return null;
+    const username = login.username;
+    const password = login.password;
+    if (typeof username !== "string" || username.length > 512) return null;
+    if (typeof password !== "string" || password.length === 0 || password.length > 4096) return null;
+    return { origin, login: { username, password } };
   } catch {
     return null;
   }

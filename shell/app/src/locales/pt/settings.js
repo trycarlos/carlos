@@ -13,6 +13,7 @@ export default {
     look: { name: "Aparência", caption: "O layout, o tema e o tipo de letra: como o telefone inteiro parece." },
     sound: { name: "Som", caption: "O alto-falante e o quão alto ele está." },
     privacy: { name: "Privacidade", caption: "O que o sistema bloqueia antes de carregar, e quais apps podem usar o quê." },
+    passwords: { name: "Senhas", caption: "Os logins que o carlOS oferece para preencher, e os sites para os quais ele nunca salva." },
     permissions: { name: "Permissões", caption: "Quais apps podem usar a câmera, o microfone, sua localização e o resto." },
     security: { name: "Segurança", caption: "Como seus dados ficam ilegíveis fora desta máquina, e como recomeçar." },
     updates: { name: "Atualizações", caption: "Mantenha o carlOS atualizado." },

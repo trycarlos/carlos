@@ -9,6 +9,7 @@ import preferences from "./preferences.js";
 import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
 import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
+import { sentLogin } from "../lib/frame.js";
 
 /** @import { Signal } from "@lightstart/light/signals" */
 /** @import { SiteNotificationEvent } from "../../../contract.ts" */
@@ -47,6 +48,8 @@ class Browser extends Controller {
   focusFrame = event();
   /** Types a key in a tab's frames, as the Browser's view registers it. @type {((id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown>) | null} */
   _runner = null;
+  /** Fills a login in a tab's frames, as the Browser's view registers it. @type {((id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null>) | null} */
+  _fillRunner = null;
   /** @type {Signal<BrowserTab[]>} */
   tabs = signal(/** @type {BrowserTab[]} */ ([]));
   activeId = signal("");
@@ -621,13 +624,18 @@ class Browser extends Controller {
    * @param {string} id
    * @param {boolean} editing
    * @param {import("../lib/keyboard.js").FieldAttrs | null} field the field's attributes, when one took the focus
+   * @param {string} origin the frame's real origin
+   * @param {import("../lib/passwords.js").LoginRole} role the field's login role
    */
-  async _pageEdit(id, editing, field) {
+  async _pageEdit(id, editing, field, origin, role) {
     const { default: keyboard } = await import("./keyboard.js");
-    keyboard.frameField(editing, {
+    const { default: passwords } = await import("./passwords.js");
+    const target = {
       focus: () => this.focusFrame.emit(id),
-      type: async (op) => (this._runner === null ? false : this._runner(id, op)),
-    }, field);
+      type: async (/** @type {import("../lib/keyboard.js").KeyOp} */ op) => (this._runner === null ? false : this._runner(id, op)),
+    };
+    keyboard.frameField(editing, target, field);
+    void passwords.field(editing, origin, role, { fill: async (login, options) => (this._fillRunner === null ? null : this._fillRunner(id, login, options)) });
   }
 
   /**
@@ -636,6 +644,15 @@ class Browser extends Controller {
    */
   useRunner(runner) {
     this._runner = runner;
+  }
+
+  /**
+   * How a login reaches a tab's frames (a password fill), from the view that holds them; null when
+   * it goes.
+   * @param {((id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null>) | null} runner
+   */
+  useFillRunner(runner) {
+    this._fillRunner = runner;
   }
 
   /**
@@ -654,9 +671,17 @@ class Browser extends Controller {
     }
     if (typeof data !== "object" || data === null || Array.isArray(data)) return;
     const value = /** @type {Record<string, unknown>} */ (data);
+    const sent = sentLogin(tab.token, message);
+    if (sent !== null) {
+      void import("./passwords.js").then(({ default: passwords }) => passwords.sentLogin(sent.origin, sent.login));
+      return;
+    }
     if (typeof value.edit === "boolean") {
       const field = typeof value.field === "object" && value.field !== null ? /** @type {import("../lib/keyboard.js").FieldAttrs} */ (value.field) : null;
-      void this._pageEdit(id, value.edit, field);
+      const origin = typeof value.origin === "string" ? value.origin : "";
+      const roles = ["password", "new-password", "username"];
+      const role = typeof value.role === "string" && roles.includes(value.role) ? /** @type {import("../lib/passwords.js").LoginRole} */ (value.role) : "";
+      void this._pageEdit(id, value.edit, field, origin, role);
       return;
     }
     if (value.key === "Power") {

@@ -15,5 +15,6 @@ import camera from "./pt/camera.js";
 import onboarding from "./pt/onboarding.js";
 import permissions from "./pt/permissions.js";
 import looks from "./pt/looks.js";
+import passwords from "./pt/passwords.js";
 
-export default { shell, lock, home, keyboard, settings, store, browser, files, photos, music, phone, messages, tasks, camera, onboarding, permissions, looks };
+export default { shell, lock, home, keyboard, settings, store, browser, files, photos, music, phone, messages, tasks, camera, onboarding, permissions, looks, passwords };

@@ -26,6 +26,7 @@
 @import "./styles/site.css";
 @import "./styles/store.css";
 @import "./styles/permissions.css";
+@import "./styles/passwords.css";
 @import "./styles/xterm.css";
 @import "./styles/terminal.css";
 @import "./styles/themes.css";

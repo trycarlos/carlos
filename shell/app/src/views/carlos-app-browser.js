@@ -29,7 +29,12 @@ class BrowserApp extends View {
       const frames = /** @type {{ typeIn: (id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
       return frames === null ? Promise.resolve(false) : frames.typeIn(id, op);
     });
+    browser.useFillRunner((id, login, options) => {
+      const frames = /** @type {{ fillIn: (id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+      return frames === null ? Promise.resolve(null) : frames.fillIn(id, login, options);
+    });
     this.$own(() => browser.useRunner(null));
+    this.$own(() => browser.useFillRunner(null));
     if (browser.tabs.value.length === 0) browser.createTab("");
     return null;
   }

@@ -37,6 +37,7 @@ export const PAGES = Object.freeze([
   { id: "look", name: "Look", icon: "gridview", tint: "violet", caption: "The layout, the theme and the typeface: how the whole phone looks.", view: "carlos-settings-look", order: 2 },
   { id: "sound", name: "Sound", icon: "volume", tint: "amber", caption: "The speaker and how loud it is.", view: "carlos-settings-sound", order: 4 },
   { id: "privacy", name: "Privacy", icon: "shield", tint: "magenta", caption: "What the system blocks before it loads, and which apps may use what.", view: "carlos-settings-privacy", order: 5 },
+  { id: "passwords", name: "Passwords", icon: "lock", tint: "emerald", caption: "The logins carlOS offers to fill in, and the sites it never saves for.", view: "carlos-settings-passwords", order: 5 },
   { id: "permissions", name: "Permissions", icon: "shield", tint: "magenta", caption: "Which apps may use the camera, the microphone, your location and the rest.", view: "carlos-settings-permissions", order: 5, hidden: true },
   { id: "security", name: "Security", icon: "lock", tint: "emerald", caption: "How your data is kept unreadable off this machine, and starting again.", view: "carlos-settings-security", order: 6 },
   { id: "updates", name: "Updates", icon: "download", tint: "teal", caption: "Keep carlOS up to date.", view: "carlos-settings-updates", order: 7 },
