@@ -1,6 +1,6 @@
 # carlOS as a serious OS: a review (2026-12-06)
 
-**Status: built on the laptop (2026-12-06), to check on the phone; see [Where it stands](#where-it-stands).** What carlOS has, what a phone system people trust
+**Status: built and released as carlOS 0.3 (2026-12-07); see [Where it stands](#where-it-stands).** What carlOS has, what a phone system people trust
 needs and carlOS does not have yet, and in what order to close the gaps. Each area ends with its
 proposals; [The order](#the-order) puts them together.
 
@@ -240,15 +240,15 @@ checked on the phone.
 
 ## Where it stands
 
-Built, tested on the laptop and committed; none of it is on a phone yet, and no release has been
-cut since 0.2.0-r13. Each line names its design.
+Built, tested and released: carlOS 0.3.0 to 0.3.3 (2026-12-07), installed on the Redmi through
+Settings › Updates itself, from the stable channel. What is left is mostly checking on the phone.
 
 | Area | Built | Left |
 |---|---|---|
 | Permissions ([permissions.md](permissions.md)) | The broker for the host API and frames' web permissions, prompts, signs, Settings › Privacy › Permissions, the Browser's Site permissions, installed sites' notifications, a source of position (the modem's GPS) | Checking on the phone: WhatsApp's voice note, a refusal, a take-back; whether the modem gives a GPS fix |
 | The system's root ([updates.md](updates.md)) | `carlos-root` with fixed verbs; no sudo, no doas, root locked on images; the PIN set from carlOS | Busybox's `inotifyd`, `cryptpw`, `chpasswd` as the handler expects them, on the phone |
-| Release ([releasing.md](releasing.md)) | Semantic versions from 0.3.0, `scripts/release`, `scripts/check` (on the laptop; no hosted CI), the testing channel | The catalogue's first signature (`scripts/sign-catalogue` on the Mac) |
-| Updates ([updates.md](updates.md)) | Settings › Updates through `carlos-root`: channel, check, what changes, install, go back | On the phone |
+| Release ([releasing.md](releasing.md)) | Semantic versions from 0.3.0, `scripts/release`, `scripts/check` (on the laptop; no hosted CI), the testing channel | |
+| Updates ([updates.md](updates.md)) | Settings › Updates through `carlos-root`: a daily check, the notice, what's new, install, restart, go back; the phone updated itself from 0.3.0 to 0.3.3 | Go back on the phone (from the next update on) |
 | Robustness | The journal, Save a report, the crash-loop guard and safe mode, Reset, Save and Restore your data (encrypted with a passphrase) | On the phone |
 | Privacy | Trackers blocked in installed sites; uninstalling erases the app's partition | A plain privacy statement |
 | Language and accessibility ([translation.md](translation.md)) | Every word of the shell in English and Portuguese (Brazil), the language in Settings › Display; a check that every control has a name | The language in the first-use setup; lock and home packages' own words; a screen reader |
