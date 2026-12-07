@@ -1,0 +1,65 @@
+#!/bin/sh
+# phone/dev: puts this tree's carlOS on a phone to try it, without a package or a release, and
+# restarts the session there (a few seconds). The build goes into the person's own
+# ~/.local/opt/carlos-dev, which carlos-session starts instead of /usr/lib/carlos while it is there;
+# nothing needs root, and the root helper stays the installed package's. Settings › About says a
+# development build runs, and from which commit.
+#
+#   phone/dev [HOST]          the backend and the page: phone/build.sh on the Mac (CARLOS_MAC, and
+#                             LIGHT_DIR when the laptop's Light is not at the pin), with the working
+#                             tree's changes, committed or not (untracked files are left out)
+#   phone/dev --page [HOST]   only the page, built here: a minute faster, for changes to shell/app
+#   phone/dev --off [HOST]    back to the installed carlOS
+#
+# HOST defaults to pmos-wifi. A release goes through scripts/release, never this.
+set -eu
+mode=full
+case "${1:-}" in
+  --page) mode=page; shift ;;
+  --off) mode=off; shift ;;
+esac
+host=${1:-pmos-wifi}
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
+dev='$HOME/.local/opt/carlos-dev'
+on_phone() { ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" "$@"; }
+# A new session: sway ends, the session script stops what it started, greetd logs straight back in.
+restart() { on_phone 'pkill -x -u "$(id -u)" sway >/dev/null 2>&1 || true'; }
+
+if [ "$mode" = off ]; then
+  on_phone "rm -rf $dev"
+  restart
+  echo "phone/dev: $host runs its installed carlOS again"
+  exit 0
+fi
+
+# The working tree as a commit (git stash create touches nothing), else HEAD.
+ref=$(git -C "$root" stash create 2>/dev/null || true)
+[ -n "$ref" ] || ref=$(git -C "$root" rev-parse HEAD)
+short=$(git -C "$root" rev-parse --short "$ref")
+dirty=""
+[ "$(git -C "$root" rev-parse HEAD)" = "$(git -C "$root" rev-parse "$ref")" ] || dirty=" (with uncommitted changes)"
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+if [ "$mode" = full ]; then
+  CARLOS_BUILD_REF=$ref "$here/build.sh" aarch64
+  on_phone "rm -rf $dev.new && mkdir -p $dev.new"
+  # phone-exp/ is the build's root: its bin/, share/ and commit go to the prefix as they are.
+  gzip -dc "$here/dist/carlos-phone.tgz" | on_phone "tar -x -o -C $dev.new --strip-components=1"
+else
+  # Only the page: the rest is copied from what the phone runs now (a development build, else the
+  # installed one), then the page built here replaces its web/.
+  light=$(cat "$root/shell/LIGHT")
+  mine=$(git -C "${LIGHT_DIR:-$root/../light}" rev-parse HEAD)
+  [ "$mine" = "$light" ] || echo "phone/dev: Light here is at ${mine%"${mine#???????}"}, carlOS pins ${light%"${light#???????}"}: the page is built with this one" >&2
+  CARLOS_PAGE_INSTALL=0 "$root/shell/app/build.sh" "$work/web" >/dev/null
+  on_phone "rm -rf $dev.new && if [ -x $dev/bin/carlos-shell ]; then cp -a $dev $dev.new; else mkdir -p $dev.new && cp -a /usr/lib/carlos/. $dev.new/; fi && rm -rf $dev.new/share/carlos-shell/web"
+  tar -C "$work" -cf - web | on_phone "tar -x -C $dev.new/share/carlos-shell"
+fi
+printf '%s%s\n' "$short" "$dirty" | on_phone "cat > $dev.new/commit"
+on_phone "cat > $dev.new/session.sh && chmod 755 $dev.new/session.sh" < "$here/session.sh"
+on_phone "rm -rf $dev && mv $dev.new $dev"
+restart
+echo "phone/dev: $host runs $short$dirty ($mode); phone/dev --off goes back to the installed carlOS"

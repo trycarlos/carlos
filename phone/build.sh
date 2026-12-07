@@ -9,7 +9,7 @@
 # x86_64 is for PCs and their virtual machines: phone/dist/carlos-phone-x86_64.tgz,
 # /tmp/phone-exp-x86_64.tgz on the Mac. Both unpack to phone-exp/, their files owned by root.
 #
-# It builds the laptop's HEAD in its own clone on the Mac (/tmp/phone-src, from the branch
+# It builds the laptop's HEAD (or CARLOS_BUILD_REF) in its own clone on the Mac (/tmp/phone-src, from the branch
 # phone-build), so the Mac's checkout, which other sessions' jobs use, is never touched.
 # CARLOS_MAC must be set to the Mac that builds, as user@host.
 set -eu
@@ -32,7 +32,8 @@ if [ "$mine" != "$light" ]; then
   exit 1
 fi
 
-git -C "$here/.." push -q -f mac HEAD:refs/heads/phone-build
+# CARLOS_BUILD_REF builds another commit than HEAD (phone/dev passes its working tree's, from git stash create).
+git -C "$here/.." push -q -f mac "${CARLOS_BUILD_REF:-HEAD}:refs/heads/phone-build"
 
 { printf 'arch=%s\nsuffix=%s\nlight=%s\n' "$arch" "$suffix" "$light"; cat <<'JOB'
 export PATH=$HOME/.local/bin:/run/current-system/sw/bin:/opt/homebrew/bin:$PATH

@@ -565,7 +565,9 @@ export class Settings {
     return {
       name,
       // A sealed image names its build; a packaged carlOS (carlos-release) its version.
-      version: release["IMAGE_VERSION"] ?? (release["ID"] === "carlos" ? release["VERSION_ID"] ?? "" : ""),
+      // A development build (phone/dev: carlos-session names its commit) says so beside the version.
+      version: (release["IMAGE_VERSION"] ?? (release["ID"] === "carlos" ? release["VERSION_ID"] ?? "" : "")) +
+        ((process.env["CARLOS_DEV_BUILD"] ?? "").length > 0 ? " · development build " + (process.env["CARLOS_DEV_BUILD"] ?? "") : ""),
       sealed: this.sealed(),
       hostname: this.hostnameFn(),
       kernel: this.kernelFn(),

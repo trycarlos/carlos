@@ -1,4 +1,13 @@
 #!/bin/sh
-# The carlOS session, as the login screen starts it: the packaged build in /usr/lib/carlos. State
-# (the browser's profile, the person, the tasks) is kept in ~/.local/share/carlos.
+# The carlOS session, as the login screen starts it: the packaged build in /usr/lib/carlos, or a
+# development build when the person's ~/.local/opt/carlos-dev holds one (phone/dev puts it there,
+# phone/dev --off takes it away; it runs as the person, as the packaged one does, and the root helper
+# stays the package's). State (the browser's profile, the person, the tasks) is kept in
+# ~/.local/share/carlos either way.
+dev=$HOME/.local/opt/carlos-dev
+if [ -x "$dev/bin/carlos-shell" ] && [ -x "$dev/session.sh" ]; then
+  CARLOS_DEV_BUILD=$(cat "$dev/commit" 2>/dev/null || echo unknown)
+  export CARLOS_DEV_BUILD
+  exec "$dev/session.sh" "$dev"
+fi
 exec /usr/lib/carlos/session.sh /usr/lib/carlos
