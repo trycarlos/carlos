@@ -509,7 +509,15 @@ else
   fi
 fi
 printf '%s\n' "$$" > "$lock/pid"
-cleanup() { rm -rf "$lock"; }
+cleanup() {
+  rm -rf "$lock"
+  # An upgrade of carlos asked for a restart while this verb ran (carlos.post-upgrade): it happens
+  # now, detached, so the watcher comes back with the new handler and service file.
+  if [ -f "$dir/restart-after" ]; then
+    rm -f "$dir/restart-after"
+    (setsid rc-service carlos-root restart >/dev/null 2>&1 &) || :
+  fi
+}
 trap cleanup EXIT INT TERM HUP
 
 case $verb in
