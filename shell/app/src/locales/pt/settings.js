@@ -14,7 +14,7 @@ export default {
     privacy: { name: "Privacidade", caption: "O que o sistema bloqueia antes de carregar, e quais apps podem usar o quê." },
     permissions: { name: "Permissões", caption: "Quais apps podem usar a câmera, o microfone, sua localização e o resto." },
     security: { name: "Segurança", caption: "Como seus dados ficam ilegíveis fora desta máquina, e como recomeçar." },
-    updates: { name: "Atualizações", caption: "" },
+    updates: { name: "Atualizações", caption: "Mantenha o carlOS atualizado." },
     about: { name: "Sobre", caption: "Esta máquina e o sistema que ela roda." },
     reset: { name: "Redefinir", caption: "Recomeçar: redefinir suas configurações, apagar tudo, ou salvar e restaurar seus dados." },
     developer: { name: "Desenvolvedor", caption: "Instalar um app Light de um endereço, para criar apps." },
