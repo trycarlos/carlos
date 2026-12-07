@@ -30,6 +30,7 @@ const tr = (key, fallback, params) => {
 export const PAGES = Object.freeze([
   { id: "network", name: "Network", icon: "globe", tint: "cobalt", caption: "What this machine is connected to, and how.", view: "carlos-settings-network", order: 1 },
   { id: "display", name: "Display", icon: "gridview", tint: "violet", caption: "The screens and how they are laid out.", view: "carlos-settings-display", order: 2 },
+  { id: "region", name: "Language & region", icon: "globe", tint: "cobalt", caption: "The interface's language, the formats of dates and times, and the time zone.", view: "carlos-settings-region", order: 2 },
   { id: "lock", name: "Lock screen", icon: "lock", tint: "violet", caption: "What the lock screen shows, and its typeface.", view: "carlos-settings-lock", order: 3 },
   { id: "weather", name: "Weather", icon: "sun", tint: "amber", caption: "The place the lock screen and home show the weather for.", view: "carlos-settings-weather", order: 3 },
   { id: "keyboard", name: "Keyboard", icon: "keyboard", tint: "violet", caption: "The keyboard you type with: carlOS's, or a layout of another language.", view: "carlos-settings-keyboard", order: 3 },
@@ -81,6 +82,15 @@ export const LOCK_CHOICES = /** @type {Choices} */ (Object.freeze([
 export const LANGUAGE_CHOICES = /** @type {Choices} */ (Object.freeze([
   ["en", "English"],
   ["pt", "Português (Brasil)"],
+]));
+
+/** The formats dates, times and numbers follow: the language's, or a region the person picks. */
+export const REGION_CHOICES = /** @type {Choices} */ (Object.freeze([
+  ["", "Follows the language", "settings.region.followLanguage"],
+  ["pt-BR", "Brazil (pt-BR)", "settings.region.brazil"],
+  ["pt-PT", "Portugal (pt-PT)", "settings.region.portugal"],
+  ["en-US", "United States (en-US)", "settings.region.unitedStates"],
+  ["en-GB", "United Kingdom (en-GB)", "settings.region.unitedKingdom"],
 ]));
 
 /** @type {Readonly<Record<string, string>>} */

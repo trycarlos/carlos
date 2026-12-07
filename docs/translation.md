@@ -74,3 +74,26 @@ picks one: Portuguese uses the ABNT2 layout.
 2. Add it to `LANGUAGE_CHOICES` in `src/lib/settings.js`, named in itself ("Português (Brasil)").
 3. Let `controllers/language.js` accept it, and `src/lib/locale.js` map it to its `Intl` locale.
 4. Run `light check` so `locales-in-parity` shows the keys still to translate.
+
+## Region and time zone
+
+The interface's language and the system's region are separate choices. `language` changes the
+words; `region` (a BCP 47 locale such as `pt-BR` or `en-GB`) changes dates, numbers and the clock,
+and `hourCycle` the 12/24-hour form. The system's time zone is its own setting: `timeZone` is the
+zone the person picked, and empty means automatic from the mobile network.
+
+Chromium's language, and so what sites see as `navigator.language` and in `Accept-Language`, follows
+`language` at the session's start: the backend reads the `setting` row from
+`<state>/db/setting.jsonl` before it launches Chromium and adds `--lang=pt-BR` with
+`--accept-lang=pt-BR,pt,en-US,en` for Portuguese, or `--lang=en-US` with
+`--accept-lang=en-US,en` for English. A change to the language takes effect at the **next session**,
+not at once; the page's own `Intl` formatting still follows it immediately. If the row cannot be
+read, the backend adds no flag and Chromium keeps its own default.
+
+`timeZone()` reads the system's zone from `/etc/localtime` (else `/etc/timezone`), maps the mobile
+network's MCC to a country, and reads the network's UTC offset from ModemManager's `--time` when it
+offers one; `countryZones` lists that country's zones from `/usr/share/zoneinfo/zone1970.tab`.
+`setTimeZone(zone)` asks the root helper through a request file (never by running a command) and
+answers `setting` until the helper's `timezone.json` reports done or refused. A zone and the region
+are not the same thing: picking a zone does not change the language, and picking a language does
+not move the system's clock.

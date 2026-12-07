@@ -6,6 +6,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect } from "@lightstart/light/signals";
 import { setLanguage } from "@lightstart/i18n";
+import { formatSettings } from "../lib/locale.js";
 import preferences from "./preferences.js";
 
 /** @typedef {"en" | "pt"} LanguageId */
@@ -22,7 +23,16 @@ class Language extends Controller {
     const applied = effect(() => {
       void setLanguage(this.current.value);
     });
+    const formats = effect(() => {
+      const saved = preferences.saved.value;
+      formatSettings.value = {
+        region: typeof saved?.region === "string" ? saved.region : "",
+        hourCycle: typeof saved?.hourCycle === "string" ? saved.hourCycle : "",
+        timeZone: typeof saved?.timeZone === "string" ? saved.timeZone : "",
+      };
+    });
     this.$own(() => applied.dispose());
+    this.$own(() => formats.dispose());
     return null;
   }
 

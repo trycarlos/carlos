@@ -58,10 +58,10 @@ class SettingsDisplay extends View {
       ${group(null, [this.lookItem()])}
       ${group(null, [
         actionItem(
-          t("settings.display.language"),
-          t("settings.display.languageCaption"),
+          t("settings.display.languageRegion"),
+          t("settings.display.languageRegionCaption"),
           valueText(choiceLabel(LANGUAGE_CHOICES, language.current.value, "English")),
-          () => settings.openChoice(t("settings.display.languageTitle"), LANGUAGE_CHOICES, language.current.value, (value) => { void language.set(String(value)); }),
+          () => settings.setPage("region"),
         ),
       ])}
       ${compact ? group(null, [
