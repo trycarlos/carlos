@@ -1,0 +1,33 @@
+#!/sbin/openrc-run
+# The modem's GNSS engine unlocked: on Qualcomm phones whose modem holds the GPS (the Redmi Note 9
+# Pro's SM7125, reached over QRTR), the engine starts locked, and every start ModemManager asks for
+# fails with QMI LOC error 46 (GeneralError), so no app ever gets a position. Unlocking it ("none")
+# is a runtime request to the modem, done at each boot in the background while the modem comes up;
+# a phone without such a modem (no qmicli, no qrtr://0) is left alone.
+
+description="carlOS: the modem's GNSS engine unlocked"
+
+depend() {
+	after rmtfs
+	before ModemManager
+}
+
+start() {
+	command -v qmicli >/dev/null 2>&1 || return 0
+	ebegin "Unlocking the modem's GNSS engine"
+	(
+		for _ in $(seq 60); do
+			if qmicli -d qrtr://0 --loc-get-operation-mode >/dev/null 2>&1; then
+				if qmicli -d qrtr://0 --loc-set-engine-lock=none >/dev/null 2>&1; then
+					logger -t carlos-gnss "the GNSS engine is unlocked"
+				else
+					logger -t carlos-gnss "could not unlock the GNSS engine"
+				fi
+				exit 0
+			fi
+			sleep 2
+		done
+		logger -t carlos-gnss "no QMI location service on qrtr://0: nothing to unlock"
+	) >/dev/null 2>&1 &
+	eend 0
+}

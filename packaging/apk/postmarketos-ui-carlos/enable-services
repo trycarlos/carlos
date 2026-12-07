@@ -3,7 +3,8 @@
 # OpenRC edition leaves to each interface to enable (its systemd presets enable the same): the
 # network, the modem's Qualcomm helpers, the sensors and Bluetooth, those this device has, each
 # once (one turned off later stays off); and loopback at boot, up before carlOS serves its page on
-# 127.0.0.1; carlOS's own, the clock (carlos-clock) and UPower's start (carlos-upower); and haveged
+# 127.0.0.1; carlOS's own, the clock (carlos-clock), UPower's start (carlos-upower) and the modem's GNSS
+# engine unlocked (carlos-gnss); and haveged
 # off, postmarketOS's entropy daemon, which kernels since 5.6 do not need (getrandom's jitter
 # entropy), once (as the trigger runs after postmarketos-base-ui-openrc has enabled it). ModemManager
 # and polkit are left to D-Bus, which starts them on demand. It runs at
@@ -20,6 +21,7 @@ enable() {
 enable loopback boot
 enable carlos-clock boot
 enable carlos-upower default
+enable carlos-gnss default
 for service in networkmanager rmtfs msm-modem-uim-selection hexagonrpcd-adsp-rootpd iio-sensor-proxy bluetooth; do
   enable "$service" default
 done

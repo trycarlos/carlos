@@ -19,6 +19,8 @@ import windows from "./windows.js";
 
 /** How long the modem's GPS may take for one reading. */
 const LOCATE_TIMEOUT = 60000;
+/** A first fix from cold (no position this session): satellites take minutes to gather. */
+const FIRST_LOCATE_TIMEOUT = 10 * 60000;
 /** How long typing rests before a geocoding request; and the shortest words looked up. */
 const SEARCH_DEBOUNCE = 400;
 const SEARCH_MIN = 2;
@@ -227,7 +229,7 @@ class WeatherController extends Controller {
     this.locationAllowed.value = true;
     permissions.started("system:weather", t("settings.weather.name"), "location");
     try {
-      const fix = await backend().call.locateOnce(LOCATE_TIMEOUT);
+      const fix = await backend().call.locateOnce(this._lastHere === null ? FIRST_LOCATE_TIMEOUT : LOCATE_TIMEOUT);
       if (fix !== null && typeof fix.latitude === "number" && typeof fix.longitude === "number" && Number.isFinite(fix.latitude) && Number.isFinite(fix.longitude)) {
         this._lastHere = { latitude: roundCoordinate(fix.latitude), longitude: roundCoordinate(fix.longitude) };
       }
