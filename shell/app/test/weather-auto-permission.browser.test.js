@@ -61,7 +61,8 @@ describe("Weather asks for the location by itself when the home shows", () => {
     lock.unlock();
     windows.open("settings");
     await opened().find("carlos-app-settings");
-    await preferences.save({ onboarded: true });
+    // As rows from before the models keep it (a phone's did): 1, not true; setup is done all the same.
+    await preferences.save(/** @type {Record<string, unknown>} */ ({ onboarded: 1 }));
     await new Promise((resolve) => setTimeout(resolve, 100));
     assert.equal(permissions.prompt.value, null);
   });

@@ -152,7 +152,8 @@ class UpdatesController extends Controller {
   /** The daily check: only set up, online, idle, and when the last check is a day old. @returns {Promise<void>} */
   async maybeCheck() {
     if (this.checking) return;
-    if (preferences.saved.value?.onboarded !== true) return;
+    // Truthy, not true: rows from before the models kept it as 1.
+    if (!preferences.saved.value?.onboarded) return;
     if (device.online.value !== true) return;
     if (this.info.peek() === undefined) await this.info.ensure().catch(() => undefined);
     const current = this.info.peek();

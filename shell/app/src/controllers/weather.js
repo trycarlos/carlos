@@ -98,7 +98,8 @@ class WeatherController extends Controller {
     let homeShown = false;
     const home = effect(() => {
       const saved = preferences.saved.value;
-      const ready = saved?.onboarded === true && windows.front.value === null && !lock.locked.value;
+      // Truthy, not true: rows from before the models kept "onboarded" as 1.
+      const ready = Boolean(saved?.onboarded) && windows.front.value === null && !lock.locked.value;
       if (!ready) {
         homeShown = false;
         return;
@@ -251,7 +252,7 @@ class WeatherController extends Controller {
   async _askAutomatically() {
     if (this._autoAsking || this._suppressAuto) return;
     const saved = preferences.saved.peek();
-    if (saved?.onboarded !== true || windows.front.peek() !== null || lock.locked.peek()) return;
+    if (!saved?.onboarded || windows.front.peek() !== null || lock.locked.peek()) return;
     if (!automaticOf(saved) || placeOf(saved).mode !== "here") return;
     if (permissions.answerOf({ system: "weather" }, "location") !== "ask") return;
     this._autoAsking = true;
