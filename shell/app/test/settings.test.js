@@ -100,7 +100,8 @@ test("the updates line follows the update's state", () => {
   const base = { current: "20261120", available: "", state: "idle", message: "", checked: 0, server: "http://x/", channel: "stable", changes: [], previous: "" };
   /** @param {Partial<import("../../contract.ts").Updates>} patch */
   const withState = (patch) => ({ ...base, ...patch });
-  assert.equal(updatesState(base), "Up to date");
+  assert.equal(updatesState(base), "carlOS 20261120 · Up to date", "the version it runs, and that it is up to date");
+  assert.equal(updatesState({ ...base, current: "" }), "Up to date");
   assert.equal(updatesState(withState({ available: "0.3.2" })), "carlOS 0.3.2 available");
   assert.equal(updatesState(withState({ available: "0.3.2-r0" })), "carlOS 0.3.2 available");
   assert.equal(updatesState(withState({ state: "checking" })), "Checking…");

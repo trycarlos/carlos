@@ -14,7 +14,7 @@ export default {
     privacy: { name: "Privacy", caption: "What the system blocks before it loads, and which apps may use what." },
     permissions: { name: "Permissions", caption: "Which apps may use the camera, the microphone, your location and the rest." },
     security: { name: "Security", caption: "How your data is kept unreadable off this machine, and starting again." },
-    updates: { name: "Updates", caption: "Keep carlOS up to date." },
+    updates: { name: "Updates", caption: "" },
     about: { name: "About", caption: "This machine and the system it runs." },
     reset: { name: "Reset", caption: "Start again: reset your settings, erase everything, or save and restore your data." },
     developer: { name: "Developer", caption: "Install a Light app from an address, for making apps." },
@@ -261,6 +261,7 @@ export default {
       installed: "Restart to finish",
       checkFailed: "Couldn't check",
       upToDate: "Up to date",
+      upToDateVersion: "carlOS {version} · Up to date",
       available: "carlOS {version} available",
       changes: {
         one: "{count} update available",

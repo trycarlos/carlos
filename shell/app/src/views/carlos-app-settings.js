@@ -80,7 +80,7 @@ class SettingsApp extends View {
             </div>
           ` : nothing}
           <h1>${pageName(chosen).toLowerCase()}</h1>
-          <p class="settings-sub">${pageCaption(chosen)}</p>
+          ${pageCaption(chosen).length > 0 ? html`<p class="settings-sub">${pageCaption(chosen)}</p>` : nothing}
           ${listing ? nothing : this.body(chosen)}
         </main>
         <carlos-settings-sheet style="display:contents"></carlos-settings-sheet>
