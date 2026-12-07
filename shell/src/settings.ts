@@ -466,18 +466,20 @@ export class Settings {
     // The carlos package's whole version (CARLOS_PACKAGE, with its -rN), else the release's.
     const packaged = release["ID"] === "carlos" ? release["CARLOS_PACKAGE"] ?? release["VERSION_ID"] ?? "" : "";
     const current = release["IMAGE_VERSION"] ?? packaged;
-    // An install whose version is the one running is done: the restart happened, or the install
-    // changed nothing (it no longer waits for a restart, and Check is offered again).
-    const done = reported.state === "installed" && reported.available.length > 0 && reported.available === current;
+    // An answer whose version is the one running is done (an install the restart finished, or a
+    // check that offered what is now installed): it is up to date, and Check is offered again.
+    const settled = reported.state === "idle" || reported.state === "installed";
+    const done = settled && reported.available.length > 0 && reported.available === current;
     return {
       current,
       available: done ? "" : reported.available,
       state: done ? "idle" : reported.state,
       message: done ? "" : reported.message,
       checked: reported.checked,
-      server: this.updateServer(),
+      // An image's own update server (the NixOS images'), else carlOS's package repository (Alpine).
+      server: this.updateServer() || readUpdateRepository(this.repositories),
       channel: readUpdateChannel(this.repositories),
-      changes: reported.changes,
+      changes: done ? [] : reported.changes,
       previous: reported.previous,
     };
   }

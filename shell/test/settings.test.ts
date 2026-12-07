@@ -323,10 +323,29 @@ describe("settings", () => {
       assert.equal(running.current, "0.3.0-r1");
       assert.equal(running.state, "idle", "the installed version is the one running");
       assert.equal(running.available, "");
+      assert.equal(running.server, "", "no repository named in this fixture");
       write(updateState, '{"state":"installed","available":"0.3.0-r2","checked":1,"message":"Restart to use it.","previous":"0.3.0-r1","changes":[]}\n');
       const waiting = settings.updates();
       assert.equal(waiting.state, "installed", "a newer version installed waits for the restart");
       assert.equal(waiting.available, "0.3.0-r2");
+    });
+  });
+
+  it("names carlOS's package repository as the server, and takes a check offering the running version as up to date", async () => {
+    await withRoot(async (root) => {
+      const osRelease = join(root, "os-release");
+      writeFileSync(osRelease, 'ID=carlos\nVERSION_ID="0.3.0"\nCARLOS_PACKAGE="0.3.0-r1"\n');
+      const repositories = join(root, "repositories");
+      writeFileSync(repositories, "https://dl-cdn.alpinelinux.org/alpine/v3.24/main\nhttps://packages.trycarlos.dev/alpine/v3.24/carlos\n");
+      const updateState = join(root, "run", "state.json");
+      write(updateState, '{"state":"idle","available":"0.3.0-r1","checked":1,"message":"3 updates are available.","previous":"","changes":[{"name":"carlos","from":"0.3.0-r0","to":"0.3.0-r1"}]}\n');
+      const settings = new Settings({ osRelease, updateState, repositories, transfersDir: join(root, "none"), requestsDir: join(root, "requests"), now: () => 1 });
+      const updates = settings.updates();
+      assert.equal(updates.server, "https://packages.trycarlos.dev/alpine/v3.24/carlos");
+      assert.equal(updates.state, "idle");
+      assert.equal(updates.available, "", "what it offered is what runs");
+      assert.equal(updates.message, "");
+      assert.deepEqual(updates.changes, []);
     });
   });
 

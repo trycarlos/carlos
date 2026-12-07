@@ -130,6 +130,14 @@ class UpdatesController extends Controller {
   }
 
   /** Read the state again, announcing what changed. @returns {Promise<void>} */
+  /** Ask again for the state, as Settings › Updates opens: what it shows is never an old answer. @returns {Promise<void>} */
+  async reopen() {
+    this.failure.value = "";
+    await this.info.refresh().catch(() => undefined);
+    const current = this.info.peek();
+    if (current !== null && current !== undefined) this.consider(current);
+  }
+
   async load() {
     this.failure.value = "";
     await this.info.ensure().catch(() => undefined);

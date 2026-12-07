@@ -14,6 +14,11 @@ const CHANNELS = [
 ];
 
 class SettingsUpdates extends View {
+  connected() {
+    void updates.reopen();
+    return null;
+  }
+
   render() {
     const current = updates.updates.value;
     const busy = updates.busy.value || (current !== null && (current.state === "checking" || current.state === "installing"));
