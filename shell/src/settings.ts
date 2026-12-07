@@ -460,12 +460,17 @@ export class Settings {
   updates(): Updates {
     const release = parseOsRelease(readText(this.osRelease));
     const reported = this.reportedUpdate();
-    const packaged = release["ID"] === "carlos" ? release["VERSION_ID"] ?? "" : "";
+    // The carlos package's whole version (CARLOS_PACKAGE, with its -rN), else the release's.
+    const packaged = release["ID"] === "carlos" ? release["CARLOS_PACKAGE"] ?? release["VERSION_ID"] ?? "" : "";
+    const current = release["IMAGE_VERSION"] ?? packaged;
+    // An install whose version is the one running is done: the restart happened, or the install
+    // changed nothing (it no longer waits for a restart, and Check is offered again).
+    const done = reported.state === "installed" && reported.available.length > 0 && reported.available === current;
     return {
-      current: release["IMAGE_VERSION"] ?? packaged,
-      available: reported.available,
-      state: reported.state,
-      message: reported.message,
+      current,
+      available: done ? "" : reported.available,
+      state: done ? "idle" : reported.state,
+      message: done ? "" : reported.message,
       checked: reported.checked,
       server: this.updateServer(),
       channel: readUpdateChannel(this.repositories),

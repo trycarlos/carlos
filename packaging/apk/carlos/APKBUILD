@@ -115,6 +115,7 @@ release() {
 	ID_LIKE=alpine
 	VERSION="$pkgver"
 	VERSION_ID="$pkgver"
+	CARLOS_PACKAGE="$pkgver-r$pkgrel"
 	HOME_URL="https://trycarlos.dev/"
 	SUPPORT_URL="https://github.com/trycarlos/carlos"
 	BUG_REPORT_URL="https://github.com/trycarlos/carlos/issues"
