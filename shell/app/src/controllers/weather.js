@@ -88,11 +88,13 @@ class WeatherController extends Controller {
       if (this._timer !== null) clearTimeout(this._timer);
       if (this._searchTimer !== null) clearTimeout(this._searchTimer);
     });
-    let key = this._key();
+    // The first run reads as soon as the setting row is there, and again whenever it changes.
+    let key = "";
     const follow = effect(() => {
       const next = this._key();
       if (next === key) return;
       key = next;
+      if (next.startsWith("unloaded|")) return;
       void this.refresh();
     });
     this.$own(() => follow.dispose());
@@ -119,7 +121,9 @@ class WeatherController extends Controller {
   _key() {
     const saved = preferences.saved.value;
     const place = placeOf(saved);
-    return [place.mode, place.name, place.latitude, place.longitude, saved?.language ?? "en"].join("|");
+    // Whether the setting row has loaded is part of it: the first reading of a session waits for the
+    // person's choice and kept answers, then happens (the weather never refreshed at a start before).
+    return [saved === null || saved === undefined ? "unloaded" : "loaded", place.mode, place.name, place.latitude, place.longitude, saved?.language ?? "en"].join("|");
   }
 
   /** @param {boolean} shown whether the page shows (carlos-root follows its visibility) */
@@ -241,7 +245,7 @@ class WeatherController extends Controller {
     }
     if (generation !== this._generation) return null;
     const at = this._lastHere;
-    return at === null ? null : { mode: "here", name: t("settings.weather.here"), latitude: at.latitude, longitude: at.longitude };
+    return at === null ? null : { mode: "here", name: "", latitude: at.latitude, longitude: at.longitude };
   }
 
   /**
