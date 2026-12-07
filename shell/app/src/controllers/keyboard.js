@@ -78,8 +78,8 @@ class Keyboard extends Controller {
   _layer = null;
   /** Whether the focused field is a login field, where words are never offered or learned. */
   _loginField = false;
-  /** @type {import("../lib/passwords.js").LoginOfferEntry[]} */
-  _logins = [];
+  /** What the strip offers in a login field instead of words: saved logins and a strong password. @type {import("@lightstart/light/signals").Signal<import("../lib/passwords.js").LoginOfferEntry[]>} */
+  logins = signal(/** @type {import("../lib/passwords.js").LoginOfferEntry[]} */ ([]));
   /** @type {((index: number) => void) | null} */
   _loginAccept = null;
 
@@ -302,7 +302,7 @@ class Keyboard extends Controller {
    */
   showLogins(offers, accept) {
     this._loginField = true;
-    this._logins = offers;
+    this.logins.value = offers;
     this._loginAccept = accept;
     this._showOffers();
   }
@@ -310,7 +310,7 @@ class Keyboard extends Controller {
   /** The focused field is not a login one again: words may be suggested as usual. */
   clearLogins() {
     this._loginField = false;
-    this._logins = [];
+    this.logins.value = [];
     this._loginAccept = null;
     this._showOffers();
   }
@@ -324,7 +324,7 @@ class Keyboard extends Controller {
       if (known !== null) this.word = known;
     }
     if (this._loginField) {
-      this.offers.value = [this._logins[0]?.text ?? "", this._logins[1]?.text ?? "", this._logins[2]?.text ?? ""];
+      this.offers.value = ["", "", ""];
       return;
     }
     this.offers.value = this._field.info.suggest ? this._suggest.suggest(this.word) : ["", "", ""];
@@ -373,7 +373,7 @@ class Keyboard extends Controller {
     this.typed = "";
     this.lastSpaceAt = 0;
     this._loginField = false;
-    this._logins = [];
+    this.logins.value = [];
     this._loginAccept = null;
   }
 

@@ -126,7 +126,7 @@ class Passwords extends Controller {
     const recent = [...logins].sort((a, b) => b.used - a.used).slice(0, 2);
     /** @type {LoginOfferEntry[]} */
     const offers = recent.map((login) => ({ text: loginLabel(login, t("passwords.savedPassword")), kind: "login", id: login.id }));
-    if (role === "new-password" || logins.length === 0) offers.push({ text: t("passwords.strong"), kind: "strong" });
+    if (role === "new-password" || logins.length === 0) offers.unshift({ text: t("passwords.strong"), kind: "strong" });
     const chosen = recent;
     keyboard.showLogins(offers, offers.length === 0 ? null : (index) => void this._pick(offers[index], chosen, origin, role, target));
   }

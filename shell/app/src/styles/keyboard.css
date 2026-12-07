@@ -177,6 +177,38 @@
   font-weight: 600;
 }
 
+/* In a login field the strip offers buttons, not words: each sized to its whole text with its icon,
+   on the surface, the strong password in the accent; more than fit scroll sideways. */
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins {
+  gap: 6px;
+  padding: 4px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  padding: 0 12px;
+  background: var(--color-surface);
+  color: var(--text-color);
+  font: 400 15px/1 var(--font-family-base);
+  overflow: visible;
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins button + button {
+  border-left: 0;
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins button.strong {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins lc-icon {
+  width: 16px;
+  height: 16px;
+}
+
 /* The keyboard's parts draw their rows and tiles straight into the board's layout. */
 :where(carlos-keyboard-keys, carlos-keyboard-strip, carlos-keyboard-row, carlos-keyboard-third, carlos-keyboard-bottom, carlos-keyboard-preview, carlos-keyboard-variants) {
   display: contents;
