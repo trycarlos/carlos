@@ -132,7 +132,7 @@ def main():
         if not locales.is_dir():
             report(True, "locales (none)")
         else:
-            missing = [lang for lang in ("en", "pt") if not (locales / lang).is_dir()]
+            missing = [lang for lang in ("en", "pt") if not ((locales / lang).is_dir() or (locales / (lang + ".js")).is_file() or (locales / (lang + ".ts")).is_file())]
             if missing:
                 print("WARN locales missing " + ", ".join(missing))
             else:

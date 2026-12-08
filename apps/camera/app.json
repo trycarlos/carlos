@@ -1,0 +1,31 @@
+{
+  "kind": "light",
+  "id": "camera",
+  "name": "Camera",
+  "description": "Take a photo.",
+  "icon": {
+    "name": "app-camera"
+  },
+  "color": "#fa6800",
+  "categories": [
+    "Photo"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 520,
+    "height": 820,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "camera"
+  ],
+  "api": 2,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}
