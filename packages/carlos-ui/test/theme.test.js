@@ -57,6 +57,38 @@ describe("the themes", () => {
   });
 });
 
+describe("the second colour", () => {
+  const styles = /** @type {const} */ (["calm", "bold"]);
+
+  it("keeps every layer readable on every preset in both styles", () => {
+    for (const theme of Object.values(THEMES)) {
+      for (const style of styles) {
+        const roles = themeOf(theme.id, { layers: style }).roles;
+        const name = theme.id + " " + style;
+        assert.ok(contrast(roles.layerText, roles.layer) >= 4.5, name + " layerText");
+        assert.ok(contrast(roles.layerText2, roles.layer) >= 4.5, name + " layerText2");
+        assert.ok(contrast(roles.layerPrimary, roles.layer) >= 3, name + " layerPrimary");
+        assert.ok(contrast(roles.onLayerPrimary, roles.layerPrimary) >= 4.5, name + " onLayerPrimary");
+      }
+    }
+  });
+
+  it("is warm espresso on Cobalt Calm, cream on Cobalt Bold, and Night's accent on Night Bold", () => {
+    assert.equal(themeOf("cobalt").roles.layer, "#2a2320");
+    assert.equal(themeOf("cobalt", { layers: "bold" }).roles.layer, "#f3ead8");
+    assert.equal(themeOf("night", { layers: "bold" }).roles.layer, THEMES.night.accent);
+    assert.equal(themeOf("palette").roles.layer, "#fbf7ef", "a light ground's Calm layer is paper");
+  });
+
+  it("becomes Light's layer variables under their exact names", () => {
+    const vars = generateThemeVariables(lightThemeOf(themeOf("cobalt", { layers: "bold" })));
+    for (const name of ["--color-layer", "--color-layer-text", "--color-layer-text-secondary", "--color-layer-quiet", "--color-layer-primary", "--color-on-layer-primary"]) {
+      assert.equal(typeof vars[name], "string", name);
+    }
+    assert.equal(vars["--color-layer"], "#f3ead8");
+  });
+});
+
 describe("the contrast rule for marks", () => {
   it("draws a colour that vanishes on the ground as a glyph in the ink", () => {
     assert.equal(markOn("#0050ef", THEMES.cobalt.roles.ground), "ink", "the Browser on Cobalt");

@@ -5,6 +5,8 @@ import type { ModelRow } from "@lightstart/light/model";
 const setting = defineModel("setting", {
   theme: T.string({ defaultValue: "" }),
   layout: T.string({ defaultValue: "" }),
+  /** What comes up over the ground (sheets, notifications, quick settings, menus): "calm" or "bold". */
+  layers: T.string({ defaultValue: "calm" }),
   tiles: T.string({ defaultValue: "solid" }),
   background: T.string({ defaultValue: "dunes-mist" }),
   font: T.string({ defaultValue: "selawik" }),

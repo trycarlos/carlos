@@ -132,6 +132,10 @@ export default {
   look: {
     layoutGroup: "Layout",
     themeGroup: "Tema",
+    layers: "Folhas e notificações",
+    layersCaption: "Suave é um neutro quente em qualquer tema; Forte troca as duas cores do tema.",
+    layersCalm: "Suave",
+    layersBold: "Forte",
     typeGroup: "Tipo",
     backgroundGroup: "Fundo",
     tiles: "Blocos",

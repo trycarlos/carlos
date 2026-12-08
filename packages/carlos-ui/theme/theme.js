@@ -8,7 +8,7 @@
  * components read too.
  */
 
-import { contrast, deriveRoles, distance, hexColor, luminance, markOn, markTone, mix } from "./colour.js";
+import { contrast, deriveRoles, distance, hexColor, layerRoles, luminance, markOn, markTone, mix } from "./colour.js";
 import { APP_TILES, DEFAULT_THEME, THEMES } from "./themes.js";
 
 /** @import { Theme } from "./themes.js" */
@@ -17,14 +17,15 @@ import { APP_TILES, DEFAULT_THEME, THEMES } from "./themes.js";
  * @typedef {{ id: string, name: string, scheme: "dark" | "light", ground: string, ink: string, inkDim: string, accent: string, onAccent: string, surface: string, raised: string, font: string, fontUrl: string, apps: Record<string, string> }} PackageTheme
  */
 
-export { contrast, distance, hexColor, markOn, markTone, mix };
+export { contrast, distance, hexColor, layerRoles, markOn, markTone, mix };
 
 /**
  * Every role of a seed (`deriveRoles`), with the status colours and shadows of its scheme's preset.
  * @param {{ scheme: "dark" | "light", ground: string, ink: string, accent: string }} seed
+ * @param {"calm" | "bold"} [layers]
  * @returns {Record<string, string>}
  */
-export const derive = (seed) => {
+export const derive = (seed, layers = "calm") => {
   const base = THEMES[seed.scheme === "dark" ? "night" : "day"].roles;
   return deriveRoles(seed, {
     secure: base.secure,
@@ -34,37 +35,40 @@ export const derive = (seed) => {
     shadow2: base.shadow2,
     shadow3: base.shadow3,
     shadow4: base.shadow4,
-  });
+  }, layers);
 };
 
 /**
  * The theme by id, or the default; with the address bar's ground, ink and accent tried over it
- * (the roles derived again from the changed seed, the scheme from the new ground's lightness).
+ * (the roles derived again from the changed seed, the scheme from the new ground's lightness), and
+ * what comes up over the ground in the chosen style (`layers`: "calm" or "bold").
  * @param {unknown} id
- * @param {{ ground?: unknown, ink?: unknown, accent?: unknown }} [overrides]
+ * @param {{ ground?: unknown, ink?: unknown, accent?: unknown, layers?: unknown }} [overrides]
  * @returns {Theme}
  */
 export const themeOf = (id, overrides = {}) => {
   const preset = (typeof id === "string" ? THEMES[id] : undefined) ?? THEMES[DEFAULT_THEME];
+  const layers = overrides.layers === "bold" ? "bold" : "calm";
   const ground = hexColor(overrides.ground);
   const ink = hexColor(overrides.ink);
   const accent = hexColor(overrides.accent);
-  if (ground === null && ink === null && accent === null) return preset;
+  if (ground === null && ink === null && accent === null) return { ...preset, roles: { ...preset.roles, ...layerRoles(preset, layers) } };
   const seed = {
     scheme: /** @type {"dark" | "light"} */ (ground === null ? preset.scheme : luminance(ground) > 0.35 ? "light" : "dark"),
     ground: ground ?? preset.ground,
     ink: ink ?? preset.ink,
     accent: accent ?? (ink ?? preset.accent),
   };
-  return { ...preset, ...seed, roles: derive(seed) };
+  return { ...preset, ...seed, roles: derive(seed, layers) };
 };
 
 /**
  * A theme as a Light theme object for `applyTheme`: the ground is `canvas.background`, the scrim
  * `canvas.backdrop`, text the `text` group (`accent` the accent where it reads on the ground), the
- * accent `color.primary` with its `on-primary` and `primary-soft`, the surfaces, the states, the
- * palette and each app's tile (`app-<id>`) the `color` group, the shadows the `shadow` group, and
- * square corners through Light's shape roles.
+ * accent `color.primary` with its `on-primary` and `primary-soft`, the surfaces, the second colour
+ * for what comes up over the ground (`layer`, `layer-text`, `layer-text-secondary`, `layer-quiet`,
+ * `layer-primary`, `on-layer-primary`), the states, the palette and each app's tile (`app-<id>`) the
+ * `color` group, the shadows the `shadow` group, and square corners through Light's shape roles.
  * @param {Theme} theme
  * @returns {Record<string, unknown>}
  */
@@ -87,6 +91,12 @@ export const lightThemeOf = (theme) => {
       raised: role("raised"),
       field: role("field"),
       hover: role("hover"),
+      layer: role("layer"),
+      "layer-text": role("layerText"),
+      "layer-text-secondary": role("layerText2"),
+      "layer-quiet": role("layerQuiet"),
+      "layer-primary": role("layerPrimary"),
+      "on-layer-primary": role("onLayerPrimary"),
       success: role("secure"),
       warning: role("warning"),
       danger: role("danger"),

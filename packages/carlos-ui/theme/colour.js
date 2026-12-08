@@ -151,23 +151,53 @@ export const alpha = (hex, a) => {
 /**
  * @typedef {{ scheme: "dark" | "light", ground: string, ink: string, accent: string, roles?: Record<string, string> }} Seed
  * @typedef {{ secure: string, warning: string, danger: string, shadow1: string, shadow2: string, shadow3: string, shadow4: string }} SchemeRoles
+ * @typedef {"calm" | "bold"} LayerStyle
  */
+
+/** The warm neutral a Calm layer takes on a dark ground, the paper on a light one, and the two extremes the text and primary fall back to. */
+/** Calm: one warm neutral whatever the theme, espresso on a dark ground and paper on a light one. */
+const CALM_DARK = Object.freeze({ layer: "#2a2320", layerText: "#f3ead8", layerText2: "#b9ad9c", layerQuiet: "#3a322e", layerPrimary: "#f3ead8", onLayerPrimary: "#2a2320" });
+const CALM_LIGHT = Object.freeze({ layer: "#fbf7ef", layerText: "#2a2320", layerText2: "#6b5f57", layerQuiet: "#ece4d6", layerPrimary: "#2a2320", onLayerPrimary: "#fbf7ef" });
+
+/**
+ * The roles of what comes up over the ground — sheets and dialogs, notifications, quick settings,
+ * menus — from a theme's roles and the chosen style, fixed rather than searched for. Calm is one
+ * warm neutral whatever the theme: espresso with cream on a dark ground, paper with espresso on a
+ * light one. Bold swaps the theme's two colours: the ink becomes the layer and the ground its text
+ * and primary; on a near-black ground (luminance under 0.03, Night's) the ink would glare, and the
+ * accent stands in for it.
+ * @param {{ scheme?: "dark" | "light", ground?: string, ink?: string, accent?: string, roles?: Record<string, string> }} theme
+ * @param {LayerStyle} [style]
+ * @returns {Record<string, string>}
+ */
+export const layerRoles = (theme, style = "calm") => {
+  const roles = theme.roles ?? {};
+  const ground = roles.ground ?? theme.ground ?? "";
+  if (style === "bold") {
+    // The theme's two colours swapped; on a near-black ground the ink would glare, so the accent.
+    const ink = roles.text ?? theme.ink ?? "";
+    const layer = luminance(ground) < 0.03 ? roles.accent ?? theme.accent ?? ink : ink;
+    return { layer, layerText: ground, layerText2: dimmed(ground, layer, 4.5), layerQuiet: mix(ground, layer, 0.1), layerPrimary: ground, onLayerPrimary: layer };
+  }
+  return theme.scheme === "light" || luminance(ground) > 0.4 ? CALM_LIGHT : CALM_DARK;
+};
 
 /**
  * Every role of a theme from its seed: surfaces step from the ground toward the ink, text dims as
  * far as 4.5:1 and 3:1 allow, the accent's ink is the ground or whichever of white and black reads
- * on it; the status colours and shadows are the scheme's (`base`), and the seed's own `roles`
- * win over all of these.
+ * on it; the status colours and shadows are the scheme's (`base`), the seed's own `roles` win over
+ * all of these, and what comes up over the ground is `layerRoles` of the result in the chosen style.
  * @param {Seed} seed
  * @param {SchemeRoles} base
+ * @param {LayerStyle} [style]
  * @returns {Record<string, string>}
  */
-export const deriveRoles = (seed, base) => {
+export const deriveRoles = (seed, base, style = "calm") => {
   const { ground, ink, accent, scheme } = seed;
   /** @param {number} weight */
   const step = (weight) => mix(ink, ground, weight);
   const onAccent = contrast(ground, accent) >= 4.5 ? ground : ["#ffffff", "#000000"].sort((a, b) => contrast(b, accent) - contrast(a, accent))[0];
-  return {
+  const roles = {
     ground,
     bar: step(0.025),
     pane: step(0.04),
@@ -193,4 +223,5 @@ export const deriveRoles = (seed, base) => {
     shadow4: base.shadow4,
     ...(seed.roles ?? {}),
   };
+  return { ...roles, ...layerRoles({ ...seed, roles }, style) };
 };

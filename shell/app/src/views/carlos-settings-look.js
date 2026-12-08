@@ -1,9 +1,9 @@
 /**
  * @file Settings' Look page (design/mobile SettingsLook): the whole look in one place. The layout,
  * each as a preview of its home (Android listed as coming); the theme, the presets as swatches of
- * their ground and ink; then the layout's own settings (Mustache: its home's choices; Metro: the
- * tiles' style and the background picture); the lock screen and the home picked apart from the
- * layout; the typeface.
+ * their ground and ink, and what comes up over them (Calm or Bold); then the layout's own settings
+ * (Mustache: its home's choices; Metro: the tiles' style and the background picture); the lock
+ * screen and the home picked apart from the layout; the typeface.
  */
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
@@ -164,13 +164,23 @@ class SettingsLook extends View {
     ]);
   }
 
+  /** The style of what comes up over the ground: Calm or Bold. */
+  layersRow() {
+    const chosen = preferences.saved.value?.layers ?? "calm";
+    const choices = [
+      { id: "calm", name: t("settings.look.layersCalm") },
+      { id: "bold", name: t("settings.look.layersBold") },
+    ];
+    return item(t("settings.look.layers"), t("settings.look.layersCaption"), endBox(this.choice(t("settings.look.layers"), chosen, choices, (id) => void look.setLayers(id))));
+  }
+
   render() {
     const layout = look.layout.value;
     const theme = look.theme.value;
     const font = appearance.font.value;
     return html`
       ${this.section(t("settings.look.layoutGroup"), [html`<div class="lock-looks">${LAYOUTS.map((entry) => key(entry.id, this.layoutCard(entry, entry.id === layout.id)))}</div>`])}
-      ${this.section(t("settings.look.themeGroup"), [html`<div class="look-themes">${THEME_ORDER.map((id) => key(id, this.themeSwatch(id, theme.id)))}</div>`])}
+      ${this.section(t("settings.look.themeGroup"), [html`<div class="look-themes">${THEME_ORDER.map((id) => key(id, this.themeSwatch(id, theme.id)))}</div>`, this.layersRow()])}
       ${this.layoutOptions(layout)}
       ${this.parts(layout)}
       ${this.section(t("settings.look.typeGroup"), [

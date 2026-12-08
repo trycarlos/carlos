@@ -132,6 +132,10 @@ export default {
   look: {
     layoutGroup: "Layout",
     themeGroup: "Theme",
+    layers: "Sheets and notifications",
+    layersCaption: "Calm is a warm neutral whatever the theme; Bold swaps the theme's two colours.",
+    layersCalm: "Calm",
+    layersBold: "Bold",
     typeGroup: "Type",
     backgroundGroup: "Background",
     tiles: "Tiles",

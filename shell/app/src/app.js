@@ -24,6 +24,7 @@ export default defineApp({
     tiles: { choices: ["solid", "glass", "tinted", "dark", "themed"], description: "Metro's tile style for this visit" },
     background: { description: "A background for this visit, by id" },
     accent: { description: "An accent colour to try this visit, as hex without the #" },
+    layers: { choices: ["calm", "bold"], description: "What comes up over the ground this visit: Calm (a warm neutral) or Bold (the theme's two colours swapped)" },
     lock: { description: "A lock screen for this visit, by id" },
     lockFont: { description: "A typeface for the lock screen this visit, by id" },
     home: { description: "A home for this visit: a home package's id, or tiles" },

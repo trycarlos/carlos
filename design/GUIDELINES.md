@@ -136,6 +136,14 @@ out: the lock's own clock says it.
   4.5:1 and 3:1 on the ground allow. Presets: Cobalt (a phone's default, the boot splash's cobalt
   and cream), Palette (the website's teal, espresso and frosted red, the tiles recoloured), Night,
   Day, Forest, Crimson, Graphite, Plum. Night and Day keep their hand-tuned roles.
+- **The second colour.** What comes up over the ground — sheets and dialogs, notifications, quick
+  settings, menus — takes a second colour of its own, chosen in Settings › Look as Calm or Bold.
+  Calm is a warm neutral whatever the theme: espresso `#2a2320` on a dark ground, warm paper
+  `#fbf7ef` on a light one. Bold swaps the theme's two colours, the ink becoming the layer, except
+  on a near-black ground (Night's), where the ink would glare and the accent stands in. The layer's
+  roles derive from the theme's (`layerRoles`): its text is the ink when it reads at 4.5:1, else
+  the ground, a dark ink or the paper; its primary button is the ground when it reads at 3:1, else
+  the accent, else one of those, with the text that reads best on it.
 - **Accent:** the theme's. It marks the one thing that matters on a screen: the selection, the
   primary button, the active place; the text on it is the ground when that reads, else white or
   black.

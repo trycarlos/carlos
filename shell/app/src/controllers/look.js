@@ -4,7 +4,7 @@
  * roles and app palette on the page, gives lock screens and homes what they draw with, and, on the
  * demo backend in a tab, follows what the website framing the phone asks as it runs (not saved).
  * The address bar tries a theme, a colour or a layout without saving it (`theme`, `themeColor`,
- * `themeInk`, `accent`, `layout`).
+ * `themeInk`, `accent`, `layers`, `layout`).
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect, signal } from "@lightstart/light/signals";
@@ -25,6 +25,7 @@ class Look extends Controller {
       ground: app.args.string("themeColor"),
       ink: app.args.string("themeInk"),
       accent: app.args.string("accent"),
+      layers: app.args.string("layers") || preferences.saved.value?.layers,
     }),
   );
 
@@ -68,6 +69,11 @@ class Look extends Controller {
   /** @param {string} id */
   setTheme(id) {
     return preferences.save({ theme: id });
+  }
+
+  /** The style of what comes up over the ground: "calm" or "bold". @param {string} style */
+  setLayers(style) {
+    return preferences.save({ layers: style });
   }
 
   /** A layout brings its own lock screen and home: what was picked apart from the last one goes. @param {string} id */
