@@ -45,8 +45,7 @@ class StatusBar extends StatusBarBase {
     this._last = null;
     if (pull === null) return;
     if (pull.following) {
-      const panel = document.getElementById("quicksettings");
-      quick.pullEnd(cancelled ? 0 : dy, cancelled ? 0 : velocity, panel?.offsetHeight || innerHeight);
+      quick.pullEnd(cancelled ? 0 : dy, cancelled ? 0 : velocity);
       return;
     }
     const tap = Math.abs(dy) < 8 && Math.abs(dx) < 8;

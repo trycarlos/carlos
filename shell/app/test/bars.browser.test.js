@@ -197,6 +197,33 @@ describe("the phone's bars and the notification banner, on the demo backend", ()
     quick.close();
   });
 
+  it("rests a pull on the nearest clean edge", async () => {
+    quick.open();
+    await opened().settle();
+    const panel = document.getElementById("quicksettings");
+    const grid = document.querySelector("carlos-quick .qs-grid");
+    const sliders = document.querySelector("carlos-quick .qs-sliders");
+    if (!(panel instanceof HTMLElement) || !(grid instanceof Element) || !(sliders instanceof Element)) throw new Error("no quick settings parts");
+    const panelTop = panel.getBoundingClientRect().top;
+    const toggles = grid.getBoundingClientRect().bottom - panelTop;
+    const sliderEdge = sliders.getBoundingClientRect().bottom - panelTop;
+    const position = Math.round((toggles + sliderEdge) / 2 + 20);
+    quick.close();
+    await until(() => !quick.shown.value);
+    const bar = statusbar();
+    const start = 10;
+    point(bar, "pointerdown", { x: 20, y: start, id: 7 });
+    point(bar, "pointermove", { x: 20, y: start + position, id: 7 });
+    await frame();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    point(bar, "pointermove", { x: 20, y: start + position, id: 7 });
+    await frame();
+    point(bar, "pointerup", { x: 20, y: start + position, id: 7 });
+    await until(() => quick.pulled.value === null);
+    assert.equal(quick.edge.value, "sliders", "rests on the slider edge nearest the finger");
+    quick.close();
+  });
+
   it("dismisses a notification with an upward swipe and opens one with a tap", async () => {
     const swiped = notifications.notify({ app: "files", appName: "Files", title: "Saved", text: "note.txt" });
     await until(() => notifications.banner.value?.id === swiped);

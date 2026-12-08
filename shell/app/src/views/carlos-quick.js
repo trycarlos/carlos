@@ -1,7 +1,8 @@
 /**
- * @file Quick settings: the panel that pulled down from the status bar or tapped open, sliding in
- * from the top and dragged back up; it composes its head, toggles, sliders and notifications, and
- * wires each to the quick, device and notifications controllers.
+ * @file Quick settings: the panel pulled down from the status bar or tapped open. Its content stays
+ * fixed from the top of the screen while the finger moves its bottom edge down; a release rests the
+ * edge on the last clean row or closes it. Pointer moves arrive once a frame from the drag mixin, so
+ * the view writes only the two transforms and never reads layout while a finger moves.
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
@@ -15,134 +16,204 @@ import quick from "../controllers/quick.js";
 import settings from "../controllers/settings.js";
 import { permissionOf } from "../lib/permissions.js";
 import { clockText, shortDate } from "../lib/locale.js";
-
+import { edgesFrom, edgePixels } from "../lib/quick-pull.js";
+/** @import { QuickEdge, QuickEdges } from "../lib/quick-pull.js" */
 /** @import { TogglesEvent } from "./carlos-quick-toggles.js" */
 /** @import { SliderEvent } from "./carlos-quick-slider.js" */
 /** @import { NoticesEvent } from "./carlos-quick-notices.js" */
-
-const CLOSE_SHARE = 0.2;
-const CLOSE_FLICK = 0.5;
 const FOLLOW = 8;
-
-/** @typedef {{ startY: number, lastY: number, lastT: number, velocity: number, following: boolean }} PanelDrag */
+/** @typedef {{ startY: number, startEdge: number, lastY: number, lastT: number, velocity: number, following: boolean }} PanelDrag */
 /** @typedef {{ x: number, y: number, event: Event }} DragStart */
 /** @typedef {{ y: number }} DragMove */
 /** @typedef {{ y: number, cancelled: boolean }} DragEnd */
-
 const QuickBase = View.createClass("carlos-quick", { mixins: [withPointerDrag({ capture: false }), withEscapeKey] });
-
 class QuickView extends QuickBase {
   static $methodHooks = true;
   static $trackRender = true;
-
   /** @type {PanelDrag | null} */
   _panelDrag = null;
   _dragged = false;
-
+  _pulling = false;
+  /** @type {number} */
+  _edge = 0;
+  /** @type {QuickEdge | null} */
+  _resting = "closed";
+  /** @type {QuickEdges | null} */
+  _layout = null;
+  _settleTimer = 0;
   connected() {
     this.classList.add("quicksettings", "on-layer");
     this.id = "quicksettings";
+    this.removeAttribute("hidden");
+    this._body()?.style.setProperty("transform", "translateY(100%)");
+    this.addEventListener("transitionend", this._onTransitionEnd);
+    this.$own(() => {
+      this.removeEventListener("transitionend", this._onTransitionEnd);
+      if (this._settleTimer !== 0) window.clearTimeout(this._settleTimer);
+    });
     const follow = effect(() => {
       const pulled = quick.pulled.value;
-      const shown = quick.shown.value;
-      this.hidden = !shown && pulled === null;
-      this.classList.toggle("open", shown);
-      this.style.transition = pulled === null ? "" : "none";
-      this.style.transform = pulled === null ? "" : "translateY(" + String(Math.min(0, pulled - (this.offsetHeight || innerHeight))) + "px)";
+      const edge = quick.edge.value;
+      this.hidden = false;
+      this.classList.toggle("open", quick.shown.value);
+      if (pulled !== null) {
+        if (!this._pulling) {
+          this._pulling = true;
+          this._measure();
+          this.classList.remove("settling-in", "settling-out");
+          this.classList.add("visible", "pulling", "moving");
+        }
+        this._applyEdge(pulled);
+        return;
+      }
+      if (this._pulling) {
+        this._pulling = false;
+        this.classList.remove("pulling");
+      }
+      this._settle(edge);
     });
     this.$own(() => follow.dispose());
   }
-
+  /** @returns {HTMLElement | null} */
+  _body() {
+    const body = this.querySelector(".qs-body");
+    return body instanceof HTMLElement ? body : null;
+  }
+  /** @returns {QuickEdges} */
+  _measure() {
+    const body = this._body();
+    const height = this.offsetHeight || innerHeight;
+    if (body === null) {
+      const edges = edgesFrom(0, height, null, null);
+      this._layout = edges;
+      quick.setEdges(edges);
+      return edges;
+    }
+    const panelTransform = this.style.transform;
+    const panelTransition = this.style.transition;
+    const bodyTransform = body.style.transform;
+    const bodyTransition = body.style.transition;
+    this.style.transition = "none";
+    this.style.transform = "none";
+    body.style.transition = "none";
+    body.style.transform = "none";
+    const panel = this.getBoundingClientRect();
+    const grid = this.querySelector(".qs-grid");
+    const sliders = this.querySelector(".qs-sliders");
+    const edges = edgesFrom(panel.top, panel.height || height,
+      grid instanceof Element ? grid.getBoundingClientRect().bottom : null,
+      sliders instanceof Element && this.querySelector("carlos-quick-slider") !== null ? sliders.getBoundingClientRect().bottom : null);
+    this.style.transition = panelTransition;
+    this.style.transform = panelTransform;
+    body.style.transition = bodyTransition;
+    body.style.transform = bodyTransform;
+    this._layout = edges;
+    quick.setEdges(edges);
+    return edges;
+  }
+  /** @returns {QuickEdges} */
+  _ensureLayout() { return this._layout ?? this._measure(); }
+  /** @param {QuickEdge} value @returns {number} */
+  _pixels(value) { return edgePixels(value, this._ensureLayout()); }
+  /** @param {number} edge */
+  _applyEdge(edge) {
+    const height = this._layout?.full ?? this.offsetHeight ?? innerHeight;
+    this.style.transform = "translateY(" + String(edge - height) + "px)";
+    this._body()?.style.setProperty("transform", "translateY(" + String(height - edge) + "px)");
+    this._edge = edge;
+  }
+  /** @param {QuickEdge} value */
+  _settle(value) {
+    const target = this._pixels(value);
+    this.classList.remove("pulling");
+    if (value === this._resting && target === this._edge) return;
+    this._resting = value;
+    if (value !== "closed") this.classList.add("visible");
+    this.classList.remove("settling-in", "settling-out");
+    this.classList.add(target > this._edge ? "settling-in" : "settling-out", "moving");
+    if (value === "closed") this.classList.remove("visible");
+    if (this._settleTimer !== 0) window.clearTimeout(this._settleTimer);
+    this._settleTimer = window.setTimeout(this._finishSettle, 300);
+    this._applyEdge(target);
+  }
+  _finishSettle = () => {
+    if (this._settleTimer !== 0) window.clearTimeout(this._settleTimer);
+    this._settleTimer = 0;
+    this.classList.remove("settling-in", "settling-out", "moving");
+  };
+  /** @param {Event} event */
+  _onTransitionEnd = (event) => {
+    if (event.target === this && event instanceof TransitionEvent) this._finishSettle();
+  };
   /** @param {KeyboardEvent} event */
   onEscape(event) {
     if (!quick.shown.value) return;
     event.preventDefault();
     quick.close();
   }
-
   /** @param {DragStart} gesture */
   onDragStart({ y, event }) {
     this._dragged = false;
     const target = event.target instanceof Element ? event.target : null;
     const gesture = target?.closest(".qs-track, .qs-message") !== null;
     const scroller = target?.closest(".qs-notes.scrolls") != null;
-    this._panelDrag = !quick.shown.value || gesture || scroller
-      ? null
-      : { startY: y, lastY: y, lastT: performance.now(), velocity: 0, following: false };
+    this._panelDrag = !quick.shown.value || gesture || scroller ? null
+      : { startY: y, startEdge: this._edge, lastY: y, lastT: performance.now(), velocity: 0, following: false };
   }
-
   /** @param {DragMove} gesture */
   onDragMove({ y }) {
     const state = this._panelDrag;
     if (state === null) return;
     const now = performance.now();
     const rise = state.startY - y;
-    if (!state.following && rise > FOLLOW) {
+    if (!state.following && Math.abs(rise) > FOLLOW) { // up closes it, down opens it further
       state.following = true;
-      this.style.transition = "none";
+      this._resting = null;
+      this.classList.remove("settling-in", "settling-out");
+      this.classList.add("moving", "pulling");
     }
-    state.velocity = (state.lastY - y) / Math.max(1, now - state.lastT);
+    state.velocity = (y - state.lastY) / Math.max(1, now - state.lastT);
     state.lastY = y;
     state.lastT = now;
-    if (state.following) this.style.transform = "translateY(" + String(-Math.max(0, rise)) + "px)";
+    if (state.following) this._applyEdge(Math.max(0, Math.min(this._layout?.full ?? this.offsetHeight ?? innerHeight, state.startEdge - rise)));
   }
-
   /** @param {DragEnd} gesture */
-  onDragEnd({ y, cancelled }) {
+  onDragEnd({ cancelled }) {
     const state = this._panelDrag;
     this._panelDrag = null;
-    if (state === null) return;
-    const rise = cancelled ? 0 : state.startY - y;
-    this.style.transition = "";
-    this.style.transform = "";
-    if (!state.following) return;
+    if (state === null || !state.following) return;
     this._dragged = true;
-    if (!cancelled && (rise > (this.offsetHeight || innerHeight) * CLOSE_SHARE || state.velocity > CLOSE_FLICK)) quick.close();
+    const target = quick.resting(cancelled ? state.startEdge : this._edge, cancelled ? 0 : state.velocity);
+    quick.rest(target);
+    this._settle(target);
   }
-
   /** @param {Event} event */
-  _onControl(event) {
-    return event.target instanceof Element && event.target.closest(".qs-tile, .qs-slider, .qs-track, .qs-notifications") !== null;
-  }
-
+  _onControl(event) { return event.target instanceof Element && event.target.closest(".qs-tile, .qs-slider, .qs-track, .qs-notifications") !== null; }
   /** @param {TogglesEvent} detail */
   _onToggles(detail) {
     if (detail.type === "wifi") void quick.toggleWifi();
     else if (detail.type === "mobile") void quick.toggleMobile();
     else if (detail.type === "airplane") void quick.toggleAirplane();
     else if (detail.type === "blocking") void quick.toggleBlocking();
-    else if (detail.type === "quiet") void notifications.setQuiet(!notifications.quiet.value);
+    else if (detail.type === "quiet") notifications.setQuiet(!notifications.quiet.value);
     else if (detail.type === "power") void quick.power();
     else quick.openSettings();
   }
-
   /** @param {SliderEvent} detail */
   _onSlider(detail) {
-    if (detail.type === "mute") {
-      void quick.toggleMute();
-      return;
-    }
+    if (detail.type === "mute") { void quick.toggleMute(); return; }
     if (detail.kind === "volume") void quick.setVolume(detail.level);
     else void quick.setBrightness(detail.level);
   }
-
   /** @param {NoticesEvent} detail */
   _onNotices(detail) {
     if (detail.type === "dismiss") notifications.dismiss(detail.id);
     else if (detail.type === "clear") notifications.clear();
-    else if (detail.type === "open") {
-      quick.close();
-      notifications.open(detail.item);
-    } else notifications.act(detail.item, detail.action);
+    else if (detail.type === "open") { quick.close(); notifications.open(detail.item); }
+    else notifications.act(detail.item, detail.action);
   }
-
-  _onUsing() {
-    quick.close();
-    settings.openPage("permissions");
-  }
-
+  _onUsing() { quick.close(); settings.openPage("permissions"); }
   render() {
-    if (!quick.visible.value) return nothing;
     const now = clock.now.value;
     const date = shortDate(now);
     const battery = quick.battery.value;
@@ -176,5 +247,4 @@ class QuickView extends QuickBase {
     `;
   }
 }
-
 View.register("carlos-quick", QuickView);

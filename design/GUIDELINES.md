@@ -226,6 +226,10 @@ in `tokens.mjs`; `MOTION.md` is the plan that builds them into the shell.
 - **The finger leads.** A gesture moves its surface with the finger while it is down; on release,
   the distance and the speed decide whether it completes or goes back, and a spring takes over
   at the finger's speed.
+- **Uncovered, not slid.** Quick settings keeps its content fixed from the top of the screen: a
+  pull from the status bar moves only its bottom edge down, and a release rests it on the bottom of
+  the toggles, the bottom of the sliders, or fully open, so a row is never cut. A flick down opens
+  fully and a flick up closes; a push inside the panel moves the same edge back up.
 - **Interruptible.** Any movement can be grabbed or reversed half way. Nothing waits for an
   animation to end before it takes input.
 - **Order in groups.** A list or a grid arrives in a cascade, 20 ms apart, the first eight in

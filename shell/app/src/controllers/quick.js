@@ -2,19 +2,24 @@
  * @file The quick controller: the panel's state; its readings are the device's (controllers/device.js),
  * read again as the panel opens, and its changes the device's actions.
  *
+ * - `edge`: where the panel rests, in px from the top or one of the clean edges, "closed" while it
+ *   is away. The view turns it into the two reveal transforms.
  * - `pulled`: how far a pull from the status bar has come, in px, or null when no pull is under way.
  * - `pullBegin`: a pull from the status bar begins; answers whether quick settings follows it.
  * - `visible`: the panel is there at all, open or following a pull; it does not read the pull's
  *   distance, so the panel is not drawn again as the finger moves.
  */
 import { Controller } from "@lightstart/light/controller/class";
-import { computed, signal } from "@lightstart/light/signals";
+import { batch, computed, signal } from "@lightstart/light/signals";
 import device from "./device.js";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
 import windows from "./windows.js";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
+import { chooseEdge } from "../lib/quick-pull.js";
+
+/** @import { QuickEdge, QuickEdges } from "../lib/quick-pull.js" */
 
 /**
  * Quick settings on a phone: pulled down from the status bar or opened by a tap, the radios, the
@@ -26,10 +31,14 @@ import { backend } from "../lib/backend/index.js";
  */
 
 class Quick extends Controller {
-  shown = signal(false);
+  /** @type {import("@lightstart/light/signals").Signal<QuickEdge>} */
+  edge = signal(/** @type {QuickEdge} */ ("closed"));
+  shown = computed(() => this.edge.value !== "closed");
   /** @type {import("@lightstart/light/signals").Signal<number | null>} */
   pulled = signal(/** @type {number | null} */ (null));
   visible = computed(() => this.shown.value || this.pulled.value !== null);
+  /** @type {QuickEdges | null} */
+  _edges = null;
   /** @type {import("@lightstart/light/signals").Computed<Level>} */
   brightness = computed(() => device.now("brightness") ?? { present: false, level: 0 });
   /** @type {import("@lightstart/light/signals").Computed<Volume>} */
@@ -87,20 +96,48 @@ class Quick extends Controller {
     });
   }
 
+  /** The panel view caches its measured clean edges here, once a pull or an open begins. @param {QuickEdges} edges */
+  setEdges(edges) {
+    this._edges = edges;
+  }
+
+  /**
+   * The clean edge a finger at `position` moving at `velocity` px per ms should rest on.
+   * @param {number} position
+   * @param {number} velocity
+   * @returns {QuickEdge}
+   */
+  resting(position, velocity) {
+    const edges = this._edges ?? { toggles: Math.max(0, position), sliders: null, full: Math.max(0, position) };
+    return chooseEdge({ position, velocity, edges });
+  }
+
+  /** @param {QuickEdge} edge */
+  _rest(edge) {
+    batch(() => {
+      this.edge.value = edge;
+      this.pulled.value = null;
+    });
+    if (edge === "closed") {
+      this._layer?.();
+      this._layer = null;
+    } else this._putLayer();
+  }
+
+  /** Put the panel at an edge, settled or not; the view follows the signal. @param {QuickEdge} edge */
+  rest(edge) {
+    this._rest(edge);
+  }
+
   open() {
     if (this.shown.value || system.size.value !== "compact") return;
-    this.shown.value = true;
-    this.pulled.value = null;
-    this._putLayer();
+    this._rest("full");
     void this.refresh();
   }
 
   close() {
-    if (!this.shown.value && this.pulled.value === null) return;
-    this.shown.value = false;
-    this.pulled.value = null;
-    this._layer?.();
-    this._layer = null;
+    if (this.edge.value === "closed" && this.pulled.value === null) return;
+    this._rest("closed");
   }
 
   toggle() {
@@ -121,17 +158,13 @@ class Quick extends Controller {
   }
 
   /**
-   * The finger lifts: open when it came a fifth of the way or was flung, else close.
+   * The finger lifts: the panel rests on the clean edge its distance and velocity choose.
    * @param {number} distance
-   * @param {number} velocity px per ms
-   * @param {number} height the panel's height
+   * @param {number} velocity px per ms, downward positive
    */
-  pullEnd(distance, velocity, height) {
-    this.pulled.value = null;
-    if (distance > height * 0.2 || velocity > 0.5) {
-      this.shown.value = true;
-      this._putLayer();
-    } else this.close();
+  pullEnd(distance, velocity) {
+    if (this.pulled.value === null) return;
+    this._rest(this.resting(distance, velocity));
   }
 
   /** @param {number} level */

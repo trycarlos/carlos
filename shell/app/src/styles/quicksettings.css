@@ -1,7 +1,10 @@
 /* quicksettings: Compact only (see styles/shell.css and design/mobile/QuickSettings.dc.html).
-   The panel covers the screen from the top, below the status bar and under the navigation bar; it
-   slides in from the top in 250 ms and leaves in 150 ms. Everything here is hidden unless the page
-   is Compact, so the desktop does not change. */
+   The panel covers the screen from the top, below the status bar and under the navigation bar. The
+   panel is translated up so its bottom edge sits at the reveal edge, and the single inner wrapper
+   is counter-translated so the content stays put from the top: a finger uncovers the view instead
+   of sliding it. A release settles both transforms in 250 ms when opening and 150 ms when closing;
+   while a finger holds them there is no transition. Everything here is hidden unless the page is
+   Compact, so the desktop does not change. */
 
 :where(carlos-quick)#quicksettings[hidden] {
   display: none;
@@ -25,17 +28,39 @@
   background: var(--color-layer, var(--canvas-background));
   color: var(--text-color);
   font: var(--font-body);
-  /* Closed above the screen; a finger moves it (pulled down from the status bar, pushed back up
-     from anywhere but the notifications), and .open holds it. It slides out in 150 ms and in at
-     250 ms; while a finger holds it there is no transition (the view sets it inline). The panel
-     takes every vertical drag itself; only the notifications scroll. */
   transform: translateY(-100%);
-  transition: transform var(--motion-leave, 150ms) var(--motion-ease, ease);
+  visibility: hidden;
   touch-action: none;
 }
-:where(html)[data-size="compact"] #quicksettings.open {
-  transform: translateY(0);
-  transition-duration: var(--motion-enter, 250ms);
+
+:where(html)[data-size="compact"] #quicksettings.visible {
+  visibility: visible;
+  /* Resting part way, its edge lies over the home: a shadow under it says so. */
+  box-shadow: var(--shadow-2);
+}
+
+:where(html)[data-size="compact"] #quicksettings.pulling,
+:where(html)[data-size="compact"] #quicksettings.pulling .qs-body {
+  transition: none;
+}
+
+:where(html)[data-size="compact"] #quicksettings.settling-in,
+:where(html)[data-size="compact"] #quicksettings.settling-in .qs-body {
+  transition:
+    transform var(--motion-enter, 250ms) var(--motion-ease, ease),
+    visibility 0s linear 0s;
+}
+
+:where(html)[data-size="compact"] #quicksettings.settling-out,
+:where(html)[data-size="compact"] #quicksettings.settling-out .qs-body {
+  transition:
+    transform var(--motion-leave, 150ms) var(--motion-ease, ease),
+    visibility 0s linear var(--motion-leave, 150ms);
+}
+
+:where(html)[data-size="compact"] #quicksettings.moving,
+:where(html)[data-size="compact"] #quicksettings.moving .qs-body {
+  will-change: transform;
 }
 
 :where(carlos-quick, carlos-quick *).qs-body {
@@ -210,18 +235,29 @@
   touch-action: pan-y;
 }
 
+/* Reduced motion: the edge snaps, and only the opacity crosses over, at the same timings. */
 @media (prefers-reduced-motion: reduce) {
   :where(html)[data-size="compact"] #quicksettings {
-    transform: none;
     opacity: 0;
-    transition: opacity var(--motion-enter) var(--motion-ease);
+    transition: none;
   }
-  :where(html)[data-size="compact"] #quicksettings.open {
-    transform: none;
+  :where(html)[data-size="compact"] #quicksettings .qs-body {
+    transition: none;
+  }
+  :where(html)[data-size="compact"] #quicksettings.visible {
     opacity: 1;
   }
-  :where(html)[data-size="compact"] #quicksettings.closing {
-    opacity: 0;
+  :where(html)[data-size="compact"] #quicksettings.settling-in,
+  :where(html)[data-size="compact"] #quicksettings.settling-in .qs-body {
+    transition:
+      opacity var(--motion-enter, 250ms) var(--motion-ease, ease),
+      visibility 0s linear 0s;
+  }
+  :where(html)[data-size="compact"] #quicksettings.settling-out,
+  :where(html)[data-size="compact"] #quicksettings.settling-out .qs-body {
+    transition:
+      opacity var(--motion-leave, 150ms) var(--motion-ease, ease),
+      visibility 0s linear var(--motion-leave, 150ms);
   }
 }
 

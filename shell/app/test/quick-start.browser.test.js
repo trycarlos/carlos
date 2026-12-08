@@ -105,22 +105,22 @@ describe("quick settings and the desktop Start, on the demo backend", () => {
     assert.equal(quickElement().hasAttribute("hidden"), false);
   });
 
-  it("springs the panel back when a drag comes up short of the threshold", async () => {
+  it("springs the panel back open when a push comes up short", async () => {
     quick.open();
     await opened().settle();
     const host = quickElement();
     const height = host instanceof HTMLElement && host.offsetHeight > 0 ? host.offsetHeight : window.innerHeight;
     await drag(host, 200, 200 - height * 0.1);
     assert.equal(quick.shown.value, true);
-    assert.equal(/** @type {HTMLElement} */ (host).style.transform, "");
+    assert.equal(quick.edge.value, "full");
   });
 
-  it("closes the panel when it is dragged past the threshold", async () => {
+  it("closes the panel when it is pushed almost all the way up", async () => {
     quick.open();
     await opened().settle();
     const host = quickElement();
-    const height = host instanceof HTMLElement && host.offsetHeight > 0 ? host.offsetHeight : window.innerHeight;
-    await drag(host, 200, 200 - height * 0.35);
+    const height = Math.max(host instanceof HTMLElement ? host.offsetHeight : 0, window.innerHeight);
+    await drag(host, 200, 200 - height * 0.9);
     await until(() => !quick.shown.value);
   });
 
