@@ -84,8 +84,10 @@ describe("a keyboard package end to end", () => {
     const store = new Store({ dir: join(root, "state"), cache: join(root, "catalogue.json"), systemDir: system });
     new ServiceHost([storeService(store)]).register(app);
     const served = await serveModelsOn(app);
-    // A person set up already: no first-use screens over the keyboard.
-    await served.store.add("setting", { id: "device", onboarded: true, booted: true });
+    // A person set up already, the weather decided: no first-use screens, and no location question
+    // from the weather's first ask, over the keyboard (it came a moment after the home, and a run
+    // that took that moment tapped the question's button in place of the key).
+    await served.store.add("setting", { id: "device", onboarded: true, booted: true, weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
     await store.open();
     setLightApps({ dir: join(root, "state"), systemDir: system, installed: (id) => store.isLightApp(id) });
     let ready: () => void = () => undefined;
