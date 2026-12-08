@@ -7,6 +7,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { backend } from "../lib/backend/index.js";
+import navigation, { LAYER } from "./navigation.js";
 import { firstStep, nextStep, pinAnswer, pinDigits, pinReady } from "../lib/pin.js";
 
 /** @import { PinState } from "../../../contract.ts" */
@@ -39,6 +40,18 @@ class Pin extends Controller {
 
   connected() {
     void this.refresh();
+    // Back closes the sheet, as any sheet's; Home too, so it is not waiting when Settings comes back.
+    this.$own(navigation.layer({
+      priority: LAYER.sheet,
+      back: () => {
+        if (this.sheet.peek() === null) return false;
+        this.close();
+        return true;
+      },
+      home: () => {
+        if (this.sheet.peek() !== null) this.close();
+      },
+    }));
     return null;
   }
 
