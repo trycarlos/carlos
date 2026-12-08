@@ -337,11 +337,19 @@ valid_pin() {
   [ "${#1}" -ge 4 ] && [ "${#1}" -le 12 ]
 }
 
-# The account whose password is the lock's PIN: /etc/carlos/user when the image names one, else user.
+# The account whose password is the lock's PIN: /etc/carlos/user when the image names one, else
+# the account that wrote the request (the session's backend, whatever the image named its user),
+# else user. Root's own password is never the PIN.
 session_user() {
   found=$(cat "$user_file" 2>/dev/null | head -1 | tr -d '\r\n')
+  [ -n "$found" ] || { [ -n "${pin_owner:-}" ] && [ "$pin_owner" != root ] && found=$pin_owner; }
   [ -n "$found" ] || found=user
   printf '%s' "$found"
+}
+
+# A salt for a new sha512 hash: 16 characters of crypt's alphabet from the kernel's randomness.
+new_salt() {
+  tr -dc 'A-Za-z0-9./' < /dev/urandom 2>/dev/null | head -c 16
 }
 
 # The user's password hash from shadow; an account that is not there is named so, and refused.
@@ -434,7 +442,19 @@ do_set_pin() {
     fi
     return 0
   fi
-  if printf '%s:%s\n' "$user" "$next" | chpasswd -c sha512 >/dev/null 2>&1; then
+  # Hashed here and handed over already hashed (-e), which busybox's chpasswd and shadow's both
+  # take; their names for the method differ (sha512, SHA512), and shadow's refused busybox's.
+  salt=$(new_salt)
+  hashed=$(crypt_pin "$next" sha512 "$salt" || :)
+  case $hashed in
+    \$6\$*) ;;
+    *)
+      write_pin error "Could not change the PIN: this phone cannot hash it."
+      log "pin refused"
+      return 0
+      ;;
+  esac
+  if printf '%s:%s\n' "$user" "$hashed" | chpasswd -e >/dev/null 2>&1; then
     write_pin done "PIN changed."
     log "pin changed"
   else
@@ -463,8 +483,10 @@ pin_missing=0
 pin_current=""
 pin_next=""
 pin_extra=""
+pin_owner=""
 if [ "$verb" = set-pin ]; then
   if [ -f "$requests/$verb" ]; then
+    pin_owner=$(stat -c %U "$requests/$verb" 2>/dev/null || :)
     exec 3<"$requests/$verb"
     rm -f -- "$requests/$verb" 2>/dev/null || :
     IFS= read -r pin_current <&3 || pin_current=""

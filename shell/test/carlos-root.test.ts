@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
@@ -119,7 +119,7 @@ const makeTree = (): Tree => {
   writeFileSync(join(bin, "chpasswd"), FAKE_CHPASSWD, { mode: 0o755 });
   writeFileSync(join(bin, "passwd"), FAKE_PASSWD, { mode: 0o755 });
   writeFileSync(shadow, "user::0:0:::::\n");
-  writeFileSync(userFile, "");
+  writeFileSync(userFile, "user\n");
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     PATH: bin + ":" + (process.env.PATH ?? ""),
@@ -296,13 +296,25 @@ describe("carlos-root", () => {
       run(tree, "set-pin");
       assert.equal(existsSync(join(tree.requests, "set-pin")), false, "the request is gone");
       const chpasswd = readFileSync(tree.env.FAKE_CHPASSWD_LOG ?? "", "utf8");
-      assert.match(chpasswd, /args -c sha512/);
-      assert.match(chpasswd, /stdin user:1357\n/);
+      assert.match(chpasswd, /args -e\n/);
+      assert.match(chpasswd, /stdin user:\$6\$[A-Za-z0-9.\/]{16}\$1357\n/);
       assert.equal(tree.pinState()?.["state"], "done");
       assert.equal(tree.pinState()?.["message"], "PIN changed.");
       assert.match(tree.log(), /pin changed/);
       assert.doesNotMatch(tree.log(), /2468|1357/);
       assert.doesNotMatch(JSON.stringify(tree.pinState()), /2468|1357/);
+    });
+  });
+
+  it("changes the PIN of the account that wrote the request when the image names none", () => {
+    withTree((tree) => {
+      const owner = userInfo().username;
+      writeFileSync(tree.env.CARLOS_ROOT_USER_FILE ?? "", "");
+      writeFileSync(tree.shadow, owner + "::0:0:::::\n");
+      writeFileSync(join(tree.requests, "set-pin"), "\n1357\n");
+      run(tree, "set-pin");
+      assert.equal(tree.pinState()?.["state"], "done");
+      assert.match(readFileSync(tree.env.FAKE_CHPASSWD_LOG ?? "", "utf8"), new RegExp("stdin " + owner + ":"));
     });
   });
 
