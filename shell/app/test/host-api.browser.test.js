@@ -6,6 +6,7 @@ import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import device from "../src/controllers/device.js";
 import host from "../src/controllers/host-api.js";
+import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
 import photoModel from "../src/models/photo.js";
 import notifications from "../src/controllers/notifications.js";
@@ -223,6 +224,47 @@ describe("a Light app's window", () => {
       hostTerminal.api = previous;
       host.forget(record.id);
       await act("apps.uninstall", { id: "terminal-demo" });
+    }
+  });
+
+  it("answers a camera's list and photos' thumbnails through the host API", async () => {
+    const record = /** @type {import("../../contract.ts").Installed} */ (/** @type {unknown} */ ({
+      ...hosted("media-demo", ["camera", "photos:read"]),
+      uses: ["camera", "photos:read"],
+      api: 2,
+    }));
+    await act("apps.install", {
+      app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record)),
+      choice: { granted: ["camera", "photos:read"], refused: [], start: false, notifications: false },
+    });
+    await until(() => apps.byId("media-demo") !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const cameras = { current: "ultrawide", cameras: [{ id: "ultrawide", label: "Ultrawide · 8 MP" }, { id: "macro", label: "Macro · 5 MP" }] };
+    const thumbs = [{ name: "a.jpg", data: "data:image/jpeg;base64,AAA" }];
+    const previous = hostMedia.api;
+    hostMedia.api = {
+      cameras: () => cameras,
+      selectCamera: () => cameras,
+      cameraUrl: () => "",
+      takePhoto: () => ({ path: "Pictures/a.jpg", preview: "" }),
+      photoThumbs: () => thumbs,
+      photoView: () => "",
+    };
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (id, name, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    try {
+      ask("r1", "camera.list", []);
+      await until(() => sent.some((message) => message.id === "r1" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "r1")?.value, cameras);
+      ask("r2", "photos.thumbs", [["a.jpg"]]);
+      await until(() => sent.some((message) => message.id === "r2" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "r2")?.value, thumbs);
+    } finally {
+      hostMedia.api = previous;
+      host.forget(record.id);
+      await act("apps.uninstall", { id: "media-demo" });
     }
   });
 

@@ -16,6 +16,9 @@ export const MAX_BODY = 300;
 export const MAX_ROUTE = 300;
 export const MAX_TERMINAL_DATA = 65536;
 export const MAX_TERMINAL_SIZE = 1000;
+export const MAX_CAMERA_ID = 100;
+export const MAX_PHOTO_NAME = 255;
+export const MAX_PHOTO_NAMES = 60;
 
 /** The highest app API level carlOS serves. */
 export const API_LEVEL = 2;
@@ -65,13 +68,21 @@ export const CAPABILITIES = Object.freeze({
   "terminal.write": "terminal",
   "terminal.resize": "terminal",
   "terminal.close": "terminal",
+  "camera.list": "camera",
+  "camera.select": "camera",
+  "camera.viewfinder": "camera",
+  "camera.take": "camera",
+  "photos.scan": "photos:read",
+  "photos.thumbs": "photos:read",
+  "photos.view": "photos:read",
+  "photos.delete": "photos:write",
   "stores.request": null,
 });
 
 /**
  * The level each method belongs to: a method is added at a level and never changed in place.
- * Every method carlOS serves today is level 1, except `apps.open` and `terminal.*`, added at
- * level 2.
+ * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*` and
+ * `photos.*`, added at level 2.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -83,6 +94,14 @@ export const METHOD_LEVELS = Object.freeze({
   "terminal.write": 2,
   "terminal.resize": 2,
   "terminal.close": 2,
+  "camera.list": 2,
+  "camera.select": 2,
+  "camera.viewfinder": 2,
+  "camera.take": 2,
+  "photos.scan": 2,
+  "photos.thumbs": 2,
+  "photos.view": 2,
+  "photos.delete": 2,
   "stores.request": 2,
 });
 
@@ -252,9 +271,18 @@ const isSize = (value) =>
 /** @param {unknown} value @returns {boolean} */
 const isSessionId = (value) => typeof value === "string" && SESSION_ID.test(value);
 
+/** Whether a value is a photo's name: 1 to `MAX_PHOTO_NAME` characters, with no `/` and no `..`. */
+/** @param {unknown} value @returns {boolean} */
+const isPhotoName = (value) =>
+  typeof value === "string" && value.length >= 1 && value.length <= MAX_PHOTO_NAME && !value.includes("/") && !value.includes("..");
+
+/** Whether a value is a list of 1 to `MAX_PHOTO_NAMES` photo names. */
+/** @param {unknown} value @returns {boolean} */
+const isPhotoNames = (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_PHOTO_NAMES && value.every(isPhotoName);
+
 /**
  * Why the method's arguments are wrong, or null when they are right. Methods other than notify,
- * home.open, apps.open, the keyboard's and the terminal's take none.
+ * home.open, apps.open, the keyboard's, the terminal's and the camera's and photos' take none.
  * @param {string} method
  * @param {unknown[]} args
  * @returns {string | null}
@@ -289,6 +317,12 @@ export const argumentError = (method, args) => {
     return args.length === 2 && isSessionId(args[0]) && typeof args[1] === "string" && args[1].length <= MAX_TERMINAL_DATA ? null : "terminal.write takes a session id and text of at most " + String(MAX_TERMINAL_DATA) + " characters";
   if (method === "terminal.resize")
     return args.length === 3 && isSessionId(args[0]) && isSize(args[1]) && isSize(args[2]) ? null : "terminal.resize takes a session id, a column count and a row count, 1 to " + String(MAX_TERMINAL_SIZE);
+  if (method === "camera.select")
+    return args.length === 1 && typeof args[0] === "string" && args[0].length >= 1 && args[0].length <= MAX_CAMERA_ID ? null : "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters";
+  if (method === "photos.thumbs")
+    return args.length === 1 && isPhotoNames(args[0]) ? null : "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..";
+  if (method === "photos.view" || method === "photos.delete")
+    return args.length === 1 && isPhotoName(args[0]) ? null : method + " takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters, without / or ..";
   return args.length === 0 ? null : method + " takes no arguments";
 };
 

@@ -32,7 +32,7 @@ const namespaceOf = (method) => {
 };
 
 const build = (api, permissions) => {
-  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS, MAX_TERMINAL_DATA, MAX_TERMINAL_SIZE } = api;
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS, MAX_TERMINAL_DATA, MAX_TERMINAL_SIZE, MAX_CAMERA_ID, MAX_PHOTO_NAME, MAX_PHOTO_NAMES } = api;
   const { PERMISSIONS } = permissions;
 
   const ARGUMENTS = {
@@ -60,6 +60,15 @@ const build = (api, permissions) => {
     "terminal.resize":
       "A session id, then the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
     "terminal.close": "One string: a session id.",
+    "camera.select": "One string: a camera's id, 1 to " + MAX_CAMERA_ID + " characters.",
+    "photos.thumbs":
+      "One array: 1 to " +
+      MAX_PHOTO_NAMES +
+      " photo names, each 1 to " +
+      MAX_PHOTO_NAME +
+      " characters, with no `/` and no `..`.",
+    "photos.view": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
+    "photos.delete": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
     "stores.request": "One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`).",
   };
 
@@ -102,6 +111,14 @@ const build = (api, permissions) => {
     "terminal.write": "`null`: the bytes are written to the pty.",
     "terminal.resize": "`null`: the pty is resized.",
     "terminal.close": "`null`: the session is closed and forgotten.",
+    "camera.list": "The phone's cameras `{ current, cameras }`, each with its id and label.",
+    "camera.select": "The cameras after the switch `{ current, cameras }`: the viewfinder comes back on the chosen one.",
+    "camera.viewfinder": "A string: the viewfinder page's address, from the shell's own loopback server.",
+    "camera.take": "`{ path, preview }`: the saved photo's path relative to the home, and the viewfinder's last frame as a JPEG data URL (never logged).",
+    "photos.scan": "`null`: Pictures is scanned into the photos' model.",
+    "photos.thumbs": "An array of `{ name, data }`: each photo's thumbnail as a JPEG data URL (never logged).",
+    "photos.view": "A string: the photo at screen size as a JPEG data URL (never logged).",
+    "photos.delete": "`null`: the photo is deleted from Pictures.",
     "stores.request": "The store frame's answer (`{ kind: \"response\", id, ok, value }` or `{ kind: \"response\", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read.",
   };
 
@@ -167,6 +184,20 @@ const build = (api, permissions) => {
       title: "keyboard.*",
       kinds: "Only a `keyboard` package.",
       methods: methods.filter((method) => namespaceOf(method) === "keyboard"),
+    },
+    {
+      namespace: "camera.*",
+      title: "camera.*",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
+      methods: methods.filter((method) => namespaceOf(method) === "camera"),
+    },
+    {
+      namespace: "photos.*",
+      title: "photos.*",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
+      methods: methods.filter((method) => namespaceOf(method) === "photos"),
     },
     {
       namespace: "stores",

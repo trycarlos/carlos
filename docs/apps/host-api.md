@@ -102,6 +102,28 @@ Only a `keyboard` package.
 | `keyboard.height` | 1 | None | One number: its height in pixels, 0 to 1000. | `null`: the keyboard's height is set. |
 | `keyboard.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn. |
 
+## camera.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).
+
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `camera.list` | 2 | `camera` — Camera (asked; prompted the first time it is needed) | Takes no arguments. | The phone's cameras `{ current, cameras }`, each with its id and label. |
+| `camera.select` | 2 | `camera` — Camera (asked; prompted the first time it is needed) | One string: a camera's id, 1 to 100 characters. | The cameras after the switch `{ current, cameras }`: the viewfinder comes back on the chosen one. |
+| `camera.viewfinder` | 2 | `camera` — Camera (asked; prompted the first time it is needed) | Takes no arguments. | A string: the viewfinder page's address, from the shell's own loopback server. |
+| `camera.take` | 2 | `camera` — Camera (asked; prompted the first time it is needed) | Takes no arguments. | `{ path, preview }`: the saved photo's path relative to the home, and the viewfinder's last frame as a JPEG data URL (never logged). |
+
+## photos.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).
+
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `photos.scan` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | Takes no arguments. | `null`: Pictures is scanned into the photos' model. |
+| `photos.thumbs` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One array: 1 to 60 photo names, each 1 to 255 characters, with no `/` and no `..`. | An array of `{ name, data }`: each photo's thumbnail as a JPEG data URL (never logged). |
+| `photos.view` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | A string: the photo at screen size as a JPEG data URL (never logged). |
+| `photos.delete` | 2 | `photos:write` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | `null`: the photo is deleted from Pictures. |
+
 ## stores
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities (today `photo` with `photos:read` and `photos:write`).

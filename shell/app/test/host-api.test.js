@@ -10,6 +10,9 @@ import {
   MAX_TYPED,
   MAX_TERMINAL_DATA,
   MAX_TERMINAL_SIZE,
+  MAX_CAMERA_ID,
+  MAX_PHOTO_NAME,
+  MAX_PHOTO_NAMES,
   METHOD_LEVELS,
   argumentError,
   capabilityOf,
@@ -135,6 +138,14 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("lock.shown"), true);
     assert.equal(isMethod("terminal.status"), true);
     assert.equal(isMethod("terminal.open"), true);
+    assert.equal(isMethod("camera.list"), true);
+    assert.equal(isMethod("camera.select"), true);
+    assert.equal(isMethod("camera.viewfinder"), true);
+    assert.equal(isMethod("camera.take"), true);
+    assert.equal(isMethod("photos.scan"), true);
+    assert.equal(isMethod("photos.thumbs"), true);
+    assert.equal(isMethod("photos.view"), true);
+    assert.equal(isMethod("photos.delete"), true);
     assert.equal(isMethod("stores.request"), true);
     assert.equal(isMethod("files.read"), false);
     assert.equal(capabilityOf("app.info"), null);
@@ -146,10 +157,30 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("lock.lines"), null);
     for (const method of ["terminal.status", "terminal.open", "terminal.attach", "terminal.write", "terminal.resize", "terminal.close"])
       assert.equal(capabilityOf(method), "terminal", method);
+    for (const method of ["camera.list", "camera.select", "camera.viewfinder", "camera.take"]) assert.equal(capabilityOf(method), "camera", method);
+    for (const method of ["photos.scan", "photos.thumbs", "photos.view"]) assert.equal(capabilityOf(method), "photos:read", method);
+    assert.equal(capabilityOf("photos.delete"), "photos:write");
   });
 
-  it("gives every current method level 1 except apps.open's, the terminal's and stores.request's 2, and refuses a newer level unless the app names it", () => {
-    const newer = new Set(["apps.open", "stores.request", "terminal.status", "terminal.open", "terminal.attach", "terminal.write", "terminal.resize", "terminal.close"]);
+  it("gives every current method level 1 except apps.open's, the terminal's, the camera's, the photos' and stores.request's 2, and refuses a newer level unless the app names it", () => {
+    const newer = new Set([
+      "apps.open",
+      "stores.request",
+      "terminal.status",
+      "terminal.open",
+      "terminal.attach",
+      "terminal.write",
+      "terminal.resize",
+      "terminal.close",
+      "camera.list",
+      "camera.select",
+      "camera.viewfinder",
+      "camera.take",
+      "photos.scan",
+      "photos.thumbs",
+      "photos.view",
+      "photos.delete",
+    ]);
     assert.equal(API_LEVEL, 2);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), newer.has(method) ? 2 : 1, method);
@@ -291,6 +322,38 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("terminal.resize", ["t1", 80]), "terminal.resize takes a session id, a column count and a row count, " + sizeError);
     assert.equal(argumentError("terminal.close", ["t1"]), null);
     assert.equal(argumentError("terminal.close", []), "terminal.close takes a session id");
+  });
+
+  it("checks the camera's id and the photos' names", () => {
+    assert.equal(argumentError("camera.list", []), null);
+    assert.equal(argumentError("camera.viewfinder", []), null);
+    assert.equal(argumentError("camera.take", []), null);
+    assert.equal(argumentError("camera.select", ["ultrawide"]), null);
+    assert.equal(argumentError("camera.select", ["x".repeat(MAX_CAMERA_ID)]), null);
+    assert.equal(argumentError("camera.select", [""]), "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters");
+    assert.equal(argumentError("camera.select", ["x".repeat(MAX_CAMERA_ID + 1)]), "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters");
+    assert.equal(argumentError("camera.select", [7]), "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters");
+    assert.equal(argumentError("camera.select", []), "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters");
+
+    const nameError = "takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters, without / or ..";
+    assert.equal(argumentError("photos.scan", []), null);
+    assert.equal(argumentError("photos.view", ["IMG_20260101_120000.jpg"]), null);
+    assert.equal(argumentError("photos.view", [""]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["x".repeat(MAX_PHOTO_NAME + 1)]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["../secret.jpg"]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["folder/photo.jpg"]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", [7]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.delete", ["photo.jpg"]), null);
+    assert.equal(argumentError("photos.delete", ["a/../b.jpg"]), "photos.delete " + nameError);
+    assert.equal(argumentError("photos.delete", [7]), "photos.delete " + nameError);
+
+    assert.equal(argumentError("photos.thumbs", [["a.jpg", "b.jpg"]]), null);
+    assert.equal(argumentError("photos.thumbs", [["x".repeat(MAX_PHOTO_NAME)]]), null);
+    assert.equal(argumentError("photos.thumbs", [[]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
+    assert.equal(argumentError("photos.thumbs", [["a.jpg", "../b.jpg"]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
+    assert.equal(argumentError("photos.thumbs", [["folder/b.jpg"]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
+    assert.equal(argumentError("photos.thumbs", [Array.from({ length: MAX_PHOTO_NAMES + 1 }, (_, i) => i + ".jpg")]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
+    assert.equal(argumentError("photos.thumbs", ["a.jpg"]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
   });
 
   it("lets every other method take no arguments", () => {
