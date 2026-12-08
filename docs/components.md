@@ -168,11 +168,12 @@ The first component designed in full, and the first that is not a look: it is an
   event, in the field's own frame), not tied to which element has the focus. The shell's own
   fields move to it too, off CDP's `Input.insertText`, which only reached what had the focus.
 - **The field, described.** What the keyboard needs to know, from the field itself: its kind
-  (text, password, email, number, phone, URL, search, from `type` and `inputmode`), the label of
-  Enter (`enterkeyhint`: go, search, send, next, done), whether to capitalise (`autocapitalize`)
-  and correct (`autocorrect`, `spellcheck`; never in a password), the word before the caret, and
-  whether the field is empty. Mirrored as `keyboard.field`. A login field adds its role and, for
-  the shell's own stroke, the saved usernames the strip offers; no password crosses to a package.
+  (text, password, email, number, phone, URL, search, from `type` and `inputmode`), whether it
+  takes digits (a number, a phone number, or a PIN: a password with `inputmode="numeric"`, which
+  opens on the number pad), the label of Enter (`enterkeyhint`: go, search, send, next, done),
+  whether to capitalise (`autocapitalize`) and correct (`autocorrect`, `spellcheck`; never in a
+  password), the word before the caret, and whether the field is empty. Mirrored as
+  `keyboard.field`. Saved logins go only to carlOS's own keyboard's strip; a package gets none.
 - **Showing and hiding**: the keyboard follows the focus (a field in a frame a moment late, so
   moving between fields does not drop it), the back gesture hides it, the room it takes is given
   to the app above it.

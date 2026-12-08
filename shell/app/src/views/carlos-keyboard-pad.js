@@ -37,7 +37,7 @@ class KeyboardPad extends View.props({
       ${PAD.map((row) => html`<div class="row">${[...row].map((base) => this._key(base))}</div>`)}
       <div class="row">
         ${this._action("layer", "abc", "mod")}
-        ${this._key(this.extra)}
+        ${this.extra.length > 0 ? this._key(this.extra) : html`<span class="key pad blank" aria-hidden="true"></span>`}
         ${this._key("0")}
         ${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "mod", t("keyboard.backspace"))}
         <carlos-keyboard-enter .enter=${this.enter} .down=${this.down}></carlos-keyboard-enter>

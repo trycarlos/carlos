@@ -177,6 +177,13 @@
   font-weight: 600;
 }
 
+/* A PIN's pad has no key beside 0: the place is kept, empty. */
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.pad.blank {
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
 /* In a login field the strip offers buttons, not words: each sized to its whole text with its icon,
    on the surface, the strong password in the accent; more than fit scroll sideways. */
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins {

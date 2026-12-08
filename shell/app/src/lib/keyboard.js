@@ -16,8 +16,9 @@
 /**
  * What a field asks of the keyboard: its kind, what Enter does, how it capitalises, and whether
  * the keyboard may suggest words and learn what is typed (never in a password, an address or a
- * number).
- * @typedef {{ kind: FieldKind, enter: EnterKey, capitalize: Capitalize, suggest: boolean }} FieldInfo
+ * number), and whether it takes digits (a number, a phone number, or a PIN: a password asking for
+ * the numeric keyboard), so the keyboard opens on the number pad.
+ * @typedef {{ kind: FieldKind, enter: EnterKey, capitalize: Capitalize, suggest: boolean, numeric: boolean }} FieldInfo
  */
 /**
  * A field's attributes as read from it, in the shell's page or a frame's (the field script).
@@ -113,18 +114,28 @@ export const describeField = (attrs) => {
   const capitalize = !prose || kind === "search" || asked === "off" || asked === "none" ? "none"
     : asked === "words" || asked === "characters" ? asked : "sentences";
   const suggest = prose && (attrs.autocorrect ?? "").toLowerCase() !== "off" && (attrs.spellcheck ?? "") !== "false";
-  return { kind, enter, capitalize, suggest };
+  const numeric = kind === "number" || kind === "tel" || mode === "numeric" || mode === "decimal" || mode === "tel";
+  return { kind, enter, capitalize, suggest, numeric };
 };
 
 /** A field nothing is known of: prose, capitalised by sentence, Enter as Enter. @type {FieldInfo} */
-export const PLAIN_FIELD = Object.freeze({ kind: "text", enter: "enter", capitalize: "sentences", suggest: true });
+export const PLAIN_FIELD = Object.freeze({ kind: "text", enter: "enter", capitalize: "sentences", suggest: true, numeric: false });
 
 /**
- * The layer a field opens on: the number pad for a number or a phone number, else the letters.
+ * The layer a field opens on: the number pad for a field that takes digits (a number, a phone
+ * number, a PIN), else the letters.
  * @param {FieldInfo} info
  * @returns {Layer}
  */
-export const layerFor = (info) => (info.kind === "number" || info.kind === "tel" ? "pad" : "letters");
+export const layerFor = (info) => (info.numeric || info.kind === "number" || info.kind === "tel" ? "pad" : "letters");
+
+/**
+ * The key beside 0 on the number pad: + for a phone number, a decimal point for a number, none for
+ * a PIN (a numeric password takes digits only).
+ * @param {FieldInfo} info
+ * @returns {string}
+ */
+export const padKeyFor = (info) => (info.kind === "tel" ? PAD_TEL : info.kind === "password" ? "" : PAD_NUMBER);
 
 /**
  * The shift a field starts with: a sentence's capital in an empty field that capitalises by

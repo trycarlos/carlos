@@ -4,13 +4,12 @@ import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import {
-  PAD_NUMBER,
-  PAD_TEL,
   PLAIN_FIELD,
   describeField,
   isDoubleSpace,
   isWordChar,
   layerFor,
+  padKeyFor,
   shiftAfterChar,
   shiftAfterSpace,
   shiftAfterTap,
@@ -149,7 +148,7 @@ class Keyboard extends Controller {
     this.shift.value = shiftFor(info, this._field.empty);
     this._shiftTapped = false;
     this.enterKey.value = info.enter;
-    this.padKey.value = info.kind === "tel" ? PAD_TEL : PAD_NUMBER;
+    this.padKey.value = padKeyFor(info);
     this.sideKey.value = info.kind === "email" ? "@" : info.kind === "url" ? "/" : ",";
     this.word = "";
     if (!info.suggest) this.offers.value = ["", "", ""];

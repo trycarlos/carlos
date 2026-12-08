@@ -6,6 +6,7 @@ import {
   PLAIN_FIELD,
   describeField,
   layerFor,
+  padKeyFor,
   shiftFor,
   SYMBOLS,
   isDoubleSpace,
@@ -110,6 +111,23 @@ describe("isDoubleSpace", () => {
     assert.equal(isDoubleSpace("a ", 1000, 1000 - (DOUBLE_SPACE_MS - 1)), true);
     assert.equal(isDoubleSpace("a ", 1000, 1000 - DOUBLE_SPACE_MS), false);
     assert.equal(isDoubleSpace("ab", 1000, 999), false);
+  });
+});
+
+describe("a field that takes digits", () => {
+  it("opens a PIN (a numeric password) on the number pad, with no key beside 0", () => {
+    const pin = describeField({ type: "password", inputmode: "numeric" });
+    assert.equal(pin.kind, "password");
+    assert.equal(pin.suggest, false);
+    assert.equal(layerFor(pin), "pad");
+    assert.equal(padKeyFor(pin), "");
+  });
+
+  it("keeps a plain password on the letters, a number's decimal point and a phone's plus", () => {
+    assert.equal(layerFor(describeField({ type: "password" })), "letters");
+    assert.equal(padKeyFor(describeField({ inputmode: "decimal" })), ".");
+    assert.equal(padKeyFor(describeField({ type: "tel" })), "+");
+    assert.equal(layerFor(describeField({ inputmode: "numeric" })), "pad");
   });
 });
 
