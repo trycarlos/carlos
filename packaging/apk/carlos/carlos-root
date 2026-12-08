@@ -489,8 +489,8 @@ if [ "$verb" = set-pin ]; then
     pin_owner=$(stat -c %U "$requests/$verb" 2>/dev/null || :)
     exec 3<"$requests/$verb"
     rm -f -- "$requests/$verb" 2>/dev/null || :
-    IFS= read -r pin_current <&3 || pin_current=""
-    IFS= read -r pin_next <&3 || pin_next=""
+    IFS= read -r pin_current <&3 || :
+    IFS= read -r pin_next <&3 || :
     pin_extra=$(cat <&3) || pin_extra=""
     exec 3<&-
   else
@@ -505,7 +505,8 @@ if [ "$verb" = timezone ]; then
   if [ -f "$requests/$verb" ]; then
     exec 3<"$requests/$verb"
     rm -f -- "$requests/$verb" 2>/dev/null || :
-    IFS= read -r zone_name <&3 || zone_name=""
+    # read fails on a last line with no newline but has read it all the same: keep what it read.
+    IFS= read -r zone_name <&3 || :
     exec 3<&-
   else
     zone_missing=1

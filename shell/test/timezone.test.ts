@@ -167,7 +167,7 @@ describe("TimeZones", () => {
       const state = await zones.setTimeZone("America/Sao_Paulo");
       assert.equal(state.state, "setting");
       assert.equal(state.message, "");
-      assert.equal(readFileSync(join(requests, "timezone"), "utf8"), "America/Sao_Paulo");
+      assert.equal(readFileSync(join(requests, "timezone"), "utf8"), "America/Sao_Paulo\n");
       assert.equal(existsSync(join(requests, ".timezone.tmp")), false);
     }));
 

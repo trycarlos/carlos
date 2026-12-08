@@ -477,7 +477,8 @@ export class TimeZones {
     if (!ZONE_NAME.test(zone)) throw new Error("time zone must be a name under /usr/share/zoneinfo");
     mkdirSync(this.requestsDir, { recursive: true });
     const temporary = join(this.requestsDir, ".timezone.tmp");
-    writeFileSync(temporary, zone, { mode: 0o644 });
+    // One line, ended: the helper reads it with the shell's read, which drops an unended last line.
+    writeFileSync(temporary, zone + "\n", { mode: 0o644 });
     renameSync(temporary, join(this.requestsDir, "timezone"));
     const state = await this.timeZone();
     state.state = "setting";

@@ -389,6 +389,18 @@ describe("carlos-root", () => {
     });
   });
 
+  it("reads a request whose last line has no newline", () => {
+    withTree((tree) => {
+      writeFileSync(join(tree.requests, "timezone"), "America/Sao_Paulo");
+      run(tree, "timezone");
+      assert.equal(tree.zoneState()?.["zone"], "America/Sao_Paulo");
+      writeFileSync(tree.shadow, "user:$6$abc$2468:0:0:::::\n");
+      writeFileSync(join(tree.requests, "set-pin"), "2468\n1357");
+      run(tree, "set-pin");
+      assert.equal(tree.pinState()?.["message"], "PIN changed.", "the new PIN is set, not taken for none");
+    });
+  });
+
   it("sets the time zone's link and /etc/timezone from the request", () => {
     withTree((tree) => {
       writeFileSync(join(tree.requests, "timezone"), "America/Sao_Paulo\n");
