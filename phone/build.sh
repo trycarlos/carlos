@@ -44,16 +44,32 @@ if [ "$(git -C ~/Projects/light rev-parse HEAD)" != "$light" ]; then
   echo "the Mac's Light is at $(git -C ~/Projects/light rev-parse --short HEAD), carlOS pins ${light%"${light#???????}"}: sync it (CLAUDE.local.md, Syncing the Mac)" >&2
   exit 1
 fi
-# The shell's dependencies and light come from the Mac's own checkouts, read-only.
-# The Mac's checkout is the clone's commit: its dependencies, installed from their lockfiles, are the
-# clone's (the shell, the page and carlOS's own packages, each linking Light beside it).
+# The shell's dependencies and light come from the Mac's own checkouts, read-only, installed from
+# their lockfiles (the shell, the page and carlOS's own packages, each linking Light beside it).
+# carlOS's own packages (@carlos/*) are the clone's: the Mac's node_modules link them to its own
+# checkout, which is whatever was synced last, so a change to packages/ went into no build that the
+# Mac had not been reset to (0.3.5's second colour reached the phone without its styles).
 for dir in shell shell/app packages/carlos-models packages/carlos-ui; do
   (cd ~/Projects/carlos/$dir && pnpm install --frozen-lockfile --prefer-offline --silent)
 done
-ln -s ~/Projects/carlos/shell/node_modules /tmp/phone-src/shell/node_modules
-ln -s ~/Projects/carlos/shell/app/node_modules /tmp/phone-src/shell/app/node_modules
-ln -s ~/Projects/carlos/packages/carlos-models/node_modules /tmp/phone-src/packages/carlos-models/node_modules
-ln -s ~/Projects/carlos/packages/carlos-ui/node_modules /tmp/phone-src/packages/carlos-ui/node_modules
+link_modules() {
+  src=~/Projects/carlos/$1/node_modules
+  dst=/tmp/phone-src/$1/node_modules
+  mkdir -p "$dst"
+  for entry in "$src"/* "$src"/.[!.]*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    [ "${entry##*/}" = @carlos ] && continue
+    ln -s "$entry" "$dst/${entry##*/}"
+  done
+  [ -d "$src/@carlos" ] || return 0
+  mkdir -p "$dst/@carlos"
+  for package in "$src"/@carlos/*; do
+    ln -s "/tmp/phone-src/packages/carlos-${package##*/}" "$dst/@carlos/${package##*/}"
+  done
+}
+for dir in shell shell/app packages/carlos-models packages/carlos-ui; do
+  link_modules "$dir"
+done
 rm -f /tmp/phone-src/shell/light && ln -s ~/Projects/light /tmp/phone-src/shell/light
 cd /tmp/phone-src
 out=/tmp/phone-exp
