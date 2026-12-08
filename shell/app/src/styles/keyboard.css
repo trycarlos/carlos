@@ -217,7 +217,7 @@
 }
 
 /* The keyboard's parts draw their rows and tiles straight into the board's layout. */
-:where(carlos-keyboard-keys, carlos-keyboard-strip, carlos-keyboard-row, carlos-keyboard-third, carlos-keyboard-bottom, carlos-keyboard-preview, carlos-keyboard-variants) {
+:where(carlos-keyboard-keys, carlos-keyboard-strip, carlos-keyboard-row, carlos-keyboard-third, carlos-keyboard-bottom, carlos-keyboard-preview, carlos-keyboard-variants, carlos-keyboard-pad, carlos-keyboard-enter, carlos-keyboard-emoji) {
   display: contents;
 }
 
