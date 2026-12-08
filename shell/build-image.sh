@@ -14,3 +14,14 @@ mkdir -p dist/image/share/carlos-shell/light/native/desktop
 # CSP and Trusted Types accept it). It finds the backend's bridge on its own.
 app/build.sh dist/image/share/carlos-shell/web
 cp light/packages/light/native/desktop/client.js dist/image/share/carlos-shell/light/native/desktop/
+# The apps, lock screens, homes and keyboards carlOS ships, as system packages (the backend's
+# --system-apps, beside web/): <id>/app.json, <id>/current naming the version, and <id>/<version>/
+# the bundle the page carries.
+for look in dist/image/share/carlos-shell/web/apps/*/ dist/image/share/carlos-shell/web/locks/*/ dist/image/share/carlos-shell/web/homes/*/ dist/image/share/carlos-shell/web/keyboards/*/; do
+  id=$(basename "$look")
+  version=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$look/app.json")
+  mkdir -p "dist/image/share/carlos-shell/apps/$id/$version"
+  cp -R "$look". "dist/image/share/carlos-shell/apps/$id/$version/"
+  mv "dist/image/share/carlos-shell/apps/$id/$version/app.json" "dist/image/share/carlos-shell/apps/$id/app.json"
+  printf '%s\n' "$version" > "dist/image/share/carlos-shell/apps/$id/current"
+done

@@ -333,7 +333,7 @@
   min-height: 0;
   background: transparent;
 }
-:where(html)[data-size="compact"] :where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-terminal, carlos-app-terminal *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-security, carlos-settings-security *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-tile-today, carlos-tile-today *).rows {
+:where(html)[data-size="compact"] :where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-security, carlos-settings-security *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-tile-today, carlos-tile-today *).rows {
   flex: 1;
   min-height: 0;
   overflow-y: auto;

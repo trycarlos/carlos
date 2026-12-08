@@ -145,6 +145,13 @@ class AppSite extends View {
     await attachFrame(frame, record, { origin: address, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields, resumed: hasAddress(this) });
   }
 
+  /** A Light app in a browser tab: its bundle from the page's build in an iframe, with its host session. @param {Installed} record @returns {Promise<void>} */
+  async _mountTab(record) {
+    const frame = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
+    if (frame === null) return;
+    await attachFrame(frame, record, { attached: this._mounted, log: (level, text) => this._log(level, text) });
+  }
+
   /** @param {Element} frame @returns {string} */
   _fieldToken(frame) {
     let token = this._fieldTokens.get(frame);
@@ -191,10 +198,11 @@ class AppSite extends View {
     this.style.setProperty("--carlos-app-color", record.color.length > 0 ? record.color : "var(--color-surface)");
     this.style.setProperty("--carlos-app-fg", textOn(record.color));
     if (record.kind === "light") {
-      if (!hasControlledFrame()) return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"carlos"}></carlos-app-site-fallback></div>`;
       if (this._origin === null) return html`<div class="view"></div>`;
       if (this._origin.length === 0) return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"carlos"}></carlos-app-site-fallback></div>`;
       const origin = this._origin;
+      if (!hasControlledFrame())
+        return html`<div class="views"><iframe class="view" src=${wakeAddress(origin, windows.list.value.find((entry) => entry.id === windowId(record.id))?.route ?? null)} title=${record.name} @load=${() => this._mountTab(record)}></iframe></div>`;
       return element("controlledframe", {
         class: "view",
         partition: "persist:app-" + record.id,

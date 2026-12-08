@@ -28,8 +28,6 @@
 @import "./styles/store.css";
 @import "./styles/permissions.css";
 @import "./styles/passwords.css";
-@import "./styles/xterm.css";
-@import "./styles/terminal.css";
 @import "./styles/themes.css";
 @import "./styles/shell.css";
 @import "./styles/notifications.css";

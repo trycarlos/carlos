@@ -12,6 +12,7 @@ import {
   type DemoRows,
   type FakeBackend,
 } from "./handlers.ts";
+import type { App } from "../../../../../contract.ts";
 
 export type Handler = (args: unknown[]) => Promise<unknown>;
 
@@ -31,14 +32,18 @@ const json = async (path: string): Promise<unknown> => {
   return response.json();
 };
 
-/** A look the page's build carries, from its folder: a lock screen under /locks/, a home under /homes/. */
-const lookPackage = async (folder: "locks" | "homes", id: string): Promise<DemoData["locks"][number] | null> => {
+/** A package the page's build carries, from its folder: an app under /apps/, a lock under /locks/, a home under /homes/. */
+const packageAt = async (folder: string, id: string): Promise<App | null> => {
   try {
-    return (await json("/" + folder + "/" + id + "/app.json")) as DemoData["locks"][number];
+    return (await json("/" + folder + "/" + id + "/app.json")) as App;
   } catch {
     return null;
   }
 };
+
+/** A look the page's build carries, from its folder. */
+const lookPackage = async (folder: "locks" | "homes", id: string): Promise<DemoData["locks"][number] | null> =>
+  packageAt(folder, id);
 
 const photoSet = async (): Promise<DemoPhotoSet | null> => {
   try {
@@ -55,7 +60,7 @@ const photoSet = async (): Promise<DemoPhotoSet | null> => {
 /** The demo's handlers by their method's name, and the demo itself, over the demo's data. */
 const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<string, Handler>; demo: FakeBackend }> => {
   const emit = options.emit ?? ((): void => undefined);
-    const [tasks, conversations, contacts, calls, files, music, catalogue, mustache, glance, homeMustache] = await Promise.all([
+    const [tasks, conversations, contacts, calls, files, music, catalogue, mustache, glance, homeMustache, terminal] = await Promise.all([
     json("/demo/tasks.json"),
     json("/demo/conversations.json"),
     json("/demo/contacts.json"),
@@ -66,9 +71,11 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
     lookPackage("locks", "lock-mustache"),
     lookPackage("locks", "lock-glance"),
     lookPackage("homes", "home-mustache"),
+    packageAt("apps", "terminal"),
   ]);
   const locks = [mustache, glance].filter((entry): entry is DemoData["locks"][number] => entry !== null);
   const homes = [homeMustache].filter((entry): entry is DemoData["homes"][number] => entry !== null);
+  const systemApps = [terminal].filter((entry): entry is App => entry !== null);
   const data = {
     tasks,
     conversations,
@@ -79,6 +86,7 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
     catalogue: catalogue as DemoCatalogue,
     locks,
     homes,
+    systemApps,
   } as DemoData;
   const handlers = new Map<string, Handler>();
   const demo = createDemoHandlers(

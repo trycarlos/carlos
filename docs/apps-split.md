@@ -261,6 +261,8 @@ Each step ends with no change a person sees, tested, measured on the phone, and 
    sleep first; live rows over a frame's port. Each with its test, as
    `shell/test/light-app.e2e.test.ts` runs Notes today.
 3. **Terminal**, the pilot: no other part of the shell touches it, and it tries the privileged tier.
+   *Done, 2026-12-08: the in-page Terminal is gone; the system Light app `apps/terminal/` opens in
+   its own window, granted `terminal`.*
 4. **Camera and Photos** together: the first two apps that open each other (`apps.open`).
 5. **Files**: privileged access to the home, "open with".
 6. **Music**: `media.*` over the shell's player; the library and Now playing move.

@@ -303,20 +303,20 @@ body.dragging controlledframe {
   background: var(--color-primary);
 }
 
-:where(carlos-app-files, carlos-app-files *, carlos-app-terminal, carlos-app-terminal *, carlos-start, carlos-start *).cols,
+:where(carlos-app-files, carlos-app-files *, carlos-start, carlos-start *).cols,
 :where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row {
   display: grid;
   grid-template-columns: 1fr 200px 170px 110px;
   align-items: center;
   padding: 0 22px;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-terminal, carlos-app-terminal *, carlos-start, carlos-start *).cols {
+:where(carlos-app-files, carlos-app-files *, carlos-start, carlos-start *).cols {
   flex: none;
   height: 34px;
   color: var(--text-secondary);
   font: var(--font-caption);
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-terminal, carlos-app-terminal *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-security, carlos-settings-security *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-tile-today, carlos-tile-today *).rows {
+:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-security, carlos-settings-security *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-tile-today, carlos-tile-today *).rows {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -368,7 +368,7 @@ body.dragging controlledframe {
   background: var(--color-primary);
 }
 
-:where(carlos-app-files, carlos-app-files *, carlos-app-terminal, carlos-app-terminal *, carlos-notification, carlos-notification *, carlos-volume-hud, carlos-volume-hud *).status {
+:where(carlos-app-files, carlos-app-files *, carlos-notification, carlos-notification *, carlos-volume-hud, carlos-volume-hud *).status {
   display: flex;
   align-items: center;
   gap: 20px;

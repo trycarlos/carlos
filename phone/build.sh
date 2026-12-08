@@ -83,9 +83,10 @@ SCRIPTC_TARGET=$arch-linux-musl npx scriptc build backend.ts -o "$out/bin/carlos
 rm -f "$out"/bin/*.ll
 CARLOS_PAGE_INSTALL=0 app/build.sh "$out/share/carlos-shell/web"
 cp light/packages/light/native/desktop/client.js "$out/share/carlos-shell/light/native/desktop/"
-# The lock screens, homes and keyboards carlOS ships, as system packages (the backend's --system-apps,
-# beside web/): <id>/app.json, <id>/current naming the version, and <id>/<version>/ the bundle the page carries.
-for look in "$out"/share/carlos-shell/web/locks/*/ "$out"/share/carlos-shell/web/homes/*/ "$out"/share/carlos-shell/web/keyboards/*/; do
+# The apps, lock screens, homes and keyboards carlOS ships, as system packages (the backend's
+# --system-apps, beside web/): <id>/app.json, <id>/current naming the version, and <id>/<version>/
+# the bundle the page carries.
+for look in "$out"/share/carlos-shell/web/apps/*/ "$out"/share/carlos-shell/web/locks/*/ "$out"/share/carlos-shell/web/homes/*/ "$out"/share/carlos-shell/web/keyboards/*/; do
   id=$(basename "$look")
   version=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$look/app.json")
   mkdir -p "$out/share/carlos-shell/apps/$id/$version"

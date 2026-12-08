@@ -10,6 +10,9 @@ build=$(readlink -f .deployed/current)
 rm -rf bundle
 mkdir -p bundle
 cp -R "$build"/. bundle/
+# Relative asset paths, so the same bundle works at the root of its own origin on carlOS and under
+# /apps/<id>/ in the shell's page in a tab.
+sed -i -e 's#href="/#href="./#g' -e 's#src="/#src="./#g' bundle/index.html
 
 python3 - "$dir" <<'PY'
 import json
@@ -32,3 +35,10 @@ files.sort(key=lambda item: item["path"])
 total = sum(item["size"] for item in files)
 print(f"bundle: {len(files)} file(s), {total} bytes, version {version}")
 PY
+
+# The shell's demo and tests load the package from the page's own build.
+apps="$dir/../../shell/app/public/apps/$(basename "$dir")"
+rm -rf "$apps" && mkdir -p "$apps"
+cp -R bundle/. "$apps/"
+cp app.json "$apps/app.json"
+echo "copied to $apps"

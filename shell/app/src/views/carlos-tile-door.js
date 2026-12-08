@@ -32,6 +32,7 @@ class DoorTile extends View.props({
     const door = this.entry?.door;
     if (door === undefined) return;
     if (door.installed !== undefined) void apps.open(door.installed);
+    else if (door.app !== undefined && apps.byId(door.app) !== null) void apps.open(door.app);
     else if (door.app !== undefined) start.launch(door.app);
     else if (door.url !== undefined) void start.openUrl(door.url);
   }

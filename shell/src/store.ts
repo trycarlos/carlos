@@ -58,6 +58,8 @@ const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
  * defaults it installs.
  */
 const INSTALL_GRANTS = ["notifications", "system:battery", "system:network"];
+/** The privileged capabilities, copied from `apps/catalogue.py` (`PRIVILEGED`) and the page's `lib/permissions.js`; only a system app may use one. */
+const PRIVILEGED = ["terminal"];
 
 /** Fetch a text body over HTTPS, following redirects and refusing anything longer than `limit` bytes. */
 export type FetchText = (url: string, limit: number) => Promise<string>;
@@ -501,6 +503,10 @@ const keptOf = (granted: unknown, refused: unknown, uses: string[], notification
 const installGrantsOf = (uses: string[]): string[] =>
   uses.filter((use) => INSTALL_GRANTS.includes(use));
 
+/** What carlOS's own app may do: its install-kind uses and every privileged one, since it is the system's. */
+const systemGrantsOf = (uses: string[]): string[] =>
+  sortedUses(uses.filter((use) => INSTALL_GRANTS.includes(use) || PRIVILEGED.includes(use)), uses);
+
 /** Why this build of carlOS cannot install the app, or "" when it can: it must serve the level the app names. */
 const servedRefusal = (app: App): string => {
   const level = app.api ?? 1;
@@ -842,6 +848,34 @@ export class Store {
   }
 
   /**
+   * Give every system Light app the installed row the page reads: carlOS's own, its install-kind
+   * uses and every privileged one granted, a tile on Start, and refreshed when the package's
+   * version changes while the person's tile and notifications choices stay.
+   */
+  private async syncSystem(): Promise<void> {
+    const now = this.clock();
+    for (const app of this.systemApps) {
+      if (app.kind !== "light") continue;
+      const row = await installedModel.get(app.id);
+      const existing = row === null ? null : installedOf(row, 0);
+      if (existing !== null && existing.version === app.version && existing.source === "shell" && existing.system === true) continue;
+      const notifications = app.uses.includes("notifications") && (existing === null || existing.notifications);
+      const kept = keptOf(systemGrantsOf(app.uses), [], app.uses, notifications);
+      const installed: Installed = {
+        ...app,
+        granted: kept.granted,
+        refused: [],
+        start: existing === null ? true : existing.start,
+        notifications: kept.granted.includes("notifications"),
+        addedAt: existing === null ? now : existing.addedAt,
+        updatedAt: now,
+      };
+      if (existing === null) await installedModel.add(rowOf(installed));
+      else await installedModel.edit(app.id, rowOf(installed));
+    }
+  }
+
+  /**
    * Bring the old `installed.json` into the `installed` model once (when it holds no app yet; the
    * file is kept as `installed.json.bak`), read the rows, and read them again whenever the model
    * changes, so the shell's own checks (a Light app's origin, the lock and home looks) answer at once.
@@ -862,6 +896,7 @@ export class Store {
         // Left where it is: the model holds its rows, so the next start only tries again.
       }
     }
+    await this.syncSystem();
     await this.reload();
     if (this.stopWatching === null) this.stopWatching = onChange("installed", undefined, () => void this.reload());
   }
@@ -974,7 +1009,8 @@ export class Store {
    * exists. An offline first start with no catalogue writes nothing, so the next start tries again.
    */
   async installDefaults(): Promise<void> {
-    if (existsSync(this.installedFile()) || existsSync(this.installedFile() + ".bak") || (await installedModel.count()) > 0) return;
+    if (existsSync(this.installedFile()) || existsSync(this.installedFile() + ".bak")) return;
+    if (this.apps.some((app) => this.systemApp(app.id)?.kind !== "light")) return;
     const catalogue = await this.catalogue(false);
     if (catalogue.defaults.length === 0) {
       process.stderr.write("carlos-shell: the default apps wait for a catalogue that lists them\n");
@@ -1279,11 +1315,9 @@ export class Store {
 
   /** Whether an installed or system bundle (a Light app, a lock screen, a home) has a current version on disk. */
   isLightApp(id: string): boolean {
+    if (this.systemApp(id) !== undefined) return this.hasCurrent(join(this.systemDir, id));
     const app = this.apps.find((entry) => entry.id === id);
-    if (app !== undefined && bundled(app.kind)) {
-      return this.hasCurrent(join(this.dir, "apps", id));
-    }
-    return this.systemApp(id) !== undefined && this.hasCurrent(join(this.systemDir, id));
+    return app !== undefined && bundled(app.kind) && this.hasCurrent(join(this.dir, "apps", id));
   }
 
   /** Where an installed Light app is served, for the page to open in its frame; "" when it is not one. */
@@ -1375,7 +1409,11 @@ export class Store {
 
   /** Remove an app and clear the data its frame stored; a failed clear is logged, not thrown. */
   async uninstallApp(id: string): Promise<Installed[]> {
-    if (this.systemApp(id) !== undefined) return this.list();
+    const system = this.systemApp(id);
+    if (system !== undefined) {
+      if (system.kind === "light") throw new Error(system.name + " is part of the system");
+      return this.list();
+    }
     const app = this.apps.find((entry) => entry.id === id);
     if (app === undefined) return this.list();
     let url = "";

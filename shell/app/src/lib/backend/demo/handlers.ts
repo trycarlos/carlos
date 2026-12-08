@@ -180,6 +180,8 @@ export interface DemoData {
   catalogue: DemoCatalogue;
   locks: App[];
   homes: App[];
+  /** The apps carlOS ships: the system Light apps the demo lists as installed. */
+  systemApps: App[];
 }
 
 /** A prepared set of photos: real files already turned into URLs, or the gradients when null. */
@@ -902,6 +904,23 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       updatedAt: at,
     });
   }
+  // carlOS's own Light apps: its install-kind uses and every privileged one granted, a tile on
+  // Start, as the backend lists a system package.
+  for (const app of env.data.systemApps) {
+    if (app.kind !== "light") continue;
+    const at = now() + installed.length;
+    installed.push({
+      ...cloneApp(app),
+      source: "shell",
+      system: true,
+      granted: [...new Set([...installGrants(app.uses), ...app.uses.filter((use) => use === "terminal")])].sort(),
+      refused: [],
+      start: true,
+      notifications: app.uses.includes("notifications"),
+      addedAt: at,
+      updatedAt: at,
+    });
+  }
   const storeCatalogue = (): Catalogue => ({
     base: catalogueFile.base,
     apps: catalogueFile.apps.map(cloneApp),
@@ -939,7 +958,11 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   };
   app.handle("storeCatalogue", () => Promise.resolve(storeCatalogue()));
   app.handle("appAdapter", () => Promise.resolve({ css: "", js: "", runAt: "document-idle" })); // The demo carries no adapter code.
-  app.handle("appOrigin", () => Promise.resolve("")); // The demo serves no Light apps.
+  app.handle("appOrigin", (args: unknown[]) => {
+    const id = str(args, 0);
+    const system = env.data.systemApps.find((app) => app.id === id && app.kind === "light");
+    return Promise.resolve(system === undefined ? "" : "/apps/" + id + "/");
+  });
   app.handle("lockLooks", () => Promise.resolve(env.data.locks));
   app.handle("homeLooks", () => Promise.resolve(env.data.homes));
   app.handle("keyboardLooks", () => Promise.resolve([]));

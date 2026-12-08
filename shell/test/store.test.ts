@@ -937,7 +937,7 @@ describe("store Light apps", () => {
   it("refuses to install an app that needs a newer api than this carlOS serves", async () => {
     await withStore(async (harness) => {
       const store = await harness.store();
-      await assert.rejects(store.installApp(lightRecord({ api: 2 }), choiceOf()), /Notes needs api 2, but this carlOS serves api 1/);
+      await assert.rejects(store.installApp(lightRecord({ api: 3 }), choiceOf()), /Notes needs api 3, but this carlOS serves api 2/);
       assert.deepEqual(store.list(), []);
     });
   });
@@ -1363,6 +1363,56 @@ describe("store keyboards", () => {
       assert.equal(store.keyboardLooks().find((app) => app.id === "keyboard-frame")?.keyboard?.mode, "frame");
       assert.equal(store.keyboardLayout("keyboard-frame"), null);
       assert.equal(store.keyboardLayout("missing"), null);
+    });
+  });
+});
+
+describe("store system Light apps", () => {
+  const terminalRecord = (overrides: Record<string, unknown> = {}): Record<string, unknown> =>
+    lightRecord({ id: "terminal", name: "Terminal", uses: ["terminal"], system: true, ...overrides });
+
+  it("lists a system Light app once at open, with terminal granted and a tile", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, terminalRecord(), "1.0.0", "terminal");
+      const store = await harness.store({ systemDir: harness.system, port: 4567 });
+      const terminal = store.list().find((app) => app.id === "terminal");
+      assert.equal(terminal?.kind, "light");
+      assert.equal(terminal?.source, "shell");
+      assert.equal(terminal?.system, true);
+      assert.deepEqual(terminal?.granted, ["terminal"]);
+      assert.equal(terminal?.start, true);
+      assert.equal(store.appOrigin("terminal"), "http://terminal.apps.localhost:4567/");
+    });
+  });
+
+  it("refuses to uninstall a system Light app", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, terminalRecord(), "1.0.0", "terminal");
+      const store = await harness.store({ systemDir: harness.system });
+      await assert.rejects(store.uninstallApp("terminal"), /Terminal is part of the system/);
+      assert.deepEqual(store.list().map((app) => app.id), ["terminal"]);
+    });
+  });
+
+  it("refreshes a system Light app's version on open and keeps the person's tile and notifications", async () => {
+    await withStore(async (harness) => {
+      const uses = ["terminal", "notifications"];
+      writeSystem(harness.system, terminalRecord({ uses }), "1.0.0", "old");
+      const first = await harness.store({ systemDir: harness.system });
+      await first.updateInstalled("terminal", { granted: uses, start: false, notifications: false });
+      const before = first.list().find((app) => app.id === "terminal");
+      assert.equal(before?.version, "1.0.0");
+      assert.equal(before?.start, false);
+      assert.equal(before?.notifications, false);
+
+      writeSystem(harness.system, terminalRecord({ uses, version: "2.0.0" }), "2.0.0", "new");
+      const second = await harness.store({ systemDir: harness.system });
+      const after = second.list().find((app) => app.id === "terminal");
+      assert.equal(after?.version, "2.0.0");
+      assert.equal(after?.start, false);
+      assert.equal(after?.notifications, false);
+      assert.deepEqual(after?.granted, ["terminal"]);
+      assert.equal(after?.addedAt, before?.addedAt);
     });
   });
 });
