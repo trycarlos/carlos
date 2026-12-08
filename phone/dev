@@ -24,7 +24,10 @@ root=$(cd "$here/.." && pwd)
 dev='$HOME/.local/opt/carlos-dev'
 on_phone() { ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" "$@"; }
 # A new session: sway ends, the session script stops what it started, greetd logs straight back in.
-restart() { on_phone 'pkill -x -u "$(id -u)" sway >/dev/null 2>&1 || true'; }
+# A restart asked for here is no crash: the crash guard's count of starts is emptied first, or a few
+# deploys in two minutes would bring the next session up in safe mode (carlOS's own lock, home and
+# keyboard) though nothing failed.
+restart() { on_phone 'state=${XDG_STATE_HOME:-$HOME/.local/state}/carlos; [ -f "$state/starts" ] && : > "$state/starts"; pkill -x -u "$(id -u)" sway >/dev/null 2>&1 || true'; }
 
 if [ "$mode" = off ]; then
   on_phone "rm -rf $dev"
