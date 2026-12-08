@@ -99,6 +99,24 @@ const estimatedLevel = (name: string, base: string): number | undefined => {
   return levelFromCurve(scaled);
 };
 
+// How far past zero qcom_qg's current must read to count as the cell discharging (amperes; the
+// sign is the driver's own, positive while discharging): a phone at rest on a full charger reads
+// a few milliamperes either way.
+const DISCHARGING_AMPS = 0.05;
+
+/**
+ * Whether the cell is plainly discharging by its own current, which a supply's online cannot
+ * overrule: the Redmi Note 9 Pro's Type-C port (pm6150) keeps its partner, and its supply online,
+ * after the cable is pulled. Only qcom_qg, whose sign is known.
+ * @param name the supply's name
+ * @param base the supply's folder
+ */
+const draining = (name: string, base: string): boolean => {
+  if (name !== "qcom_qg") return false;
+  const current = micro(join(base, "current_now"));
+  return current !== undefined && current > DISCHARGING_AMPS;
+};
+
 /** Whether a supply other than a battery is online: "unknown" when none says. @param root @param names */
 const plugged = (root: string, names: string[]): Battery["charging"] => {
   let seen = false;
@@ -142,7 +160,8 @@ export const battery = (root: string): Battery => {
     const estimate = status === "Unknown" ? estimatedLevel(name, base) : undefined;
     const level = estimate ?? Number(read(join(base, "capacity")));
     if (!Number.isFinite(level)) continue;
-    const charging = status === "Charging" || status === "Full" ? "yes" : status === "Discharging" || status === "Not charging" ? "no" : plugged(root, names);
+    const online = status === "Charging" || status === "Full" ? "yes" : status === "Discharging" || status === "Not charging" ? "no" : plugged(root, names);
+    const charging = online === "yes" && status !== "Charging" && status !== "Full" && draining(name, base) ? "no" : online;
     return { present: true, level: Math.max(0, Math.min(100, Math.round(level))), charging };
   }
   return { present: false, level: 0, charging: "unknown" };

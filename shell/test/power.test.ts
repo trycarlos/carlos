@@ -37,6 +37,11 @@ describe("power service", () => {
       [{ battery: unknown, usb: { type: "USB", online: "0" } }, "no"],
       [{ battery: unknown }, "unknown"],
       [{ battery: { ...unknown, status: "Discharging" }, usb: { type: "USB", online: "1" } }, "no"],
+      // The Type-C port kept its supply online after the cable was pulled; qcom_qg's own current
+      // (positive while discharging) says the cell drains, so it is not charging.
+      [{ qcom_qg: { ...unknown, current_now: "278625" }, usb: { type: "USB", online: "1" } }, "no"],
+      [{ qcom_qg: { ...unknown, current_now: "-850000" }, usb: { type: "USB", online: "1" } }, "yes"],
+      [{ qcom_qg: { ...unknown, current_now: "4000" }, usb: { type: "USB", online: "1" } }, "yes"],
     ];
     for (const [supplies, charging] of cases) {
       const root = folder(supplies);
