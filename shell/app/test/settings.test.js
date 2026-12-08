@@ -80,12 +80,13 @@ test("counts are grouped in English", () => {
   assert.equal(formatCount(80412), "80,412");
 });
 
-test("a PIN is four to thirty-two digits and both boxes match", () => {
+test("a PIN is four to twelve digits and both boxes match", () => {
   assert.equal(pinError("1234", "1234"), "");
   assert.equal(pinError("", ""), "");
   assert.equal(pinError("1234", "1235"), "The two PINs differ.");
-  assert.equal(pinError("12", "12"), "A PIN is 4 to 32 digits.");
-  assert.equal(pinError("12ab", "12ab"), "A PIN is 4 to 32 digits.");
+  assert.equal(pinError("12", "12"), "A PIN is 4 to 12 digits.");
+  assert.equal(pinError("12ab", "12ab"), "A PIN is 4 to 12 digits.");
+  assert.equal(pinError("1234567890123", "1234567890123"), "A PIN is 4 to 12 digits.");
 });
 
 test("Sound is shown only when a speaker is present, and Look always", () => {

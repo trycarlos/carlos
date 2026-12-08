@@ -418,6 +418,6 @@ export const summaryFor = (id, state) => {
  */
 export const pinError = (pin, repeat) => {
   if (pin !== repeat) return tr("settings.pin.error.differ", "The two PINs differ.");
-  if (pin.length > 0 && !/^[0-9]{4,32}$/.test(pin)) return tr("settings.pin.error.length", "A PIN is 4 to 32 digits.");
+  if (pin.length > 0 && !/^[0-9]{4,12}$/.test(pin)) return tr("settings.pin.error.length", "A PIN is 4 to 12 digits.");
   return "";
 };

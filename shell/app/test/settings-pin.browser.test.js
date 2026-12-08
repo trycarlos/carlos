@@ -37,13 +37,22 @@ const button = (host, label) => {
   return /** @type {HTMLButtonElement} */ (found);
 };
 
-/** @param {number} index @param {string} value */
-const type = (index, value) => {
-  const inputs = [...document.querySelectorAll("carlos-settings-pin input")];
-  const input = inputs[index];
-  if (!(input instanceof HTMLInputElement)) throw new Error("no field " + String(index));
+/** @param {string} value */
+const type = async (value) => {
+  const input = document.querySelector("carlos-settings-pin input");
+  if (!(input instanceof HTMLInputElement)) throw new Error("no field");
   input.value = value;
   input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  await opened().settle();
+};
+
+/** @param {string} step */
+const toStep = async (step) => {
+  try {
+    await until(() => pin.sheet.value?.step === step);
+  } catch {
+    throw new Error("wanted " + step + ", got " + JSON.stringify(pin.sheet.value));
+  }
 };
 
 describe("Settings' PIN sheet on the demo backend", () => {
@@ -55,19 +64,64 @@ describe("Settings' PIN sheet on the demo backend", () => {
     await opened().find("carlos-settings-lock");
   });
 
-  it("sets a PIN from the Lock page and waits for the helper's answer", async () => {
-    await opened().find("carlos-settings-lock");
+  it("sets a PIN one step at a time, with a mismatch to choose again", async () => {
     await opened().shows("Set a PIN");
     button("carlos-settings-lock", "Set a PIN").click();
     await opened().find("carlos-settings-pin");
-    await opened().shows("Your PIN unlocks the phone and is the password for your account.");
-    await opened().find("carlos-settings-pin input");
-    type(0, "1357");
-    type(1, "1357");
-    await until(() => pin.sheet.value?.next === "1357" && pin.sheet.value?.repeat === "1357");
+    await toStep("choose");
+    await opened().shows("Choose a new PIN");
+
+    await type("1357");
+    button("carlos-settings-pin", "Next").click();
+    await toStep("confirm");
+    await opened().shows("Enter the new PIN again");
+
+    await type("1358");
     button("carlos-settings-pin", "Save").click();
-    await until(() => pin.sheet.value?.done === "PIN changed.", 5000);
-    await opened().shows("PIN changed.");
+    await toStep("choose");
+    await opened().shows("The PINs didn't match. Choose your new PIN again.");
+
+    await type("1357");
+    button("carlos-settings-pin", "Next").click();
+    await toStep("confirm");
+    await type("1357");
+    button("carlos-settings-pin", "Save").click();
+    await toStep("done");
+    await opened().shows("PIN set");
+    button("carlos-settings-pin", "Done").click();
+    assert.equal(pin.sheet.value, null);
+  });
+
+  it("checks the current PIN before changing it", async () => {
+    pin.open("change");
+    await opened().shows("Enter your current PIN");
+
+    await type("0000");
+    button("carlos-settings-pin", "Next").click();
+    await opened().shows("That's not your current PIN.");
+    await until(() => pin.sheet.value?.step === "current" && pin.sheet.value.error.length > 0);
+
+    await type("2468");
+    button("carlos-settings-pin", "Next").click();
+    await toStep("choose");
+    await type("1357");
+    button("carlos-settings-pin", "Next").click();
+    await toStep("confirm");
+    await type("1357");
+    button("carlos-settings-pin", "Save").click();
+    await toStep("done");
+    await opened().shows("PIN changed");
+    button("carlos-settings-pin", "Done").click();
+    assert.equal(pin.sheet.value, null);
+  });
+
+  it("removes a PIN after checking the current one", async () => {
+    pin.open("remove");
+    await opened().shows("The lock becomes a swipe.");
+    await type("2468");
+    button("carlos-settings-pin", "Remove").click();
+    await toStep("done");
+    await opened().shows("PIN removed");
     button("carlos-settings-pin", "Done").click();
     assert.equal(pin.sheet.value, null);
   });

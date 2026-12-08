@@ -1,23 +1,30 @@
 /**
  * @file The account's PIN, the lock's password: whether one is set, and the sheet that sets,
- * changes or removes it. The backend checks the current PIN and leaves the change for the root
- * helper; the sheet polls the helper's answer until it says done or error.
+ * changes or removes it one step at a time. The backend checks the current PIN and leaves the
+ * change for the root helper; the sheet polls the helper's answer until it says done or error.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { backend } from "../lib/backend/index.js";
+import { firstStep, nextStep, pinAnswer, pinDigits, pinReady } from "../lib/pin.js";
 
 /** @import { PinState } from "../../../contract.ts" */
+/** @import { PinMode, PinStep } from "../lib/pin.js" */
 
-const PIN_MIN = 4;
-const PIN_MAX = 12;
 const POLL_MS = 250;
 const POLL_TRIES = 120;
 
 /**
- * @typedef {"set" | "change" | "remove"} PinMode
- * @typedef {{ mode: PinMode, current: string, next: string, repeat: string, busy: boolean, error: string, done: string }} PinSheet
+ * @typedef {object} PinSheet
+ * @property {PinMode} mode
+ * @property {PinStep} step
+ * @property {string} value The digits typed in the visible step.
+ * @property {string} current The current PIN once checked.
+ * @property {string} next The new PIN once chosen.
+ * @property {string} error
+ * @property {number} wait Seconds left of a refused try.
+ * @property {string} reason
  */
 
 class Pin extends Controller {
@@ -46,60 +53,98 @@ class Pin extends Controller {
 
   /** @param {PinMode} mode */
   open(mode) {
-    this.sheet.value = { mode, current: "", next: "", repeat: "", busy: false, error: "", done: "" };
+    this.sheet.value = { mode, step: firstStep(mode), value: "", current: "", next: "", error: "", wait: 0, reason: "" };
   }
 
   close() {
     this.sheet.value = null;
   }
 
-  /**
-   * One field of the sheet, digits only and no longer than a PIN may be.
-   * @param {"current" | "next" | "repeat"} field
-   * @param {string} value
-   */
-  field(field, value) {
+  /** @param {string} value */
+  type(value) {
     const sheet = this.sheet.peek();
-    if (sheet === null || sheet.busy || sheet.done.length > 0) return;
-    const digits = value.replace(/[^0-9]/g, "").slice(0, PIN_MAX);
-    this.sheet.value = { ...sheet, [field]: digits, error: "" };
+    if (sheet === null || sheet.step === "saving" || sheet.step === "done" || sheet.step === "error") return;
+    this.sheet.value = { ...sheet, value: pinDigits(value), error: "", wait: 0 };
   }
 
-  /** Check the fields here, then ask the backend, then wait for the helper's answer. @returns {Promise<void>} */
-  async submit() {
+  /** The sheet's one action: check the current PIN, keep the chosen one, save, or start again. @returns {Promise<void>} */
+  async next() {
     const sheet = this.sheet.peek();
-    if (sheet === null || sheet.busy || sheet.done.length > 0) return;
-    if (sheet.mode !== "set" && sheet.current.length < PIN_MIN) {
-      this.sheet.value = { ...sheet, error: t("settings.pin.error.current") };
+    if (sheet === null) return;
+    if (sheet.step === "error") {
+      this.restart();
       return;
     }
-    if (sheet.mode !== "remove") {
-      if (sheet.next.length < PIN_MIN) {
+    if (sheet.step === "current") {
+      await this._checkCurrent(sheet);
+      return;
+    }
+    if (sheet.step === "choose") {
+      if (!pinReady(sheet.value)) {
         this.sheet.value = { ...sheet, error: t("settings.pin.error.length") };
         return;
       }
-      if (sheet.next !== sheet.repeat) {
-        this.sheet.value = { ...sheet, error: t("settings.pin.error.mismatch") };
+      this.sheet.value = { ...sheet, next: sheet.value, value: "", step: nextStep(sheet.mode, "choose"), error: "", wait: 0 };
+      return;
+    }
+    if (sheet.step === "confirm") {
+      if (!pinReady(sheet.value)) {
+        this.sheet.value = { ...sheet, error: t("settings.pin.error.length") };
         return;
       }
+      if (sheet.value !== sheet.next) {
+        this.sheet.value = { ...sheet, step: "choose", value: "", next: "", error: t("settings.pin.error.mismatch"), wait: 0 };
+        return;
+      }
+      this.sheet.value = { ...sheet, step: "saving", value: "", error: "", wait: 0 };
+      await this._save();
     }
-    this.sheet.value = { ...sheet, busy: true, error: "" };
+  }
+
+  restart() {
+    const sheet = this.sheet.peek();
+    if (sheet !== null) this.open(sheet.mode);
+  }
+
+  /** @param {PinSheet} sheet @returns {Promise<void>} */
+  async _checkCurrent(sheet) {
     try {
-      const current = sheet.mode === "set" ? "" : sheet.current;
-      const next = sheet.mode === "remove" ? "" : sheet.next;
+      const answer = await backend().call.unlock(sheet.value);
+      const now = this.sheet.peek();
+      if (now === null || now.step !== "current") return;
+      if (!answer.ok) {
+        this.sheet.value = { ...now, value: "", error: t("settings.pin.error.wrong"), wait: typeof answer.wait === "number" ? answer.wait : 0 };
+        return;
+      }
+      const step = nextStep(now.mode, "current");
+      this.sheet.value = { ...now, current: sheet.value, value: "", step, error: "", wait: 0 };
+      if (step === "saving") await this._save();
+    } catch {
+      const now = this.sheet.peek();
+      if (now !== null) this.sheet.value = { ...now, value: "", error: t("settings.pin.error.noAnswer"), wait: 0 };
+    }
+  }
+
+  /** @returns {Promise<void>} */
+  async _save() {
+    const sheet = this.sheet.peek();
+    if (sheet === null) return;
+    const current = sheet.mode === "set" ? "" : sheet.current;
+    const next = sheet.mode === "remove" ? "" : sheet.next;
+    try {
       const before = await backend().call.pinState().catch(() => null);
       const baseline = typeof before?.at === "number" ? before.at : 0;
       const answer = await backend().call.setAccountPin(current, next);
       if (answer.state === "error") {
-        this._fail(answer.message.length > 0 ? answer.message : t("settings.pin.error.change"));
+        this._answer(answer.message);
         return;
       }
       const result = await this._wait(baseline);
-      if (result.state === "done") this._finish(result.message.length > 0 ? result.message : t("settings.pin.done"));
-      else if (result.state === "error") this._fail(result.message.length > 0 ? result.message : t("settings.pin.error.change"));
+      if (result.state === "done") this._done();
+      else if (result.state === "error") this._answer(result.message);
       else this._fail(t("settings.pin.error.noAnswer"));
-    } catch (error) {
-      this._fail(error instanceof Error && error.message.length > 0 ? error.message : t("settings.pin.error.change"));
+    } catch {
+      this._fail(t("settings.pin.error.noAnswer"));
     }
   }
 
@@ -115,7 +160,7 @@ class Pin extends Controller {
         const state = await backend().call.pinState();
         if ((state.state === "done" || state.state === "error") && state.at !== baseline) return state;
       } catch {
-        return { state: "error", message: t("settings.pin.error.read"), at: 0 };
+        return { state: "idle", message: "", at: 0 };
       }
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }
@@ -123,15 +168,39 @@ class Pin extends Controller {
   }
 
   /** @param {string} message */
-  _fail(message) {
+  _answer(message) {
     const sheet = this.sheet.peek();
-    if (sheet !== null) this.sheet.value = { ...sheet, busy: false, error: message };
+    if (sheet === null) return;
+    const answer = pinAnswer(message);
+    if (answer.kind === "done") {
+      this._done();
+      return;
+    }
+    if (answer.kind === "wrong" && sheet.mode !== "set") {
+      this.sheet.value = {
+        ...sheet,
+        step: "current",
+        value: "",
+        current: "",
+        next: "",
+        error: t("settings.pin.error.wrong"),
+        wait: 0,
+        reason: "",
+      };
+      return;
+    }
+    this._fail(t("settings.pin.stepError"), answer.kind === "error" ? answer.reason : "");
   }
 
-  /** @param {string} message */
-  _finish(message) {
+  /** @param {string} error @param {string} [reason] */
+  _fail(error, reason = "") {
     const sheet = this.sheet.peek();
-    if (sheet !== null) this.sheet.value = { ...sheet, busy: false, error: "", done: message };
+    if (sheet !== null) this.sheet.value = { ...sheet, step: "error", value: "", error, wait: 0, reason };
+  }
+
+  _done() {
+    const sheet = this.sheet.peek();
+    if (sheet !== null) this.sheet.value = { ...sheet, step: "done", value: "", error: "", wait: 0, reason: "" };
     void this.refresh();
   }
 }

@@ -1,49 +1,77 @@
 /**
- * @file The PIN sheet: set, change or remove the password the lock asks for. The same sheet is
- * shown from Settings › Lock and from the last step of setup.
+ * @file The PIN sheet: set, change or remove the password the lock asks for, one step at a time.
+ * The same sheet is shown from Settings › Lock and from the last step of setup.
  */
 import View from "@lightstart/light";
-import { html, nothing } from "@lightstart/light/html";
+import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import pin from "../controllers/pin.js";
+import { pinReady, pinReasonText, pinStepText } from "../lib/pin.js";
 import { button } from "./carlos-settings-parts.js";
 
 /** @import { PinSheet } from "../controllers/pin.js" */
 
 class SettingsPin extends View {
-  /**
-   * @param {string} label
-   * @param {"current" | "next" | "repeat"} field
-   * @param {PinSheet} sheet
-   * @returns {ReturnType<typeof html>}
-   */
-  field(label, field, sheet) {
-    return html`
-      <label class="settings-sheet-label">${label}
-        <lc-input type="password" class="settings-sheet-input" inputmode="numeric" autocomplete="off" spellcheck="false"
-          aria-label=${label} .value=${sheet[field]}
-          @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => pin.field(field, event.detail.value)}></lc-input>
-      </label>
-    `;
+  updated() {
+    const input = this.$(".pin-input input");
+    if (input instanceof HTMLInputElement && document.activeElement !== input) input.focus();
+  }
+
+  focusInput() {
+    const input = this.$(".pin-input input");
+    if (input instanceof HTMLInputElement) input.focus();
+  }
+
+  /** @param {PinSheet} sheet @returns {string} */
+  actionLabel(sheet) {
+    if (sheet.step === "confirm") return t("settings.pin.save");
+    if (sheet.mode === "remove") return t("settings.pin.remove");
+    return t("settings.pin.next");
   }
 
   /** @param {PinSheet} sheet @returns {ReturnType<typeof html>} */
+  entry(sheet) {
+    const hint = sheet.step === "confirm" || sheet.mode === "remove" ? "done" : "next";
+    return html`
+      <div class="pin-field" @click=${() => this.focusInput()}>
+        <div class="pin-dots" aria-hidden="true">
+          ${[...sheet.value].map((_, index) => key(String(index), html`<span class="pin-dot"></span>`))}
+        </div>
+        <lc-input type="password" class="pin-input" inputmode="numeric" enterkeyhint=${hint} autocomplete="off" spellcheck="false"
+          aria-label=${t(pinStepText(sheet.step, sheet.mode).title)} .value=${sheet.value}
+          @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => pin.type(event.detail.value)}
+          @keydown=${(/** @type {KeyboardEvent} */ event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            if (pinReady(sheet.value)) void pin.next();
+          }}></lc-input>
+      </div>
+      ${sheet.error.length > 0 ? html`<p class="pin-error">${sheet.error}</p>` : nothing}
+      ${sheet.wait > 0 ? html`<p class="pin-note">${t("settings.pin.error.wait", { seconds: String(sheet.wait) })}</p>` : nothing}
+    `;
+  }
+
+  /** @param {PinSheet} sheet @returns {ReturnType<typeof html> | typeof nothing} */
   body(sheet) {
-    if (sheet.done.length > 0) {
+    if (sheet.step === "saving") return nothing;
+    if (sheet.step === "done") {
+      return html`<div slot="actions" class="pin-actions">${button(t("settings.pin.done"), () => pin.close(), { primary: true })}</div>`;
+    }
+    if (sheet.step === "error") {
+      const reason = pinReasonText(sheet.reason);
       return html`
-        <p class="settings-sheet-caption">${sheet.done}</p>
-        <div slot="actions" class="settings-sheet-actions">${button(t("settings.pin.done"), () => pin.close(), { primary: true })}</div>
+        ${reason.length > 0 ? html`<p class="pin-note">${t(reason)}</p>` : nothing}
+        <div slot="actions" class="pin-actions">
+          ${button(t("settings.pin.cancel"), () => pin.close())}
+          ${button(t("settings.pin.tryAgain"), () => pin.restart(), { primary: true })}
+        </div>
       `;
     }
     return html`
-      ${sheet.mode === "set" ? nothing : this.field(t("settings.pin.current"), "current", sheet)}
-      ${sheet.mode === "remove" ? nothing : this.field(t("settings.pin.next"), "next", sheet)}
-      ${sheet.mode === "remove" ? nothing : this.field(t("settings.pin.repeat"), "repeat", sheet)}
-      ${sheet.error.length > 0 ? html`<div class="settings-error">${sheet.error}</div>` : nothing}
-      <div slot="actions" class="settings-sheet-actions">
+      ${this.entry(sheet)}
+      <div slot="actions" class="pin-actions">
         ${button(t("settings.pin.cancel"), () => pin.close())}
-        ${button(sheet.busy ? t("settings.pin.saving") : sheet.mode === "remove" ? t("settings.pin.remove") : t("settings.pin.save"),
-          () => void pin.submit(), { primary: true, disabled: sheet.busy })}
+        ${button(this.actionLabel(sheet), () => void pin.next(), { primary: true, disabled: !pinReady(sheet.value) })}
       </div>
     `;
   }
@@ -51,13 +79,10 @@ class SettingsPin extends View {
   render() {
     const sheet = pin.sheet.value;
     if (sheet === null) return nothing;
-    const title = sheet.mode === "set" ? t("settings.pin.titleSet") : sheet.mode === "change" ? t("settings.pin.titleChange") : t("settings.pin.titleRemove");
-    const caption = sheet.mode === "remove"
-      ? t("settings.pin.captionRemove")
-      : t("settings.pin.captionSet");
+    const text = pinStepText(sheet.step, sheet.mode);
     return html`
-      <carlos-sheet class="settings-sheet settings-pin" ?open=${true} ?grip=${true} title=${title} caption=${caption}
-        @close=${() => pin.close()}>
+      <carlos-sheet class="settings-pin" ?open=${true} ?grip=${true} title=${t(text.title)}
+        caption=${text.caption.length > 0 ? t(text.caption) : ""} @close=${() => pin.close()}>
         ${this.body(sheet)}
       </carlos-sheet>
     `;

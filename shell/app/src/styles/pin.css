@@ -1,0 +1,60 @@
+/* The PIN sheet: a panel from the bottom, one line of dots for the digits typed and a hidden field
+   the keyboard targets. The dots are the display; the input never shows a digit. */
+:where(carlos-settings-pin, carlos-settings-pin *) carlos-sheet {
+  --carlos-sheet-z-index: 70;
+  --carlos-sheet-align: flex-end;
+  --carlos-sheet-width: 100%;
+  --carlos-sheet-max-width: 100%;
+  --carlos-sheet-max-height: 100%;
+  --carlos-sheet-margin: 0;
+  --carlos-sheet-padding: 10px 20px calc(var(--layout-navbar-clear) + 16px);
+  --carlos-sheet-grip-display: block;
+  --carlos-sheet-grip-margin: 0 auto 2px;
+}
+
+:where(carlos-settings-pin, carlos-settings-pin *).pin-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  cursor: text;
+}
+:where(carlos-settings-pin, carlos-settings-pin *).pin-dots {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 16px;
+}
+:where(carlos-settings-pin, carlos-settings-pin *).pin-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-color);
+}
+:where(carlos-settings-pin, carlos-settings-pin *).pin-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+:where(carlos-settings-pin, carlos-settings-pin *).pin-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-pin, carlos-settings-pin *).pin-error {
+  margin: 0;
+  color: var(--color-danger);
+  font: var(--font-caption);
+}
+:where(carlos-settings-pin, carlos-settings-pin *).pin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-settings-pin, carlos-settings-pin *).pin-dot {
+  width: 18px;
+  height: 18px;
+}
