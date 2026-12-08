@@ -131,7 +131,10 @@ test("the dev stand-in serves the table and answers over rpc", async () => {
   try {
     const carlos = await whenCarlos(30);
     assert.notEqual(carlos, null);
-    assert.equal((await carlos?.request("app.info"))?.name, "Mustache");
+    const info = await carlos?.request("app.info");
+    assert.equal(info?.name, "Mustache");
+    assert.equal(info?.window, "dev-window");
+    assert.equal(info?.resumed, false);
     assert.equal(await carlos?.request("lock.unlock"), "open");
     const lines = signalOf(/** @type {unknown[]} */ ([]));
     const stop = follow("lock.lines", lines);
@@ -144,6 +147,22 @@ test("the dev stand-in serves the table and answers over rpc", async () => {
     dev?.close();
   } finally {
     Reflect.deleteProperty(globalThis, "carlos");
+  }
+});
+
+test("the dev stand-in answers the injected window and whether it is resumed", async () => {
+  Reflect.set(globalThis, "__carlosDev", { window: "w1", resumed: true });
+  const dev = installDevCarlos({ id: "notes", name: "Notes" });
+  assert.notEqual(dev, null);
+  try {
+    const carlos = await whenCarlos(30);
+    assert.notEqual(carlos, null);
+    const info = await carlos?.request("app.info");
+    assert.equal(info?.window, "w1");
+    assert.equal(info?.resumed, true);
+  } finally {
+    dev?.close();
+    Reflect.deleteProperty(globalThis, "__carlosDev");
   }
 });
 

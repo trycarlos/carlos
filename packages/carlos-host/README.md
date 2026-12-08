@@ -13,7 +13,10 @@ carlOS's host API as a look package or a Light app reaches it (ARCHITECTURE.md, 
 - `lightThemeOf(theme)`: the theme carlOS gives a look as a Light theme object, for `applyTheme`.
 - `@carlos/host/dev`'s `installDevCarlos({ id, name, kind?, answers? })`: a stand-in serving the
   same rpc table on a Port in the page, for working on a look outside the shell (only when the page
-  is opened on its own).
+  is opened on its own). Its `app.info` answers the window's id (`window`, "dev-window" by default)
+  and whether this is a start after sleep (`resumed`, false by default); set
+  `window.__carlosDev = { window, resumed }` before the page loads to change them, as the sleep
+  check does (`apps/check-sleep.mjs`).
 
 The look packages (`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mustache`) link it
 (`"@carlos/host": "link:../../packages/carlos-host"`). `npm test` runs its tests under node.

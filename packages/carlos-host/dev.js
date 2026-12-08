@@ -4,7 +4,9 @@
  * and serves the shell's `@lightstart/rpc` table on its port. It answers the same method names and
  * mirrors the same values as the shell, with made-up values; each answer is a function of the
  * request's arguments, and `emit` changes a mirrored value or sends a relayed occurrence the way
- * carlOS would (`__dev.emit(name, value)` in the console does the same).
+ * carlOS would (`__dev.emit(name, value)` in the console does the same). `app.info` also carries
+ * the window's id (`window`) and whether it is being started again after sleep (`resumed`), read
+ * once from `window.__carlosDev = { window, resumed }` when the stand-in installs.
  */
 
 import { event } from "@lightstart/light/signals";
@@ -132,9 +134,18 @@ const kindOf = (id) => (id.startsWith("lock") ? "lockscreen" : id.startsWith("ho
  * @returns {{ emit: (name: string, value: unknown) => void, close: () => void } | null} the stand-in, or null inside carlOS
  */
 export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) => {
-  const host = /** @type {{ carlos?: unknown }} */ (/** @type {unknown} */ (globalThis));
+  const host = /** @type {{ carlos?: unknown, __carlosDev?: unknown }} */ (/** @type {unknown} */ (globalThis));
   if (host.carlos !== undefined || globalThis.top !== globalThis.self) return null;
-  const info = { id, name, version: "dev", capabilities: [] };
+  const asked = typeof host.__carlosDev === "object" && host.__carlosDev !== null ? host.__carlosDev : {};
+  const dev = /** @type {{ window?: unknown, resumed?: unknown }} */ (asked);
+  const info = {
+    id,
+    name,
+    version: "dev",
+    capabilities: [],
+    window: typeof dev.window === "string" ? dev.window : "dev-window",
+    resumed: dev.resumed === true,
+  };
   const theme = { ...THEME };
   const options = { layout: "lines", marks: "square" };
   const insets = { top: 44, bottom: 62 };
