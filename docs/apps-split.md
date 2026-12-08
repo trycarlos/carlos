@@ -15,6 +15,7 @@ person replaces (the lock, the home, the keyboard).
 - [Trust: system apps](#trust-system-apps)
 - [Memory: apps that sleep](#memory-apps-that-sleep)
 - [Versions and updates](#versions-and-updates)
+- [The app check](#the-app-check)
 - [What apps add to the shell](#what-apps-add-to-the-shell)
 - [The order of the work](#the-order-of-the-work)
 - [Still to measure](#still-to-measure)
@@ -207,6 +208,32 @@ to keep and nothing a person notices but a moment's start.
   machine and a reset get, and the one an update that fails its check falls back to.
 - **Data moves with the system**: the shared rows' shapes are `@carlos/models`'s, versioned with
   the backend; an app reads them through the API's version, so a model change is an API change.
+
+## The app check
+
+Google Play holds its apps to rules a machine checks: a target API level no older than a year, a
+pre-launch report that starts each app on real devices and crawls it, vitals for starts, crashes
+and memory, a declaration of the data it uses. carlOS's apps get the same, its own apps first,
+with one check run in three places: by the developer (`apps/check <folder>`), by the catalogue's
+build (`apps/catalogue.py` refuses an app that fails), and shown in the Store on the app's page.
+
+- **API level.** An app names the lowest level of the app API it needs (`"api": 1`); carlOS
+  refuses one that needs a newer level than it serves, and the app may call only the methods of
+  the levels it names (a method from a newer level is refused with the level to name), so the
+  declaration stays true. The catalogue refuses a level below its floor, raised a release's
+  notice after a level is replaced: Play's target-level rule.
+- **What it uses.** Every capability is declared in `uses`, from the known list, and a privileged
+  one only by a system app; the check lists the hosts it reaches, which a component must declare
+  (`confineToOrigin`).
+- **The bundle**: `files.json` true to its bytes, a version newer than the published one, its size
+  under a budget (Light is about 160 KB of it).
+- **Sleep, the pre-launch report**: the app opened in headless Chromium through the host API's
+  stand-in, each route visited, left mid-task, removed, started again at its address, and its
+  screen compared; errors in the console fail it.
+- **Vitals**: its start and its memory against budgets from the phone's numbers above, measured
+  on the phone for carlOS's own apps.
+- **The rest of the bar**: both layouts it claims drawn without overflow, its strings in English
+  and Portuguese, its icon in the mark rule.
 
 ## What apps add to the shell
 
