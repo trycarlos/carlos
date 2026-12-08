@@ -60,6 +60,7 @@ const build = (api, permissions) => {
     "terminal.resize":
       "A session id, then the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
     "terminal.close": "One string: a session id.",
+    "stores.request": "One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`).",
   };
 
   const ANSWERS = {
@@ -101,6 +102,7 @@ const build = (api, permissions) => {
     "terminal.write": "`null`: the bytes are written to the pty.",
     "terminal.resize": "`null`: the pty is resized.",
     "terminal.close": "`null`: the session is closed and forgotten.",
+    "stores.request": "The store frame's answer (`{ kind: \"response\", id, ok, value }` or `{ kind: \"response\", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read.",
   };
 
   const permissionOf = (id) => {
@@ -165,6 +167,13 @@ const build = (api, permissions) => {
       title: "keyboard.*",
       kinds: "Only a `keyboard` package.",
       methods: methods.filter((method) => namespaceOf(method) === "keyboard"),
+    },
+    {
+      namespace: "stores",
+      title: "stores",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities (today `photo` with `photos:read` and `photos:write`).",
+      methods: methods.filter((method) => namespaceOf(method) === "stores"),
     },
     {
       namespace: "terminal.*",

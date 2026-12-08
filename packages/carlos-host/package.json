@@ -6,10 +6,12 @@
   "description": "carlOS's host API as a look package sees it: the client carlOS injects, waited for; the values it pushes, followed into signals; a stand-in outside the shell.",
   "exports": {
     ".": "./index.js",
-    "./dev": "./dev.js"
+    "./dev": "./dev.js",
+    "./stores": "./stores.js"
   },
   "dependencies": {
     "@carlos/ui": "link:../carlos-ui",
+    "@lightstart/app": "link:../../../light/packages/app",
     "@lightstart/light": "link:../../../light/packages/light",
     "@lightstart/rpc": "link:../../../light/packages/rpc"
   },

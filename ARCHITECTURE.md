@@ -334,7 +334,11 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `app.info` (always; its `window` says which window the frame is in and its `resumed` whether the
   frame started by waking a sleeping one), `system.battery` (`system:battery`; `{ present, level, charging }`, also
   mirrored), `system.network` (`system:network`; `{ online, wifi, cell }`), `notify`
-  (`notifications`; a title and a body shown as the app's notification). Anything else is refused
+  (`notifications`; a title and a body shown as the app's notification), and `stores.request`, which
+  carries Light's store protocol so a framed app's `liveRows` and model writes are the system's rows:
+  the shell forwards only the models the app's `uses` and grants name (`photo`, through `photos:read`
+  and `photos:write`), answers writes only with the write capability, and relays `stores.event` for
+  the models it may read (`src/lib/host-rows.js`). Anything else is refused
   with a plain reason. `shell/test/light-app.e2e.test.ts` runs the whole chain in Chromium.
 - **The lock API.** A `lockscreen` package may call only `app.info` and `lock.*`, and no other kind
   may call `lock.*`: `lock.info` (the system theme, its few colours and app palette, with the

@@ -11,6 +11,9 @@ importers:
       '@carlos/ui':
         specifier: link:../carlos-ui
         version: link:../carlos-ui
+      '@lightstart/app':
+        specifier: link:../../../light/packages/app
+        version: link:../../../light/packages/app
       '@lightstart/light':
         specifier: link:../../../light/packages/light
         version: link:../../../light/packages/light

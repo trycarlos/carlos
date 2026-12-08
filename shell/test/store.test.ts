@@ -1394,9 +1394,9 @@ describe("store system Light apps", () => {
     });
   });
 
-  it("refreshes a system Light app's version on open and keeps the person's tile and notifications", async () => {
+  it("refreshes a system Light app's version on open, grants all its uses, and keeps the person's tile and notifications", async () => {
     await withStore(async (harness) => {
-      const uses = ["terminal", "notifications"];
+      const uses = ["terminal", "notifications", "photos:read"];
       writeSystem(harness.system, terminalRecord({ uses }), "1.0.0", "old");
       const first = await harness.store({ systemDir: harness.system });
       await first.updateInstalled("terminal", { granted: uses, start: false, notifications: false });
@@ -1411,7 +1411,7 @@ describe("store system Light apps", () => {
       assert.equal(after?.version, "2.0.0");
       assert.equal(after?.start, false);
       assert.equal(after?.notifications, false);
-      assert.deepEqual(after?.granted, ["terminal"]);
+      assert.deepEqual(after?.granted, ["photos:read", "terminal"], "a system app gets every use it declares, but the notifications switch still decides notifications");
       assert.equal(after?.addedAt, before?.addedAt);
     });
   });

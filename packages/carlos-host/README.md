@@ -20,3 +20,34 @@ carlOS's host API as a look package or a Light app reaches it (ARCHITECTURE.md, 
 
 The look packages (`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mustache`) link it
 (`"@carlos/host": "link:../../packages/carlos-host"`). `npm test` runs its tests under node.
+
+## Stores: the person's data as live rows
+
+`@carlos/host/stores` gives a Light app in a frame the shell's models as Light's own stores. The app
+declares `worker: true` and a `src/connect.js` that answers the host API's port instead of spawning
+a worker:
+
+```js
+// src/connect.js
+import { connectHost } from "@carlos/host/stores";
+
+export default connectHost;
+```
+
+Its `src/app.js` imports the models from `@carlos/models` exactly as the shell does, and its models'
+`$store` names the same stores:
+
+```js
+import { defineApp } from "@lightstart/app";
+import { stores } from "@carlos/models/stores.ts";
+import photo from "@carlos/models/photo.ts";
+
+export default defineApp({ name: "photos", host: "web", worker: true, stores, root: "carlos-root" });
+```
+
+Then `liveRows(this, photo, () => ({ order: [{ field: "takenAt", direction: "desc" }] }))` and
+`photo.edit(row.id, { name })` work unchanged: each store frame is a `stores.request` host call, and
+the shell relays the model's changes back as `stores.event`. The shell serves only the models the
+app's record names in `uses` and the person grants (`photos:read`, `photos:write`); a write needs
+the write capability, and any other model or call is refused with a plain reason. `hostStores()`
+answers the same `WorkerStores` directly, for a test.

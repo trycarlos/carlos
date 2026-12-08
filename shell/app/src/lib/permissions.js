@@ -41,6 +41,8 @@ export const PERMISSIONS = Object.freeze({
   "files:downloads": Object.freeze({ id: "files:downloads", name: "Your downloads", sentence: "open your downloads", kind: "asked", sign: false }),
   "contacts:read": Object.freeze({ id: "contacts:read", name: "Your contacts", sentence: "read your contacts", kind: "asked", sign: false }),
   "contacts:write": Object.freeze({ id: "contacts:write", name: "Your contacts", sentence: "change your contacts", kind: "asked", sign: false }),
+  "photos:read": Object.freeze({ id: "photos:read", name: "Your photos", sentence: "read your photos", kind: "asked", sign: false }),
+  "photos:write": Object.freeze({ id: "photos:write", name: "Your photos", sentence: "change your photos", kind: "asked", sign: false }),
   terminal: Object.freeze({ id: "terminal", name: "Terminal", sentence: "open a shell", kind: "install", sign: false }),
 });
 

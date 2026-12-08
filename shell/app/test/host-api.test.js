@@ -135,6 +135,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("lock.shown"), true);
     assert.equal(isMethod("terminal.status"), true);
     assert.equal(isMethod("terminal.open"), true);
+    assert.equal(isMethod("stores.request"), true);
     assert.equal(isMethod("files.read"), false);
     assert.equal(capabilityOf("app.info"), null);
     assert.equal(capabilityOf("system:battery"), null);
@@ -147,8 +148,8 @@ describe("the host API's methods and capabilities", () => {
       assert.equal(capabilityOf(method), "terminal", method);
   });
 
-  it("gives every current method level 1 except apps.open's and the terminal's 2, and refuses a newer level unless the app names it", () => {
-    const newer = new Set(["apps.open", "terminal.status", "terminal.open", "terminal.attach", "terminal.write", "terminal.resize", "terminal.close"]);
+  it("gives every current method level 1 except apps.open's, the terminal's and stores.request's 2, and refuses a newer level unless the app names it", () => {
+    const newer = new Set(["apps.open", "stores.request", "terminal.status", "terminal.open", "terminal.attach", "terminal.write", "terminal.resize", "terminal.close"]);
     assert.equal(API_LEVEL, 2);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), newer.has(method) ? 2 : 1, method);

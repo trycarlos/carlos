@@ -6,6 +6,8 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { effect, event, signal } from "@lightstart/light/signals";
+import { modelChanged } from "@lightstart/light/model/events";
+import { worker } from "@lightstart/app/web/worker";
 import { mirror, relay, serve } from "@lightstart/rpc";
 import { backend } from "../lib/backend/index.js";
 import {
@@ -22,6 +24,7 @@ import {
   refusal,
 } from "../lib/host-api.js";
 import { servesApi } from "../lib/components.js";
+import { capabilityRefusal, eventAllowed, planOf, usesModels } from "../lib/host-rows.js";
 import { hostScripts } from "../lib/host-scripts.js";
 import { backgroundFile } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
@@ -70,6 +73,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   stops: Array<{ dispose: () => void }>,
  *   events: { pin: Emitter<unknown>, wake: Emitter<unknown> } | null,
+ *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
 
@@ -145,6 +149,15 @@ class HostApi extends Controller {
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
 
+    const rowChanges = modelChanged.on((change) => {
+      for (const session of this._sessions.values()) {
+        if (session.rows === null) continue;
+        const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
+        if (eventAllowed(change.model, granted)) session.rows.emit(change);
+      }
+    });
+    this.$own(() => rowChanges());
+
     const pinChanges = effect(() => {
       const value = lock.pinEvent.value;
       if (value === null) return;
@@ -211,8 +224,13 @@ class HostApi extends Controller {
       resumed,
       stops: [],
       events: null,
+      rows: null,
     };
     session.stops.push(serve(port, this._handlers(session)));
+    if (usesModels(record.uses)) {
+      session.rows = event();
+      session.stops.push(relay(port, { "stores.event": session.rows }));
+    }
     const names = record.kind === "lockscreen" ? LOCK_MIRRORS : record.kind === "home" ? HOME_MIRRORS : record.kind === "keyboard" ? KEYBOARD_MIRRORS : refusal(record, "system.battery") === null && record.granted.includes("system:battery") ? ["system.battery"] : [];
     for (const name of names) {
       const value = this._values[name];
@@ -372,6 +390,7 @@ class HostApi extends Controller {
       this._log(session, method, denied);
       throw new Error(denied);
     }
+    if (method === "stores.request") return await this._stores(session, /** @type {unknown} */ (args[0]));
     if (method === "notify") {
       const read = readNotify(args);
       if ("error" in read) {
@@ -523,6 +542,38 @@ class HostApi extends Controller {
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     this._log(session, method, "");
     return value;
+  }
+
+  /**
+   * Answers one Light store frame: `open` and `store.close` for the shell's shared stores, a model
+   * read or write for an app that holds its capability, and a plain refusal for everything else.
+   * @param {HostSession} session
+   * @param {unknown} value
+   * @returns {Promise<Record<string, unknown>>}
+   */
+  async _stores(session, value) {
+    const plan = planOf(value);
+    const given = typeof value === "object" && value !== null ? /** @type {Record<string, unknown>} */ (value) : {};
+    const id = typeof given["id"] === "string" ? given["id"] : "";
+    /** @param {boolean} ok @param {unknown} answer */
+    const frame = (ok, answer) => (ok ? { kind: "response", id, ok: true, value: answer } : { kind: "response", id, ok: false, error: { name: "Error", message: answer } });
+    if ("error" in plan) return frame(false, plan.error);
+    if (plan.action !== "forward") return frame(true, null);
+    const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
+    if (capabilityRefusal(plan, granted) !== null && !(await permissions.request({ app: session.record.id, permission: plan.capability }))) {
+      const denied = session.record.name + " may not use " + plan.capability;
+      this._log(session, "stores.request", denied);
+      return frame(false, denied);
+    }
+    try {
+      const answer = await worker.request(plan.name, plan.payload);
+      this._log(session, "stores.request", "");
+      return frame(true, answer);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this._log(session, "stores.request", reason);
+      return frame(false, reason);
+    }
   }
 
   /**

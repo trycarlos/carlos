@@ -102,6 +102,14 @@ Only a `keyboard` package.
 | `keyboard.height` | 1 | None | One number: its height in pixels, 0 to 1000. | `null`: the keyboard's height is set. |
 | `keyboard.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn. |
 
+## stores
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities (today `photo` with `photos:read` and `photos:write`).
+
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `stores.request` | 2 | None | One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`). | The store frame's answer (`{ kind: "response", id, ok, value }` or `{ kind: "response", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read. |
+
 ## terminal.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
@@ -160,6 +168,8 @@ never use what it does not declare.
 | `files:downloads` | Your downloads | asked | Yes, at first use | No | open your downloads |
 | `contacts:read` | Your contacts | asked | Yes, at first use | No | read your contacts |
 | `contacts:write` | Your contacts | asked | Yes, at first use | No | change your contacts |
+| `photos:read` | Your photos | asked | Yes, at first use | No | read your photos |
+| `photos:write` | Your photos | asked | Yes, at first use | No | change your photos |
 | `terminal` | Terminal | install | No, on at install | No | open a shell |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and

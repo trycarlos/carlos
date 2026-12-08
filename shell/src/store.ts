@@ -58,9 +58,6 @@ const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
  * defaults it installs.
  */
 const INSTALL_GRANTS = ["notifications", "system:battery", "system:network"];
-/** The privileged capabilities, copied from `apps/catalogue.py` (`PRIVILEGED`) and the page's `lib/permissions.js`; only a system app may use one. */
-const PRIVILEGED = ["terminal"];
-
 /** Fetch a text body over HTTPS, following redirects and refusing anything longer than `limit` bytes. */
 export type FetchText = (url: string, limit: number) => Promise<string>;
 
@@ -503,9 +500,8 @@ const keptOf = (granted: unknown, refused: unknown, uses: string[], notification
 const installGrantsOf = (uses: string[]): string[] =>
   uses.filter((use) => INSTALL_GRANTS.includes(use));
 
-/** What carlOS's own app may do: its install-kind uses and every privileged one, since it is the system's. */
-const systemGrantsOf = (uses: string[]): string[] =>
-  sortedUses(uses.filter((use) => INSTALL_GRANTS.includes(use) || PRIVILEGED.includes(use)), uses);
+/** What carlOS's own app may do: every use it declares, since it is the system's. */
+const systemGrantsOf = (uses: string[]): string[] => sortedUses(uses, uses);
 
 /** Why this build of carlOS cannot install the app, or "" when it can: it must serve the level the app names. */
 const servedRefusal = (app: App): string => {
@@ -848,9 +844,9 @@ export class Store {
   }
 
   /**
-   * Give every system Light app the installed row the page reads: carlOS's own, its install-kind
-   * uses and every privileged one granted, a tile on Start, and refreshed when the package's
-   * version changes while the person's tile and notifications choices stay.
+   * Give every system Light app the installed row the page reads: carlOS's own, every use it
+   * declares granted, a tile on Start, and refreshed when the package's version changes while the
+   * person's tile and notifications choices stay.
    */
   private async syncSystem(): Promise<void> {
     const now = this.clock();

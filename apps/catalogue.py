@@ -41,6 +41,8 @@ KNOWN_USES = (
     "files:downloads",
     "contacts:read",
     "contacts:write",
+    "photos:read",
+    "photos:write",
     "terminal",
 )
 LIGHT_MAX_FILES = 500

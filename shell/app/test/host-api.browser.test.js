@@ -7,6 +7,7 @@ import apps from "../src/controllers/apps.js";
 import device from "../src/controllers/device.js";
 import host from "../src/controllers/host-api.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
+import photoModel from "../src/models/photo.js";
 import notifications from "../src/controllers/notifications.js";
 import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
@@ -246,6 +247,55 @@ describe("a Light app's window", () => {
       });
     } finally {
       host.forget(record.id);
+    }
+  });
+
+  it("lists a model's rows to a framed app and relays a new row", async () => {
+    const record = /** @type {import("../../contract.ts").Installed} */ (/** @type {unknown} */ ({
+      ...hosted("rows-demo", ["photos:read", "photos:write"]),
+      uses: ["photos:read", "photos:write"],
+      api: 2,
+    }));
+    await act("apps.install", {
+      app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record)),
+      choice: { granted: ["photos:read", "photos:write"], refused: [], start: false, notifications: false },
+    });
+    await until(() => apps.byId("rows-demo") !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {Record<string, unknown>} frame */
+    const ask = (id, frame) => host.accept("rows-demo", session.token + JSON.stringify({ kind: "request", id, name: "stores.request", payload: [frame] }));
+    /** @param {string} id */
+    const answer = (id) => /** @type {Record<string, unknown>} */ (sent.find((message) => message.id === id && message.kind === "response")?.value);
+    try {
+      ask("q1", { kind: "request", id: "m1", name: "model", payload: { action: "MODEL:QUERY", model: "photo", payload: { opts: {} } } });
+      await until(() => sent.some((message) => message.id === "q1"));
+      const before = answer("q1");
+      assert.equal(before?.ok, true);
+      assert.ok(Array.isArray(/** @type {Record<string, unknown>} */ (before?.value)["rows"]));
+
+      ask("q2", { kind: "request", id: "m2", name: "model", payload: { action: "MODEL:QUERY", model: "contact", payload: { opts: {} } } });
+      await until(() => sent.some((message) => message.id === "q2"));
+      const refused = answer("q2");
+      assert.equal(refused?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (refused?.error).message), /does not give an app the contact rows/);
+
+      const row = await photoModel.add({ name: "frame-test.jpg", takenAt: Date.now(), width: 1, height: 1 });
+      await until(() => sent.some((message) => message.kind === "event" && message.event === "stores.event" && /** @type {Record<string, unknown>} */ (message.value)["model"] === "photo"));
+      const change = /** @type {Record<string, unknown>} */ (sent.find((message) => message.event === "stores.event")?.value);
+      assert.equal(change["action"], "add");
+      assert.equal(/** @type {Record<string, unknown>} */ (change["row"])["id"], row.id);
+
+      ask("q3", { kind: "request", id: "m3", name: "model", payload: { action: "MODEL:QUERY", model: "photo", payload: { opts: {} } } });
+      await until(() => sent.some((message) => message.id === "q3"));
+      const after = answer("q3");
+      const rows = /** @type {Record<string, unknown>[]} */ (/** @type {Record<string, unknown>} */ (after?.value)["rows"]);
+      assert.ok(rows.some((entry) => entry["id"] === row.id), "the new row is in the app's next query");
+      await photoModel.remove(row.id);
+    } finally {
+      host.forget("rows-demo");
+      await act("apps.uninstall", { id: "rows-demo" });
     }
   });
 

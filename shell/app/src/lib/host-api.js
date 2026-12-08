@@ -65,6 +65,7 @@ export const CAPABILITIES = Object.freeze({
   "terminal.write": "terminal",
   "terminal.resize": "terminal",
   "terminal.close": "terminal",
+  "stores.request": null,
 });
 
 /**
@@ -82,6 +83,7 @@ export const METHOD_LEVELS = Object.freeze({
   "terminal.write": 2,
   "terminal.resize": 2,
   "terminal.close": 2,
+  "stores.request": 2,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -258,6 +260,8 @@ const isSessionId = (value) => typeof value === "string" && SESSION_ID.test(valu
  * @returns {string | null}
  */
 export const argumentError = (method, args) => {
+  if (method === "stores.request")
+    return args.length === 1 && typeof args[0] === "object" && args[0] !== null ? null : "stores.request takes one rpc frame";
   if (method === "notify") {
     const read = readNotify(args);
     return "error" in read ? read.error : null;

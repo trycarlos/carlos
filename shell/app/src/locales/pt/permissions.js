@@ -19,4 +19,6 @@ export default {
   "files:downloads": { name: "Seus downloads", sentence: "abrir seus downloads" },
   "contacts:read": { name: "Seus contatos", sentence: "ler seus contatos" },
   "contacts:write": { name: "Seus contatos", sentence: "alterar seus contatos" },
+  "photos:read": { name: "Suas fotos", sentence: "ler suas fotos" },
+  "photos:write": { name: "Suas fotos", sentence: "alterar suas fotos" },
 };
