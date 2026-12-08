@@ -87,6 +87,22 @@ const FAKE_CHPASSWD = `#!/bin/sh
 exit 0
 `;
 
+// A made-up wget: the repository holds a package when FAKE_WGET_HAS names its file.
+const FAKE_WGET = `#!/bin/sh
+out=
+url=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -O) out=$2; shift 2 ;;
+    -q) shift ;;
+    *) url=$1; shift ;;
+  esac
+done
+[ -n "\${FAKE_WGET_LOG:-}" ] && printf '%s\\n' "$url" >> "$FAKE_WGET_LOG"
+case " \${FAKE_WGET_HAS:-} " in *" \${url##*/} "*) printf 'a package\\n' > "$out"; exit 0 ;; esac
+exit 1
+`;
+
 const FAKE_PASSWD = `#!/bin/sh
 [ -n "\${FAKE_PASSWD_LOG:-}" ] && printf '%s\\n' "$*" >> "$FAKE_PASSWD_LOG"
 exit 0
@@ -118,6 +134,7 @@ const makeTree = (): Tree => {
   writeFileSync(join(bin, "cryptpw"), FAKE_CRYPTPW, { mode: 0o755 });
   writeFileSync(join(bin, "chpasswd"), FAKE_CHPASSWD, { mode: 0o755 });
   writeFileSync(join(bin, "passwd"), FAKE_PASSWD, { mode: 0o755 });
+  writeFileSync(join(bin, "wget"), FAKE_WGET, { mode: 0o755 });
   writeFileSync(shadow, "user::0:0:::::\n");
   writeFileSync(userFile, "user\n");
   const env: NodeJS.ProcessEnv = {
@@ -190,8 +207,8 @@ const makeTree = (): Tree => {
   };
 };
 
-const run = (tree: Tree, verb: string): void => {
-  const result = spawnSync("sh", [handler, "n", tree.requests, verb], { env: tree.env, encoding: "utf8" });
+const run = (tree: Tree, verb: string, env: NodeJS.ProcessEnv = {}): void => {
+  const result = spawnSync("sh", [handler, "n", tree.requests, verb], { env: { ...tree.env, ...env }, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 };
 
@@ -260,6 +277,34 @@ describe("carlos-root", () => {
       assert.equal(state?.["previous"], "0.2.0-r13");
       assert.equal(state?.["available"], "0.2.0-r14");
       assert.deepEqual(state?.["changes"], [{ name: "carlos", from: "0.2.0-r13", to: "0.2.0-r14" }]);
+    });
+  });
+
+  it("keeps the previous package from apk's cache under its hashed name", () => {
+    withTree((tree) => {
+      writeFileSync(tree.env.FAKE_APK_INFO ?? "", "carlos-0.3.5-r0\n");
+      writeFileSync(tree.env.FAKE_APK_LIST ?? "", "carlos-0.3.5-r0 aarch64 {carlos} (MIT) [installed]\n");
+      writeFileSync(tree.env.FAKE_APK_VERSION ?? "", "carlos-0.3.5-r0 < 0.3.6-r0 carlos\n");
+      writeFileSync(join(tree.cache, "carlos-0.3.5-r0.1a2b3c4d.apk"), "the old package\n");
+      run(tree, "install");
+      assert.equal(existsSync(join(tree.previous, "carlos-0.3.5-r0.apk")), true);
+      assert.equal(tree.state()?.["previous"], "0.3.5-r0");
+    });
+  });
+
+  it("downloads the previous package from carlOS's repository when apk has none, signature checked", () => {
+    withTree((tree) => {
+      writeFileSync(tree.repositories, "https://dl-cdn.alpinelinux.org/alpine/v3.24/main\nhttps://packages.trycarlos.dev/alpine/v3.24/carlos\n");
+      writeFileSync(tree.env.FAKE_APK_INFO ?? "", "carlos-0.3.5-r0\n");
+      writeFileSync(tree.env.FAKE_APK_LIST ?? "", "carlos-0.3.5-r0 aarch64 {carlos} (MIT) [installed]\n");
+      writeFileSync(tree.env.FAKE_APK_VERSION ?? "", "carlos-0.3.5-r0 < 0.3.6-r0 carlos\n");
+      const log = join(tree.root, "wget.log");
+      run(tree, "install", { FAKE_WGET_HAS: "carlos-0.3.5-r0.apk", FAKE_WGET_LOG: log });
+      assert.equal(existsSync(join(tree.previous, "carlos-0.3.5-r0.apk")), true, "kept from the repository");
+      assert.equal(tree.state()?.["previous"], "0.3.5-r0");
+      assert.match(readFileSync(log, "utf8"), /^https:\/\/packages\.trycarlos\.dev\/alpine\/v3\.24\/carlos\/[a-z0-9_]+\/carlos-0\.3\.5-r0\.apk$/m);
+      assert.match(readFileSync(tree.env.FAKE_APK_LOG ?? "", "utf8"), /verify .*carlos-0\.3\.5-r0\.apk/);
+      assert.equal(existsSync(join(tree.previous, ".download")), false);
     });
   });
 

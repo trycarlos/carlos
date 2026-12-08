@@ -163,22 +163,48 @@ unpin_carlos() {
   sed -i -E 's/^(carlos(-[a-z0-9-]+)?)(><[^[:space:]]*|=[^[:space:]]*)$/\1/' "$world"
 }
 
+# Keep NAME at VERSION in previous_dir for Go back: from apk's cache (its files may carry a hash,
+# name-version.HASH.apk), else apk fetch, else straight from carlOS's repository line (the
+# repository keeps the release before the newest, scripts/build-packages), the download kept only
+# when apk verify accepts its signature. apk 3 refuses a version in fetch, so the download is what
+# works on today's phones.
+keep_package() {
+  name=$1
+  at=$2
+  for file in "$cache/$name-$at.apk" "$cache/$name-$at".*.apk; do
+    [ -f "$file" ] || continue
+    cp "$file" "$previous_dir/$name-$at.apk" && return 0
+  done
+  apk fetch -o "$previous_dir" "$name=$at" >/dev/null 2>&1 || :
+  [ -f "$previous_dir/$name-$at.apk" ] && return 0
+  arch=$(apk --print-arch 2>/dev/null || :)
+  [ -n "$arch" ] || arch=$(uname -m)
+  download=$previous_dir/.download
+  for repo in $(grep -E '^https?://[^[:space:]]*/carlos(/testing)?/?$' "$repositories" 2>/dev/null); do
+    rm -rf "$download" && mkdir -p "$download"
+    if wget -q -O "$download/$name-$at.apk" "${repo%/}/$arch/$name-$at.apk" 2>/dev/null \
+        && apk verify "$download/$name-$at.apk" >/dev/null 2>&1; then
+      mv "$download/$name-$at.apk" "$previous_dir/$name-$at.apk"
+      rm -rf "$download"
+      return 0
+    fi
+  done
+  rm -rf "$download"
+  return 1
+}
+
 do_install() {
   version=$(installed_carlos)
   previous=""
   if [ -n "$version" ]; then
     # carlOS's packages as installed now, together (carlos-autologin and carlos-release follow
-    # carlos's version): from apk's cache, where carlos-apk-cache leaves them, else the repository.
+    # carlos's version), kept for Go back (keep_package).
     mkdir -p "$previous_dir"
     rm -f "$previous_dir"/*.apk
     for name in carlos carlos-autologin carlos-release; do
       at=$(apk list --installed "$name" 2>/dev/null | awk -v n="$name" '{ v = $1; sub("^" n "-", "", v); print v; exit }')
       [ -n "$at" ] || continue
-      if [ -f "$cache/$name-$at.apk" ]; then
-        cp "$cache/$name-$at.apk" "$previous_dir/"
-      else
-        apk fetch -o "$previous_dir" "$name=$at" >/dev/null 2>&1 || :
-      fi
+      keep_package "$name" "$at" || :
     done
     [ -f "$previous_dir/carlos-$version.apk" ] && previous=$version
   fi

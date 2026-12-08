@@ -8,11 +8,13 @@
 keep=""
 for name in carlos carlos-autologin carlos-release; do
   version=$(apk list --installed "$name" 2>/dev/null | awk -v n="$name" '{ v = $1; sub("^" n "-", "", v); print v; exit }')
-  [ -n "$version" ] && keep="$keep $name-$version.apk"
+  [ -n "$version" ] && keep="$keep $name-$version"
 done
+# apk names a cached package name-version.HASH.apk (or name-version.apk): kept either way.
 for file in /var/cache/apk/*.apk; do
   [ -e "$file" ] || continue
   base=${file##*/}
-  case " $keep " in *" $base "*) continue ;; esac
+  stem=${base%.apk}
+  case " $keep " in *" $stem "*|*" ${stem%.*} "*) continue ;; esac
   rm -f "$file"
 done

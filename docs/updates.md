@@ -93,13 +93,18 @@ epoch. A malformed or missing file reads as idle, with no changes and no previou
 
 ## Rollback
 
-Before an install that upgrades `carlos`, the handler learns the installed version (`apk info -v
-carlos`), clears `/var/lib/carlos-root/previous/`, and keeps that one package there: from
-`/var/cache/apk` when it is still there, else `apk fetch -o` it from the signed repository. Only
-the last previous package is kept (`carlos-apk-cache` otherwise empties the apk cache after every
-transaction). `rollback` runs `apk add /var/lib/carlos-root/previous/carlos-<v>.apk`: signatures
-are still checked against `/etc/apk/keys/carlos-packages.rsa.pub`, so neither the fetch nor the
-rollback needs `--allow-untrusted`, and the used file is removed.
+Before an install that upgrades `carlos`, the handler learns the installed version (`apk list
+--installed`), clears `/var/lib/carlos-root/previous/`, and keeps carlos, carlos-autologin and
+carlos-release at that version there (`keep_package`): from `/var/cache/apk` when apk left them
+(as `name-version.apk` or `name-version.HASH.apk`; `carlos-apk-cache` empties the rest of the cache
+after every transaction), else `apk fetch`, else downloaded from carlOS's repository line with
+`wget` and kept only when `apk verify` accepts its signature. apk 3 refuses a version in `fetch`,
+so on today's phones the download is the path that works, and it works because the published
+repository keeps the release before the newest beside it (`scripts/build-packages`); until 0.3.6 it
+held only the newest, and Go back never had a version to go back to. `rollback` runs `apk add
+/var/lib/carlos-root/previous/carlos-<v>.apk`: signatures are still checked against
+`/etc/apk/keys/carlos-packages.rsa.pub`, so the rollback needs no `--allow-untrusted`, and the
+used file is removed.
 
 The limit is deliberate: *only the `carlos` package* goes back, not Alpine's or postmarketOS's
 packages that the same install upgraded. A bad Alpine package is undone by installing its older
