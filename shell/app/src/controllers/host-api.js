@@ -66,6 +66,7 @@ import windows from "./windows.js";
  *   token: string,
  *   port: Port,
  *   deliver: (frame: Record<string, unknown>) => void,
+ *   resumed: boolean,
  *   stops: Array<{ dispose: () => void }>,
  *   events: { pin: Emitter<unknown>, wake: Emitter<unknown> } | null,
  * }} HostSession
@@ -168,9 +169,10 @@ class HostApi extends Controller {
    * @param {FrameElement} frame
    * @param {string} origin
    * @param {(frame: unknown) => void} [send]
+   * @param {boolean} [resumed] the frame started by waking an asleep window
    * @returns {{ token: string, scripts: unknown[] }}
    */
-  open(record, frame, origin, send) {
+  open(record, frame, origin, send, resumed = false) {
     const token = newToken();
     const post = send ?? ((message) => {
       if (typeof frame.executeScript !== "function") return;
@@ -205,6 +207,7 @@ class HostApi extends Controller {
           listener({ data: message });
         } catch {}
       },
+      resumed,
       stops: [],
       events: null,
     };
@@ -390,6 +393,8 @@ class HostApi extends Controller {
         capabilities: [...(apps.byId(session.record.id)?.granted ?? session.record.granted)],
         api: apiOf(session.record),
         served: API_LEVEL,
+        window: windowId(session.record.id),
+        resumed: session.resumed,
       };
     else if (method === "lock.info") {
       /** @type {boolean} */

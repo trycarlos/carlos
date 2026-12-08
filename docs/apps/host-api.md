@@ -28,7 +28,7 @@ Every kind may call these, lock screens, homes and keyboards included.
 
 | Method | Level | Permission | Arguments | Answers |
 |---|---|---|---|---|
-| `app.info` | 1 | None | Takes no arguments. | `{ id, name, version, capabilities, api, served }`: the app's record, the capabilities it was granted, the API level it named and the level carlOS serves. |
+| `app.info` | 1 | None | Takes no arguments. | `{ id, name, version, capabilities, api, served, window, resumed }`: the app's record, the capabilities it was granted, the API level it named, the level carlOS serves, the window it is in and whether this frame started by waking an asleep window. |
 
 ## apps
 

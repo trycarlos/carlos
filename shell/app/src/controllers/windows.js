@@ -17,7 +17,7 @@ import { appById } from "../lib/apps.js";
 /**
  * An open window. On a phone each is the whole screen and only the one in front shows; on a
  * desktop it is placed, sized, maximised or minimised.
- * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, z: number, x: number, y: number, width: number, height: number, route?: string }} Win
+ * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, asleep?: boolean, z: number, x: number, y: number, width: number, height: number, route?: string | null }} Win
  */
 
 class Windows extends Controller {
@@ -115,8 +115,31 @@ class Windows extends Controller {
   /** @param {string} id */
   focus(id) {
     if (!this.list.value.some((win) => win.id === id)) return;
-    this._edit(id, { minimized: false, z: ++this._z });
+    this._edit(id, { minimized: false, asleep: false, z: ++this._z });
     this.focused.value = id;
+  }
+
+  /**
+   * Let a window's frame go while it stays in the list. Never the one in front.
+   * @param {string} id
+   * @returns {boolean} whether it went to sleep
+   */
+  sleep(id) {
+    if (!id.startsWith("app:")) return false;
+    const win = this.list.value.find((entry) => entry.id === id);
+    if (win === undefined || win.asleep === true || this.front.value === id) return false;
+    this._edit(id, { asleep: true });
+    return true;
+  }
+
+  /**
+   * @param {string} id
+   * @param {string | null} route
+   */
+  setRoute(id, route) {
+    const win = this.list.value.find((entry) => entry.id === id);
+    if (win === undefined || win.route === route) return;
+    this._edit(id, { route });
   }
 
   /** @param {string} id */

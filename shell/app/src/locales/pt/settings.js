@@ -333,6 +333,9 @@ export default {
     turnOn: "Ativar",
     developer: "Opções do desenvolvedor",
     developerCaption: "Instalar um app Light de um endereço, para criar apps",
+    sleepGroup: "Memória",
+    sleepAtOnce: "Pôr os apps para dormir na hora",
+    sleepAtOnceCaption: "A janela de cada app dorme assim que você sai dela, para você ver se ela volta como estava",
   },
   developer: {
     group: "Instalar de um endereço",

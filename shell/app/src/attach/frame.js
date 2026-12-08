@@ -69,13 +69,14 @@ export const frameRoute = (frame, origin, route, last) => {
  *   tabs?: WeakSet<Document>,
  *   log?: (level: string, text: string) => void,
  *   extra?: unknown[],
+ *   resumed?: boolean,
  * }} options
  * @returns {Promise<void>}
  */
 export const attachFrame = async (frame, record, options) => {
   const log = options.log ?? (() => undefined);
   if (typeof frame.executeScript === "function") {
-    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? []);
+    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false);
     return;
   }
   const tabs = options.tabs ?? new WeakSet();

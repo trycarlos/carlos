@@ -12,10 +12,11 @@ import { opensInFrame } from "../lib/browser.js";
 import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { attachFrame, frameGo, frameRoute, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
+import { attachFrame, frameGo, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
+import { commitRoute, followRoute, hasAddress, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
-import { idOfWindow, textOn, addressOf, windowId } from "../lib/installed.js";
+import { idOfWindow, textOn, windowId } from "../lib/installed.js";
 /** @import { Installed } from "../../../contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
 
@@ -24,8 +25,6 @@ class AppSite extends View {
   _appId = null;
   /** @type {string | null} */
   _origin = null;
-  /** The address the frame was last sent to. */
-  _address = "";
   /** The frames mounted. @type {WeakSet<Element>} */
   _mounted = new WeakSet();
   _accessed = /** The frames wired to the broker. @type {WeakSet<Element>} */ (new WeakSet());
@@ -44,7 +43,7 @@ class AppSite extends View {
     const route = effect(() => {
       const win = windows.list.value.find((entry) => entry.id === id);
       const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
-      if (this._origin !== null && frame !== null && this._mounted.has(frame)) this._address = frameRoute(frame, this._origin, win?.route ?? null, this._address);
+      if (this._origin !== null && frame !== null && this._mounted.has(frame)) followRoute(this, frame, this._origin, win?.route ?? null);
     });
     this.$own(() => route.dispose());
     const record = this.record();
@@ -131,20 +130,19 @@ class AppSite extends View {
     } catch (error) {
       this._log("warn", "could not read the adapter: " + String(error));
     }
-    if (frame.isConnected && !frame.hasAttribute("src")) frame.setAttribute("src", record.entry);
+    if (frame.isConnected && !frame.hasAttribute("src")) frame.setAttribute("src", wakeAddress(record.entry, windows.list.peek().find((entry) => entry.id === windowId(record.id))?.route ?? null));
   }
 
   /** A Light app: its token and content script before it navigates, then its origin. @param {FrameElement} frame @param {Installed} record @param {string} origin @returns {Promise<void>} */
   async _mountLight(frame, record, origin) {
-    const address = addressOf(origin, windows.list.peek().find((entry) => entry.id === windowId(record.id))?.route ?? null);
-    this._address = address;
+    const address = wakeAddress(origin, windows.list.peek().find((entry) => entry.id === windowId(record.id))?.route ?? null);
     let patterns = ["http://*/*", "https://*/*"];
     try {
       patterns = [new URL(origin).origin + "/*"];
     } catch {}
     const fields = [...fieldScripts(this._fieldToken(frame), patterns), ...accessScripts(this._fieldToken(frame), patterns)];
     this._access(frame, record, origin);
-    await attachFrame(frame, record, { origin: address, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields });
+    await attachFrame(frame, record, { origin: address, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields, resumed: hasAddress(this) });
   }
 
   /** @param {Element} frame @returns {string} */
@@ -189,6 +187,7 @@ class AppSite extends View {
   render() {
     const record = this.record();
     if (record === null) return nothing;
+    if (windows.list.value.find((entry) => entry.id === windowId(record.id))?.asleep === true) return html`<div class="view"></div>`;
     this.style.setProperty("--carlos-app-color", record.color.length > 0 ? record.color : "var(--color-surface)");
     this.style.setProperty("--carlos-app-fg", textOn(record.color));
     if (record.kind === "light") {
@@ -203,6 +202,7 @@ class AppSite extends View {
         "@loadstart": () => this._log("info", "loading " + origin),
         "@loadstop": () => this._log("info", "loaded " + origin),
         "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
+        "@loadcommit": (/** @type {Event} */ event) => commitRoute(this, event, record, this._origin),
         "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
       }, nothing);
     }
@@ -214,6 +214,7 @@ class AppSite extends View {
         "@loadstart": () => this._log("info", "loading " + record.entry),
         "@loadstop": () => this._log("info", "loaded " + record.entry),
         "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
+        "@loadcommit": (/** @type {Event} */ event) => commitRoute(this, event, record, null),
         "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
       }, nothing);
     if (opensInFrame(record.entry, FRAMEABLE_HOSTS))

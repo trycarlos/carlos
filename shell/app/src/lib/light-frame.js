@@ -17,12 +17,13 @@ import host from "../controllers/host-api.js";
  * @param {WeakSet<Element>} attached
  * @param {(level: string, text: string) => void} log
  * @param {unknown[]} [extra] more content scripts, given before it navigates too
+ * @param {boolean} [resumed] the window was asleep and this frame is its waking
  * @returns {Promise<void>}
  */
-export const attachLightFrame = async (frame, record, origin, attached, log, extra = []) => {
+export const attachLightFrame = async (frame, record, origin, attached, log, extra = [], resumed = false) => {
   if (attached.has(frame)) return;
   attached.add(frame);
-  const session = host.open(record, frame, origin);
+  const session = host.open(record, frame, origin, undefined, resumed);
   const scripts = [...session.scripts, ...extra, ...noMenuScripts()];
   if (typeof frame.addContentScripts === "function" && scripts.length > 0)
     try {

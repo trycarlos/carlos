@@ -3,7 +3,7 @@ import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import apps from "../controllers/apps.js";
 import settings from "../controllers/settings.js";
-import { button, endBox, group, item } from "./carlos-settings-parts.js";
+import { button, endBox, group, item, toggle } from "./carlos-settings-parts.js";
 
 class SettingsDeveloper extends View {
   render() {
@@ -32,6 +32,9 @@ class SettingsDeveloper extends View {
         : group(t("settings.developer.appsGroup"), installed.map((entry) =>
             item(entry.name, entry.entry, endBox(button(t("settings.developer.reinstall"), () => void settings.installDeveloper(entry.entry), { disabled: settings.developerBusy.value }))),
           ))}
+      ${group(t("settings.developer.sleepGroup"), [
+        item(t("settings.developer.sleepAtOnce"), t("settings.developer.sleepAtOnceCaption"), endBox(toggle(settings.sleepAtOnce.value, t("settings.developer.sleepAtOnce"), false, () => void settings.setSleepAtOnce(!settings.sleepAtOnce.value)))),
+      ])}
     `;
   }
 }

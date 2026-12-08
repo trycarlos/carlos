@@ -53,7 +53,7 @@ const build = (api, permissions) => {
   };
 
   const ANSWERS = {
-    "app.info": "`{ id, name, version, capabilities, api, served }`: the app's record, the capabilities it was granted, the API level it named and the level carlOS serves.",
+    "app.info": "`{ id, name, version, capabilities, api, served, window, resumed }`: the app's record, the capabilities it was granted, the API level it named, the level carlOS serves, the window it is in and whether this frame started by waking an asleep window.",
     "system.battery": "`{ present, level, charging }`: the battery; also mirrored as `system.battery`.",
     "system.network": "`{ online, wifi, cell }`: the network.",
     notify: "`null`: the notification is shown as the app's.",

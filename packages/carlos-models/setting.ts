@@ -29,6 +29,8 @@ const setting = defineModel("setting", {
   quiet: T.boolean({ defaultValue: false }),
   devMenu: T.boolean({ defaultValue: false }),
   stayAwake: T.boolean({ defaultValue: false }),
+  /** Developer: an app's window sleeps as soon as it leaves the front, to prove it comes back as it was. */
+  sleepAtOnce: T.boolean({ defaultValue: false }),
   textSize: T.string({ defaultValue: "default" }),
   navButtons: T.string({ defaultValue: "spread" }),
   /** The interface's language: "en" or "pt" (Brazilian Portuguese). */

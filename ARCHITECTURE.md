@@ -181,7 +181,13 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   ones. Start, All apps, Search, the taskbar, the switcher, the desktop Start and the Browser's new
   tab read it; no list of apps or sites is written in a view.
 - **Windows.** A shell app's window is its id, drawing `carlos-app-<id>`; an installed app's is
-  `app:<id>`, drawing `carlos-app-site`. On a phone every window is the whole screen and the bars
+  `app:<id>`, drawing `carlos-app-site`. An installed app's window may also sleep
+  (`controllers/sleep.js`): it stays in the list and the switcher, but its view draws no frame until
+  it is in front again, when the frame starts at the route kept from its top-level loads
+  (`attach/app-route.js`). The backend's `memory` event puts the least recently used to sleep on
+  "low", one at a time, and every one that may sleep on "critical", never the front; Settings ›
+  Developer's "Put apps to sleep at once" does it as each leaves the front. On a phone every window
+  is the whole screen and the bars
   follow what the app declares, never what is on the screen (`src/lib/bars.js`): a shell app runs
   edge to edge, its lists ending with the navigation bar's room (`--layout-navbar-clear`) and its
   command bars above it, the buttons on a scrim of its ground (`--carlos-app-end`), the status bar
@@ -320,7 +326,8 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   capability, which the permission broker decides (it may ask the person). The values a frame follows are mirrors the
   shell owns (`system.battery`, the lock's and the home's values below), the occurrences relayed
   events. Every frame view (an app's window, a Browser tab, a component's frame) attaches a frame the same way (`attachFrame`). The methods:
-  `app.info` (always), `system.battery` (`system:battery`; `{ present, level, charging }`, also
+  `app.info` (always; its `window` says which window the frame is in and its `resumed` whether the
+  frame started by waking a sleeping one), `system.battery` (`system:battery`; `{ present, level, charging }`, also
   mirrored), `system.network` (`system:network`; `{ online, wifi, cell }`), `notify`
   (`notifications`; a title and a body shown as the app's notification). Anything else is refused
   with a plain reason. `shell/test/light-app.e2e.test.ts` runs the whole chain in Chromium.

@@ -333,6 +333,9 @@ export default {
     turnOn: "Turn on",
     developer: "Developer options",
     developerCaption: "Install a Light app from an address, for making apps",
+    sleepGroup: "Memory",
+    sleepAtOnce: "Put apps to sleep at once",
+    sleepAtOnceCaption: "Every app's window sleeps as soon as you leave it, so you can check it comes back as it was",
   },
   developer: {
     group: "Install from an address",

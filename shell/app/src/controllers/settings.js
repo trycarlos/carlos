@@ -110,6 +110,8 @@ class Settings extends Controller {
   developerAddress = signal("");
   developerBusy = signal(false);
   developerError = signal("");
+  /** Developer: put every app's window to sleep as soon as it leaves the front. */
+  sleepAtOnce = computed(() => preferences.saved.value?.sleepAtOnce === true);
 
   uptime = 0;
   uptimeAt = 0;
@@ -161,6 +163,11 @@ class Settings extends Controller {
    */
   deviceError(area, name) {
     return this.failures.value.get(area) ?? device.readings[name].value.error;
+  }
+
+  /** @param {boolean} on */
+  setSleepAtOnce(on) {
+    return preferences.save({ sleepAtOnce: on });
   }
 
   /**
