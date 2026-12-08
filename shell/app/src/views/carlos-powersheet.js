@@ -46,7 +46,7 @@ class PowerSheetView extends View {
     const locked = lock.locked.value;
     return html`
       <div class="power-scrim" @click=${() => power.closeSheet()}></div>
-      <div class="power-card" role="dialog" aria-label=${t("shell.power.title")}>
+      <div class="power-card on-layer" role="dialog" aria-label=${t("shell.power.title")}>
         ${tile("lock", t("shell.power.lock"), "lock", () => { power.closeSheet(); lock.lock(); }, locked)}
         ${tile("user", t("shell.power.signOut"), "", () => void power.signOut(), locked)}
         ${tile("reload", t("shell.power.restart"), "restart", () => void power.restart(), false)}

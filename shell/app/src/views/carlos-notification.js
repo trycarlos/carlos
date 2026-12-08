@@ -50,6 +50,7 @@ class NotificationBanner extends NotificationBase {
     if (notice === null) return nothing;
     return html`
       <carlos-notice
+        class="on-layer"
         variant="banner"
         .app=${notice.record}
         .appId=${notice.app}

@@ -31,7 +31,7 @@
   grid-auto-rows: var(--carlos-power-tile);
   gap: var(--layout-tile-gap);
   padding: var(--layout-tile-gap);
-  background: var(--color-surface);
+  background: var(--color-layer, var(--color-surface));
   box-shadow: var(--shadow-4);
   opacity: 0;
   transform: scale(0.94);

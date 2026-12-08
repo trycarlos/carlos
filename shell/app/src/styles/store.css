@@ -405,7 +405,7 @@ carlos-store-tile .store-tile {
   flex-direction: column;
   min-width: 220px;
   padding: 6px;
-  background: var(--color-chrome);
+  background: var(--color-layer, var(--color-chrome));
   box-shadow: var(--shadow-3);
 }
 :where(carlos-store-installed, carlos-store-installed *).store-menu button {

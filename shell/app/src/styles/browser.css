@@ -325,7 +325,7 @@
   width: 420px;
   max-height: calc(100% - 70px);
   overflow-y: auto;
-  background: var(--color-chrome);
+  background: var(--color-layer, var(--color-chrome));
   box-shadow: var(--shadow-3);
 }
 :where(carlos-browser-downloads, carlos-browser-downloads *).fly-head {

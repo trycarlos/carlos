@@ -1,2 +1,7 @@
 /* notifications: the banner's card is the `carlos-notice` tag's (`@carlos/ui/notice`); this sheet
-   keeps only the shell's own part, if any. */
+   keeps only the shell's own part, if any. The banner comes up over the screen, so its host carries
+   `.on-layer` (styles/notifications.css needs the card itself to paint the layer colour, since the
+   host is `display: contents`). */
+:where(carlos-notification, carlos-notification *) carlos-notice.on-layer .notification-banner {
+  background: var(--color-layer, var(--color-raised));
+}

@@ -65,7 +65,7 @@ export default defineComponent({
     return html`
       <div part="carlos-sheet-overlay">
         <div part="carlos-sheet-scrim" @click=${() => this._close()}></div>
-        <div part="carlos-sheet-panel">
+        <div class="on-layer" part="carlos-sheet-panel">
           ${this.grip === true ? html`<div part="carlos-sheet-grip"></div>` : nothing}
           ${this.title ? html`<div part="carlos-sheet-title">${this.title.split(/(?=”)/).map((part) => part)}</div>` : nothing}
           ${this.caption ? html`<div part="carlos-sheet-caption">${this.caption}</div>` : nothing}

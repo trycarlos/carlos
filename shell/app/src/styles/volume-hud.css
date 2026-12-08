@@ -15,7 +15,7 @@ carlos-volume-hud {
   gap: 10px;
   width: 48px;
   padding: 12px 0;
-  background: var(--color-chrome);
+  background: var(--color-layer, var(--color-chrome));
   color: var(--text-color);
   box-shadow: var(--shadow-4);
   animation: volume-hud-in var(--motion-enter, 160ms) var(--motion-ease, ease-out);

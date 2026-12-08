@@ -6,6 +6,85 @@
   display: none;
 }
 
+/*
+ * .on-layer: a surface that comes up over the screen (a sheet, a menu, a notification, quick
+ * settings, the volume HUD). It paints itself with the theme's second colour, --color-layer, and
+ * re-maps Light's tokens inside it so every nested component (lc-*, the Settings parts' buttons,
+ * inputs, toggles, segmented controls) follows the layer without per-component rules. The
+ * --layer-*-fallback aliases are captured on the surface before the re-map, so a theme without
+ * the layer roles keeps today's look; each map reads its layer role with a second fallback too.
+ *
+ * Light's own components are dressed by the theme's lc.* groups, whose colours are fixed values
+ * on :root; those are re-mapped as well, to the same layer roles, so an input, switch or segment
+ * drawn on the layer does not keep the ground's fill.
+ */
+.on-layer {
+  --layer-text-fallback: var(--text-color);
+  --layer-text-secondary-fallback: var(--text-secondary);
+  --layer-text-muted-fallback: var(--text-muted);
+  --layer-primary-fallback: var(--color-primary);
+  --layer-on-primary-fallback: var(--color-on-primary);
+  --layer-surface-fallback: var(--color-surface);
+  --layer-chrome-fallback: var(--color-chrome);
+  --layer-raised-fallback: var(--color-raised);
+  --layer-field-fallback: var(--color-field);
+  --layer-hover-fallback: var(--color-hover);
+  --layer-border-fallback: var(--border-color);
+  --layer-lc-switch-thumb-checked-fallback: var(--lc-switch-thumb-checked-background);
+  background: var(--color-layer, var(--color-chrome));
+  color: var(--color-layer-text, var(--layer-text-fallback));
+}
+
+.on-layer *:not(.on-layer) {
+  --text-color: var(--color-layer-text, var(--layer-text-fallback));
+  --text-secondary: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --text-muted: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --color-primary: var(--color-layer-primary, var(--layer-primary-fallback));
+  --color-on-primary: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --color-surface: var(--color-layer-quiet, var(--layer-surface-fallback));
+  --color-chrome: var(--color-layer-quiet, var(--layer-chrome-fallback));
+  --color-raised: var(--color-layer-quiet, var(--layer-raised-fallback));
+  --color-field: var(--color-layer-quiet, var(--layer-field-fallback));
+  --color-hover: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --border-color: var(--color-layer-quiet, var(--layer-border-fallback));
+  --lc-switch-track-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-switch-checked-track-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-switch-thumb-background: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-switch-thumb-checked-background: var(--color-on-layer-primary, var(--layer-lc-switch-thumb-checked-fallback));
+  --lc-segmented-track-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-segmented-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-segmented-hover-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-segmented-hover-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-segmented-selected-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-segmented-selected-color: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --lc-input-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-input-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-input-placeholder-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-input-focus-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-search-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-search-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-search-icon-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-search-placeholder: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-button-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-button-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-button-default-hover-background: var(--color-layer-quiet, var(--layer-chrome-fallback));
+  --lc-button-primary-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-button-primary-border-color: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-button-primary-color: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --lc-button-primary-hover-background: var(--color-layer-primary, var(--color-primary-light));
+  --lc-button-primary-hover-border-color: var(--color-layer-primary, var(--color-primary-light));
+  --lc-slider-fill-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-slider-track-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-empty-state-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-list-row-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-list-row-hint-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-list-row-meta-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-list-row-hover-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-setting-row-background: var(--color-layer-quiet, var(--layer-raised-fallback));
+  --lc-setting-row-label-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-setting-row-description-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+}
+
 :where(.carlos-sheet, carlos-sheet) [part~=carlos-sheet-overlay] {
   position: absolute;
   inset: 0;
@@ -32,7 +111,7 @@
   margin: var(--carlos-sheet-margin, 0);
   padding: var(--carlos-sheet-padding, 20px);
   overflow-y: auto;
-  background: var(--carlos-sheet-background, var(--color-chrome));
+  background: var(--carlos-sheet-background, var(--color-layer, var(--color-chrome)));
   border-radius: var(--carlos-sheet-border-radius, 0);
   box-shadow: var(--carlos-sheet-shadow, var(--shadow-4));
   animation: var(--carlos-sheet-animation, none);

@@ -40,7 +40,7 @@ class QuickView extends QuickBase {
   _dragged = false;
 
   connected() {
-    this.classList.add("quicksettings");
+    this.classList.add("quicksettings", "on-layer");
     this.id = "quicksettings";
     const follow = effect(() => {
       const pulled = quick.pulled.value;

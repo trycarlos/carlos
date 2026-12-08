@@ -15,7 +15,7 @@ class BrowserDownloads extends View.props({
   render() {
     const items = this.items;
     return html`
-      <div class="fly" ?hidden=${!this.open}>
+      <div class="fly on-layer" ?hidden=${!this.open}>
         <div class="fly-head">
           <span>${t("browser.downloads.title")}</span>
           <span class="fly-open" role="button" @click=${() => this.$emit("carlos-browser-downloads", { type: "open-folder" })}>${t("browser.downloads.openFolder")}</span>

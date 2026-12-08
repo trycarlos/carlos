@@ -41,7 +41,7 @@ class StoreInstalled extends View {
     const installs = record.uses.filter((permission) => permission !== "notifications" && permissionOf(permission)?.kind === "install");
     const asked = askedUses(record.uses);
     return html`<div class="store-menu-scrim" @click=${() => store.closeMenu()}></div>
-      <div class="store-menu" role="menu" aria-label=${entry.name}>
+      <div class="store-menu on-layer" role="menu" aria-label=${entry.name}>
         <button type="button" role="menuitem" @click=${() => store.openInstalled(entry.id)}>${t("store.installed.open")}</button>
         <button type="button" role="menuitem" @click=${() => void store.toggleNotifications(record)}>${record.notifications ? t("store.installed.notificationsOff") : t("store.installed.notificationsOn")}</button>
         ${installs.length === 0 && asked.length === 0 ? nothing : html`<div class="store-menu-label">${t("store.installed.permissions")}</div>`}

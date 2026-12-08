@@ -22,7 +22,7 @@
   flex-direction: column;
   overflow: hidden;
   padding: calc(var(--carlos-status, 24px) + 4px) var(--layout-margin) calc(var(--layout-navbar-clear) + 16px);
-  background: var(--canvas-background);
+  background: var(--color-layer, var(--canvas-background));
   color: var(--text-color);
   font: var(--font-body);
   /* Closed above the screen; a finger moves it (pulled down from the status bar, pushed back up

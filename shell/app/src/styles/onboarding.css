@@ -258,7 +258,7 @@
   --carlos-sheet-max-height-compact: 72%;
   --carlos-sheet-padding: 16px;
   --carlos-sheet-padding-compact: 16px;
-  --carlos-sheet-background: var(--color-surface);
+  --carlos-sheet-background: var(--color-layer, var(--color-surface));
   --carlos-sheet-scrim-background: var(--carlos-onboarding-sheet-scrim);
   --carlos-sheet-shadow: none;
   --carlos-sheet-border-radius: 12px 12px 0 0;

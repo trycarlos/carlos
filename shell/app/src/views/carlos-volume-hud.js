@@ -8,7 +8,7 @@ class VolumeHudView extends View {
     const shown = volumeHud.shown.value;
     if (shown === null) return nothing;
     return html`
-      <div class="volume-hud" role="status" aria-label=${shown.muted ? t("shell.volume.off") : t("shell.volume.level", { level: shown.level })}>
+      <div class="volume-hud on-layer" role="status" aria-label=${shown.muted ? t("shell.volume.off") : t("shell.volume.level", { level: shown.level })}>
         <span class="volume-hud-value">${shown.muted ? "" : String(shown.level)}</span>
         <span class="volume-hud-track"><span class="volume-hud-fill" style=${"height:" + String(shown.level) + "%"}></span></span>
         <lc-icon name=${shown.muted ? "os-mute" : "os-volume"} size="20"></lc-icon>

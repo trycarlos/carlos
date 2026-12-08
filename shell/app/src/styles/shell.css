@@ -464,6 +464,11 @@ html[data-size="compact"] *::-webkit-scrollbar {
   background: transparent;
   color: var(--text-color);
 }
+/* Quick settings is on the second colour, which may be the theme's ink (Bold): the bar over it
+   takes the layer's text. */
+:where(html)[data-size="compact"] body:has(#quicksettings.open) .statusbar {
+  color: var(--color-layer-text, var(--text-color));
+}
 
 /* The navigation bar (design/GUIDELINES.md): Windows Phone's order, Back, the mustache, Search;
    transparent, as on Android: three icons sharing its width, 12 px from the sides and the bottom,
