@@ -46,6 +46,15 @@ bw /bin/sh -euc '
       CARCH=$target abuild -F checksum
       CARCH=$target abuild -F -d
     done
+    # The previous release kept beside this one (scripts/build-packages), indexed and signed with it
+    # as abuild indexes its own, so a phone can fetch the version it runs for Go back.
+    if [ -n "$(ls /work/keep/$target 2>/dev/null)" ]; then
+      cp /work/keep/$target/*.apk /work/repo/carlos/$target/
+      cd /work/repo/carlos/$target
+      apk index --quiet --output APKINDEX.tar.gz.unsigned --description carlos --rewrite-arch $target *.apk
+      abuild-sign -q -k "$key" APKINDEX.tar.gz.unsigned
+      mv APKINDEX.tar.gz.unsigned APKINDEX.tar.gz
+    fi
     ls -l /work/repo/carlos/$target
   done
 '

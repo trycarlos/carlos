@@ -25,6 +25,19 @@ for arch in aarch64 x86_64; do
   mkdir -p "$stage/cache/$arch"
   find "$out" -path "*/carlos/$arch/linux-*.apk" -exec cp {} "$stage/cache/$arch/" \; 2>/dev/null || true
 done
+# The release before this one stays in the repository beside it (carlos, carlos-autologin and
+# carlos-release at its version, a few MB): a phone's carlos-root keeps the carlOS it runs aside for
+# Settings › Updates' Go back by fetching it from the repository as it updates, and the repository
+# is the one place it is (apk keeps no copy). Only that one: older ones go.
+for arch in aarch64 x86_64; do
+  mkdir -p "$stage/keep/$arch"
+  previous=$(ls "$out/carlos/$arch" 2>/dev/null | sed -n 's/^carlos-\([0-9][^-]*-r[0-9]*\)\.apk$/\1/p' | grep -v "^$version-" | sort -V | tail -n 1)
+  [ -n "$previous" ] || continue
+  for name in carlos carlos-autologin carlos-release; do
+    [ -f "$out/carlos/$arch/$name-$previous.apk" ] && cp "$out/carlos/$arch/$name-$previous.apk" "$stage/keep/$arch/"
+  done
+  echo "$arch: keeping carlOS $previous beside $version"
+done
 cp -R packaging/apk/* "$stage/carlos/"
 cp phone/session.sh "$stage/carlos/carlos/session.sh"
 cp "$arm" "$stage/src/carlos-$version-aarch64.tar.gz"
