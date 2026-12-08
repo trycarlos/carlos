@@ -41,6 +41,7 @@ export const PERMISSIONS = Object.freeze({
   "files:downloads": Object.freeze({ id: "files:downloads", name: "Your downloads", sentence: "open your downloads", kind: "asked", sign: false }),
   "contacts:read": Object.freeze({ id: "contacts:read", name: "Your contacts", sentence: "read your contacts", kind: "asked", sign: false }),
   "contacts:write": Object.freeze({ id: "contacts:write", name: "Your contacts", sentence: "change your contacts", kind: "asked", sign: false }),
+  terminal: Object.freeze({ id: "terminal", name: "Terminal", sentence: "open a shell", kind: "install", sign: false }),
 });
 
 /**
@@ -67,7 +68,7 @@ export const ALWAYS_ALLOWED = Object.freeze(["download", "fullscreen", "clipboar
  * never gets one, and asking is refused without showing a prompt.
  * @type {ReadonlySet<string>}
  */
-export const PRIVILEGED = Object.freeze(new Set(/** @type {string[]} */ ([])));
+export const PRIVILEGED = Object.freeze(new Set(/** @type {string[]} */ (["terminal"])));
 
 /**
  * Whether carlOS offers this permission.

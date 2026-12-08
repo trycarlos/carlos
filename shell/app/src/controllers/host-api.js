@@ -38,6 +38,7 @@ import device from "./device.js";
 import homeLook from "./home-look.js";
 import keyboard from "./keyboard.js";
 import keyboardLook from "./keyboard-look.js";
+import hostTerminal from "./host-terminal.js";
 import hub from "./hub.js";
 import lock from "./lock.js";
 import language from "./language.js";
@@ -222,6 +223,10 @@ class HostApi extends Controller {
       const wake = /** @type {Emitter<unknown>} */ (event());
       session.events = { pin, wake };
       session.stops.push(relay(port, { "lock.pin": pin, "lock.wake": wake }));
+    }
+    if (record.system === true && record.uses.includes("terminal")) {
+      const events = hostTerminal.eventsOf(record.id);
+      session.stops.push(relay(port, { "terminal.data": events.data, "terminal.exit": events.exit }));
     }
     this._sessions.set(record.id, session);
     return { token, scripts: hostScripts(origin, token) };
@@ -499,6 +504,20 @@ class HostApi extends Controller {
       value = null;
     } else if (method === "keyboard.shown") {
       keyboardLook.drawn(session.record.id);
+      value = null;
+    } else if (method === "terminal.status") value = await hostTerminal.status();
+    else if (method === "terminal.open") value = await hostTerminal.open(session.record.id, /** @type {number} */ (args[0]), /** @type {number} */ (args[1]));
+    else if (method === "terminal.attach") value = hostTerminal.attach(session.record.id, /** @type {string} */ (args[0]));
+    else if (method === "terminal.write" || method === "terminal.resize" || method === "terminal.close") {
+      const id = /** @type {string} */ (args[0]);
+      if (!hostTerminal.owns(session.record.id, id)) {
+        const reason = session.record.name + " has no terminal " + id;
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      if (method === "terminal.write") await hostTerminal.write(id, /** @type {string} */ (args[1]));
+      else if (method === "terminal.resize") await hostTerminal.resize(id, /** @type {number} */ (args[1]), /** @type {number} */ (args[2]));
+      else await hostTerminal.close(id);
       value = null;
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };

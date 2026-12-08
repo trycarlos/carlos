@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   ALWAYS_ALLOWED,
   PERMISSIONS,
+  PRIVILEGED,
   SYSTEM_FEATURES,
   askedUses,
   decide,
@@ -53,7 +54,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 11);
+    assert.equal(Object.keys(PERMISSIONS).length, 12);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
@@ -63,6 +64,7 @@ describe("the permissions table", () => {
     });
     assert.equal(PERMISSIONS.notifications.kind, "install");
     assert.equal(PERMISSIONS["clipboard-read"].sign, false);
+    assert.deepEqual(PERMISSIONS.terminal, { id: "terminal", name: "Terminal", sentence: "open a shell", kind: "install", sign: false });
     assert.equal(isPermission("camera"), true);
     assert.equal(isPermission("midi"), false);
     assert.deepEqual(permissionOf("location"), PERMISSIONS.location);
@@ -128,6 +130,16 @@ describe("deciding a request", () => {
     });
     assert.equal(decide(app({ uses: ["camera"], granted: ["camera"] }), "camera", {}, privileged).verdict, "refuse");
     assert.equal(decide(app({ uses: ["camera"], system: true }), "camera", {}, privileged).verdict, "ask");
+  });
+
+  it("keeps the terminal a privileged capability", () => {
+    assert.equal(PRIVILEGED.has("terminal"), true);
+    assert.equal(PERMISSIONS.terminal.kind, "install");
+    assert.deepEqual(decide(app({ uses: ["terminal"] }), "terminal"), {
+      verdict: "refuse",
+      reason: "WhatsApp may not use terminal: only a system app may",
+    });
+    assert.equal(decide(app({ uses: ["terminal"], system: true, granted: ["terminal"] }), "terminal").verdict, "allow");
   });
 
   it("refuses a request from another origin inside the app's frame", () => {

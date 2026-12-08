@@ -8,6 +8,8 @@ import {
   MAX_ROUTE,
   MAX_TITLE,
   MAX_TYPED,
+  MAX_TERMINAL_DATA,
+  MAX_TERMINAL_SIZE,
   METHOD_LEVELS,
   argumentError,
   capabilityOf,
@@ -131,6 +133,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("lock.unlock"), true);
     assert.equal(isMethod("lock.opened"), true);
     assert.equal(isMethod("lock.shown"), true);
+    assert.equal(isMethod("terminal.status"), true);
+    assert.equal(isMethod("terminal.open"), true);
     assert.equal(isMethod("files.read"), false);
     assert.equal(capabilityOf("app.info"), null);
     assert.equal(capabilityOf("system:battery"), null);
@@ -139,15 +143,20 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("notify"), "notifications");
     assert.equal(capabilityOf("lock.info"), null);
     assert.equal(capabilityOf("lock.lines"), null);
+    for (const method of ["terminal.status", "terminal.open", "terminal.attach", "terminal.write", "terminal.resize", "terminal.close"])
+      assert.equal(capabilityOf(method), "terminal", method);
   });
 
-  it("gives every current method level 1 except apps.open's 2, and refuses a newer level unless the app names it", () => {
+  it("gives every current method level 1 except apps.open's and the terminal's 2, and refuses a newer level unless the app names it", () => {
+    const newer = new Set(["apps.open", "terminal.status", "terminal.open", "terminal.attach", "terminal.write", "terminal.resize", "terminal.close"]);
     assert.equal(API_LEVEL, 2);
     assert.equal(API_FLOOR, 1);
-    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), method === "apps.open" ? 2 : 1, method);
+    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), newer.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
+    assert.equal(refusal({ name: "Terminal", api: 1 }, "terminal.open"), "Terminal must name api 2 to use terminal.open");
+    assert.equal(refusal({ name: "Terminal", api: 2 }, "terminal.open"), null);
     const levels = { ...METHOD_LEVELS, notify: 2 };
     assert.equal(refusal({ name: "Notes", api: 1 }, "notify", levels), "Notes must name api 2 to use notify");
     assert.equal(refusal({ name: "Notes", api: 2 }, "notify", levels), null);
@@ -254,6 +263,33 @@ describe("the host API's methods and capabilities", () => {
     assert.deepEqual(readNotify([{ title: "x".repeat(MAX_TITLE + 1) }]), { error: "the title is longer than " + String(MAX_TITLE) + " characters" });
     assert.deepEqual(readNotify([{ title: "Hello", body: 7 }]), { error: "notify's body must be text" });
     assert.deepEqual(readNotify([{ title: "Hello", body: "x".repeat(MAX_BODY + 1) }]), { error: "the body is longer than " + String(MAX_BODY) + " characters" });
+  });
+
+  it("checks the terminal's sessions, sizes and text", () => {
+    const sizeError = "1 to " + String(MAX_TERMINAL_SIZE);
+    assert.equal(argumentError("terminal.status", []), null);
+    assert.equal(argumentError("terminal.status", [1]), "terminal.status takes no arguments");
+    assert.equal(argumentError("terminal.open", [80, 24]), null);
+    assert.equal(argumentError("terminal.open", [1, MAX_TERMINAL_SIZE]), null);
+    assert.equal(argumentError("terminal.open", [0, 24]), "terminal.open takes a column count and a row count, " + sizeError);
+    assert.equal(argumentError("terminal.open", [80, MAX_TERMINAL_SIZE + 1]), "terminal.open takes a column count and a row count, " + sizeError);
+    assert.equal(argumentError("terminal.open", [80.5, 24]), "terminal.open takes a column count and a row count, " + sizeError);
+    assert.equal(argumentError("terminal.open", ["80", 24]), "terminal.open takes a column count and a row count, " + sizeError);
+    assert.equal(argumentError("terminal.open", [80]), "terminal.open takes a column count and a row count, " + sizeError);
+    assert.equal(argumentError("terminal.attach", ["t1"]), null);
+    assert.equal(argumentError("terminal.attach", []), "terminal.attach takes a session id");
+    assert.equal(argumentError("terminal.attach", [7]), "terminal.attach takes a session id");
+    assert.equal(argumentError("terminal.attach", ["nope"]), "terminal.attach takes a session id");
+    assert.equal(argumentError("terminal.write", ["t1", "ls\n"]), null);
+    assert.equal(argumentError("terminal.write", ["t1", "x".repeat(MAX_TERMINAL_DATA)]), null);
+    assert.equal(argumentError("terminal.write", ["t1", "x".repeat(MAX_TERMINAL_DATA + 1)]), "terminal.write takes a session id and text of at most " + String(MAX_TERMINAL_DATA) + " characters");
+    assert.equal(argumentError("terminal.write", ["t1", 7]), "terminal.write takes a session id and text of at most " + String(MAX_TERMINAL_DATA) + " characters");
+    assert.equal(argumentError("terminal.write", ["t1"]), "terminal.write takes a session id and text of at most " + String(MAX_TERMINAL_DATA) + " characters");
+    assert.equal(argumentError("terminal.resize", ["t1", 80, 24]), null);
+    assert.equal(argumentError("terminal.resize", ["t1", 0, 24]), "terminal.resize takes a session id, a column count and a row count, " + sizeError);
+    assert.equal(argumentError("terminal.resize", ["t1", 80]), "terminal.resize takes a session id, a column count and a row count, " + sizeError);
+    assert.equal(argumentError("terminal.close", ["t1"]), null);
+    assert.equal(argumentError("terminal.close", []), "terminal.close takes a session id");
   });
 
   it("lets every other method take no arguments", () => {

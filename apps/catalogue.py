@@ -25,10 +25,10 @@ KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
 API_LEVEL = 2
 API_FLOOR = 1
 # carlOS's own apps join this tuple as they move out of the shell; only these ids may set `system`.
-SYSTEM_APPS = ()
+SYSTEM_APPS = ("terminal",)
 # The capabilities only a system app may use; `terminal`, `files:all`, `calls` and `store` join this
 # tuple as their namespaces come (the same names as shell/app/src/lib/permissions.js PRIVILEGED).
-PRIVILEGED = ()
+PRIVILEGED = ("terminal",)
 KNOWN_USES = (
     "camera",
     "microphone",
@@ -41,6 +41,7 @@ KNOWN_USES = (
     "files:downloads",
     "contacts:read",
     "contacts:write",
+    "terminal",
 )
 LIGHT_MAX_FILES = 500
 LIGHT_MAX_FILE = 5 * 1024 * 1024

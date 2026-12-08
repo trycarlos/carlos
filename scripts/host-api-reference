@@ -32,7 +32,7 @@ const namespaceOf = (method) => {
 };
 
 const build = (api, permissions) => {
-  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS } = api;
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS, MAX_TERMINAL_DATA, MAX_TERMINAL_SIZE } = api;
   const { PERMISSIONS } = permissions;
 
   const ARGUMENTS = {
@@ -50,6 +50,16 @@ const build = (api, permissions) => {
     "keyboard.type": "One string: 1 to " + MAX_TYPED + " characters.",
     "keyboard.key": "One string: one of " + list(KEYBOARD_KEYS) + ".",
     "keyboard.height": "One number: its height in pixels, 0 to 1000.",
+    "terminal.open":
+      "Two numbers: the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
+    "terminal.attach": "One string: a session id.",
+    "terminal.write":
+      "A session id, then text of at most " +
+      MAX_TERMINAL_DATA +
+      " characters.",
+    "terminal.resize":
+      "A session id, then the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
+    "terminal.close": "One string: a session id.",
   };
 
   const ANSWERS = {
@@ -85,6 +95,12 @@ const build = (api, permissions) => {
     "keyboard.key": "`null`: the named key is pressed.",
     "keyboard.height": "`null`: the keyboard's height is set.",
     "keyboard.shown": "`null`: the first frame is drawn.",
+    "terminal.status": "`{ available, mode }`: whether a shell can open, and how (`vm`, `direct` or `none`).",
+    "terminal.open": "A session id: the new pty's. Its output and its end arrive as the relayed events `terminal.data` (`{ id, data }`) and `terminal.exit` (`{ id, status }`).",
+    "terminal.attach": "`true` when the session still exists and belongs to this app, else `false`.",
+    "terminal.write": "`null`: the bytes are written to the pty.",
+    "terminal.resize": "`null`: the pty is resized.",
+    "terminal.close": "`null`: the session is closed and forgotten.",
   };
 
   const permissionOf = (id) => {
@@ -149,6 +165,13 @@ const build = (api, permissions) => {
       title: "keyboard.*",
       kinds: "Only a `keyboard` package.",
       methods: methods.filter((method) => namespaceOf(method) === "keyboard"),
+    },
+    {
+      namespace: "terminal.*",
+      title: "terminal.*",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
+      methods: methods.filter((method) => namespaceOf(method) === "terminal"),
     },
   ];
 
@@ -226,9 +249,12 @@ const build = (api, permissions) => {
     "- `apps.open` runs only from the front: `<name> may open another app only while it is in front`.",
     "- `apps.open` names no app: `carlOS has no app <id>`; with a route on a target that takes none:",
     "  `<app> takes no route`.",
+    "- `terminal.attach`, `terminal.write`, `terminal.resize` and `terminal.close` name a session",
+    "  this app did not open: `<name> has no terminal <id>`.",
     "",
     "A refusal is logged. `keyboard.type` and `keyboard.key` are never logged: a line per keystroke",
-    "would be noise, and a record of the person's typing.",
+    "would be noise, and a record of the person's typing. The data written to or read from a",
+    "terminal is never logged either.",
   );
 
   lines.push("");

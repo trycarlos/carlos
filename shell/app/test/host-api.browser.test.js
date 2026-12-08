@@ -6,6 +6,7 @@ import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import device from "../src/controllers/device.js";
 import host from "../src/controllers/host-api.js";
+import hostTerminal from "../src/controllers/host-terminal.js";
 import notifications from "../src/controllers/notifications.js";
 import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
@@ -162,6 +163,65 @@ describe("a Light app's window", () => {
     } finally {
       notifications.notify = original;
       host.forget(record.id);
+    }
+  });
+
+  it("carries a terminal's session to its owner", async () => {
+    const record = /** @type {import("../../contract.ts").Installed} */ (/** @type {unknown} */ ({
+      ...lightApp,
+      id: "terminal-demo",
+      name: "Terminal Demo",
+      entry: "https://example.com/terminal-demo/",
+      uses: ["terminal"],
+      system: true,
+      api: 2,
+      granted: ["terminal"],
+      refused: [],
+      start: false,
+      notifications: false,
+      addedAt: 0,
+      updatedAt: 0,
+    }));
+    await act("apps.install", {
+      app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record)),
+      choice: { granted: ["terminal"], refused: [], start: false, notifications: false },
+    });
+    await until(() => apps.byId("terminal-demo") !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    /** @type {string[]} */
+    const written = [];
+    const previous = hostTerminal.api;
+    hostTerminal.api = {
+      status: () => ({ available: true, mode: "vm" }),
+      open: () => "t1",
+      write: (id, data) => {
+        written.push(id + ":" + data);
+      },
+      resize: () => {},
+      close: () => {},
+    };
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (id, name, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    try {
+      ask("r1", "terminal.open", [80, 24]);
+      await until(() => sent.some((message) => message.id === "r1" && message.kind === "response"));
+      assert.equal(sent.find((message) => message.id === "r1")?.value, "t1");
+      hostTerminal.received({ id: "t1", kind: "data", data: "hello", status: 0 });
+      await until(() => sent.some((message) => message.kind === "event" && message.event === "terminal.data"));
+      assert.deepEqual(sent.find((message) => message.event === "terminal.data")?.value, { id: "t1", data: "hello" });
+      ask("r2", "terminal.write", ["t1", "ls\n"]);
+      await until(() => written.length === 1);
+      assert.deepEqual(written, ["t1:ls\n"]);
+      hostTerminal.received({ id: "t1", kind: "exit", data: "", status: 0 });
+      await until(() => sent.some((message) => message.kind === "event" && message.event === "terminal.exit"));
+      assert.deepEqual(sent.find((message) => message.event === "terminal.exit")?.value, { id: "t1", status: 0 });
+      assert.equal(hostTerminal.attach(record.id, "t1"), false);
+    } finally {
+      hostTerminal.api = previous;
+      host.forget(record.id);
+      await act("apps.uninstall", { id: "terminal-demo" });
     }
   });
 

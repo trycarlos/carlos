@@ -102,6 +102,19 @@ Only a `keyboard` package.
 | `keyboard.height` | 1 | None | One number: its height in pixels, 0 to 1000. | `null`: the keyboard's height is set. |
 | `keyboard.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn. |
 
+## terminal.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
+
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `terminal.status` | 2 | `terminal` — Terminal (install; allowed at install, not prompted) | Takes no arguments. | `{ available, mode }`: whether a shell can open, and how (`vm`, `direct` or `none`). |
+| `terminal.open` | 2 | `terminal` — Terminal (install; allowed at install, not prompted) | Two numbers: the pty's columns and rows, each 1 to 1000. | A session id: the new pty's. Its output and its end arrive as the relayed events `terminal.data` (`{ id, data }`) and `terminal.exit` (`{ id, status }`). |
+| `terminal.attach` | 2 | `terminal` — Terminal (install; allowed at install, not prompted) | One string: a session id. | `true` when the session still exists and belongs to this app, else `false`. |
+| `terminal.write` | 2 | `terminal` — Terminal (install; allowed at install, not prompted) | A session id, then text of at most 65536 characters. | `null`: the bytes are written to the pty. |
+| `terminal.resize` | 2 | `terminal` — Terminal (install; allowed at install, not prompted) | A session id, then the pty's columns and rows, each 1 to 1000. | `null`: the pty is resized. |
+| `terminal.close` | 2 | `terminal` — Terminal (install; allowed at install, not prompted) | One string: a session id. | `null`: the session is closed and forgotten. |
+
 ## Errors
 
 Every method fails with a plain `Error` whose message says why, and a refusal does nothing:
@@ -122,9 +135,12 @@ Every method fails with a plain `Error` whose message says why, and a refusal do
 - `apps.open` runs only from the front: `<name> may open another app only while it is in front`.
 - `apps.open` names no app: `carlOS has no app <id>`; with a route on a target that takes none:
   `<app> takes no route`.
+- `terminal.attach`, `terminal.write`, `terminal.resize` and `terminal.close` name a session
+  this app did not open: `<name> has no terminal <id>`.
 
 A refusal is logged. `keyboard.type` and `keyboard.key` are never logged: a line per keystroke
-would be noise, and a record of the person's typing.
+would be noise, and a record of the person's typing. The data written to or read from a
+terminal is never logged either.
 
 ## Permissions
 
@@ -144,6 +160,7 @@ never use what it does not declare.
 | `files:downloads` | Your downloads | asked | Yes, at first use | No | open your downloads |
 | `contacts:read` | Your contacts | asked | Yes, at first use | No | read your contacts |
 | `contacts:write` | Your contacts | asked | Yes, at first use | No | change your contacts |
+| `terminal` | Terminal | install | No, on at install | No | open a shell |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and
 changeable after. An `asked` permission touches the person: the install sheet lists it as
