@@ -26,6 +26,7 @@ import { hostScripts } from "../lib/host-scripts.js";
 import { backgroundFile } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
 import { homeApps, homeLive } from "../lib/home-apps.js";
+import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
 import { lockLines } from "../lib/lock-lines.js";
 import { lockMusic, musicChanged } from "../lib/lock-music.js";
@@ -50,6 +51,7 @@ import power from "./power.js";
 import start from "./start.js";
 import tasks from "./tasks.js";
 import weather from "./weather.js";
+import windows from "./windows.js";
 
 /** @import { Installed } from "../../../contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -434,6 +436,40 @@ class HostApi extends Controller {
           throw new Error(reason);
         }
         void apps.open(id);
+      } else {
+        this._log(session, method, "no app " + id);
+        throw new Error("carlOS has no app " + id);
+      }
+      value = null;
+    } else if (method === "apps.open") {
+      const id = /** @type {string} */ (args[0]);
+      const route = args.length === 2 ? /** @type {string} */ (args[1]) : undefined;
+      if (windows.front.value !== windowId(session.record.id)) {
+        const reason = session.record.name + " may open another app only while it is in front";
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
+      const shell = record === undefined ? appById(id) : null;
+      if (shell !== null) {
+        if (route !== undefined) {
+          const reason = shell.name + " takes no route";
+          this._log(session, method, reason);
+          throw new Error(reason);
+        }
+        start.launch(id);
+      } else if (record !== undefined) {
+        if (!servesApi(record)) {
+          const reason = record.name + " needs api " + String(apiOf(record)) + ", but this carlOS serves api " + String(API_LEVEL);
+          this._log(session, method, reason);
+          throw new Error(reason);
+        }
+        if (route !== undefined && record.kind !== "light") {
+          const reason = record.name + " takes no route";
+          this._log(session, method, reason);
+          throw new Error(reason);
+        }
+        void apps.open(id, route);
       } else {
         this._log(session, method, "no app " + id);
         throw new Error("carlOS has no app " + id);

@@ -19,7 +19,7 @@ carlOS relays. See [making.md](making.md).
 Every method is at the level in its row. An app's record names the lowest level it needs
 (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not serve.
 An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 1 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 2 or
 below its floor, level 1.
 
 ## app
@@ -29,6 +29,14 @@ Every kind may call these, lock screens, homes and keyboards included.
 | Method | Level | Permission | Arguments | Answers |
 |---|---|---|---|---|
 | `app.info` | 1 | None | Takes no arguments. | `{ id, name, version, capabilities, api, served }`: the app's record, the capabilities it was granted, the API level it named and the level carlOS serves. |
+
+## apps
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).
+
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `apps.open` | 2 | None | One string: an app's `id` (`[a-z0-9-]{1,40}`), and an optional second string: a route inside it, a path of at most 300 characters starting with `/`, without `//` at its start and without a scheme (with an optional query and hash). | `null`: the app opens, or comes to the front, at its route when it is a framed bundle. Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none. |
 
 ## system
 
@@ -111,6 +119,9 @@ Every method fails with a plain `Error` whose message says why, and a refusal do
 - The capability is not granted: `<name> may not use <capability>`. The broker may have asked
   and the person refused, or the app did not declare it in its record's `uses`.
 - `home.open` names no app: `carlOS has no app <id>`.
+- `apps.open` runs only from the front: `<name> may open another app only while it is in front`.
+- `apps.open` names no app: `carlOS has no app <id>`; with a route on a target that takes none:
+  `<app> takes no route`.
 
 A refusal is logged. `keyboard.type` and `keyboard.key` are never logged: a line per keystroke
 would be noise, and a record of the person's typing.

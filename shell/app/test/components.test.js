@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { COMPONENTS, KEYBOARD_API, folderOf, installedOf, partitionOf, servesApi, sourceOf, speaks } from "../src/lib/components.js";
+import { API_LEVEL } from "../src/lib/host-api.js";
 
 /** @import { App } from "../../contract.ts" */
 
@@ -23,7 +24,8 @@ describe("the components", () => {
   it("refuse to open an app that needs a newer api than carlOS serves", () => {
     assert.equal(servesApi(record({ kind: "light" })), true, "no api names level 1");
     assert.equal(servesApi(record({ kind: "light", api: 1 })), true);
-    assert.equal(servesApi(record({ kind: "light", api: 2 })), false);
+    assert.equal(servesApi(record({ kind: "light", api: API_LEVEL })), true);
+    assert.equal(servesApi(record({ kind: "light", api: API_LEVEL + 1 })), false);
   });
 
   it("load a package in a tab from the page's own copy of its bundle, or an absolute entry as given", () => {

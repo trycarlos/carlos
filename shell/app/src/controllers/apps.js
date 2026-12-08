@@ -75,14 +75,18 @@ class Apps extends Controller {
   }
 
   /**
-   * Opens an installed app's window, or brings it to the front when it is open.
+   * Opens an installed app's window, or brings it to the front when it is open. A route opens a
+   * framed bundle at that path inside its own origin.
    * @param {string} id
+   * @param {string} [route]
    * @returns {boolean} whether there is such an app
    */
-  open(id) {
+  open(id, route) {
     const record = this.byId(id);
     if (record === null || !servesApi(record)) return false;
-    return windows.open(windowId(id), windowEntry(record));
+    const entry = windowEntry(record);
+    if (route !== undefined) entry.route = route;
+    return windows.open(windowId(id), entry);
   }
 }
 

@@ -8,6 +8,7 @@
 import host from "../controllers/host-api.js";
 import { MESSAGE_EVENT, REQUEST_EVENT } from "../lib/host-api.js";
 import { CLIENT_CODE } from "../lib/host-scripts.js";
+import { addressOf } from "../lib/installed.js";
 import { attachLightFrame } from "../lib/light-frame.js";
 import { typeCode } from "./type.js";
 
@@ -39,6 +40,22 @@ export const noMenuScripts = () =>
   typeof document !== "undefined" && document.documentElement.dataset.size === "compact" && document.documentElement.dataset.devmenu !== "on"
     ? [{ name: "carlos-no-menu", js: { code: NO_MENU_CODE }, urlPatterns: ["http://*/*", "https://*/*"], runAt: "document-start", allFrames: true, matchAboutBlank: true }]
     : [];
+
+/**
+ * Sends a mounted frame to a route inside its origin, unless it is already there; answers the
+ * address the frame is now at.
+ * @param {FrameElement} frame
+ * @param {string} origin
+ * @param {string | null} route
+ * @param {string} last
+ * @returns {string}
+ */
+export const frameRoute = (frame, origin, route, last) => {
+  if (origin.length === 0) return last;
+  const address = addressOf(origin, route);
+  if (address !== last) frame.setAttribute("src", address);
+  return address;
+};
 
 /**
  * Opens a host session on a frame and its transport. A controlled frame gets its token, content

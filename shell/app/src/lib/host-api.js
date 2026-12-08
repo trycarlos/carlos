@@ -13,9 +13,10 @@ export const MESSAGE_EVENT = "carlos-message";
 
 export const MAX_TITLE = 120;
 export const MAX_BODY = 300;
+export const MAX_ROUTE = 300;
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 1;
+export const API_LEVEL = 2;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -26,6 +27,7 @@ export const API_FLOOR = 1;
  */
 export const CAPABILITIES = Object.freeze({
   "app.info": null,
+  "apps.open": null,
   "system.battery": "system:battery",
   "system.network": "system:network",
   "notify": "notifications",
@@ -59,10 +61,13 @@ export const CAPABILITIES = Object.freeze({
 
 /**
  * The level each method belongs to: a method is added at a level and never changed in place.
- * Every method carlOS serves today is level 1.
+ * Every method carlOS serves today is level 1, except `apps.open`, added at level 2.
  * @type {Readonly<Record<string, number>>}
  */
-export const METHOD_LEVELS = Object.freeze(Object.fromEntries(Object.keys(CAPABILITIES).map((method) => [method, 1])));
+export const METHOD_LEVELS = Object.freeze({
+  ...Object.fromEntries(Object.keys(CAPABILITIES).map((method) => [method, 1])),
+  "apps.open": 2,
+});
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
 
@@ -214,9 +219,14 @@ export const readNotify = (args) => {
   return { value: { title, body } };
 };
 
+/** The app id pattern `apps.open` and `home.open` take. */
+const APP_ID = /^[a-z0-9-]{1,40}$/;
+/** A route inside an opened app's origin: a path, with an optional query and hash, never an address. */
+const ROUTE = /^\/(?!\/)/;
+
 /**
- * Why the method's arguments are wrong, or null when they are right. Methods other than notify
- * take none.
+ * Why the method's arguments are wrong, or null when they are right. Methods other than notify,
+ * home.open, apps.open and the keyboard's take none.
  * @param {string} method
  * @param {unknown[]} args
  * @returns {string | null}
@@ -227,7 +237,14 @@ export const argumentError = (method, args) => {
     return "error" in read ? read.error : null;
   }
   if (method === "home.open")
-    return args.length === 1 && typeof args[0] === "string" && /^[a-z0-9-]{1,40}$/.test(args[0]) ? null : "home.open takes an app's id";
+    return args.length === 1 && typeof args[0] === "string" && APP_ID.test(args[0]) ? null : "home.open takes an app's id";
+  if (method === "apps.open") {
+    if ((args.length !== 1 && args.length !== 2) || typeof args[0] !== "string" || !APP_ID.test(args[0])) return "apps.open takes an app's id and an optional route";
+    if (args.length === 1) return null;
+    const route = args[1];
+    if (typeof route !== "string" || route.length > MAX_ROUTE || !ROUTE.test(route)) return "apps.open's route is a path of at most " + String(MAX_ROUTE) + " characters";
+    return null;
+  }
   if (method === "keyboard.type")
     return args.length === 1 && typeof args[0] === "string" && args[0].length > 0 && args[0].length <= MAX_TYPED ? null : "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters";
   if (method === "keyboard.key")

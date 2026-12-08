@@ -18,6 +18,7 @@ export const DEFAULT_HEIGHT = 860;
  *   width: number,
  *   height: number,
  *   maximized?: boolean,
+ *   route?: string,
  * }} WindowEntry
  */
 
@@ -62,6 +63,14 @@ export const windowEntry = (record) => ({
   width: record.window?.width ?? DEFAULT_WIDTH,
   height: record.window?.height ?? DEFAULT_HEIGHT,
 });
+
+/**
+ * Where a window's frame loads: its origin, plus the route it was opened at when it has one.
+ * @param {string} origin
+ * @param {string | null} [route]
+ * @returns {string}
+ */
+export const addressOf = (origin, route) => (route === null || route === undefined || route.length === 0 ? origin : origin.replace(/\/+$/, "") + route);
 
 /**
  * Every app people see in a list: the shell's own, then the installed ones, by name.

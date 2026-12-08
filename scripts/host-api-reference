@@ -32,7 +32,7 @@ const namespaceOf = (method) => {
 };
 
 const build = (api, permissions) => {
-  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, KEYBOARD_KEYS } = api;
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS } = api;
   const { PERMISSIONS } = permissions;
 
   const ARGUMENTS = {
@@ -43,6 +43,10 @@ const build = (api, permissions) => {
       MAX_BODY +
       " characters; optional).",
     "home.open": "One string: an app's `id` (`[a-z0-9-]{1,40}`).",
+    "apps.open":
+      "One string: an app's `id` (`[a-z0-9-]{1,40}`), and an optional second string: a route inside it, a path of at most " +
+      MAX_ROUTE +
+      " characters starting with `/`, without `//` at its start and without a scheme (with an optional query and hash).",
     "keyboard.type": "One string: 1 to " + MAX_TYPED + " characters.",
     "keyboard.key": "One string: one of " + list(KEYBOARD_KEYS) + ".",
     "keyboard.height": "One number: its height in pixels, 0 to 1000.",
@@ -71,6 +75,8 @@ const build = (api, permissions) => {
     "home.music.next": "The next song, or `null`.",
     "home.music.previous": "The previous song, or `null`.",
     "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
+    "apps.open":
+      "`null`: the app opens, or comes to the front, at its route when it is a framed bundle. Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",
     "home.search": "`null`: carlOS's search opens.",
     "home.shown": "`null`: the first frame is drawn.",
     "keyboard.info": "`{ theme, size }`: the theme to draw with and the screen's size class.",
@@ -104,6 +110,13 @@ const build = (api, permissions) => {
       kinds:
         "Every kind may call these, lock screens, homes and keyboards included.",
       methods: methods.filter((method) => namespaceOf(method) === "app"),
+    },
+    {
+      namespace: "apps",
+      title: "apps",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
+      methods: methods.filter((method) => namespaceOf(method) === "apps"),
     },
     {
       namespace: "system",
@@ -210,6 +223,9 @@ const build = (api, permissions) => {
     "- The capability is not granted: `<name> may not use <capability>`. The broker may have asked",
     "  and the person refused, or the app did not declare it in its record's `uses`.",
     "- `home.open` names no app: `carlOS has no app <id>`.",
+    "- `apps.open` runs only from the front: `<name> may open another app only while it is in front`.",
+    "- `apps.open` names no app: `carlOS has no app <id>`; with a route on a target that takes none:",
+    "  `<app> takes no route`.",
     "",
     "A refusal is logged. `keyboard.type` and `keyboard.key` are never logged: a line per keystroke",
     "would be noise, and a record of the person's typing.",

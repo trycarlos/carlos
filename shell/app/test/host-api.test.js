@@ -5,6 +5,7 @@ import {
   API_FLOOR,
   API_LEVEL,
   MAX_BODY,
+  MAX_ROUTE,
   MAX_TITLE,
   MAX_TYPED,
   METHOD_LEVELS,
@@ -140,10 +141,13 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("lock.lines"), null);
   });
 
-  it("gives every current method level 1, and refuses a newer level unless the app names it", () => {
-    assert.equal(API_LEVEL, 1);
+  it("gives every current method level 1 except apps.open's 2, and refuses a newer level unless the app names it", () => {
+    assert.equal(API_LEVEL, 2);
     assert.equal(API_FLOOR, 1);
-    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), 1, method);
+    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), method === "apps.open" ? 2 : 1, method);
+    assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
+    assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
+    assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
     const levels = { ...METHOD_LEVELS, notify: 2 };
     assert.equal(refusal({ name: "Notes", api: 1 }, "notify", levels), "Notes must name api 2 to use notify");
     assert.equal(refusal({ name: "Notes", api: 2 }, "notify", levels), null);
@@ -159,11 +163,12 @@ describe("the host API's methods and capabilities", () => {
 
   it("keeps the lock's methods for a lockscreen and everything else for apps", () => {
     const notes = { name: "Notes", granted: [], kind: "light" };
-    const mustache = { name: "Mustache", granted: [], kind: "lockscreen" };
+    const mustache = { name: "Mustache", granted: [], kind: "lockscreen", api: 2 };
     assert.equal(refusal(notes, "lock.lines"), "Notes is not a lock screen");
     assert.equal(refusal(notes, "lock.unlock"), "Notes is not a lock screen");
     assert.equal(refusal(mustache, "system.battery"), "Mustache may only use the lock screen's methods");
     assert.equal(refusal(mustache, "notify"), "Mustache may only use the lock screen's methods");
+    assert.equal(refusal(mustache, "apps.open"), "Mustache may only use the lock screen's methods");
     assert.equal(refusal(mustache, "app.info"), null);
     assert.equal(refusal(mustache, "lock.info"), null);
     assert.equal(refusal(mustache, "lock.glance"), null);
@@ -171,7 +176,7 @@ describe("the host API's methods and capabilities", () => {
   });
 
   it("keeps the home's methods for a home, and a home out of everything else", () => {
-    const home = { name: "Mustache", granted: [], kind: "home" };
+    const home = { name: "Mustache", granted: [], kind: "home", api: 2 };
     const notes = { name: "Notes", granted: ["notifications"], kind: "light" };
     const lock = { name: "Glance", granted: [], kind: "lockscreen" };
     assert.equal(refusal(home, "home.apps"), null);
@@ -180,19 +185,21 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(refusal(home, "lock.lines"), "Mustache may only use the home's methods");
     assert.equal(refusal(home, "notify"), "Mustache may only use the home's methods");
     assert.equal(refusal(notes, "home.apps"), "Notes is not a home");
+    assert.equal(refusal(home, "apps.open"), "Mustache may only use the home's methods");
     assert.equal(refusal(lock, "home.lines"), "Glance may only use the lock screen's methods");
   });
 
   it("keeps the keyboard's methods for a keyboard, and a keyboard out of everything else", () => {
-    const board = { name: "Probe", granted: [], kind: "keyboard" };
+    const board = { name: "Probe", granted: [], kind: "keyboard", api: 2 };
     const notes = { name: "Notes", granted: ["notifications"], kind: "light" };
-    const home = { name: "Mustache", granted: [], kind: "home" };
+    const home = { name: "Mustache", granted: [], kind: "home", api: 2 };
     for (const method of ["keyboard.info", "keyboard.field", "keyboard.type", "keyboard.key", "keyboard.height", "keyboard.shown", "app.info"])
       assert.equal(refusal(board, method), null, method);
     assert.equal(refusal(board, "notify"), "Probe may only use the keyboard's methods");
     assert.equal(refusal(board, "home.apps"), "Probe may only use the keyboard's methods");
     assert.equal(refusal(board, "system.network"), "Probe may only use the keyboard's methods");
     assert.equal(refusal(notes, "keyboard.type"), "Notes is not a keyboard");
+    assert.equal(refusal(board, "apps.open"), "Probe may only use the keyboard's methods");
     assert.equal(refusal(home, "keyboard.type"), "Mustache may only use the home's methods");
   });
 
@@ -218,6 +225,22 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("home.open", ["../x"]), "home.open takes an app's id");
     assert.equal(argumentError("home.open", ["music", "files"]), "home.open takes an app's id");
     assert.equal(argumentError("home.apps", []), null);
+  });
+
+  it("lets apps.open take an app id and an optional route inside its origin", () => {
+    const routeError = "apps.open's route is a path of at most " + String(MAX_ROUTE) + " characters";
+    assert.equal(argumentError("apps.open", ["photos"]), null);
+    assert.equal(argumentError("apps.open", ["photos", "/photo/abc"]), null);
+    assert.equal(argumentError("apps.open", ["photos", "/photo/abc?size=large#top"]), null);
+    assert.equal(argumentError("apps.open", ["photos", "/"]), null);
+    assert.equal(argumentError("apps.open", []), "apps.open takes an app's id and an optional route");
+    assert.equal(argumentError("apps.open", ["../photos"]), "apps.open takes an app's id and an optional route");
+    assert.equal(argumentError("apps.open", ["photos", "photo/abc"]), routeError);
+    assert.equal(argumentError("apps.open", ["photos", "//evil.example/"]), routeError);
+    assert.equal(argumentError("apps.open", ["photos", "https://evil.example/"]), routeError);
+    assert.equal(argumentError("apps.open", ["photos", "/" + "x".repeat(MAX_ROUTE)]), routeError);
+    assert.equal(argumentError("apps.open", ["photos", "/a", "/b"]), "apps.open takes an app's id and an optional route");
+    assert.equal(argumentError("apps.open", ["photos", 7]), routeError);
   });
 
   it("checks notify's one object, its title and its body", () => {

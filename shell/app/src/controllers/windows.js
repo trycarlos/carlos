@@ -17,7 +17,7 @@ import { appById } from "../lib/apps.js";
 /**
  * An open window. On a phone each is the whole screen and only the one in front shows; on a
  * desktop it is placed, sized, maximised or minimised.
- * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, z: number, x: number, y: number, width: number, height: number }} Win
+ * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, z: number, x: number, y: number, width: number, height: number, route?: string }} Win
  */
 
 class Windows extends Controller {
@@ -89,6 +89,7 @@ class Windows extends Controller {
     });
     if (app === null || app === undefined) return false;
     if (this.list.value.some((win) => win.id === id)) {
+      if (entry?.route !== undefined) this._edit(id, { route: entry.route });
       this.focus(id);
       return true;
     }
@@ -105,6 +106,7 @@ class Windows extends Controller {
       y: Math.max(0, Math.round((area.height - height) / 2) - 30),
       width,
       height,
+      route: app.route,
     }];
     this.focused.value = id;
     return true;

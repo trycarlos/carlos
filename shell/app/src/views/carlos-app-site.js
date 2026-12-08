@@ -1,5 +1,6 @@
 import View from "@lightstart/light";
 import { element, html, nothing } from "@lightstart/light/html";
+import { effect } from "@lightstart/light/signals";
 import apps from "../controllers/apps.js";
 import browser from "../controllers/browser.js";
 import host from "../controllers/host-api.js";
@@ -11,10 +12,10 @@ import { opensInFrame } from "../lib/browser.js";
 import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { attachFrame, frameGo, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
+import { attachFrame, frameGo, frameRoute, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
-import { idOfWindow, textOn } from "../lib/installed.js";
+import { idOfWindow, textOn, addressOf, windowId } from "../lib/installed.js";
 /** @import { Installed } from "../../../contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
 
@@ -23,6 +24,8 @@ class AppSite extends View {
   _appId = null;
   /** @type {string | null} */
   _origin = null;
+  /** The address the frame was last sent to. */
+  _address = "";
   /** The frames mounted. @type {WeakSet<Element>} */
   _mounted = new WeakSet();
   _accessed = /** The frames wired to the broker. @type {WeakSet<Element>} */ (new WeakSet());
@@ -38,6 +41,12 @@ class AppSite extends View {
     this._appId = appId;
     this.$own(windows.onBack(id, () => this.back()));
     this.$own(() => host.forget(appId));
+    const route = effect(() => {
+      const win = windows.list.value.find((entry) => entry.id === id);
+      const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
+      if (this._origin !== null && frame !== null && this._mounted.has(frame)) this._address = frameRoute(frame, this._origin, win?.route ?? null, this._address);
+    });
+    this.$own(() => route.dispose());
     const record = this.record();
     if (record !== null && record.kind === "light") void this._loadOrigin(record);
     return null;
@@ -127,13 +136,15 @@ class AppSite extends View {
 
   /** A Light app: its token and content script before it navigates, then its origin. @param {FrameElement} frame @param {Installed} record @param {string} origin @returns {Promise<void>} */
   async _mountLight(frame, record, origin) {
+    const address = addressOf(origin, windows.list.peek().find((entry) => entry.id === windowId(record.id))?.route ?? null);
+    this._address = address;
     let patterns = ["http://*/*", "https://*/*"];
     try {
       patterns = [new URL(origin).origin + "/*"];
     } catch {}
     const fields = [...fieldScripts(this._fieldToken(frame), patterns), ...accessScripts(this._fieldToken(frame), patterns)];
     this._access(frame, record, origin);
-    await attachFrame(frame, record, { origin, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields });
+    await attachFrame(frame, record, { origin: address, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields });
   }
 
   /** @param {Element} frame @returns {string} */

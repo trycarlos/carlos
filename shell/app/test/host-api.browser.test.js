@@ -7,6 +7,7 @@ import apps from "../src/controllers/apps.js";
 import device from "../src/controllers/device.js";
 import host from "../src/controllers/host-api.js";
 import notifications from "../src/controllers/notifications.js";
+import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
 import { refusal } from "../src/lib/host-api.js";
 import { CLIENT_CODE } from "../src/lib/host-scripts.js";
@@ -100,6 +101,43 @@ describe("a Light app's window", () => {
     await act("apps.uninstall", { id: "light-demo" });
     await until(() => document.querySelector('.fwin[data-app="app:light-demo"]') === null);
     assert.equal(document.querySelector('.fwin[data-app="app:light-demo"]'), null);
+  });
+
+  it("opens another app at a route from the front, and refuses from behind", async () => {
+    const caller = { ...lightApp, id: "caller-demo", name: "Caller Demo", entry: "https://example.com/caller-demo/", uses: [], api: 2 };
+    const target = { ...lightApp, id: "target-demo", name: "Target Demo", entry: "https://example.com/target-demo/", uses: [], api: 2 };
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (caller)), choice: { granted: [], start: false, notifications: false } });
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (target)), choice: { granted: [], start: false, notifications: false } });
+    await until(() => apps.byId("caller-demo") !== null && apps.byId("target-demo") !== null);
+    assert.equal(apps.open("caller-demo"), true);
+    await until(() => windows.front.value === "app:caller-demo");
+    const record = apps.byId("caller-demo");
+    assert.ok(record !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {unknown[]} args */
+    const ask = (id, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name: "apps.open", payload: args }));
+    try {
+      ask("r1", ["target-demo", "/photo/abc"]);
+      await until(() => windows.list.value.some((win) => win.id === "app:target-demo" && win.route === "/photo/abc"));
+      assert.equal(windows.front.value, "app:target-demo");
+      ask("r2", ["target-demo", "/photo/def"]);
+      await until(() => sent.some((message) => message.id === "r2" && message.kind === "response"));
+      const refused = sent.find((message) => message.id === "r2");
+      assert.equal(refused?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (refused?.error).message), /may open another app only while it is in front/);
+      windows.focus("app:caller-demo");
+      ask("r3", ["target-demo", "/photo/def"]);
+      await until(() => windows.list.value.some((win) => win.id === "app:target-demo" && win.route === "/photo/def"));
+      assert.equal(windows.front.value, "app:target-demo");
+    } finally {
+      host.forget(record.id);
+      windows.close("app:target-demo");
+      windows.close("app:caller-demo");
+      await act("apps.uninstall", { id: "target-demo" });
+      await act("apps.uninstall", { id: "caller-demo" });
+    }
   });
 
   it("answers a refused method with an error and never runs it", async () => {
