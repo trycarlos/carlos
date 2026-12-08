@@ -331,6 +331,43 @@ text in the field included, takes 24; the host API's hop back is 14 ms. Chromium
 move with the frame (678 MiB with the page's keyboard, 665 MiB with the probe's, within a run's
 spread), and every one of the 80 keys arrived.
 
+## An app in the page against a frame of its own (2026-12-08)
+
+For `docs/apps-split.md`. On the Redmi Note 9 Pro Max (5.6 GB, 8 GB zram; carlOS 3561625 as a
+development build), over Chromium's debugging port through ssh: `phone/bench/apps-split.mjs`, the
+run in `phone/bench/results/20261208-apps-split.json`. The PSS of each Chromium process read from
+`/proc/<pid>/smaps_rollup`. A framed app is stood in for by the Mustache home's bundle (Light inside,
+184 KB), loaded into a controlled frame with an in-memory partition of its own, five of them in
+turn; carlOS's apps were opened by the automation hook (`__shell.open`), timed to two animation
+frames after the app's view had a size.
+
+| Opening | First time | Again |
+|---|---|---|
+| Music, in the page | 176 ms | 78 ms |
+| Tasks | 137 ms | 104 ms |
+| Files | 193 ms | 118 ms |
+| Photos | 131 ms | 111 ms |
+| Messages | 172 ms | 93 ms |
+| Phone | 166 ms | 90 ms |
+| Settings | 232 ms | 130 ms |
+| A Light bundle in its frame, to its load's end | 421 to 497 ms | (a new frame each time) |
+
+| Memory | Chromium, all processes (PSS) | MemAvailable |
+|---|---|---|
+| Unlocked, at home (the page 87 MiB, the home's frame 57, one more 19) | 562 MiB | 4402 MiB |
+| After opening the seven apps in the page | 578 MiB (the page 96 MiB; its JS heap 10.2 to 11.4 MB, 3867 to 9002 nodes) | 4321 MiB |
+| One framed bundle more | 596 MiB (+18) | 4233 MiB |
+| Five framed bundles more | 707 MiB (+129: 26 MiB each) | 4051 MiB (−270: 54 MiB each) |
+| Four of the five hidden (`display: none`) | 692 MiB (−15) | |
+| All five removed, 1.5 s later | 583 MiB, their five renderers gone | 4318 MiB |
+
+A framed app costs about 26 MiB of PSS (each renderer shows 34 to 47 MiB, sharing the rest with the
+others) and takes about 54 MiB from the memory available; its start is 0.3 s slower than an app
+opened in the page the first time. Hiding a frame gives back almost nothing; removing it gives all of
+it back within a second and a half. The bundle is the lightest kind of app (a home with no pictures),
+so a real app adds what its own screens hold. With 4.3 GB available, the phone holds some seventy
+such apps before the memory runs short.
+
 ## Encryption (to measure on the phone)
 
 Placeholder: with `scripts/phone-image excalibur --encrypt`, measure on the Redmi Note 9 Pro Max,

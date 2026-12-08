@@ -1,0 +1,225 @@
+{
+  "start": {
+    "pss": {
+      "browser": 254,
+      "other": 145,
+      "renderers": [
+        87,
+        57,
+        19
+      ],
+      "available": 4402,
+      "total": 562
+    },
+    "heapMB": 10.2,
+    "nodes": 3867
+  },
+  "inPage": {
+    "music": {
+      "first": 176,
+      "again": 78
+    },
+    "tasks": {
+      "first": 137,
+      "again": 104
+    },
+    "files": {
+      "first": 193,
+      "again": 118
+    },
+    "photos": {
+      "first": 131,
+      "again": 111
+    },
+    "messages": {
+      "first": 172,
+      "again": 93
+    },
+    "phone": {
+      "first": 166,
+      "again": 90
+    },
+    "settings": {
+      "first": 232,
+      "again": 130
+    }
+  },
+  "afterInPage": {
+    "pss": {
+      "browser": 256,
+      "other": 150,
+      "renderers": [
+        96,
+        57,
+        19
+      ],
+      "available": 4321,
+      "total": 578
+    },
+    "heapMB": 11.4,
+    "nodes": 9002
+  },
+  "frames": [
+    {
+      "n": 1,
+      "contentload": 416,
+      "loadstop": 421,
+      "pss": {
+        "browser": 255,
+        "other": 147,
+        "renderers": [
+          81,
+          50,
+          47,
+          16
+        ],
+        "available": 4233,
+        "total": 596
+      }
+    },
+    {
+      "n": 2,
+      "contentload": 436,
+      "loadstop": 441,
+      "pss": {
+        "browser": 253,
+        "other": 145,
+        "renderers": [
+          75,
+          44,
+          44,
+          42,
+          15
+        ],
+        "available": 4228,
+        "total": 618
+      }
+    },
+    {
+      "n": 3,
+      "contentload": 483,
+      "loadstop": 494,
+      "pss": {
+        "browser": 254,
+        "other": 145,
+        "renderers": [
+          72,
+          41,
+          41,
+          40,
+          39,
+          14
+        ],
+        "available": 4186,
+        "total": 646
+      }
+    },
+    {
+      "n": 4,
+      "contentload": 487,
+      "loadstop": 497,
+      "pss": {
+        "browser": 255,
+        "other": 146,
+        "renderers": [
+          69,
+          38,
+          38,
+          38,
+          38,
+          36,
+          13
+        ],
+        "available": 4135,
+        "total": 671
+      }
+    },
+    {
+      "n": 5,
+      "contentload": 474,
+      "loadstop": 485,
+      "pss": {
+        "browser": 266,
+        "other": 146,
+        "renderers": [
+          68,
+          37,
+          36,
+          36,
+          36,
+          36,
+          34,
+          12
+        ],
+        "available": 4051,
+        "total": 707
+      }
+    }
+  ],
+  "hidden": {
+    "browser": 256,
+    "other": 146,
+    "renderers": [
+      67,
+      36,
+      36,
+      36,
+      35,
+      34,
+      34,
+      12
+    ],
+    "available": 4169,
+    "total": 692
+  },
+  "removed": [
+    {
+      "ms": 1538,
+      "renderers": 3,
+      "total": 583,
+      "available": 4318
+    },
+    {
+      "ms": 2995,
+      "renderers": 3,
+      "total": 583,
+      "available": 4317
+    },
+    {
+      "ms": 4499,
+      "renderers": 3,
+      "total": 583,
+      "available": 4317
+    },
+    {
+      "ms": 6010,
+      "renderers": 3,
+      "total": 582,
+      "available": 4320
+    },
+    {
+      "ms": 7349,
+      "renderers": 3,
+      "total": 582,
+      "available": 4323
+    },
+    {
+      "ms": 8685,
+      "renderers": 3,
+      "total": 588,
+      "available": 4321
+    },
+    {
+      "ms": 10148,
+      "renderers": 3,
+      "total": 582,
+      "available": 4321
+    },
+    {
+      "ms": 11664,
+      "renderers": 3,
+      "total": 582,
+      "available": 4329
+    }
+  ]
+}
