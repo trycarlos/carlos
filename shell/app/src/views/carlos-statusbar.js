@@ -6,6 +6,7 @@ import device from "../controllers/device.js";
 import notifications from "../controllers/notifications.js";
 import permissions from "../controllers/permissions.js";
 import quick from "../controllers/quick.js";
+import { liftVelocity } from "../lib/quick-pull.js";
 import { permissionOf } from "../lib/permissions.js";
 import { clockText } from "../lib/time.js";
 
@@ -40,7 +41,8 @@ class StatusBar extends StatusBarBase {
   /** @param {{ dx: number, dy: number, cancelled: boolean }} end */
   onDragEnd({ dx, dy, cancelled }) {
     const pull = this._pull;
-    const velocity = this._last?.velocity ?? 0;
+    const last = this._last;
+    const velocity = last === null ? 0 : liftVelocity(last.velocity, performance.now() - last.at);
     this._pull = null;
     this._last = null;
     if (pull === null) return;

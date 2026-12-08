@@ -4,8 +4,18 @@
  * choice between them from the position and the velocity the finger had when it lifted.
  */
 
-/** A flick, in px per ms: a pull down past it opens fully, a push up past it closes. */
-export const FLICK = 0.5;
+/** A finger still moving when it lifts, in px per ms: it goes all the way the way it moved. */
+export const MOVING = 0.15;
+/** How long a finger held still before lifting counts as stopped, in ms. */
+export const STILL_MS = 80;
+
+/**
+ * The finger's speed as it lifts: its last move's, or none when it had stopped before lifting.
+ * @param {number} velocity px per ms at the last move
+ * @param {number} sinceMove ms since that move
+ * @returns {number}
+ */
+export const liftVelocity = (velocity, sinceMove) => (sinceMove > STILL_MS ? 0 : velocity);
 
 /**
  * @typedef {number | "closed" | "toggles" | "sliders" | "full"} QuickEdge
@@ -43,16 +53,18 @@ export function edgePixels(edge, edges) {
 }
 
 /**
- * The clean edge nearest where the finger left the panel. A downward flick opens fully and an
- * upward one closes, whatever the position; above the first edge's halfway the panel closes.
+ * Where the panel rests when the finger lifts. A finger still moving goes all the way the way it
+ * moved, open or closed: a push up removes the panel and a pull down opens it. A finger that
+ * stopped first leaves it on the nearest clean edge, which is how it stays part way; above the
+ * first edge's halfway point it closes.
  * @param {QuickPull} pull
  * @returns {QuickEdge}
  */
 export function chooseEdge({ position, velocity, edges }) {
   const full = Math.max(0, edges.full);
   const at = Math.min(full, Math.max(0, position));
-  if (velocity > FLICK) return "full";
-  if (velocity < -FLICK) return "closed";
+  if (velocity > MOVING) return "full";
+  if (velocity < -MOVING) return "closed";
   const candidates = [{ name: /** @type {QuickEdge} */ ("closed"), at: 0 }];
   if (edges.toggles > 0 && edges.toggles < full) candidates.push({ name: "toggles", at: edges.toggles });
   if (edges.sliders !== null && edges.sliders > 0 && edges.sliders < full) candidates.push({ name: "sliders", at: edges.sliders });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chooseEdge, FLICK } from "../src/lib/quick-pull.js";
+import { chooseEdge, MOVING, liftVelocity } from "../src/lib/quick-pull.js";
 
 const edges = { toggles: 240, sliders: 360, full: 800 };
 /**
@@ -12,8 +12,19 @@ const rest = (position, velocity = 0, over = {}) => chooseEdge({ position, veloc
 
 describe("quick settings' resting edge", () => {
   it("opens fully on a downward flick and closes on an upward one", () => {
-    assert.equal(rest(20, FLICK + 0.1), "full");
-    assert.equal(rest(700, -(FLICK + 0.1)), "closed");
+    assert.equal(rest(20, MOVING + 0.1), "full");
+    assert.equal(rest(700, -(MOVING + 0.1)), "closed");
+  });
+
+  it("goes all the way the way a finger still moving went, from any position", () => {
+    assert.equal(rest(650, -(MOVING + 0.05)), "closed", "a push up from a full panel removes it");
+    assert.equal(rest(260, MOVING + 0.05), "full");
+    assert.equal(rest(650, -(MOVING - 0.05)), "full", "too slow to count: the nearest edge");
+  });
+
+  it("takes a finger held still before lifting as stopped", () => {
+    assert.equal(liftVelocity(-0.9, 20), -0.9);
+    assert.equal(liftVelocity(-0.9, 120), 0);
   });
 
   it("closes above the first edge's halfway point", () => {

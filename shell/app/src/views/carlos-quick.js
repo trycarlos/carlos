@@ -16,7 +16,7 @@ import quick from "../controllers/quick.js";
 import settings from "../controllers/settings.js";
 import { permissionOf } from "../lib/permissions.js";
 import { clockText, shortDate } from "../lib/locale.js";
-import { edgesFrom, edgePixels } from "../lib/quick-pull.js";
+import { edgesFrom, edgePixels, liftVelocity } from "../lib/quick-pull.js";
 /** @import { QuickEdge, QuickEdges } from "../lib/quick-pull.js" */
 /** @import { TogglesEvent } from "./carlos-quick-toggles.js" */
 /** @import { SliderEvent } from "./carlos-quick-slider.js" */
@@ -155,10 +155,10 @@ class QuickView extends QuickBase {
   onDragStart({ y, event }) {
     this._dragged = false;
     const target = event.target instanceof Element ? event.target : null;
-    const gesture = target?.closest(".qs-track, .qs-message") !== null;
-    const scroller = target?.closest(".qs-notes.scrolls") != null;
-    this._panelDrag = !quick.shown.value || gesture || scroller ? null
+    const own = target?.closest(".qs-track, .qs-message") !== null || target?.closest(".qs-notes.scrolls") != null;
+    this._panelDrag = !quick.shown.value || own ? null
       : { startY: y, startEdge: this._edge, lastY: y, lastT: performance.now(), velocity: 0, following: false };
+    if (this._panelDrag !== null) this._measure(); // once a gesture: a panel opened by a tap measured before it drew
   }
   /** @param {DragMove} gesture */
   onDragMove({ y }) {
@@ -183,7 +183,7 @@ class QuickView extends QuickBase {
     this._panelDrag = null;
     if (state === null || !state.following) return;
     this._dragged = true;
-    const target = quick.resting(cancelled ? state.startEdge : this._edge, cancelled ? 0 : state.velocity);
+    const target = quick.resting(cancelled ? state.startEdge : this._edge, cancelled ? 0 : liftVelocity(state.velocity, performance.now() - state.lastT));
     quick.rest(target);
     this._settle(target);
   }
