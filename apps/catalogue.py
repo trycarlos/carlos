@@ -20,6 +20,15 @@ ID = re.compile(r'^[a-z0-9-]{1,40}$')
 COLOR = re.compile(r'^#[0-9a-f]{6}$')
 USE = re.compile(r'^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$')
 KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
+# The app API levels, copied from shell/app/src/lib/host-api.js (API_LEVEL, API_FLOOR): the catalogue
+# refuses an app that needs a newer level than carlOS serves or an older one than its floor.
+API_LEVEL = 1
+API_FLOOR = 1
+# carlOS's own apps join this tuple as they move out of the shell; only these ids may set `system`.
+SYSTEM_APPS = ()
+# The capabilities only a system app may use; `terminal`, `files:all`, `calls` and `store` join this
+# tuple as their namespaces come (the same names as shell/app/src/lib/permissions.js PRIVILEGED).
+PRIVILEGED = ()
 KNOWN_USES = (
     "camera",
     "microphone",
@@ -102,6 +111,15 @@ def positive_int_of(value):
     if isinstance(value, bool) or not isinstance(value, int):
         return None
     return value if 1 <= value <= 10000 else None
+
+
+def api_of(value):
+    """The app API level a record names: 1 when it names none, None when it is outside the served range."""
+    if value is None:
+        return API_FLOOR
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value if API_FLOOR <= value <= API_LEVEL else None
 
 
 def window_of(value):
@@ -259,7 +277,7 @@ def sha256_of(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def validate_light(record, manifest):
+def validate_light(record, manifest, write=True):
     app_id = record["id"]
 
     def refuse(problem):
@@ -343,12 +361,13 @@ def validate_light(record, manifest):
     if changed:
         refuse(f"files.json size of {changed[0]}")
 
-    listing_file.write_text(json.dumps({"version": record["version"], "files": listed}, indent=2) + "\n")
+    if write:
+        listing_file.write_text(json.dumps({"version": record["version"], "files": listed}, indent=2) + "\n")
     files_hash = hashlib.sha256(listing_file.read_bytes()).hexdigest()
     return listed, files_hash
 
 
-def app_of(raw, where):
+def app_of(raw, where, write=True):
     item = raw if isinstance(raw, dict) else {}
     app_id = text_of(item.get("id"))
 
@@ -370,6 +389,14 @@ def app_of(raw, where):
     version = text_of(item.get("version"))[:40]
     if kind in ("light", "lockscreen", "home", "keyboard") and version == "":
         refuse("version")
+    system = item.get("system") is True
+    if system and app_id not in SYSTEM_APPS:
+        refuse("system")
+    api = None
+    if kind in ("light", "lockscreen", "home", "keyboard"):
+        api = api_of(item.get("api"))
+        if api is None:
+            refuse("api")
     lock = None
     if kind == "lockscreen":
         lock = lock_of(item.get("lock"))
@@ -388,6 +415,8 @@ def app_of(raw, where):
     uses = uses_of(item.get("uses"))
     for use in uses:
         if use not in KNOWN_USES:
+            refuse(f"uses {use}")
+        if use in PRIVILEGED and not system:
             refuse(f"uses {use}")
     record = {
         "id": app_id,
@@ -411,8 +440,12 @@ def app_of(raw, where):
     }
     if keyboard is not None:
         record["keyboard"] = keyboard
+    if api is not None and "api" in item:
+        record["api"] = api
+    if system:
+        record["system"] = True
     if kind in ("light", "lockscreen", "home", "keyboard"):
-        listed, files_hash = validate_light(record, where)
+        listed, files_hash = validate_light(record, where, write)
         record["filesHash"] = files_hash
         paths = {item["path"] for item in listed}
         if kind == "lockscreen":
@@ -430,47 +463,52 @@ def app_of(raw, where):
     return record
 
 
-entries = []
-for manifest in sorted(here.glob('*/app.json')):
-    entries.append(app_of(json.loads(manifest.read_text()), manifest))
-entries.sort(key=lambda app: app["id"])
+def main():
+    entries = []
+    for manifest in sorted(here.glob('*/app.json')):
+        entries.append(app_of(json.loads(manifest.read_text()), manifest))
+    entries.sort(key=lambda app: app["id"])
 
-defaults = []
-defaults_file = here / 'defaults.json'
-if defaults_file.exists():
-    raw = json.loads(defaults_file.read_text())
-    if not isinstance(raw, list):
-        print("defaults.json: defaults", file=sys.stderr)
-        raise SystemExit(1)
-    known = {app["id"] for app in entries}
-    for item in raw:
-        record = item if isinstance(item, dict) else {}
-        app_id = text_of(record.get("id"))
-        if app_id not in known:
-            print(f"{app_id or 'defaults'}: id", file=sys.stderr)
+    defaults = []
+    defaults_file = here / 'defaults.json'
+    if defaults_file.exists():
+        raw = json.loads(defaults_file.read_text())
+        if not isinstance(raw, list):
+            print("defaults.json: defaults", file=sys.stderr)
             raise SystemExit(1)
-        defaults.append({"id": app_id, "start": record.get("start") is True})
+        known = {app["id"] for app in entries}
+        for item in raw:
+            record = item if isinstance(item, dict) else {}
+            app_id = text_of(record.get("id"))
+            if app_id not in known:
+                print(f"{app_id or 'defaults'}: id", file=sys.stderr)
+                raise SystemExit(1)
+            defaults.append({"id": app_id, "start": record.get("start") is True})
 
-rows = []
-for app in entries:
-    tested = app["tested"]
-    last = tested[0] if tested else {}
-    where = f"{last.get('device', '?')}, {last.get('os', '?')} ({last.get('date', '?')})" if last else 'not tested yet'
-    rows.append(
-        f"| [{app['name']}]({app['id']}/) | {app['description']} | {app['kind']} | "
-        f"{', '.join(app['layouts'])} | {where} |"
-    )
+    rows = []
+    for app in entries:
+        tested = app["tested"]
+        last = tested[0] if tested else {}
+        where = f"{last.get('device', '?')}, {last.get('os', '?')} ({last.get('date', '?')})" if last else 'not tested yet'
+        rows.append(
+            f"| [{app['name']}]({app['id']}/) | {app['description']} | {app['kind']} | "
+            f"{', '.join(app['layouts'])} | {where} |"
+        )
 
-table = ['| App | What it is | Kind | Layouts | Last tested on |', '|---|---|---|---|---|', *rows]
-readme = here / 'README.md'
-text = readme.read_text()
-start, end = '<!-- CATALOGUE:START -->', '<!-- CATALOGUE:END -->'
-before, rest = text.split(start, 1)
-_, after = rest.split(end, 1)
-readme.write_text(f"{before}{start}\n{chr(10).join(table)}\n{end}{after}")
-catalogue = json.dumps({'base': base, 'apps': entries, 'defaults': defaults}, ensure_ascii=False, indent=2) + '\n'
-(here / 'catalogue.json').write_text(catalogue)
-demo = here.parent / 'shell' / 'app' / 'public' / 'demo' / 'catalogue.json'
-demo.parent.mkdir(parents=True, exist_ok=True)
-demo.write_text(catalogue)
-print(f"{len(rows)} app(s) in the catalogue")
+    table = ['| App | What it is | Kind | Layouts | Last tested on |', '|---|---|---|---|---|', *rows]
+    readme = here / 'README.md'
+    text = readme.read_text()
+    start, end = '<!-- CATALOGUE:START -->', '<!-- CATALOGUE:END -->'
+    before, rest = text.split(start, 1)
+    _, after = rest.split(end, 1)
+    readme.write_text(f"{before}{start}\n{chr(10).join(table)}\n{end}{after}")
+    catalogue = json.dumps({'base': base, 'apps': entries, 'defaults': defaults}, ensure_ascii=False, indent=2) + '\n'
+    (here / 'catalogue.json').write_text(catalogue)
+    demo = here.parent / 'shell' / 'app' / 'public' / 'demo' / 'catalogue.json'
+    demo.parent.mkdir(parents=True, exist_ok=True)
+    demo.write_text(catalogue)
+    print(f"{len(rows)} app(s) in the catalogue")
+
+
+if __name__ == "__main__":
+    main()

@@ -16,77 +16,83 @@ Regenerate it with `node scripts/host-api-reference`. Check that it is current w
 `carlos.request(method, args)` makes a request, and `carlos.on(name, fn)` hears the occurrences
 carlOS relays. See [making.md](making.md).
 
+Every method is at the level in its row. An app's record names the lowest level it needs
+(`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not serve.
+An app may call only the methods up to the level it names: a newer method is refused with
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 1 or
+below its floor, level 1.
+
 ## app
 
 Every kind may call these, lock screens, homes and keyboards included.
 
-| Method | Permission | Arguments | Answers |
-|---|---|---|---|
-| `app.info` | None | Takes no arguments. | `{ id, name, version, capabilities }`: the app's record and the capabilities it was granted. |
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `app.info` | 1 | None | Takes no arguments. | `{ id, name, version, capabilities, api, served }`: the app's record, the capabilities it was granted, the API level it named and the level carlOS serves. |
 
 ## system
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).
 
-| Method | Permission | Arguments | Answers |
-|---|---|---|---|
-| `system.battery` | `system:battery` — Battery (install; allowed at install, not prompted) | Takes no arguments. | `{ present, level, charging }`: the battery; also mirrored as `system.battery`. |
-| `system.network` | `system:network` — Network (install; allowed at install, not prompted) | Takes no arguments. | `{ online, wifi, cell }`: the network. |
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `system.battery` | 1 | `system:battery` — Battery (install; allowed at install, not prompted) | Takes no arguments. | `{ present, level, charging }`: the battery; also mirrored as `system.battery`. |
+| `system.network` | 1 | `system:network` — Network (install; allowed at install, not prompted) | Takes no arguments. | `{ online, wifi, cell }`: the network. |
 
 ## notify
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).
 
-| Method | Permission | Arguments | Answers |
-|---|---|---|---|
-| `notify` | `notifications` — Notifications (install; allowed at install, not prompted) | One object: `title` (text, 1 to 120 characters after trimming) and `body` (text, at most 300 characters; optional). | `null`: the notification is shown as the app's. |
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `notify` | 1 | `notifications` — Notifications (install; allowed at install, not prompted) | One object: `title` (text, 1 to 120 characters after trimming) and `body` (text, at most 300 characters; optional). | `null`: the notification is shown as the app's. |
 
 ## lock.*
 
 Only a `lockscreen` package.
 
-| Method | Permission | Arguments | Answers |
-|---|---|---|---|
-| `lock.info` | None | Takes no arguments. | `{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time. |
-| `lock.lines` | None | Takes no arguments. | The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored. |
-| `lock.glance` | None | Takes no arguments. | `{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored. |
-| `lock.unlock` | None | Takes no arguments. | `"open"` when the shell opens, or `"pin"` when it shows its own keypad. |
-| `lock.opened` | None | Takes no arguments. | `null`: the leaving animation is done. |
-| `lock.shown` | None | Takes no arguments. | `null`: the first frame is drawn; carlOS answers after boot. |
-| `lock.music` | None | Takes no arguments. | The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored. |
-| `lock.music.toggle` | None | Takes no arguments. | The song after toggling, or `null`. |
-| `lock.music.next` | None | Takes no arguments. | The next song, or `null`. |
-| `lock.music.previous` | None | Takes no arguments. | The previous song, or `null`. |
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `lock.info` | 1 | None | Takes no arguments. | `{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time. |
+| `lock.lines` | 1 | None | Takes no arguments. | The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored. |
+| `lock.glance` | 1 | None | Takes no arguments. | `{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored. |
+| `lock.unlock` | 1 | None | Takes no arguments. | `"open"` when the shell opens, or `"pin"` when it shows its own keypad. |
+| `lock.opened` | 1 | None | Takes no arguments. | `null`: the leaving animation is done. |
+| `lock.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn; carlOS answers after boot. |
+| `lock.music` | 1 | None | Takes no arguments. | The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored. |
+| `lock.music.toggle` | 1 | None | Takes no arguments. | The song after toggling, or `null`. |
+| `lock.music.next` | 1 | None | Takes no arguments. | The next song, or `null`. |
+| `lock.music.previous` | 1 | None | Takes no arguments. | The previous song, or `null`. |
 
 ## home.*
 
 Only a `home` package.
 
-| Method | Permission | Arguments | Answers |
-|---|---|---|---|
-| `home.info` | None | Takes no arguments. | `{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time. |
-| `home.lines` | None | Takes no arguments. | The lock's lines, unfiltered: a home is behind the lock. |
-| `home.apps` | None | Takes no arguments. | `{ pinned, others, dock }`: each app with its mark; also mirrored. |
-| `home.music` | None | Takes no arguments. | The song, or `null`; also mirrored. |
-| `home.music.toggle` | None | Takes no arguments. | The song after toggling, or `null`. |
-| `home.music.next` | None | Takes no arguments. | The next song, or `null`. |
-| `home.music.previous` | None | Takes no arguments. | The previous song, or `null`. |
-| `home.open` | None | One string: an app's `id` (`[a-z0-9-]{1,40}`). | `null`: the app opens. Fails with `carlOS has no app <id>` when there is none. |
-| `home.search` | None | Takes no arguments. | `null`: carlOS's search opens. |
-| `home.shown` | None | Takes no arguments. | `null`: the first frame is drawn. |
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `home.info` | 1 | None | Takes no arguments. | `{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time. |
+| `home.lines` | 1 | None | Takes no arguments. | The lock's lines, unfiltered: a home is behind the lock. |
+| `home.apps` | 1 | None | Takes no arguments. | `{ pinned, others, dock }`: each app with its mark; also mirrored. |
+| `home.music` | 1 | None | Takes no arguments. | The song, or `null`; also mirrored. |
+| `home.music.toggle` | 1 | None | Takes no arguments. | The song after toggling, or `null`. |
+| `home.music.next` | 1 | None | Takes no arguments. | The next song, or `null`. |
+| `home.music.previous` | 1 | None | Takes no arguments. | The previous song, or `null`. |
+| `home.open` | 1 | None | One string: an app's `id` (`[a-z0-9-]{1,40}`). | `null`: the app opens. Fails with `carlOS has no app <id>` when there is none. |
+| `home.search` | 1 | None | Takes no arguments. | `null`: carlOS's search opens. |
+| `home.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn. |
 
 ## keyboard.*
 
 Only a `keyboard` package.
 
-| Method | Permission | Arguments | Answers |
-|---|---|---|---|
-| `keyboard.info` | None | Takes no arguments. | `{ theme, size }`: the theme to draw with and the screen's size class. |
-| `keyboard.field` | None | Takes no arguments. | The focused field, described, or `null`; also mirrored. |
-| `keyboard.type` | None | One string: 1 to 64 characters. | `null`: the text is typed at the caret. |
-| `keyboard.key` | None | One string: one of `Backspace`, `Enter`, `ArrowLeft`, `ArrowRight`. | `null`: the named key is pressed. |
-| `keyboard.height` | None | One number: its height in pixels, 0 to 1000. | `null`: the keyboard's height is set. |
-| `keyboard.shown` | None | Takes no arguments. | `null`: the first frame is drawn. |
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `keyboard.info` | 1 | None | Takes no arguments. | `{ theme, size }`: the theme to draw with and the screen's size class. |
+| `keyboard.field` | 1 | None | Takes no arguments. | The focused field, described, or `null`; also mirrored. |
+| `keyboard.type` | 1 | None | One string: 1 to 64 characters. | `null`: the text is typed at the caret. |
+| `keyboard.key` | 1 | None | One string: one of `Backspace`, `Enter`, `ArrowLeft`, `ArrowRight`. | `null`: the named key is pressed. |
+| `keyboard.height` | 1 | None | One number: its height in pixels, 0 to 1000. | `null`: the keyboard's height is set. |
+| `keyboard.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn. |
 
 ## Errors
 
@@ -96,6 +102,9 @@ Every method fails with a plain `Error` whose message says why, and a refusal do
 - The app's kind may not call it: `<name> is not a lock screen`, `<name> is not a home`,
   `<name> is not a keyboard`, or `<name> may only use the lock screen's methods` (and the same
   for a home and a keyboard).
+- The method is newer than the level the app named: `<name> must name api <n> to use <method>`.
+- A privileged capability is asked for by a non-system app: `<name> may not use <capability>:`
+  `only a system app may`. It is refused without asking the person.
 - The arguments are not an array: `<method> takes its arguments as an array`.
 - The arguments are wrong: the sentence in the Arguments column, such as `notify needs a title`
   or `keyboard.height takes its height in pixels, 0 to 1000`.

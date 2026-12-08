@@ -62,6 +62,14 @@ export const SYSTEM_FEATURES = Object.freeze({
 export const ALWAYS_ALLOWED = Object.freeze(["download", "fullscreen", "clipboard-write"]);
 
 /**
+ * The capabilities only a system app may use: carlOS's own apps join this set as their namespaces
+ * come (`terminal`, `files:all`, `calls`, `store`). A developer's or an installed third-party app
+ * never gets one, and asking is refused without showing a prompt.
+ * @type {ReadonlySet<string>}
+ */
+export const PRIVILEGED = Object.freeze(new Set(/** @type {string[]} */ ([])));
+
+/**
  * Whether carlOS offers this permission.
  * @param {string} id
  * @returns {boolean}
@@ -123,6 +131,7 @@ export const askedUses = (uses) => uses.filter((id) => permissionOf(id)?.kind ==
  *   id: string,
  *   name: string,
  *   appKind: string,
+ *   system?: boolean,
  *   uses: string[],
  *   granted: string[],
  *   refused: string[],
@@ -179,19 +188,23 @@ const isComponent = (subject) =>
 
 /**
  * Decide one request, in the order of `docs/permissions.md`: an always-allowed permission first,
- * then the table, the component rule, the frame's origin, the record's `uses`, the site rule, what
- * is kept, whether it is in front, and finally asking. Pure.
+ * then the table, the component rule, a privileged capability, the frame's origin, the record's
+ * `uses`, the site rule, what is kept, whether it is in front, and finally asking. A test may pass
+ * another privileged set to prove a privileged capability's refusal. Pure.
  * @param {Subject} subject
  * @param {string} permission
  * @param {Context} [context]
+ * @param {ReadonlySet<string>} [privileged]
  * @returns {Decision}
  */
-export const decide = (subject, permission, context = {}) => {
+export const decide = (subject, permission, context = {}, privileged = PRIVILEGED) => {
   const name = subjectName(subject);
   if (ALWAYS_ALLOWED.includes(permission)) return { verdict: "allow", reason: "" };
   const entry = permissionOf(permission);
   if (entry === null) return { verdict: "refuse", reason: "carlOS does not offer " + permission };
   if (isComponent(subject)) return { verdict: "refuse", reason: name + " may use no permission" };
+  if (subject.kind === "app" && privileged.has(permission) && subject.system !== true)
+    return { verdict: "refuse", reason: name + " may not use " + permission + ": only a system app may" };
   if (
     subject.kind === "app" &&
     typeof context.origin === "string" &&

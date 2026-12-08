@@ -9,6 +9,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, effect } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
+import { servesApi } from "../lib/components.js";
 import { appList, appOfWindow, windowEntry, windowId } from "../lib/installed.js";
 import { apps as appsSlot } from "../slots.js";
 import windows from "./windows.js";
@@ -80,7 +81,7 @@ class Apps extends Controller {
    */
   open(id) {
     const record = this.byId(id);
-    if (record === null) return false;
+    if (record === null || !servesApi(record)) return false;
     return windows.open(windowId(id), windowEntry(record));
   }
 }

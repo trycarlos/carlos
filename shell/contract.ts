@@ -541,6 +541,10 @@ export interface App {
   uses: string[];
   /** Its version, "" when it has none (a site). */
   version: string;
+  /** The lowest app API level it needs, for a `light`, `lockscreen`, `home` or `keyboard` bundle; absent means 1. Sites, PWAs and shell apps have none. */
+  api?: number;
+  /** carlOS's own, from the signed catalogue or the shell's system packages; a developer's, made or site record is forced false. Only a system app may use a privileged capability. */
+  system?: boolean;
   /** A catalogue bundle's files.json, as SHA-256 hex; absent or "" for anything else. */
   filesHash?: string;
   /** A lock screen's look; null for every other kind. */

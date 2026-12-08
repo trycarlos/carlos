@@ -5,6 +5,8 @@
  * origin on carlOS, an iframe from the copy of its bundle in the page's own build in a tab.
  */
 
+import { API_LEVEL, apiOf } from "./host-api.js";
+
 /** @import { App, Installed } from "../../../contract.ts" */
 
 /**
@@ -32,6 +34,14 @@ export const KEYBOARD_API = 1;
  * @returns {boolean}
  */
 export const speaks = (record) => record.kind !== "keyboard" || (typeof record.keyboard?.api === "number" && record.keyboard.api >= 1 && record.keyboard.api <= KEYBOARD_API);
+
+/**
+ * Whether carlOS serves the app API level a record needs (its `api`; 1 when it names none): an app
+ * that needs a newer level is refused rather than run half-working.
+ * @param {App} record
+ * @returns {boolean}
+ */
+export const servesApi = (record) => apiOf(record) <= API_LEVEL;
 
 /**
  * Where a tab loads a package: an absolute entry as given (a test's package), else the copy of its

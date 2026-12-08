@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { CLIENT_CODE, hostScripts } from "../src/lib/host-scripts.js";
 import {
+  API_FLOOR,
+  API_LEVEL,
   MAX_BODY,
   MAX_TITLE,
   MAX_TYPED,
+  METHOD_LEVELS,
   argumentError,
   capabilityOf,
   isMethod,
+  levelOf,
   messageCode,
   newToken,
   readChannelFrame,
@@ -134,6 +138,16 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("notify"), "notifications");
     assert.equal(capabilityOf("lock.info"), null);
     assert.equal(capabilityOf("lock.lines"), null);
+  });
+
+  it("gives every current method level 1, and refuses a newer level unless the app names it", () => {
+    assert.equal(API_LEVEL, 1);
+    assert.equal(API_FLOOR, 1);
+    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), 1, method);
+    const levels = { ...METHOD_LEVELS, notify: 2 };
+    assert.equal(refusal({ name: "Notes", api: 1 }, "notify", levels), "Notes must name api 2 to use notify");
+    assert.equal(refusal({ name: "Notes", api: 2 }, "notify", levels), null);
+    assert.equal(refusal({ name: "Notes" }, "notify"), null, "an app that names no level is level 1");
   });
 
   it("leaves capabilities to the broker and refuses an unknown method in plain words", () => {

@@ -309,6 +309,23 @@ describe("store installed.json", () => {
 });
 
 describe("store catalogue", () => {
+  it("reads a bundle's api level, defaults it to 1, and keeps it off a site", async () => {
+    await withStore(async (harness) => {
+      harness.bodies.set(
+        CATALOGUE_URL,
+        catalogueBody([
+          lightRecord({ id: "future", api: 2 }),
+          lightRecord({ id: "plain" }),
+          validApp({ id: "site" }),
+        ]),
+      );
+      const apps = (await (await harness.store()).catalogue(false)).apps;
+      assert.equal(apps.find((app) => app.id === "future")?.api, 2);
+      assert.equal(apps.find((app) => app.id === "plain")?.api, 1);
+      assert.equal("api" in (apps.find((app) => app.id === "site") ?? {}), false);
+    });
+  });
+
   it("fetches, validates, drops bad rows and caches for an hour with its base", async () => {
     await withStore(async (harness) => {
       harness.bodies.set(
@@ -917,6 +934,14 @@ describe("store installApp", () => {
 });
 
 describe("store Light apps", () => {
+  it("refuses to install an app that needs a newer api than this carlOS serves", async () => {
+    await withStore(async (harness) => {
+      const store = await harness.store();
+      await assert.rejects(store.installApp(lightRecord({ api: 2 }), choiceOf()), /Notes needs api 2, but this carlOS serves api 1/);
+      assert.deepEqual(store.list(), []);
+    });
+  });
+
   it("installs a bundle from the catalogue, writing every file and current", async () => {
     await withStore(async (harness) => {
       const logo = Buffer.from([0, 1, 2, 255, 128]);
@@ -1126,6 +1151,23 @@ describe("store developer install", () => {
         const again = await store.installDeveloper(server.url);
         assert.equal(again[0]?.source, "developer");
         assert.equal(readFileSync(join(root, "1.0.0", "index.html"), "utf8"), "<h1>two</h1>");
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
+  it("forces system false for a developer's app that claims it", async () => {
+    await withStore(async (harness) => {
+      const routes = new Map<string, string>();
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "dev-system", name: "Dev System", version: "1.0.0", system: true })));
+      routes.set("/files.json", listing("1.0.0", [{ path: "index.html", body: "<h1>one</h1>" }]));
+      routes.set("/index.html", "<h1>one</h1>");
+      const server = await serveRoutes(routes);
+      try {
+        const answer = await (await harness.store()).installDeveloper(server.url);
+        assert.equal(answer[0]?.id, "dev-system");
+        assert.equal(answer[0]?.system, undefined);
       } finally {
         await server.close();
       }

@@ -9,7 +9,9 @@ import { effect, event, signal } from "@lightstart/light/signals";
 import { mirror, relay, serve } from "@lightstart/rpc";
 import { backend } from "../lib/backend/index.js";
 import {
+  API_LEVEL,
   CAPABILITIES,
+  apiOf,
   argumentError,
   capabilityOf,
   messageCode,
@@ -19,6 +21,7 @@ import {
   readRpcFrame,
   refusal,
 } from "../lib/host-api.js";
+import { servesApi } from "../lib/components.js";
 import { hostScripts } from "../lib/host-scripts.js";
 import { backgroundFile } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
@@ -383,6 +386,8 @@ class HostApi extends Controller {
         name: session.record.name,
         version: session.record.version,
         capabilities: [...(apps.byId(session.record.id)?.granted ?? session.record.granted)],
+        api: apiOf(session.record),
+        served: API_LEVEL,
       };
     else if (method === "lock.info") {
       /** @type {boolean} */
@@ -420,9 +425,16 @@ class HostApi extends Controller {
       value = this._homeMusicValue();
     } else if (method === "home.open") {
       const id = /** @type {string} */ (args[0]);
+      const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
       if (appById(id) !== null) start.launch(id);
-      else if (apps.installed.value.some((record) => record.id === id && record.kind !== "lockscreen" && record.kind !== "home")) void apps.open(id);
-      else {
+      else if (record !== undefined) {
+        if (!servesApi(record)) {
+          const reason = record.name + " needs api " + String(apiOf(record)) + ", but this carlOS serves api " + String(API_LEVEL);
+          this._log(session, method, reason);
+          throw new Error(reason);
+        }
+        void apps.open(id);
+      } else {
         this._log(session, method, "no app " + id);
         throw new Error("carlOS has no app " + id);
       }

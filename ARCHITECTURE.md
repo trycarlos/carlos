@@ -281,8 +281,10 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 ## Apps
 
 Every app is one record, `App` in `shell/contract.ts` and `app.json` in `apps/` (`apps/README.md`
-has its fields): its kind, name, icon, colour, layouts, entry, adapter, what it uses and its
-version. `Installed` adds what the person chose: what it was allowed and refused of `uses`, a tile on Start, notifications.
+has its fields): its kind, name, icon, colour, layouts, entry, adapter, what it uses, its version,
+and for a bundle the lowest app API level it needs (`api`). `system` marks carlOS's own apps: the
+shell refuses to open or install an app that needs a newer level than it serves, and only a system
+app may use a privileged capability. `Installed` adds what the person chose: what it was allowed and refused of `uses`, a tile on Start, notifications.
 
 | Kind | What it is | Where it lives |
 |---|---|---|

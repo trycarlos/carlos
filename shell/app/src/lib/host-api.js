@@ -14,6 +14,11 @@ export const MESSAGE_EVENT = "carlos-message";
 export const MAX_TITLE = 120;
 export const MAX_BODY = 300;
 
+/** The highest app API level carlOS serves. */
+export const API_LEVEL = 1;
+/** The lowest app API level the catalogue accepts. */
+export const API_FLOOR = 1;
+
 /**
  * Every method an app may call, and the capability it needs from the app's `granted` list
  * (null when it needs none).
@@ -52,7 +57,30 @@ export const CAPABILITIES = Object.freeze({
   "keyboard.shown": null,
 });
 
+/**
+ * The level each method belongs to: a method is added at a level and never changed in place.
+ * Every method carlOS serves today is level 1.
+ * @type {Readonly<Record<string, number>>}
+ */
+export const METHOD_LEVELS = Object.freeze(Object.fromEntries(Object.keys(CAPABILITIES).map((method) => [method, 1])));
+
 /** @typedef {{ title: string, body: string }} NotifyInput */
+
+/**
+ * The level a method belongs to; 0 when the table does not name it. A test may pass another table
+ * to prove a newer method's refusal.
+ * @param {string} method
+ * @param {Readonly<Record<string, number>>} [levels]
+ * @returns {number}
+ */
+export const levelOf = (method, levels = METHOD_LEVELS) => levels[method] ?? 0;
+
+/**
+ * The app API level a record names; 1 when it names none.
+ * @param {{ api?: number }} app
+ * @returns {number}
+ */
+export const apiOf = (app) => (typeof app.api === "number" && Number.isInteger(app.api) && app.api >= 1 ? app.api : 1);
 
 /**
  * A random token for one frame: 32 lowercase hex characters.
@@ -142,16 +170,18 @@ export const KEYBOARD_KEYS = Object.freeze(["Backspace", "Enter", "ArrowLeft", "
 export const MAX_TYPED = 64;
 
 /**
- * Why the app may not call this method, or null when it may: carlos must offer it, a lockscreen
- * may use only the lock's methods and its info, a home only the home's, a keyboard only the
- * keyboard's, and every other app none of them. A capability is not checked here: the broker
- * decides those, and may ask the person.
- * @param {{ name: string, kind?: string }} app
+ * Why the app may not call this method, or null when it may: carlos must offer it, the method must
+ * belong to a level the app names, a lockscreen may use only the lock's methods and its info, a
+ * home only the home's, a keyboard only the keyboard's, and every other app none of them. A
+ * capability is not checked here: the broker decides those, and may ask the person.
+ * @param {{ name: string, kind?: string, api?: number }} app
  * @param {string} method
+ * @param {Readonly<Record<string, number>>} [levels]
  * @returns {string | null}
  */
-export const refusal = (app, method) => {
+export const refusal = (app, method, levels = METHOD_LEVELS) => {
   if (!isMethod(method)) return "carlos does not offer " + method;
+  if (levelOf(method, levels) > apiOf(app)) return app.name + " must name api " + String(levelOf(method, levels)) + " to use " + method;
   if (app.kind === "lockscreen")
     return method === "app.info" || isLockMethod(method) ? null : app.name + " may only use the lock screen's methods";
   if (app.kind === "home")

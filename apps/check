@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Checks one app folder against carlOS's app rules, one OK or problem line each.
+
+Usage: apps/check apps/notes
+
+The checks are the catalogue's record validation (reusing app_of) and, for a bundle, the same
+files.json check and a budget for its JavaScript; one app's api level and uses; and, for a Light
+app, the English and Portuguese locale folders when it has any. It writes nothing: no files.json,
+no catalogue.json, no README.md. A failure exits non-zero; a warning does not.
+"""
+import contextlib
+import io
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import catalogue
+
+JS_BUDGET = 400 * 1024
+BUNDLE_KINDS = ("light", "lockscreen", "home", "keyboard")
+failures = 0
+
+
+def report(ok, text):
+    global failures
+    if not ok:
+        failures += 1
+    print(("OK  " if ok else "FAIL") + " " + text)
+
+
+def captured(run):
+    """Run a catalogue validator that exits on a problem; answer its message, or None when it passed."""
+    buffer = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(buffer):
+            value = run()
+    except SystemExit:
+        message = buffer.getvalue().strip()
+        return message if message else "invalid"
+    return value
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: apps/check <app folder>", file=sys.stderr)
+        return 2
+    folder = pathlib.Path(sys.argv[1]).resolve()
+    manifest = folder / "app.json"
+    try:
+        raw = json.loads(manifest.read_text())
+    except (OSError, json.JSONDecodeError):
+        print("FAIL record: app.json")
+        return 1
+    item = raw if isinstance(raw, dict) else {}
+
+    record = captured(lambda: catalogue.app_of(raw, manifest, write=False))
+    if record is None or isinstance(record, str):
+        report(False, "record: " + str(record))
+        record = None
+    else:
+        report(True, "record")
+
+    kind = catalogue.text_of(item.get("kind"))
+    app_id = catalogue.text_of(item.get("id"))
+    api = item.get("api", 1)
+    if kind in BUNDLE_KINDS:
+        ok = isinstance(api, int) and not isinstance(api, bool) and catalogue.API_FLOOR <= api <= catalogue.API_LEVEL
+        report(ok, f"api {api}" if ok else f"api {api!r} must be {catalogue.API_FLOOR} to {catalogue.API_LEVEL}")
+    else:
+        report(True, "api none (" + kind + ")")
+
+    system = item.get("system") is True and app_id in catalogue.SYSTEM_APPS
+    uses = item.get("uses")
+    uses = uses if isinstance(uses, list) else []
+    problems = []
+    for use in uses:
+        if not isinstance(use, str) or use not in catalogue.KNOWN_USES:
+            problems.append(f"uses {use}")
+        elif use in catalogue.PRIVILEGED and not system:
+            problems.append(f"uses {use} (only a system app may)")
+    report(not problems, "uses (" + (", ".join(problems) if problems else "none") + ")")
+
+    if kind in BUNDLE_KINDS:
+        version = catalogue.text_of(item.get("version"))[:40]
+        entry = catalogue.relative_of(item.get("entry"))
+        minimal = {"id": app_id, "version": version, "entry": entry}
+        checked = captured(lambda: catalogue.validate_light(minimal, manifest, write=False))
+        if isinstance(checked, str) or checked is None:
+            report(False, "bundle: " + str(checked))
+        else:
+            listed, _digest = checked
+            size = sum(entry["size"] for entry in listed if entry["path"].endswith(".js"))
+            report(size <= JS_BUDGET, f"bundle: {size // 1024} KB JS (budget {JS_BUDGET // 1024} KB), files.json matches")
+
+    if kind == "light":
+        locales = folder / "src" / "locales"
+        if not locales.is_dir():
+            report(True, "locales (none)")
+        else:
+            missing = [lang for lang in ("en", "pt") if not (locales / lang).is_dir()]
+            if missing:
+                print("WARN locales missing " + ", ".join(missing))
+            else:
+                print("OK  locales en, pt")
+
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

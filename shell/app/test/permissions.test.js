@@ -120,6 +120,16 @@ describe("deciding a request", () => {
       });
   });
 
+  it("refuses a privileged capability to a non-system app without asking", () => {
+    const privileged = new Set(["camera"]);
+    assert.deepEqual(decide(app({ uses: ["camera"] }), "camera", {}, privileged), {
+      verdict: "refuse",
+      reason: "WhatsApp may not use camera: only a system app may",
+    });
+    assert.equal(decide(app({ uses: ["camera"], granted: ["camera"] }), "camera", {}, privileged).verdict, "refuse");
+    assert.equal(decide(app({ uses: ["camera"], system: true }), "camera", {}, privileged).verdict, "ask");
+  });
+
   it("refuses a request from another origin inside the app's frame", () => {
     const subject = app({ uses: ["camera"] });
     assert.deepEqual(decide(subject, "camera", { origin: "https://evil.example", appOrigin: "https://web.whatsapp.com" }), {

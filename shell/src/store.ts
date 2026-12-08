@@ -47,6 +47,9 @@ const LOCK_ID = /^[a-z0-9-]{1,40}$/;
 const COLOR = /^#[0-9a-f]{6}$/;
 const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
 const SOURCES = new Set(["shell", "catalogue", "site", "made", "developer"]);
+/** The app API levels: the highest this backend serves and the catalogue's floor, copied from `shell/app/src/lib/host-api.js` (`API_LEVEL`, `API_FLOOR`). */
+const API_LEVEL = 1;
+const API_FLOOR = 1;
 const HASH = /^[a-f0-9]{64}$/;
 const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
 /**
@@ -445,6 +448,8 @@ const appOf = (value: unknown): App | null => {
   if (kind === "keyboard" && keyboard === null) return null;
   const version = textOf(item["version"]).slice(0, 40);
   if ((kind === "lockscreen" || kind === "home" || kind === "keyboard") && version.length === 0) return null;
+  const api = bundled(kind as App["kind"]) ? Math.max(API_FLOOR, positiveIntOf(item["api"]) ?? 1) : undefined;
+  const system = item["system"] === true && (source === "catalogue" || source === "shell");
   return {
     id,
     kind: kind as App["kind"],
@@ -459,6 +464,8 @@ const appOf = (value: unknown): App | null => {
     adapter: adapterOf(item["adapter"]),
     uses: usesOf(item["uses"]),
     version,
+    ...(api === undefined ? {} : { api }),
+    ...(system ? { system: true } : {}),
     filesHash: hashOf(item["filesHash"]),
     lock,
     home,
@@ -493,6 +500,12 @@ const keptOf = (granted: unknown, refused: unknown, uses: string[], notification
 /** The permissions of `uses` a fresh install starts with: only the install-kind ones. */
 const installGrantsOf = (uses: string[]): string[] =>
   uses.filter((use) => INSTALL_GRANTS.includes(use));
+
+/** Why this build of carlOS cannot install the app, or "" when it can: it must serve the level the app names. */
+const servedRefusal = (app: App): string => {
+  const level = app.api ?? 1;
+  return level > API_LEVEL ? app.name + " needs api " + String(level) + ", but this carlOS serves api " + String(API_LEVEL) : "";
+};
 
 /** One installed app as the store may keep it; anything invalid is refused. */
 const installedOf = (value: unknown, fallbackAddedAt: number): Installed | null => {
@@ -1161,6 +1174,8 @@ export class Store {
     const app = appOf({ ...raw, source: "developer", entry: url });
     if (app === null || !bundled(app.kind)) throw new Error("app.json is not a Light app or another bundle");
     if (bundlePathOf(app.version) === null) throw new Error("app.json has no version");
+    const newer = servedRefusal(app);
+    if (newer.length > 0) throw new Error(newer);
     if (this.systemApp(app.id) !== undefined) throw new Error(app.name + " is part of the system");
 
     let bundle: { files: BundleFile[]; hash: string };
@@ -1193,6 +1208,8 @@ export class Store {
   async installApp(input: unknown, choice: unknown): Promise<Installed[]> {
     const app = appOf(input);
     if (app === null || app.kind === "shell") return this.list();
+    const newer = servedRefusal(app);
+    if (newer.length > 0) throw new Error(newer);
     if (this.systemApp(app.id) !== undefined) return this.list();
     if (bundled(app.kind)) {
       if (app.source !== "catalogue" || bundlePathOf(app.version) === null) return this.list();

@@ -324,6 +324,7 @@ class Permissions extends Controller {
         id: record.id,
         name: record.name,
         appKind: record.kind,
+        system: record.system === true,
         uses: [...record.uses],
         granted: [...record.granted],
         refused: [...record.refused],

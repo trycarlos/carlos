@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { COMPONENTS, KEYBOARD_API, folderOf, installedOf, partitionOf, sourceOf, speaks } from "../src/lib/components.js";
+import { COMPONENTS, KEYBOARD_API, folderOf, installedOf, partitionOf, servesApi, sourceOf, speaks } from "../src/lib/components.js";
 
 /** @import { App } from "../../contract.ts" */
 
@@ -18,6 +18,12 @@ describe("the components", () => {
     assert.equal(speaks(record({ kind: "keyboard", keyboard: { api: KEYBOARD_API + 1, mode: "layout", layout: "layout.json", preview: "" } })), false);
     assert.equal(speaks(record({ kind: "keyboard" })), false);
     assert.equal(speaks(record({})), true, "the lock and the home have one version");
+  });
+
+  it("refuse to open an app that needs a newer api than carlOS serves", () => {
+    assert.equal(servesApi(record({ kind: "light" })), true, "no api names level 1");
+    assert.equal(servesApi(record({ kind: "light", api: 1 })), true);
+    assert.equal(servesApi(record({ kind: "light", api: 2 })), false);
   });
 
   it("load a package in a tab from the page's own copy of its bundle, or an absolute entry as given", () => {

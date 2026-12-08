@@ -32,7 +32,7 @@ const namespaceOf = (method) => {
 };
 
 const build = (api, permissions) => {
-  const { CAPABILITIES, MAX_TITLE, MAX_BODY, MAX_TYPED, KEYBOARD_KEYS } = api;
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, KEYBOARD_KEYS } = api;
   const { PERMISSIONS } = permissions;
 
   const ARGUMENTS = {
@@ -49,7 +49,7 @@ const build = (api, permissions) => {
   };
 
   const ANSWERS = {
-    "app.info": "`{ id, name, version, capabilities }`: the app's record and the capabilities it was granted.",
+    "app.info": "`{ id, name, version, capabilities, api, served }`: the app's record, the capabilities it was granted, the API level it named and the level carlOS serves.",
     "system.battery": "`{ present, level, charging }`: the battery; also mirrored as `system.battery`.",
     "system.network": "`{ online, wifi, cell }`: the network.",
     notify: "`null`: the notification is shown as the app's.",
@@ -158,6 +158,12 @@ const build = (api, permissions) => {
     "`carlos.ready` is `app.info`, `carlos.can(name)` reads its capabilities,",
     "`carlos.request(method, args)` makes a request, and `carlos.on(name, fn)` hears the occurrences",
     "carlOS relays. See [making.md](making.md).",
+    "",
+    "Every method is at the level in its row. An app's record names the lowest level it needs",
+    "(`\"api\": 1`; absent means 1), and carlOS refuses an app that needs a level it does not serve.",
+    "An app may call only the methods up to the level it names: a newer method is refused with",
+    "`<name> must name api <n> to use <method>`. The catalogue refuses an app above level " + API_LEVEL + " or",
+    "below its floor, level " + API_FLOOR + ".",
   );
 
   for (const group of groups) {
@@ -166,13 +172,15 @@ const build = (api, permissions) => {
     lines.push("");
     lines.push(group.kinds);
     lines.push("");
-    lines.push("| Method | Permission | Arguments | Answers |");
-    lines.push("|---|---|---|---|");
+    lines.push("| Method | Level | Permission | Arguments | Answers |");
+    lines.push("|---|---|---|---|---|");
     for (const method of group.methods) {
       lines.push(
         "| `" +
           method +
           "` | " +
+          String(METHOD_LEVELS[method] ?? 1) +
+          " | " +
           permissionOf(CAPABILITIES[method]) +
           " | " +
           argumentsOf(method) +
@@ -193,6 +201,9 @@ const build = (api, permissions) => {
     "- The app's kind may not call it: `<name> is not a lock screen`, `<name> is not a home`,",
     "  `<name> is not a keyboard`, or `<name> may only use the lock screen's methods` (and the same",
     "  for a home and a keyboard).",
+    "- The method is newer than the level the app named: `<name> must name api <n> to use <method>`.",
+    "- A privileged capability is asked for by a non-system app: `<name> may not use <capability>:`",
+    "  `only a system app may`. It is refused without asking the person.",
     "- The arguments are not an array: `<method> takes its arguments as an array`.",
     "- The arguments are wrong: the sentence in the Arguments column, such as `notify needs a title`",
     "  or `keyboard.height takes its height in pixels, 0 to 1000`.",
