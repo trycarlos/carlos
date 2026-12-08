@@ -30,6 +30,7 @@ import windows from "../controllers/windows.js";
 import { EDITABLE, describeField, wordBefore } from "../lib/keyboard.js";
 import { htmlLangOf } from "../lib/locale.js";
 import { fieldAttrs, typeInto } from "../attach/type.js";
+import { watchPresses } from "../attach/press.js";
 import { attachAudio } from "../attach/audio.js";
 import { hasControlledFrame } from "../attach/frame.js";
 import music from "../controllers/music.js";
@@ -136,7 +137,10 @@ class Root extends View {
     document.addEventListener("input", this._fieldChanged, true);
     document.addEventListener("selectionchange", this._fieldChanged);
     document.addEventListener("focusout", this._focusOut);
+    this._presses = watchPresses(document);
     this.$own(() => {
+      this._presses?.detach();
+      this._presses = null;
       document.removeEventListener("focusin", this._focusIn);
       document.removeEventListener("input", this._fieldChanged, true);
       document.removeEventListener("selectionchange", this._fieldChanged);
@@ -179,12 +183,21 @@ class Root extends View {
     if (focused instanceof Element && focused.matches(EDITABLE)) keyboard.fieldChanged(fieldOf(focused));
   };
 
+  /** Presses on the page, so a field that loses the focus to a tap closes the keyboard after it. @type {ReturnType<typeof watchPresses> | null} */
+  _presses = null;
+
   /** @param {FocusEvent} event */
   _focusOut = (event) => {
     if (!(event.target instanceof Element) || !event.target.matches(EDITABLE)) return;
     const next = event.relatedTarget;
     if (next instanceof Element && (next.matches(EDITABLE) || next.tagName === "CONTROLLEDFRAME")) return;
-    keyboard.fieldLeft();
+    const leave = () => {
+      const focused = document.activeElement;
+      if (focused instanceof Element && (focused.matches(EDITABLE) || focused.tagName === "CONTROLLEDFRAME")) return;
+      keyboard.fieldLeft();
+    };
+    if (this._presses === null) leave();
+    else this._presses.later(leave);
   };
 
   _visibility = () => weather.visible(document.visibilityState !== "hidden");
