@@ -21,7 +21,9 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import catalogue
 
-JS_BUDGET = 400 * 1024
+# The bundle's whole script, its modules included (.js and .mjs): Light is about 160 KB of any app's,
+# and a terminal emulator (Terminal's xterm) about 340 KB more.
+JS_BUDGET = 600 * 1024
 BUNDLE_KINDS = ("light", "lockscreen", "home", "keyboard")
 failures = 0
 
@@ -111,7 +113,7 @@ def main():
             problems.append(f"uses {use}")
         elif use in catalogue.PRIVILEGED and not system:
             problems.append(f"uses {use} (only a system app may)")
-    report(not problems, "uses (" + (", ".join(problems) if problems else "none") + ")")
+    report(not problems, "uses (" + (", ".join(problems) if problems else (", ".join(uses) if uses else "none")) + ")")
 
     if kind in BUNDLE_KINDS:
         version = catalogue.text_of(item.get("version"))[:40]
@@ -122,7 +124,7 @@ def main():
             report(False, "bundle: " + str(checked))
         else:
             listed, _digest = checked
-            size = sum(entry["size"] for entry in listed if entry["path"].endswith(".js"))
+            size = sum(entry["size"] for entry in listed if entry["path"].endswith((".js", ".mjs")))
             report(size <= JS_BUDGET, f"bundle: {size // 1024} KB JS (budget {JS_BUDGET // 1024} KB), files.json matches")
 
     if kind == "light":

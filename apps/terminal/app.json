@@ -1,0 +1,31 @@
+{
+  "kind": "light",
+  "id": "terminal",
+  "name": "Terminal",
+  "description": "A shell on this machine.",
+  "icon": {
+    "name": "app-terminal"
+  },
+  "color": "#0b0e14",
+  "categories": [
+    "Development"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1000,
+    "height": 640,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "terminal"
+  ],
+  "api": 2,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}

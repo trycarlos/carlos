@@ -1,0 +1,34 @@
+#!/bin/sh
+set -eu
+
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$dir"
+
+pnpm exec light build
+
+build=$(readlink -f .deployed/current)
+rm -rf bundle
+mkdir -p bundle
+cp -R "$build"/. bundle/
+
+python3 - "$dir" <<'PY'
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+version = json.loads((root / "app.json").read_text())["version"]
+bundle = root / "bundle"
+files = []
+for path in bundle.rglob("*"):
+    if not path.is_file():
+        continue
+    relative = path.relative_to(bundle).as_posix()
+    if relative == "files.json":
+        continue
+    files.append({"path": relative, "size": path.stat().st_size})
+files.sort(key=lambda item: item["path"])
+(bundle / "files.json").write_text(json.dumps({"version": version, "files": files}, indent=2) + "\n")
+total = sum(item["size"] for item in files)
+print(f"bundle: {len(files)} file(s), {total} bytes, version {version}")
+PY
