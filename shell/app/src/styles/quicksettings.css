@@ -265,3 +265,13 @@
   width: 18px;
   height: 18px;
 }
+
+/* Under the panel's edge: a tap there puts the panel away (carlos-quick-catcher). */
+:where(html)[data-size="compact"] :where(carlos-quick-catcher, carlos-quick-catcher *).qs-catcher {
+  position: absolute;
+  inset: 0;
+  z-index: 38;
+}
+:where(carlos-quick-catcher, carlos-quick-catcher *).qs-catcher[hidden] {
+  display: none;
+}

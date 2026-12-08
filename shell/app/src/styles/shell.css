@@ -458,6 +458,16 @@ html[data-size="compact"] *::-webkit-scrollbar {
   /* A drag down here opens quick settings; without this Chromium takes it as a scroll. */
   touch-action: none;
 }
+/* The bar is short to aim at: a band under it, unseen, takes the pull too (a tap in it is the
+   bar's, so the top 20 px of an app are given up to it). */
+:where(html)[data-size="compact"] :where(carlos-root, carlos-root *).statusbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 20px;
+}
 :where(html)[data-size="compact"] body.home .statusbar,
 :where(html)[data-size="compact"] body:has(#quicksettings.open) .statusbar,
 :where(html)[data-size="compact"] body:has(#switcher:not([hidden])) .statusbar {

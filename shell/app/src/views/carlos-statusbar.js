@@ -16,14 +16,15 @@ class StatusBar extends StatusBarBase {
   static $trackRender = true;
   static $methodHooks = true;
 
-  /** @type {{ following: boolean } | null} */
+  /** @type {{ following: boolean, onBar: boolean } | null} */
   _pull = null;
   /** @type {{ y: number, at: number, velocity: number } | null} */
   _last = null;
 
   /** @param {{ y: number }} start */
   onDragStart({ y }) {
-    this._pull = { following: false };
+    // A tap opens quick settings only on the bar itself, not in the band under it (shell.css).
+    this._pull = { following: false, onBar: y <= this.getBoundingClientRect().bottom };
     this._last = { y, at: performance.now(), velocity: 0 };
   }
 
@@ -51,7 +52,7 @@ class StatusBar extends StatusBarBase {
       return;
     }
     const tap = Math.abs(dy) < 8 && Math.abs(dx) < 8;
-    if (!cancelled && (dy >= 24 || tap)) quick.open();
+    if (!cancelled && (dy >= 24 || (tap && pull.onBar))) quick.open();
   }
 
   render() {

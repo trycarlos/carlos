@@ -225,6 +225,7 @@ class Root extends View {
       <carlos-statusbar id="statusbar" class="statusbar"></carlos-statusbar>
       <carlos-search hidden></carlos-search>
       <carlos-notification></carlos-notification>
+      <carlos-quick-catcher></carlos-quick-catcher>
       <carlos-quick hidden></carlos-quick>
       <carlos-call></carlos-call>
       <carlos-switcher></carlos-switcher>

@@ -17,7 +17,7 @@ import system from "./system.js";
 import windows from "./windows.js";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
-import { chooseEdge } from "../lib/quick-pull.js";
+import { chooseEdge, edgePixels } from "../lib/quick-pull.js";
 
 /** @import { QuickEdge, QuickEdges } from "../lib/quick-pull.js" */
 
@@ -145,16 +145,21 @@ class Quick extends Controller {
     else this.open();
   }
 
+  /** Where a pull from the status bar started: 0 closed, or the edge a panel rested on. */
+  _pullFrom = 0;
+
+  /** A pull from the status bar picks the panel up where it is: closed, or resting part way. */
   pullBegin() {
-    if (this.shown.value || system.size.value !== "compact") return false;
-    this.pulled.value = 0;
-    void this.refresh();
+    if (system.size.value !== "compact") return false;
+    this._pullFrom = this.shown.value && this._edges !== null ? edgePixels(this.edge.value, this._edges) : 0;
+    this.pulled.value = this._pullFrom;
+    if (!this.shown.value) void this.refresh();
     return true;
   }
 
   /** @param {number} distance */
   pullMove(distance) {
-    if (this.pulled.value !== null) this.pulled.value = Math.max(0, distance);
+    if (this.pulled.value !== null) this.pulled.value = Math.max(0, this._pullFrom + distance);
   }
 
   /**
@@ -164,7 +169,7 @@ class Quick extends Controller {
    */
   pullEnd(distance, velocity) {
     if (this.pulled.value === null) return;
-    this._rest(this.resting(distance, velocity));
+    this._rest(this.resting(this._pullFrom + distance, velocity));
   }
 
   /** @param {number} level */
