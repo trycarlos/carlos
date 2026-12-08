@@ -13,8 +13,22 @@ import { button } from "./carlos-settings-parts.js";
 
 class SettingsPin extends View {
   updated() {
+    this.focusSoon(20);
+  }
+
+  /**
+   * The step's field takes the focus, which opens the keyboard: on the sheet's first frame the
+   * field is not drawn yet, so it is tried again on the next frames until it is.
+   * @param {number} tries
+   */
+  focusSoon(tries) {
+    if (!this.isConnected || pin.sheet.peek() === null) return;
     const input = this.$(".pin-input input");
-    if (input instanceof HTMLInputElement && document.activeElement !== input) input.focus();
+    if (input instanceof HTMLInputElement) {
+      if (document.activeElement !== input) input.focus();
+      if (document.activeElement === input) return;
+    }
+    if (tries > 0) requestAnimationFrame(() => this.focusSoon(tries - 1));
   }
 
   focusInput() {
