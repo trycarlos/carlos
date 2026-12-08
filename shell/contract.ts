@@ -188,6 +188,8 @@ export interface Api {
   rollbackUpdate(): Updates;
   /** Make updates come from "stable" or "testing"; answers the state with that channel. */
   setUpdateChannel(channel: string): Updates;
+  /** The machine's memory and its pressure now, as the page needs it to decide what to put to sleep. */
+  memory(): MemoryEvent;
   /** What the About page shows. */
   about(): About;
   /** Write a bug report (versions, the journal, the crash record) into Downloads; answers its file name. */
@@ -909,6 +911,20 @@ export interface TerminalStatus {
   mode: "vm" | "direct" | "none";
 }
 
+/** The machine's memory and the kernel's pressure on it, as the page sees them. */
+export interface MemoryEvent {
+  /** "ok", "low" when memory is short, or "critical" when the kernel's killer is near. */
+  level: "ok" | "low" | "critical";
+  /** MiB the kernel says are available. */
+  availableMiB: number;
+  /** MiB the machine has. */
+  totalMiB: number;
+  /** /proc/pressure/memory's some avg10, percent; 0 without the file. */
+  some10: number;
+  /** /proc/pressure/memory's full avg10, percent; 0 without the file. */
+  full10: number;
+}
+
 /** A terminal session's output, or its end, pushed to the page. */
 export interface TerminalEvent {
   id: string;
@@ -953,6 +969,8 @@ export interface Events {
   /** The power key is turning the screen off in a moment: the page fades it to black first. */
   screenFading: boolean;
   terminal: TerminalEvent;
+  /** The machine's memory, sent when its level changes and once at start. */
+  memory: MemoryEvent;
   /** The installed apps after an install, an update or an uninstall. */
   installed: Installed[];
   /** A duty or timed task whose time has come, once a day or again after a snooze. */

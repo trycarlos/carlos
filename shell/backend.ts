@@ -39,6 +39,7 @@ import { stores } from "@carlos/models/stores.ts";
 import { carlosActions } from "./src/actions.ts";
 import { DeviceState } from "./src/device.ts";
 import { gauge, watchPower } from "./src/power.ts";
+import { MemoryWatch } from "./src/memory.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
 import { installJournal } from "./src/journal.ts";
@@ -172,6 +173,8 @@ const terminals = new Terminals({
   unixPath: "/run/carlos-devvm/sock/agent.sock",
   emit: (value) => route("terminal", "terminal", value),
 });
+// The machine's memory, watched so the page can put the least recently used hidden app to sleep.
+const memory = new MemoryWatch({ emit: (value) => route("memory", "memory", value) });
 
 host = new ServiceHost(
   composeServices({
@@ -192,11 +195,13 @@ host = new ServiceHost(
     store,
     terminals,
     passwords,
+    memory,
     session: {},
   }),
 );
 host.register(app);
 const emitShell = host.emitter("shell", (name, value) => app.emit(name, value));
+memory.start();
 
 // The device's state: the backend reads it and the page mirrors it (@carlos/models/device.ts).
 const readBattery = gauge("/sys/class/power_supply");

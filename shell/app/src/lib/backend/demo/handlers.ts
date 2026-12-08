@@ -855,6 +855,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   });
   app.handle("restart", () => Promise.resolve(true));
   app.handle("about", () => Promise.resolve(about));
+  app.handle("memory", () =>
+    Promise.resolve({ level: "ok", availableMiB: 2560, totalMiB: 4096, some10: 0.4, full10: 0 }),
+  );
 
   // Store: the catalogue from `demo/catalogue.json`, and an installed list kept in memory. Every
   // change answers the list and emits "installed", as the real backend does.

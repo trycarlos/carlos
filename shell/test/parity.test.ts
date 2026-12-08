@@ -25,6 +25,7 @@ import { Settings } from "../src/settings.ts";
 import { Store } from "../src/store.ts";
 import { Tasks } from "../src/tasks.ts";
 import { Terminals } from "../src/terminal.ts";
+import { MemoryWatch } from "../src/memory.ts";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const contractText = readFileSync(join(here, "contract.ts"), "utf8");
@@ -97,6 +98,7 @@ describe("backend parity", () => {
       const store = new Store({ dir: state, cache });
       const terminals = new Terminals({ vsockPath: join(root, "vsock"), unixPath: join(root, "agent.sock"), emit: () => {} });
       const passwords = new Passwords({ dir: state });
+      const memory = new MemoryWatch({ root: join(root, "proc"), emit: () => {} });
       const app = new ChromiumApp({
         web: join(root, "web"),
         light: join(root, "light"),
@@ -126,6 +128,7 @@ describe("backend parity", () => {
           store,
           terminals,
           passwords,
+          memory,
           session: { run: runner },
         }),
       );

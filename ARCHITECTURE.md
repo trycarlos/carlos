@@ -35,7 +35,7 @@ these pieces fit together updates this file in the same commit (`AGENTS.md`).
 │        platform facts, the loopback server (the page, keyed streams)                          │
 │  services: files · photos · music · camera · me · auth · messages · contacts · calls · modem ·│
 │            tasks · devices · network · session · power · settings · security · store ·        │
-│            terminal · passwords · shell                                                        │
+│            terminal · memory · passwords · shell                                               │
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
                                                 │
           Alpine Linux 3.24 (OpenRC) or postmarketOS v26.06 (systemd), from apk packages
