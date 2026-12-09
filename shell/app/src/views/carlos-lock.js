@@ -1,8 +1,11 @@
 /**
  * @file The lock screen's host: it covers the screen while the shell is locked, paints the look's
  * theme, and shows the chosen lock package in the lock component's frame (carlos-component-frame,
- * which runs its health check) or the shell's own fallback when there is none or it failed. The
- * PIN keypad and the fallback are views of their own, drawn above it.
+ * which runs its health check). There is one lock, the person's: when it fails (no origin to serve
+ * it from, or nothing drawn ten seconds after the screen came on), or it is made only for phones and
+ * this is a desktop (its record's `layouts`), no other lock face stands in; the theme's ground stays,
+ * and a tap, a click or a key goes to the PIN (or opens, without one), the journal saying why. The
+ * PIN keypad is a view of its own, drawn above it.
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
@@ -10,6 +13,8 @@ import { attachBackdrop } from "../attach/backdrop.js";
 import lock from "../controllers/lock.js";
 import lockLook from "../controllers/lock-look.js";
 import systemLook from "../controllers/look.js";
+import { t } from "@lightstart/i18n";
+import system from "../controllers/system.js";
 
 /** @import { App } from "../../../contract.ts" */
 /** @import { ComponentFrameEvent } from "./carlos-component-frame.js" */
@@ -27,6 +32,8 @@ class LockView extends View {
     this.classList.add("lockscreen");
     this.$own(attachBackdrop(this));
     this.hidden = !lock.locked.value;
+    document.addEventListener("keydown", this._key);
+    this.$own(() => document.removeEventListener("keydown", this._key));
     return null;
   }
 
@@ -72,11 +79,26 @@ class LockView extends View {
     return prefix + look.lock.mark.replace(/^\/+/, "");
   }
 
+  /** @returns {Promise<void>} */
+  async _go() {
+    if (lock.pinShown.value) return;
+    if ((await lock.go()) === "open") lock.opened();
+  }
+
+  /** @param {KeyboardEvent} event */
+  _key = (event) => {
+    if (!lock.locked.value || lock.pinShown.value || this.querySelector(".lock-failed") === null) return;
+    if (["Shift", "Control", "Alt", "Meta", "Tab"].includes(event.key)) return;
+    event.preventDefault();
+    void this._go();
+  };
+
   /** @param {App | null} look @param {string} ground */
   _content(look, ground) {
-    if (this._phase === "fallback" || look === null) {
+    const unfit = look !== null && system.mode.value === "desktop" && !look.layouts.includes("desktop");
+    if (this._phase === "fallback" || look === null || unfit) {
       if (!lock.fellBack.value) queueMicrotask(() => (lock.fellBack.value = true));
-      return html`<carlos-lock-fallback></carlos-lock-fallback>`;
+      return html`<button type="button" class="lock-failed" aria-label=${t("lock.fallback.unlock")} @click=${() => void this._go()}></button>`;
     }
     return html`<carlos-component-frame component="lock" .record=${look} .shown=${lock.packageShown.value} ground=${ground}
       @carlos-component-frame=${(/** @type {CustomEvent<ComponentFrameEvent>} */ event) => this._onFrame(event.detail)}></carlos-component-frame>`;

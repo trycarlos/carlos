@@ -6,6 +6,11 @@ export default {
     wrong: "PIN incorreto",
     wait: "Tente de novo em {seconds} s",
   },
+  signIn: {
+    button: "Entrar",
+    field: "PIN",
+    you: "Você",
+  },
   fallback: {
     unlock: "Desbloquear",
   },

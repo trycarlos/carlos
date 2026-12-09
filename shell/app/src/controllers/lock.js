@@ -22,6 +22,8 @@ class Lock extends Controller {
   pinWaiting = signal(false);
   pinWrong = signal(false);
   pinError = signal("");
+  /** Whether the sign-in asks for the PIN: a desktop signs in through it even without one, with a button. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  pinNeeded = signal(true);
   packageShown = signal(false);
   /** The lock dissolving over the home as it opens (styles/lock.css), still locked until it is gone. @type {import("@lightstart/light/signals").Signal<boolean>} */
   leaving = signal(false);
@@ -121,6 +123,11 @@ class Lock extends Controller {
    */
   async go() {
     const answer = await this.proceed();
+    this.pinNeeded.value = answer === "pin";
+    if (system.mode.value === "desktop") {
+      this.askPin();
+      return "pin";
+    }
     if (answer === "unlock") {
       this._waitOpened();
       return "open";
@@ -206,6 +213,23 @@ class Lock extends Controller {
     this.pinDigits.value = pinAppend(this.pinDigits.value, digit);
     if (this._typing !== null) clearTimeout(this._typing);
     this._typing = setTimeout(() => void this._attempt(), PIN_PAUSE);
+  }
+
+  /** The desktop's sign-in button: with no PIN it opens, else it tries the digits typed. @returns {void} */
+  signIn() {
+    if (this.pinNeeded.value) {
+      this.submitPin();
+      return;
+    }
+    this._emitPin("done");
+    this.leave();
+  }
+
+  /** Enter: try the digits typed so far now, without waiting for the pause. @returns {void} */
+  submitPin() {
+    if (this.pinBusy.value || this.pinWaiting.value || this.pinDigits.value.length === 0) return;
+    if (this._typing !== null) clearTimeout(this._typing);
+    void this._attempt();
   }
 
   backspace() {

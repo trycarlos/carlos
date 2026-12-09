@@ -20,7 +20,7 @@ const plain = {
   icon: { name: "", url: "", file: "", text: "", ink: false },
   color: "",
   categories: [],
-  layouts: ["phone"],
+  layouts: ["phone", "desktop"],
   entry: "/test/fixtures/lock-plain/index.html",
   window: null,
   adapter: null,
@@ -71,6 +71,7 @@ const press = (digit) => {
 describe("the lock's host on the demo backend", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    system.setModeChoice("phone");
     lock.unlock();
   });
 
@@ -91,15 +92,30 @@ describe("the lock's host on the demo backend", () => {
     await until(() => !lock.locked.value);
   });
 
-  it("falls back after three seconds when the package's files are missing", async () => {
+  it("leaves the ground, a way to the PIN, ten seconds after a package that never draws, and no other lock", async () => {
     lockLook.lockLooks.mutate(() => [{ ...plain, id: "lock-missing", entry: "/test/fixtures/lock-missing/index.html" }]);
     await opened().settle();
     lock.lock();
     await opened().settle();
-    assert.equal(document.querySelector("carlos-lock-fallback"), null);
-    await until(() => document.querySelector("carlos-lock-fallback") !== null, 6000);
+    assert.equal(document.querySelector(".lock-failed"), null);
+    await until(() => document.querySelector(".lock-failed") !== null, 13000);
     assert.equal(lock.packageShown.value, false);
     lock.unlock();
+  });
+
+  it("shows no phone-only lock on a desktop, only the ground that leads to the PIN", async () => {
+    system.setModeChoice("desktop");
+    try {
+      lockLook.lockLooks.mutate(() => [{ ...plain, id: "lock-phone-only", layouts: ["phone"] }]);
+      await lockLook.setLook("lock-phone-only");
+      await opened().settle();
+      lock.lock();
+      await until(() => document.querySelector(".lock-failed") !== null);
+      assert.equal(document.querySelector(".lockscreen iframe"), null);
+      lock.unlock();
+    } finally {
+      system.setModeChoice("phone");
+    }
   });
 
   it("keeps a shown package when the power key locks again while locked", async () => {
@@ -112,37 +128,66 @@ describe("the lock's host on the demo backend", () => {
     lock.lock();
     power.screenOn.value = true;
     await new Promise((resolve) => setTimeout(resolve, 4000));
-    assert.equal(document.querySelector("carlos-lock-fallback"), null);
+    assert.equal(document.querySelector(".lock-failed"), null);
     assert.ok(document.querySelector(".lockscreen iframe") !== null);
     lock.unlock();
   });
 
-  it("gives the package its three seconds once the screen is on, not while it is off", async () => {
+  it("gives the package its time once the screen is on, not while it is off", async () => {
     lockLook.lockLooks.mutate(() => [{ ...plain, id: "lock-missing", entry: "/test/fixtures/lock-missing/index.html" }]);
     await opened().settle();
     power.screenOn.value = false;
     lock.lock();
     await opened().settle();
     await new Promise((resolve) => setTimeout(resolve, 4000));
-    assert.equal(document.querySelector("carlos-lock-fallback"), null);
+    assert.equal(document.querySelector(".lock-failed"), null);
     power.screenOn.value = true;
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    assert.equal(document.querySelector("carlos-lock-fallback"), null);
-    await until(() => document.querySelector("carlos-lock-fallback") !== null, 6000);
+    assert.equal(document.querySelector(".lock-failed"), null);
+    await until(() => document.querySelector(".lock-failed") !== null, 13000);
     lock.unlock();
   });
 
   it("locks at the start on a desktop too, not only a phone", () => {
     lock.unlock();
-    const before = system.width.value;
-    system.width.value = 1440;
+    system.setModeChoice("desktop");
     assert.equal(system.mode.value, "desktop");
     lock._lockedAtStart = false;
     lock.lockAtStart();
     assert.equal(lock.locked.value, true);
     lock.unlock();
     lock._lockedAtStart = true;
-    system.width.value = before;
+    system.setModeChoice("phone");
+  });
+
+  it("signs in on a desktop: a Sign in button without a PIN, a field the keyboard types the PIN into with one", async () => {
+    system.setModeChoice("desktop");
+    const original = worker.request;
+    let required = false;
+    worker.request = (name, payload) => (name === "pinRequired" ? Promise.resolve(required) : original.call(worker, name, payload));
+    /** @param {string} key */
+    const type = (key) => document.querySelector("carlos-lock-pin")?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    try {
+      lockLook.lockLooks.mutate(() => [plain]);
+      await opened().settle();
+      lock.lock();
+      await until(() => lock.packageShown.value);
+      await lock.go();
+      await opened().find(".lock-signin-button");
+      /** @type {HTMLElement} */ (document.querySelector(".lock-signin-button")).click();
+      await until(() => !lock.locked.value, 3000);
+      required = true;
+      lock.lock();
+      await until(() => lock.packageShown.value);
+      await lock.go();
+      await opened().find(".lock-signin-field");
+      for (const digit of "2468") type(digit);
+      type("Enter");
+      await until(() => !lock.locked.value, 3000);
+    } finally {
+      worker.request = original;
+      system.setModeChoice("phone");
+    }
   });
 
   it("shows the keypad, marks a wrong PIN and unlocks with the right one", async () => {

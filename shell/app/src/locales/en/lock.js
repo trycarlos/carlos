@@ -6,6 +6,11 @@ export default {
     wrong: "Wrong PIN",
     wait: "Try again in {seconds} s",
   },
+  signIn: {
+    button: "Sign in",
+    field: "PIN",
+    you: "You",
+  },
   fallback: {
     unlock: "Unlock",
   },

@@ -18,7 +18,7 @@ import { API_LEVEL, apiOf } from "./host-api.js";
 
 /** @type {Readonly<Record<"lock" | "home" | "keyboard", Component>>} */
 export const COMPONENTS = Object.freeze({
-  lock: Object.freeze({ name: "lock", kind: "lockscreen", folder: "locks", shownWithin: 3000 }),
+  lock: Object.freeze({ name: "lock", kind: "lockscreen", folder: "locks", shownWithin: 10000 }),
   home: Object.freeze({ name: "home", kind: "home", folder: "homes", shownWithin: 4000 }),
   keyboard: Object.freeze({ name: "keyboard", kind: "keyboard", folder: "keyboards", shownWithin: 3000 }),
 });

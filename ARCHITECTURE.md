@@ -355,7 +355,9 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   with a plain reason. `shell/test/light-app.e2e.test.ts` runs the whole chain in Chromium.
 - **The lock API.** A `lockscreen` package may call only `app.info` and `lock.*`, and no other kind
   may call `lock.*`: `lock.info` (the system theme, its few colours and app palette, with the
-  looks' typeface; the privacy choices; whether a PIN is wanted), `lock.lines` and `lock.glance` (what waits, filtered by Settings' privacy choices in
+  looks' typeface; the privacy choices; whether a PIN is wanted; the mode, phone or desktop, so a
+  package draws the face for it, and a package whose `layouts` lacks `desktop` gives way to the
+  shell's own lock on a desktop), `lock.lines` and `lock.glance` (what waits, filtered by Settings' privacy choices in
   `src/lib/lock-lines.js` and `lock-glance.js`, pushed again when they change), `lock.music`
   (the song while one is loaded, with its position and the moment it was read, so a lock counts
   the time left by its own clock; sent again only on another song, play or pause, or a seek;

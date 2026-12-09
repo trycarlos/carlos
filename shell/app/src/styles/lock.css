@@ -1,5 +1,5 @@
 /* The lock screen's host: it covers the display while the shell is locked, in the look's ground
-   and ink, and holds the package's frame or the shell's fallback. The PIN is lock-pin.css. */
+   and ink, and holds the package's frame, or only the ground when it failed. The PIN is lock-pin.css. */
 :where(carlos-lock)#lock[hidden] {
   display: none;
 }
@@ -31,38 +31,13 @@
   background: var(--carlos-lock-ground);
 }
 
-/* The fallback: the time and the date over the ground, and the button that opens the lock. */
-:where(carlos-lock-fallback, carlos-lock-fallback *).lock-fallback {
+/* A lock that failed: only the theme's ground, which a tap, a click or a key takes to the PIN. */
+:where(carlos-lock, carlos-lock *).lock-failed {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 24px;
-  background: var(--carlos-lock-ground);
-  color: var(--carlos-lock-ink);
-  font-family: var(--carlos-lock-font);
-  text-align: center;
-}
-:where(carlos-lock-fallback, carlos-lock-fallback *).lock-fallback-time {
-  font: 200 88px/1 var(--carlos-lock-font);
-  letter-spacing: -0.03em;
-}
-:where(carlos-lock-fallback, carlos-lock-fallback *).lock-fallback-date {
-  font: 400 15px/1.4 var(--carlos-lock-font);
-  color: var(--carlos-lock-ink-dim);
-}
-:where(carlos-lock-fallback, carlos-lock-fallback *).lock-fallback-unlock {
-  min-height: 44px;
-  margin-top: 28px;
-  padding: 12px 28px;
   border: 0;
-  background: var(--carlos-lock-accent);
-  color: var(--carlos-lock-ground);
-  font: 600 15px/1 var(--carlos-lock-font);
-  cursor: pointer;
+  background: var(--carlos-lock-ground);
+  cursor: default;
 }
 
 /* Locked, the status bar stays over the lock screen; the navigation bar and the keyboard don't. */

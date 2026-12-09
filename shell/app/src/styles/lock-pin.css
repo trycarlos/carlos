@@ -127,3 +127,100 @@
   width: 28px;
   height: 28px;
 }
+
+/* A desktop's sign-in: a column in the middle of the screen, the person's picture or initial, their
+   name, the PIN's field with its arrow or the Sign in button, Cancel under them. */
+:where(html):not([data-size="compact"]) :where(carlos-lock-pin, carlos-lock-pin *).lock-signin {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--carlos-lock-ground);
+  color: var(--carlos-lock-ink);
+  font-family: var(--carlos-lock-font);
+}
+:where(carlos-lock-pin):not(:focus-visible) {
+  outline: none;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-face {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: var(--carlos-lock-ink) center / cover no-repeat;
+  color: var(--carlos-lock-ground);
+  font: 200 56px/1 var(--carlos-lock-font);
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-name {
+  margin-bottom: 8px;
+  font: 300 32px/1.1 var(--carlos-lock-font);
+  letter-spacing: -0.01em;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-field {
+  display: flex;
+  align-items: center;
+  width: 296px;
+  height: 44px;
+  border: 2px solid var(--carlos-lock-ink-dim);
+  background: transparent;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-field.wrong {
+  border-color: var(--carlos-lock-accent);
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-dots {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  padding: 0 12px;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-hint {
+  color: var(--carlos-lock-ink-dim);
+  font: 400 15px/1 var(--carlos-lock-font);
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-go {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: var(--carlos-lock-ink);
+  color: var(--carlos-lock-ground);
+  cursor: pointer;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-go:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-button {
+  display: grid;
+  place-items: center;
+  min-width: 160px;
+  min-height: 40px;
+  padding: 0 24px;
+  border: 2px solid var(--carlos-lock-ink);
+  background: transparent;
+  color: var(--carlos-lock-ink);
+  font: 600 15px/1 var(--carlos-lock-font);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  :where(carlos-lock-pin, carlos-lock-pin *).lock-signin-button:hover {
+    background: var(--carlos-lock-ink);
+    color: var(--carlos-lock-ground);
+  }
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin .lock-pin-pad {
+  width: 296px;
+  margin: 0;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin .lock-pin-key {
+  height: 56px;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin .lock-pin-cancel {
+  cursor: pointer;
+}

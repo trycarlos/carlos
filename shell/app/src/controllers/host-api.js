@@ -525,7 +525,7 @@ class HostApi extends Controller {
       try {
         pinRequired = (await backend().call.pinRequired()) !== false;
       } catch {}
-      value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, pinRequired, language: language.current.value, now: Date.now() };
+      value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, pinRequired, language: language.current.value, mode: system.mode.value, now: Date.now() };
     } else if (method === "lock.lines") value = this._linesValue();
     else if (method === "lock.music") value = this._musicValue();
     else if (method === "lock.music.toggle" || method === "lock.music.next" || method === "lock.music.previous") {
