@@ -5,7 +5,7 @@
  */
 
 /** How near an edge, in pixels, the pointer must come to snap. */
-export const SNAP_EDGE = 12;
+export const SNAP_EDGE = 6;
 
 /**
  * @typedef {{ x: number, y: number }} Point
@@ -24,22 +24,6 @@ export const snapTarget = (pointer, area, edge = SNAP_EDGE) => {
   if (pointer.x <= edge) return "left";
   if (pointer.x >= area.width - edge) return "right";
   if (pointer.y <= edge) return "top";
-  return null;
-};
-
-/**
- * The half a dragged window asks for, from where the window itself sits: its left or right edge at
- * the area's edge, or its top at the top. A pointer grabs the title bar a little inside the window,
- * so the window's edge reaching the area's edge is what the person sees.
- * @param {Rect} rect
- * @param {{ width: number, height: number }} area
- * @param {number} [edge]
- * @returns {"left" | "right" | "top" | null}
- */
-export const snapWindow = (rect, area, edge = SNAP_EDGE) => {
-  if (rect.x <= edge) return "left";
-  if (rect.x + rect.width >= area.width - edge) return "right";
-  if (rect.y <= edge) return "top";
   return null;
 };
 

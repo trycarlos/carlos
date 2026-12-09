@@ -34,7 +34,7 @@ const button = (text) => {
 
 describe("The first-use setup's language", () => {
   before(async () => {
-    page = await openPage(manifest, { args: { backend: "demo", onboarding: true, boot: "fast" }, stores: demoStores() });
+    page = await openPage(manifest, { args: { backend: "demo", onboarding: true, boot: "fast", mode: "phone" }, stores: demoStores() });
     await until(() => onboarding.shown.value && onboarding.step.value === 0);
     await opened().settle();
   });

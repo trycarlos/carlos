@@ -7,6 +7,7 @@ import appearance from "../controllers/appearance.js";
 import onboarding from "../controllers/onboarding.js";
 import look from "../controllers/look.js";
 import pin from "../controllers/pin.js";
+import system from "../controllers/system.js";
 import language from "../controllers/language.js";
 import { FONTS, backgroundFile } from "../lib/appearance.js";
 import { LANGUAGE_CHOICES } from "../lib/settings.js";
@@ -17,7 +18,7 @@ import { THEMES } from "../lib/themes.js";
 /** The presets in the order the first run offers them. @type {string[]} */
 const THEME_ORDER = ["cobalt", "palette", "night", "day", "forest", "crimson", "graphite", "plum"];
 import { animate } from "../attach/motion.js";
-import { STEP_COUNT, firstNameOf, primaryLabel } from "../lib/onboarding.js";
+import { STEP_COUNT, firstNameOf, primaryLabel, wordsFor } from "../lib/onboarding.js";
 
 const NAME = app.title ?? app.name;
 const SWIPE_EDGE = 80;
@@ -103,6 +104,7 @@ class OnboardingView extends View {
           }
         : () => onboarding.nextStep();
     return html`<div class="onboarding-foot">
+      ${system.mode.value === "desktop" && step > 0 ? html`<button type="button" class="onboarding-back" @click=${() => onboarding.backStep()}>${t("onboarding.back")}</button>` : nothing}
       <button type="button" class="onboarding-primary" @click=${primary}>${primaryLabel(step)}</button>
     </div>`;
   }
@@ -110,7 +112,7 @@ class OnboardingView extends View {
   stepHello() {
     return html`<div class="onboarding-step" data-step="hello">
       <h1 class="onboarding-title">${NAME}</h1>
-      <p class="onboarding-lead">${t("onboarding.hello.lead")}</p>
+      <p class="onboarding-lead">${t(wordsFor(system.mode.value, "onboarding.hello.lead"))}</p>
       <div class="onboarding-section">
         <div class="onboarding-eyebrow">${t("onboarding.language")}</div>
         <div class="onboarding-themes">${LANGUAGE_CHOICES.map(([id, name]) => {
@@ -188,8 +190,8 @@ class OnboardingView extends View {
 
   stepPin() {
     return html`<div class="onboarding-step" data-step="pin">
-      <h2 class="onboarding-heading">${t("onboarding.pin.title")}</h2>
-      <p class="onboarding-lead">${t("onboarding.pin.lead")}</p>
+      <h2 class="onboarding-heading">${t(wordsFor(system.mode.value, "onboarding.pin.title"))}</h2>
+      <p class="onboarding-lead">${t(wordsFor(system.mode.value, "onboarding.pin.lead"))}</p>
       <div class="onboarding-pictures">
         <button type="button" class="onboarding-picture on" @click=${() => pin.open("set")}>${t("onboarding.pin.set")}</button>
         <button type="button" class="onboarding-picture" @click=${() => onboarding.nextStep()}>${t("onboarding.pin.later")}</button>
@@ -201,7 +203,7 @@ class OnboardingView extends View {
     const first = firstNameOf(onboarding.name.value);
     return html`<div class="onboarding-step" data-step="ready">
       <h1 class="onboarding-title">${first.length > 0 ? t("onboarding.ready.titleName", { name: first }) : t("onboarding.ready.title")}</h1>
-      <p class="onboarding-lead">${t("onboarding.ready.lead")}</p>
+      <p class="onboarding-lead">${t(wordsFor(system.mode.value, "onboarding.ready.lead"))}</p>
       <div class="onboarding-preview onboarding-ready-preview">${this.preview(220)}</div>
     </div>`;
   }

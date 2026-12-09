@@ -10,7 +10,7 @@ import { attachWindowDrag } from "../attach/window-drag.js";
 import { appById, appTag } from "../lib/apps.js";
 import { MIN_HEIGHT, MIN_WIDTH } from "../lib/desktop.js";
 import { textOn } from "../lib/installed.js";
-import { snapRect, snapTarget, snapWindow } from "../lib/snap.js";
+import { snapRect, snapTarget } from "../lib/snap.js";
 
 /** @import { Win } from "../controllers/windows.js" */
 
@@ -23,6 +23,8 @@ class WindowsView extends View {
   _bars = null;
   /** The drag and resize wired to each window's frame, by app id. @type {Map<string, () => void>} */
   _drags = new Map();
+  /** @type {Map<string, HTMLElement>} */
+  _wired = new Map();
 
   connected() {
     const compact = () => system.size.value === "compact";
@@ -59,6 +61,7 @@ class WindowsView extends View {
       this._bars?.dispose();
       for (const undo of this._drags.values()) undo();
       this._drags.clear();
+      this._wired.clear();
       windows.departure = null;
       document.documentElement.style.removeProperty("--carlos-app-color");
       document.documentElement.style.removeProperty("--carlos-app-fg");
@@ -68,9 +71,10 @@ class WindowsView extends View {
   _wireDrags() {
     const live = new Set(windows.list.value.map((win) => win.id));
     for (const [id, undo] of this._drags)
-      if (!live.has(id) || this.querySelector(`.fwin[data-app="${id}"]`) === null) {
+      if (!live.has(id) || this._wired.get(id) !== this.querySelector(`.fwin[data-app="${id}"]`)) {
         undo();
         this._drags.delete(id);
+        this._wired.delete(id);
       }
     /** @param {"left" | "right" | "top" | null} target */
     const preview = (target) => {
@@ -92,6 +96,7 @@ class WindowsView extends View {
       const frame = /** @type {HTMLElement | null} */ (this.querySelector(`.fwin[data-app="${win.id}"]`));
       if (frame === null) continue;
       const id = win.id;
+      this._wired.set(id, frame);
       this._drags.set(id, attachWindowDrag(frame, {
         area: () => windows.area.value,
         min: () => {
@@ -101,7 +106,7 @@ class WindowsView extends View {
         isMaximized: () => windows.list.value.find((entry) => entry.id === id)?.maximized === true,
         onPlace: (rect) => windows.place(id, rect),
         onGrab: (pointer) => windows.grab(id, pointer),
-        snap: (pointer, rect) => snapTarget(pointer, windows.area.value) ?? snapWindow(rect, windows.area.value),
+        snap: (pointer) => snapTarget(pointer, windows.area.value),
         onSnapPreview: preview,
         onSnap: (target) => {
           if (target === "top") windows.maximize(id);

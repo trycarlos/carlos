@@ -64,3 +64,12 @@ export const shouldStart = (options) => {
   if (options.onboarding === true) return true;
   return options.onboarded === false;
 };
+
+/**
+ * The key of a step's words for the machine it sets up: a desktop's say computer where a phone's
+ * say phone.
+ * @param {"phone" | "desktop"} mode
+ * @param {string} key
+ * @returns {string}
+ */
+export const wordsFor = (mode, key) => (mode === "desktop" ? key + "Desktop" : key);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { restorePlace, snapRect, snapTarget, snapWindow } from "../src/lib/snap.js";
+import { restorePlace, snapRect, snapTarget } from "../src/lib/snap.js";
 
 describe("snap", () => {
   const area = { width: 1000, height: 800 };
@@ -13,11 +13,8 @@ describe("snap", () => {
     assert.equal(snapTarget({ x: 500, y: 400 }, area), null);
   });
 
-  it("previews a snap from where the window itself reaches an edge", () => {
-    assert.equal(snapWindow({ x: 0, y: 100, width: 600, height: 400 }, area), "left");
-    assert.equal(snapWindow({ x: 400, y: 100, width: 600, height: 400 }, area), "right");
-    assert.equal(snapWindow({ x: 200, y: 0, width: 600, height: 400 }, area), "top");
-    assert.equal(snapWindow({ x: 200, y: 100, width: 600, height: 400 }, area), null);
+  it("does not snap a window that only touches an edge with the pointer away from it", () => {
+    assert.equal(snapTarget({ x: 200, y: 20 }, area), null);
   });
 
   it("takes half the area, or all of it for the top", () => {

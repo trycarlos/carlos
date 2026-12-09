@@ -49,8 +49,6 @@ const EDGES = [
  * @returns {() => void}
  */
 export const attachWindowDrag = (frame, options) => {
-  const bar = /** @type {HTMLElement | null} */ (frame.querySelector(".titlebar"));
-
   /** @returns {{ width: number, height: number }} */
   const area = () => {
     if (options.area !== undefined) return options.area();
@@ -117,10 +115,9 @@ export const attachWindowDrag = (frame, options) => {
     let start = { x: frame.offsetLeft, y: frame.offsetTop, width: frame.offsetWidth, height: frame.offsetHeight };
     let grabbed = false;
     const size = area();
-    const target = /** @type {HTMLElement} */ (event.currentTarget);
     /** @type {SnapTarget} */
     let pending = null;
-    track(target, event, (move) => {
+    track(frame, event, (move) => {
       if (!grabbed) {
         grabbed = true;
         const restored = options.onGrab?.({ x: move.clientX, y: move.clientY }) ?? null;
@@ -160,26 +157,43 @@ export const attachWindowDrag = (frame, options) => {
     const start = { x: frame.offsetLeft, y: frame.offsetTop, width: frame.offsetWidth, height: frame.offsetHeight };
     const size = area();
     const min = options.min?.();
-    const target = /** @type {HTMLElement} */ (event.currentTarget);
-    track(target, event, (move) => {
+    track(frame, event, (move) => {
       const next = resizeRect(start, move.clientX - startX, move.clientY - startY, edge, size, min);
       options.onPlace(next);
     });
   };
 
-  if (bar !== null) {
-    listen(bar, "pointerdown", /** @type {EventListener} */ (drag));
-    if (options.onMaximize !== undefined) {
-      const maximize = options.onMaximize;
-      listen(bar, "dblclick", /** @type {EventListener} */ ((event) => {
-        if (event instanceof MouseEvent && isControl(event.target)) return;
-        maximize();
-      }));
+  /**
+   * The handle or the title bar a press landed on, looked up when it lands: the window's frame
+   * draws them again as its state changes, so listeners on the parts themselves were left on
+   * elements no longer on the screen.
+   * @param {EventTarget | null} target
+   * @returns {{ edge: Edge } | { bar: true } | null}
+   */
+  const partOf = (target) => {
+    if (!(target instanceof Element)) return null;
+    for (const [name, edge] of EDGES) {
+      const handle = target.closest("." + name);
+      if (handle !== null && frame.contains(handle)) return { edge };
     }
-  }
-  for (const [name, edge] of EDGES) {
-    const handle = /** @type {HTMLElement | null} */ (frame.querySelector("." + name));
-    if (handle !== null) listen(handle, "pointerdown", /** @type {EventListener} */ ((event) => resize(edge, /** @type {PointerEvent} */ (event))));
+    const bar = target.closest(".titlebar");
+    return bar !== null && frame.contains(bar) ? { bar: true } : null;
+  };
+
+  listen(frame, "pointerdown", /** @type {EventListener} */ ((event) => {
+    const pointer = /** @type {PointerEvent} */ (event);
+    const part = partOf(pointer.target);
+    if (part === null) return;
+    if ("edge" in part) resize(part.edge, pointer);
+    else drag(pointer);
+  }));
+  if (options.onMaximize !== undefined) {
+    const maximize = options.onMaximize;
+    listen(frame, "dblclick", /** @type {EventListener} */ ((event) => {
+      const part = partOf(event.target);
+      if (part === null || !("bar" in part) || isControl(event.target)) return;
+      maximize();
+    }));
   }
 
   return () => {

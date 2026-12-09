@@ -6,7 +6,8 @@
    while a finger holds them there is no transition. Everything here is hidden unless the page is
    Compact, so the desktop does not change. */
 
-:where(carlos-quick)#quicksettings[hidden] {
+:where(carlos-quick)#quicksettings[hidden],
+:where(html):not([data-size="compact"]) :where(carlos-quick)#quicksettings {
   display: none;
 }
 
