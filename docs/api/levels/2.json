@@ -1,0 +1,757 @@
+{
+  "API_FLOOR": 1,
+  "API_LEVEL": 2,
+  "capabilities": {
+    "camera": {
+      "kind": "asked",
+      "level": 2,
+      "privileged": false
+    },
+    "files:all": {
+      "kind": "install",
+      "level": 2,
+      "privileged": true
+    },
+    "media": {
+      "kind": "install",
+      "level": 2,
+      "privileged": false
+    },
+    "music:read": {
+      "kind": "asked",
+      "level": 2,
+      "privileged": false
+    },
+    "notifications": {
+      "kind": "install",
+      "level": 1,
+      "privileged": false
+    },
+    "photos:read": {
+      "kind": "asked",
+      "level": 2,
+      "privileged": false
+    },
+    "photos:write": {
+      "kind": "asked",
+      "level": 2,
+      "privileged": false
+    },
+    "system:battery": {
+      "kind": "install",
+      "level": 1,
+      "privileged": false
+    },
+    "system:network": {
+      "kind": "install",
+      "level": 1,
+      "privileged": false
+    },
+    "terminal": {
+      "kind": "install",
+      "level": 2,
+      "privileged": true
+    }
+  },
+  "events": {
+    "lock.pin": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.wake": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "stores.event": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "terminal.data": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "terminal.exit": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    }
+  },
+  "limits": {
+    "MAX_ALBUM_ID": 200,
+    "MAX_ALBUM_IDS": 60,
+    "MAX_BODY": 300,
+    "MAX_CAMERA_ID": 100,
+    "MAX_FILE_NAME": 255,
+    "MAX_MEDIA_TRACKS": 1000,
+    "MAX_MEDIA_TRACK_ID": 200,
+    "MAX_PATH": 4096,
+    "MAX_PHOTO_NAME": 255,
+    "MAX_PHOTO_NAMES": 60,
+    "MAX_ROUTE": 300,
+    "MAX_TERMINAL_DATA": 65536,
+    "MAX_TERMINAL_SIZE": 1000,
+    "MAX_TITLE": 120,
+    "MAX_TYPED": 64
+  },
+  "methods": {
+    "app.info": {
+      "capability": null,
+      "kinds": [
+        "lockscreen",
+        "home",
+        "keyboard",
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 1
+    },
+    "apps.open": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "camera.list": {
+      "capability": "camera",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "camera.select": {
+      "capability": "camera",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "camera.take": {
+      "capability": "camera",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "camera.viewfinder": {
+      "capability": "camera",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "files.createFolder": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "files.list": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "files.places": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "files.remove": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "files.rename": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "files.storage": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "home.apps": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.info": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.lines": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.music": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.music.next": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.music.previous": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.music.toggle": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.open": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.search": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.shown": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "keyboard.field": {
+      "capability": null,
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "keyboard.height": {
+      "capability": null,
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "keyboard.info": {
+      "capability": null,
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "keyboard.key": {
+      "capability": null,
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "keyboard.shown": {
+      "capability": null,
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "keyboard.type": {
+      "capability": null,
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "lock.glance": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.info": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.lines": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.music": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.music.next": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.music.previous": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.music.toggle": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.opened": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.shown": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.unlock": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "media.next": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.play": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.previous": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.repeat": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.seek": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.shuffle": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.toggle": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "music.covers": {
+      "capability": "music:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "music.scan": {
+      "capability": "music:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "notify": {
+      "capability": "notifications",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 1
+    },
+    "photos.delete": {
+      "capability": "photos:write",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "photos.scan": {
+      "capability": "photos:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "photos.thumbs": {
+      "capability": "photos:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "photos.view": {
+      "capability": "photos:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "stores.request": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "system.battery": {
+      "capability": "system:battery",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 1
+    },
+    "system.network": {
+      "capability": "system:network",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 1
+    },
+    "terminal.attach": {
+      "capability": "terminal",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "terminal.close": {
+      "capability": "terminal",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "terminal.open": {
+      "capability": "terminal",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "terminal.resize": {
+      "capability": "terminal",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "terminal.status": {
+      "capability": "terminal",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "terminal.write": {
+      "capability": "terminal",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    }
+  },
+  "mirrors": {
+    "home.apps": {
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.info": {
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.lines": {
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "home.music": {
+      "kinds": [
+        "home"
+      ],
+      "level": 1
+    },
+    "keyboard.field": {
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "keyboard.info": {
+      "kinds": [
+        "keyboard"
+      ],
+      "level": 1
+    },
+    "lock.glance": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.lines": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.music": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "lock.theme": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 1
+    },
+    "media.now": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "system.battery": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 1
+    },
+    "system.theme": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    }
+  },
+  "models": {
+    "album": {
+      "level": 2,
+      "read": "music:read",
+      "write": ""
+    },
+    "photo": {
+      "level": 2,
+      "read": "photos:read",
+      "write": "photos:write"
+    },
+    "track": {
+      "level": 2,
+      "read": "music:read",
+      "write": ""
+    }
+  }
+}

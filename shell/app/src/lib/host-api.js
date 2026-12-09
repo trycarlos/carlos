@@ -42,8 +42,8 @@ export const LEVELS = Object.freeze({
     summary: "The app's info, battery and network, notifications, the lock, home and keyboard contracts.",
   }),
   2: Object.freeze({
-    released: null,
-    summary: "Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library.",
+    released: "0.4.0",
+    summary: "Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library, the system's theme.",
   }),
 });
 

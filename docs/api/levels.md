@@ -6,9 +6,9 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 2 — not released yet
+## Level 2 — carlOS 0.4.0
 
-Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library.
+Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library, the system's theme.
 
 Added:
 
