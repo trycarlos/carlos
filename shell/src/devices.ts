@@ -7,6 +7,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Brightness, Volume, Wifi } from "../contract.ts";
+import type { Form } from "@carlos/models/device.ts";
+import { formMode, readForm } from "../host/form.ts";
 import { defineService, asyncMethod, type Service } from "../host/service.ts";
 import { run, type RunResult, type Runner } from "../host/run.ts";
 
@@ -16,6 +18,8 @@ export interface DevicesOptions {
   run?: Run;
   /** /sys/class/backlight: one directory per backlight device. */
   backlightRoot?: string;
+  /** A file's text, "" when it cannot be read; the form's reader is given in for tests. */
+  readFile?: (path: string) => string;
 }
 
 const read = (path: string): string => {
@@ -40,13 +44,27 @@ const percent = (value: number): number => Math.max(0, Math.min(100, Math.round(
 export class Devices {
   run: Run;
   backlightRoot: string;
+  readFile: (path: string) => string;
   /** When the last touch vibration went, in milliseconds since the epoch. */
   lastHaptic: number;
 
   constructor(options: DevicesOptions = {}) {
     this.run = options.run ?? defaultRun;
     this.backlightRoot = options.backlightRoot ?? "/sys/class/backlight";
+    this.readFile = options.readFile ?? ((path) => {
+      try {
+        return readFileSync(path, "utf8");
+      } catch {
+        return "";
+      }
+    });
     this.lastHaptic = 0;
+  }
+
+  /** What kind of machine this is (host/form.ts): a phone, a tablet, a laptop or a virtual machine. */
+  async form(): Promise<Form> {
+    const form = readForm(this.readFile);
+    return { ...form, mode: formMode(form) };
   }
 
   /**

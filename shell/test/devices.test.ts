@@ -16,6 +16,15 @@ const withRoot = (run: (root: string) => Promise<void>): Promise<void> => {
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("devices", () => {
+  it("reads the machine's form, from the deviceinfo and the input devices", async () => {
+    const files: Record<string, string> = {
+      "/etc/deviceinfo": 'deviceinfo_chassis="handset"\n',
+      "/proc/bus/input/devices": 'N: Name="touchscreen"\nH: Handlers=event1\nB: ABS=600000000000003\n',
+    };
+    const devices = new Devices({ run: async () => result(""), readFile: (path) => files[path] ?? "" });
+    assert.deepEqual(await devices.form(), { chassis: "handset", virtual: false, touch: true, keyboard: false, pointer: false, mode: "phone" });
+  });
+
   it("reads the backlight's level and reports absent without a backlight", async () => {
     await withRoot(async (root) => {
       mkdirSync(join(root, "intel_backlight"));

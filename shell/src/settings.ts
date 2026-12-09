@@ -140,15 +140,20 @@ const SETTINGS_ID = "device";
 /** Locking is the power key's unless the settings file says otherwise. */
 const DEFAULT_LOCK_ON: ScreenSettings["lockOn"] = "power-key";
 
+/** The interface follows the machine's form unless the person pins one. */
+const DEFAULT_MODE: ScreenSettings["mode"] = "auto";
+
 /** Screen off after and Lock; a missing or broken file leaves the defaults. */
 export const readScreenSettings = (path: string): ScreenSettings => {
   const record = readSettings(path);
   const seconds = record["screenOffSeconds"];
   const lockOn = record["lockOn"];
+  const mode = record["mode"];
   return {
     screenOffSeconds:
       typeof seconds === "number" && SCREEN_OFF_SECONDS.includes(seconds) ? seconds : DEFAULT_SCREEN_OFF_SECONDS,
     lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
+    mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
   };
 };
 
@@ -397,6 +402,7 @@ export class Settings {
       const screen = readScreenSettings(this.settingsFile);
       changes["screenOffSeconds"] = screen.screenOffSeconds;
       changes["lockOn"] = screen.lockOn;
+      changes["mode"] = screen.mode;
       await this.write(changes);
       try {
         renameSync(this.settingsFile, this.settingsFile + ".bak");
@@ -449,9 +455,11 @@ export class Settings {
   screenSettings(): ScreenSettings {
     const seconds = this.row["screenOffSeconds"];
     const lockOn = this.row["lockOn"];
+    const mode = this.row["mode"];
     return {
       screenOffSeconds: typeof seconds === "number" && SCREEN_OFF_SECONDS.includes(seconds) ? seconds : DEFAULT_SCREEN_OFF_SECONDS,
       lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
+      mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
     };
   }
 
@@ -468,6 +476,15 @@ export class Settings {
       throw new Error('lock must be "screen-off" or "power-key"');
     }
     await this.write({ lockOn });
+    return this.screenSettings();
+  }
+
+  /** Pin the interface to a phone or a desktop, or follow the machine ("auto"). */
+  async setDeviceMode(mode: string): Promise<ScreenSettings> {
+    if (mode !== "auto" && mode !== "phone" && mode !== "desktop") {
+      throw new Error('mode must be "auto", "phone" or "desktop"');
+    }
+    await this.write({ mode });
     return this.screenSettings();
   }
 
@@ -922,6 +939,7 @@ export const settingsService = (settings: Settings): Service =>
       method("screenSettings", [], () => settings.screenSettings()),
       asyncMethod("setScreenOffSeconds", ["number"], (args) => settings.setScreenOffSeconds(args.num(0))),
       asyncMethod("setLockOn", ["string"], (args) => settings.setLockOn(args.str(0))),
+      asyncMethod("setDeviceMode", ["string"], (args) => settings.setDeviceMode(args.str(0))),
       method("updates", [], () => settings.updates()),
       asyncMethod("updateNotes", ["string"], (args) => settings.updateNotes(args.str(0))),
       method("checkUpdates", [], () => settings.checkUpdates()),

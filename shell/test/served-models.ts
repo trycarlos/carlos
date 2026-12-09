@@ -27,6 +27,7 @@ export const fixedDevice = (): DeviceParts => {
     volume: () => Promise.resolve({ present: true, level: 40, muted: false }),
     brightness: () => Promise.resolve({ present: true, level: 60 }),
     privacy: () => Promise.resolve({ blocking: true, hosts: 0 }),
+    form: () => Promise.resolve({ chassis: "laptop", virtual: false, touch: false, keyboard: true, pointer: true, mode: "desktop" }),
     setBrightness: refuse,
     setVolume: refuse,
     setMuted: refuse,

@@ -55,6 +55,8 @@ const setting = defineModel("setting", {
   screenOffSeconds: T.number({ defaultValue: 60 }),
   /** When the phone locks itself: "screen-off" or only "power-key". */
   lockOn: T.string({ defaultValue: "power-key" }),
+  /** What the interface is for: "auto" (the machine's form), "phone" or "desktop". */
+  mode: T.string({ defaultValue: "auto" }),
 });
 
 /** The phone's own choices, one row kept on the device. */

@@ -116,6 +116,8 @@ Putting Linux on a phone in the first place is what the guides and [`skills/carl
 
 `scripts/vm-image amd64|aarch64 [--phone]` builds carlOS's VM image on a Linux PC with pmbootstrap, for its QEMU devices, from carlOS's published packages, so the VM runs what a phone runs. It needs sudo, keeps your own pmbootstrap configuration untouched (the VM's is `~/.config/pmbootstrap_carlos-vm.cfg`) and writes `images/carlos-VERSION-ARCH[-phone].qcow2` here. `--phone` adds `carlos-phone-screen`, a phone's screen. The VM's user has no password and passwordless sudo, as a live system's; `CARLOS_VM_PIN=DIGITS` builds one with a PIN instead. `aarch64` builds under emulation and is slow.
 
+The VM gets the desktop mode automatically: movement over the shell comes from its pointer, and the session recognises the machine and draws the cursor in software, since virtio-gpu and QXL often draw it badly. The pointer uses Alpine's `capitaine-cursors`. Desktop shortcuts (`Super` is Mod4, `Alt` is Mod1): `Super` alone opens Start, `Alt+Tab` switches windows (`Alt+Shift+Tab` back), `Super+D` shows the desktop, `Super+Left`/`Right` snap, `Super+Up`/`Down` maximize and restore, `Alt+F4` closes the window, `Super+L` locks, `Super+A` opens search, `Super+N` the notifications, `Super+E` Files, and `Super+1`…`Super+9` launch the first nine apps.
+
 ## The website
 
 [`website/`](website/) is [trycarlos.dev](https://trycarlos.dev), a Light app prerendered into static pages. Its live phone frames the interface's own build, served at [os.trycarlos.dev](https://os.trycarlos.dev).

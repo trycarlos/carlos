@@ -113,6 +113,21 @@ nested=0
 prefix=${1:-/tmp/carlos-user}
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 
+# The pointer: the carlos package brings Alpine's capitaine-cursors (the session's sway config names
+# it too), and Chromium and everything sway starts inherit the theme and its size.
+export XCURSOR_THEME=capitaine-cursors XCURSOR_SIZE=24
+
+# A virtual machine's display (virtio-gpu, QXL, VMware) often draws the hardware cursor badly or
+# not at all, so sway draws it in software there. The machine names itself in the DMI files; some
+# firmwares leave them empty and only cpuinfo's hypervisor flag says so. A machine with no GPU at
+# all already draws its pointer in software (llvmpipe), so this changes nothing for it.
+vm=0
+for id in /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name; do
+  [ -f "$id" ] && grep -qiE 'QEMU|KVM|VirtualBox|VMware|innotek|Bochs|Parallels' "$id" && vm=1
+done
+if [ "$vm" -eq 0 ] && grep -qs hypervisor /proc/cpuinfo; then vm=1; fi
+[ "$vm" -eq 1 ] && export WLR_NO_HARDWARE_CURSORS=1
+
 # The backend and the auto-suspend loop are started by sway's exec lines, so they outlive sway: a
 # restarted session would leave the last one's behind, still polling the device, and an orphaned
 # loop takes a missing sway for a dark screen and suspends every 30 s. Stop what an earlier session
@@ -171,12 +186,27 @@ fi
 # virtual machine's): floating, the screen's logical width, 25 px taller than it and 25 px above
 # its top edge, so Chromium's own title bar on an app window lies above the screen and the page
 # fills it (a fullscreen window would show its "exit full screen" notice instead). Run by sway at
-# start, it fits again whenever an output changes (a VM's window resized).
+# start, it fits again whenever an output changes (a VM's window resized). It follows the output in
+# use (the focused one), and falls back to the first active one when none is focused.
 fit=$XDG_RUNTIME_DIR/carlos-fit
 cat > "$fit" <<'FIT'
 #!/bin/sh
 fit() {
-  set -- $(swaymsg -r -t get_outputs 2>/dev/null | awk '/"rect": \{/ { r = 1 } r && /"width":/ { gsub(/[^0-9]/, "", $2); w = $2 } r && /"height":/ { gsub(/[^0-9]/, "", $2); print w, $2; exit }')
+  size=$(swaymsg -r -t get_outputs 2>/dev/null | awk '
+    /"name":/ {
+      if (name != "" && active) { if (first == "") first = w " " h; if (focused) sel = w " " h }
+      name = $0; active = 0; focused = 0; w = 0; h = 0; inrect = 0
+    }
+    /"active": true/ { active = 1 }
+    /"focused": true/ { focused = 1 }
+    /"rect": \{/ { inrect = 1 }
+    inrect && /"width":/ { match($0, /"width": *[0-9]+/); v = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", v); w = v }
+    inrect && /"height":/ { match($0, /"height": *[0-9]+/); v = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", v); h = v; inrect = 0 }
+    END {
+      if (name != "" && active) { if (first == "") first = w " " h; if (focused) sel = w " " h }
+      print (sel != "" ? sel : first)
+    }')
+  set -- $size
   [ $# -eq 2 ] && [ "$1" -gt 0 ] || return 1
   rule="floating enable, border none, resize set $1 px $(($2 + 25)) px, move absolute position 0 -25"
   swaymsg "for_window [app_id=\"^chrome-\"] $rule" >/dev/null
@@ -228,13 +258,13 @@ cat > "$shot" <<'KEY'
 swaymsg -r -t get_outputs | grep -q '"power": true' || exit 0
 # The shell first takes its own passing things off the screen (a banner, the volume level), so a
 # screenshot shows the screen, not the last screenshot's notice.
-printf 'screenshot-prepare\n' > "$XDG_RUNTIME_DIR/carlos-key"
+printf 'screenshot-prepare\n' >> "$XDG_RUNTIME_DIR/carlos-key"
 pkill -USR2 -f '^[^ ]*/carlos-shell( |$)'
 sleep 0.15
 mkdir -p "$HOME/Pictures"
 file="$HOME/Pictures/Screenshot $(date '+%Y-%m-%d %H-%M-%S').png"
 grim "$file" || exit 0
-printf 'screenshot %s\n' "$file" > "$XDG_RUNTIME_DIR/carlos-key"
+printf 'screenshot %s\n' "$file" >> "$XDG_RUNTIME_DIR/carlos-key"
 pkill -USR2 -f '^[^ ]*/carlos-shell( |$)'
 KEY
 chmod +x "$shot"
@@ -258,7 +288,7 @@ last=0
 [ -f "$held" ] && read -r state last < "$held"
 [ -n "$state" ] && [ $((now - ${last:-0})) -gt 80 ] && state=""
 tell() {
-  printf 'volume\n' > "$XDG_RUNTIME_DIR/carlos-key"
+  printf 'volume\n' >> "$XDG_RUNTIME_DIR/carlos-key"
   pkill -USR2 -f '^[^ ]*/carlos-shell( |$)'
 }
 step_down() {
@@ -305,6 +335,38 @@ case "${1:-}" in
 esac
 KEY
 chmod +x "$volume"
+# The desktop keyboard shortcuts belong to the shell, not the focused app: sway consumes them (its
+# bindings run before Chromium sees a key, and an app inside a controlled frame would otherwise get
+# it) and this script appends the name to the key file, the backend reads every line and the shell
+# page handles each. Appending rather than overwriting keeps a key pressed quickly after another.
+shortcut=$XDG_RUNTIME_DIR/carlos-shortcut
+cat > "$shortcut" <<'KEY'
+#!/bin/sh
+printf 'shortcut %s\n' "$1" >> "$XDG_RUNTIME_DIR/carlos-key"
+pkill -USR2 -f '^[^ ]*/carlos-shell( |$)'
+KEY
+chmod +x "$shortcut"
+# Settings › Keyboard writes the hardware keyboard's layout here (`layout=us`, and `variant=` when
+# there is one); only its presence changes sway's default. The shell draws the on-screen keyboard.
+keyboard_conf=""
+if [ -f /etc/carlos/keyboard ]; then
+  layout=""
+  variant=""
+  while IFS= read -r line; do
+    case "$line" in
+      layout=*) layout=${line#layout=} ;;
+      variant=*) variant=${line#variant=} ;;
+    esac
+  done < /etc/carlos/keyboard
+  if [ -n "$layout" ]; then
+    keyboard_conf="input type:keyboard {
+  xkb_layout $layout"
+    [ -n "$variant" ] && keyboard_conf="$keyboard_conf
+  xkb_variant $variant"
+    keyboard_conf="$keyboard_conf
+}"
+  fi
+fi
 cat > "$config" <<CONF
 default_border none
 default_floating_border none
@@ -312,6 +374,18 @@ default_floating_border none
 floating_maximum_size -1 x -1
 exec $fit
 focus_follows_mouse no
+# A pointer's theme comes from the carlos package (capitaine-cursors); without one sway draws its
+# own fallback, which looks wrong. On a phone, with no pointer, it is never seen.
+seat * xcursor_theme capitaine-cursors 24
+# A touchpad taps and drags by tap, does not scroll with a finger's direction, ignores the pointer
+# while typing and lets both buttons be pressed by tapping them.
+input type:touchpad {
+  tap enabled
+  natural_scroll disabled
+  dwt enabled
+  middle_emulation enabled
+}
+$keyboard_conf
 # The phone's 1080x2400 panel (DSI-1) as 540x1200 logical pixels: Chromium won't make an installed
 # app's window narrower than 500, so the shell gets 540 and zooms its page to the phone's 360
 # (shell/app/src/lib/size.js). Any other screen (a PC, a virtual machine) stays at its own size.
@@ -324,6 +398,32 @@ output * bg #2457c5 solid_color
 bindsym --locked XF86AudioRaiseVolume exec $volume up
 bindsym --locked XF86AudioLowerVolume exec $volume down
 bindsym --locked --release XF86AudioLowerVolume exec $volume released
+# The shell's desktop shortcuts. They are sway's, which runs them before the focused app (an app
+# in a controlled frame would get the key, not the shell page), and each names itself to the
+# backend through carlos-shortcut, which the shell handles. Mod4 is Super, Mod1 is Alt. A release
+# binding fires only when no other key came between, which is exactly "Super alone" for Start.
+bindsym Mod1+Tab exec $shortcut switch-next
+bindsym Mod1+Shift+Tab exec $shortcut switch-prev
+bindsym --release Super_L exec $shortcut start
+bindsym --no-repeat Mod4+d exec $shortcut show-desktop
+bindsym --no-repeat Mod4+Left exec $shortcut snap-left
+bindsym --no-repeat Mod4+Right exec $shortcut snap-right
+bindsym --no-repeat Mod4+Up exec $shortcut maximize
+bindsym --no-repeat Mod4+Down exec $shortcut restore
+bindsym --no-repeat Mod1+F4 exec $shortcut close-window
+bindsym --no-repeat Mod4+l exec $shortcut lock
+bindsym --no-repeat Mod4+a exec $shortcut quick
+bindsym --no-repeat Mod4+n exec $shortcut notifications
+bindsym --no-repeat Mod4+e exec $shortcut files
+bindsym --no-repeat Mod4+1 exec $shortcut launch-1
+bindsym --no-repeat Mod4+2 exec $shortcut launch-2
+bindsym --no-repeat Mod4+3 exec $shortcut launch-3
+bindsym --no-repeat Mod4+4 exec $shortcut launch-4
+bindsym --no-repeat Mod4+5 exec $shortcut launch-5
+bindsym --no-repeat Mod4+6 exec $shortcut launch-6
+bindsym --no-repeat Mod4+7 exec $shortcut launch-7
+bindsym --no-repeat Mod4+8 exec $shortcut launch-8
+bindsym --no-repeat Mod4+9 exec $shortcut launch-9
 exec "$session_start"
 # Chromium keeps its own password store (basic): with the graphical session up it could reach GNOME's
 # keyring, which asks to be unlocked, and cookies saved under the basic store would no longer read.
@@ -445,7 +545,7 @@ case "${1:-}" in
       # screen to black (a quarter of a second); the panel goes off after it whatever the page does.
       rm -f "$down"
       if swaymsg -r -t get_outputs | grep -q '"power": true'; then
-        printf 'screen-off\n' > "$XDG_RUNTIME_DIR/carlos-key"
+        printf 'screen-off\n' >> "$XDG_RUNTIME_DIR/carlos-key"
         pkill -USR2 -f '^[^ ]*/carlos-shell( |$)'
         sleep 0.26
         swaymsg output '*' power off >/dev/null

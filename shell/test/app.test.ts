@@ -154,7 +154,7 @@ describe("ChromiumApp", () => {
         service.methods.map((entry) => entry.name),
         ["blocklist", "locationInUse", "locateOnce", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "gpuInfo", "systemInfo"],
       );
-      assert.deepEqual(service.events, ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "tick"]);
+      assert.deepEqual(service.events, ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "shortcut", "tick"]);
 
       const byName = (name: string) => service.methods.find((entry) => entry.name === name)!;
       const info = (await byName("systemInfo").invoke(new Args([]))) as Record<string, unknown>;

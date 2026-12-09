@@ -110,6 +110,19 @@ export interface Brightness {
   level: number;
 }
 
+export interface Form {
+  chassis: "handset" | "tablet" | "laptop" | "desktop" | "convertible" | "unknown";
+  virtual: boolean;
+  /** A touchscreen is attached. */
+  touch: boolean;
+  /** A real keyboard is attached (not a phone's power or volume keys). */
+  keyboard: boolean;
+  /** A pointer or touchpad is attached. */
+  pointer: boolean;
+  /** What the machine is for the interface: a handset or tablet is a phone, anything else a desktop. */
+  mode: "phone" | "desktop";
+}
+
 export interface Privacy {
   blocking: boolean;
   /** Hosts in the list (0 when none is installed: nothing is blocked). What sites may do is the
@@ -128,15 +141,16 @@ export interface DeviceReadings {
   volume: Volume;
   brightness: Brightness;
   privacy: Privacy;
+  form: Form;
 }
 
 export type ReadingName = keyof DeviceReadings;
 
 /** Every reading's name. */
-export const READING_NAMES: ReadingName[] = ["battery", "modem", "network", "wifi", "mobileData", "airplane", "volume", "brightness", "privacy"];
+export const READING_NAMES: ReadingName[] = ["battery", "modem", "network", "wifi", "mobileData", "airplane", "volume", "brightness", "privacy", "form"];
 
 /** The readings the backend reads again on its own, every 30 seconds; the rest when asked and after a change. */
-export const POLLED_READINGS: ReadingName[] = ["battery", "modem", "network"];
+export const POLLED_READINGS: ReadingName[] = ["battery", "modem", "network", "form"];
 
 /** A reading as the channel carries it: its last value (null until the first read) and the last read's error ("" when it went). */
 export interface Reading<T> {

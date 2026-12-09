@@ -48,7 +48,7 @@ const COLOR = /^#[0-9a-f]{6}$/;
 const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
 const SOURCES = new Set(["shell", "catalogue", "site", "made", "developer"]);
 /** The app API levels: the highest this backend serves and the catalogue's floor, copied from `shell/app/src/lib/host-api.js` (`API_LEVEL`, `API_FLOOR`). */
-const API_LEVEL = 2;
+const API_LEVEL = 3;
 const API_FLOOR = 1;
 const HASH = /^[a-f0-9]{64}$/;
 const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
@@ -247,6 +247,16 @@ const layoutsOf = (value: unknown): ("phone" | "desktop")[] => {
   return list;
 };
 
+const needsOf = (value: unknown): App["needs"] => {
+  if (!Array.isArray(value)) return undefined;
+  const list: NonNullable<App["needs"]> = [];
+  for (const entry of value) {
+    if (entry !== "camera" && entry !== "modem" && entry !== "touch" && entry !== "keyboard") continue;
+    if (!list.includes(entry)) list.push(entry);
+  }
+  return list;
+};
+
 const usesOf = (value: unknown): string[] => {
   const list: string[] = [];
   if (!Array.isArray(value)) return list;
@@ -264,7 +274,13 @@ const windowOf = (value: unknown): AppWindow | null => {
   const width = positiveIntOf(item["width"]);
   const height = positiveIntOf(item["height"]);
   if (width === null || height === null) return null;
-  return { width, height, bare: item["bare"] === true };
+  const window: AppWindow = { width, height, bare: item["bare"] === true };
+  const minWidth = positiveIntOf(item["minWidth"]);
+  if (minWidth !== null) window.minWidth = minWidth;
+  const minHeight = positiveIntOf(item["minHeight"]);
+  if (minHeight !== null) window.minHeight = minHeight;
+  if (typeof item["resizable"] === "boolean") window.resizable = item["resizable"];
+  return window;
 };
 
 const adapterOf = (value: unknown): AppAdapter | null => {
@@ -448,6 +464,7 @@ const appOf = (value: unknown): App | null => {
   const version = textOf(item["version"]).slice(0, 40);
   if ((kind === "lockscreen" || kind === "home" || kind === "keyboard") && version.length === 0) return null;
   const api = bundled(kind as App["kind"]) ? Math.max(API_FLOOR, positiveIntOf(item["api"]) ?? 1) : undefined;
+  const needs = needsOf(item["needs"]);
   const system = item["system"] === true && (source === "catalogue" || source === "shell");
   return {
     id,
@@ -462,6 +479,7 @@ const appOf = (value: unknown): App | null => {
     window: windowOf(item["window"]),
     adapter: adapterOf(item["adapter"]),
     uses: usesOf(item["uses"]),
+    ...(needs === undefined ? {} : { needs }),
     version,
     ...(api === undefined ? {} : { api }),
     ...(system ? { system: true } : {}),
@@ -561,6 +579,7 @@ const copyApp = (app: App): App => ({
   window: app.window === null ? null : { ...app.window },
   adapter: app.adapter === null ? null : { ...app.adapter },
   uses: [...app.uses],
+  ...(app.needs === undefined ? {} : { needs: [...app.needs] }),
   lock: copyLock(app.lock),
   home: copyHome(app.home),
   tested: app.tested.map((entry) => ({ ...entry })),
@@ -589,6 +608,7 @@ const copyApps = (apps: Installed[]): Installed[] =>
     window: app.window === null ? null : { ...app.window },
     adapter: app.adapter === null ? null : { ...app.adapter },
     uses: [...app.uses],
+    ...(app.needs === undefined ? {} : { needs: [...app.needs] }),
     lock: copyLock(app.lock),
     home: copyHome(app.home),
     tested: app.tested.map((entry) => ({ ...entry })),

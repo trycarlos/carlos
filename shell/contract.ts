@@ -175,6 +175,8 @@ export interface Api {
   setScreenOffSeconds(seconds: number): ScreenSettings;
   /** Lock when the screen turns off ("screen-off") or only with the power key ("power-key"); answers the new state. */
   setLockOn(lockOn: string): ScreenSettings;
+  /** The machine's mode ("auto", "phone" or "desktop"), which a page pins for the interface; answers the new state. */
+  setDeviceMode(mode: string): ScreenSettings;
   /** The system's version and its updates (systemd-sysupdate, A/B). */
   updates(): Updates;
   /** The release notes of `version` from the package repository's notes/ folder; "" when missing. */
@@ -250,6 +252,8 @@ export interface ScreenSettings {
   screenOffSeconds: number;
   /** "screen-off" locks whenever the screen goes off; "power-key" only with the power key. */
   lockOn: "screen-off" | "power-key";
+  /** What the interface is for: the device's own form ("auto"), a phone or a desktop. */
+  mode: "auto" | "phone" | "desktop";
 }
 
 export interface Updates {
@@ -541,6 +545,8 @@ export interface App {
   adapter: AppAdapter | null;
   /** What it asks carlOS for: "notifications", "location", "files:pictures", "contacts:read", ... */
   uses: string[];
+  /** Hardware without which it is not offered: "camera", "modem", "touch", "keyboard"; absent for none. */
+  needs?: ("camera" | "modem" | "touch" | "keyboard")[];
   /** Its version, "" when it has none (a site). */
   version: string;
   /** The lowest app API level it needs, for a `light`, `lockscreen`, `home` or `keyboard` bundle; absent means 1. Sites, PWAs and shell apps have none. */
@@ -628,6 +634,12 @@ export interface AppWindow {
   width: number;
   height: number;
   bare: boolean;
+  /** The smallest width it may resize to; the shell's minimum when absent. */
+  minWidth?: number;
+  /** The smallest height it may resize to; the shell's minimum when absent. */
+  minHeight?: number;
+  /** Whether it resizes; true when absent. */
+  resizable?: boolean;
 }
 
 export interface AppAdapter {
@@ -966,6 +978,8 @@ export interface Events {
   screenshot: string;
   /** A screenshot is about to be taken: the page takes its passing banner and level off the screen. */
   screenshotPrepare: boolean;
+  /** A desktop shortcut sway caught before any app (phone/session.sh, src/keys.ts): its name, as `switch-next`. */
+  shortcut: string;
   /** The power key is turning the screen off in a moment: the page fades it to black first. */
   screenFading: boolean;
   terminal: TerminalEvent;

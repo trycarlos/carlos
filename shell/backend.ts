@@ -4,7 +4,7 @@
  * scriptc into a native executable; never run under node.
  */
 import { homedir } from "node:os";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ServiceHost } from "./host/host.ts";
 import { readPlatform } from "./host/platform.ts";
@@ -12,6 +12,7 @@ import { composeServices } from "./services.ts";
 import { ChromiumApp } from "./src/app.ts";
 import { Files } from "./src/files.ts";
 import { Photos } from "./src/photos.ts";
+import { keyLines } from "./src/keys.ts";
 import { Music } from "./src/music.ts";
 import { Camera } from "./src/camera.ts";
 import { Settings } from "./src/settings.ts";
@@ -215,6 +216,7 @@ const device = new DeviceState({
   volume: () => devices.volume(),
   brightness: () => devices.brightness(),
   privacy: () => Promise.resolve(settings.privacy()),
+  form: () => devices.form(),
   setBrightness: (level) => devices.setBrightness(level),
   setVolume: (level) => devices.setVolume(level),
   setMuted: (muted) => devices.setMuted(muted),
@@ -305,26 +307,34 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 // The power key's hold, sent by the session's power-key script; the page opens the power sheet.
 process.on("SIGUSR1", () => emitShell("powerHold", true));
-// A key the session's scripts tell of (phone/session.sh): they name it in carlos-key, "volume" after
-// a volume key stepped the sink (the page shows the level), "screenshot" and its file (volume down
-// with the power key) and "screenshot-prepare" just before it, or "screen-off" (the power key turns the screen off in a moment: the page
-// fades it to black); a missing file is the volume.
+// A key the session's scripts tell of (phone/session.sh): they append a line to carlos-key, then
+// SIGUSR2. A line is "volume" after a volume key stepped the sink (the page shows the level),
+// "screenshot" and its file (volume down with the power key), "screenshot-prepare" just before it,
+// "screen-off" (the power key turns the screen off in a moment: the page fades it to black), or
+// "shortcut NAME" from sway's desktop bindings (src/keys.ts). The file is moved aside before it is
+// read, so a line appended meanwhile starts a new file and is never lost; signals that arrive
+// together are read at once. A missing or empty file is the volume, as the oldest scripts wrote it.
 process.on("SIGUSR2", () => {
   const file = join(process.env["XDG_RUNTIME_DIR"] ?? "/tmp", "carlos-key");
-  let key = "volume";
+  const taken = file + ".reading";
+  let text = "";
   try {
-    key = readFileSync(file, "utf8").trim();
-    rmSync(file, { force: true });
+    renameSync(file, taken);
+    text = readFileSync(taken, "utf8");
+    rmSync(taken, { force: true });
   } catch {
-    key = "volume";
+    text = "";
   }
-  if (key.startsWith("screenshot ")) {
-    emitShell("screenshot", key.slice("screenshot ".length));
-    photos.index().catch(() => undefined);
+  for (const event of keyLines(text)) {
+    if (event.kind === "shortcut") emitShell("shortcut", event.name);
+    else if (event.kind === "screenshot") {
+      emitShell("screenshot", event.path);
+      photos.index().catch(() => undefined);
+    }
+    else if (event.kind === "screenshot-prepare") emitShell("screenshotPrepare", true);
+    else if (event.kind === "screen-off") emitShell("screenFading", true);
+    else void device.refresh(["volume"]).then(() => emitShell("volumeKey", device.reading("volume").value));
   }
-  else if (key === "screenshot-prepare") emitShell("screenshotPrepare", true);
-  else if (key === "screen-off") emitShell("screenFading", true);
-  else void device.refresh(["volume"]).then(() => emitShell("volumeKey", device.reading("volume").value));
 });
 
 watchScreen((on) => emitShell("screen", on));
