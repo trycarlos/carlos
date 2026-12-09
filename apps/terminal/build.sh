@@ -4,7 +4,7 @@ set -eu
 dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$dir"
 
-pnpm exec light build
+./node_modules/.bin/light build
 
 build=$(readlink -f .deployed/current)
 rm -rf bundle

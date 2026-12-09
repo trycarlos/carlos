@@ -1,0 +1,4 @@
+[
+  { "scroll": [".photos-scroll", 400] },
+  { "click": ".photos-cell" }
+]

@@ -7,22 +7,7 @@ import { lightThemeOf, themeOf } from "@carlos/ui/theme/theme.js";
 
 const dev = typeof window === "undefined"
   ? null
-  : installDevCarlos({
-      id: "terminal",
-      name: "Terminal",
-      answers: {
-        "app.info": () => ({
-          id: "terminal",
-          name: "Terminal",
-          version: "dev",
-          capabilities: [],
-          api: 2,
-          served: 2,
-          window: "dev",
-          resumed: false,
-        }),
-      },
-    });
+  : installDevCarlos({ id: "terminal", name: "Terminal" });
 
 if (dev !== null) Reflect.set(window, "__dev", dev);
 

@@ -1,0 +1,262 @@
+@import "../.light/components.css";
+
+/* Photos: every photo by day as square thumbnails two pixels apart; the viewer is the photo alone
+   on black, its day and camera above, Info and Delete below, over the grid it came from. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background, #0b0e14);
+  color: var(--text-color, #eef0f4);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(app-container) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(photos-root) {
+  display: block;
+  height: 100%;
+  --photos-shade: rgba(0, 0, 0, 0.6);
+  --photos-ink-dim: rgba(255, 255, 255, 0.75);
+  --photos-line: rgba(255, 255, 255, 0.08);
+  --photos-ground: #000;
+  --photos-on-ground: #fff;
+}
+
+:where(photos-grid) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(photos-grid, photos-grid *).photos-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas-background, #0b0e14);
+  color: var(--text-color, #eef0f4);
+}
+
+:where(photos-grid, photos-grid *).photos-head {
+  flex: none;
+  padding: 4px var(--layout-margin, 16px) 0;
+}
+
+:where(photos-grid, photos-grid *).photos-eyebrow {
+  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  letter-spacing: var(--font-eyebrow-tracking, 0.08em);
+  text-transform: uppercase;
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(photos-grid, photos-grid *).photos-title {
+  margin-top: 2px;
+  font: 300 30px/1.1 var(--font-family-base, inherit);
+  text-transform: lowercase;
+}
+
+:where(photos-grid, photos-grid *).photos-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: var(--layout-navbar-clear, 0px);
+}
+
+:where(photos-grid, photos-grid *).photos-day {
+  margin: 18px 0 8px;
+  padding: 0 var(--layout-margin, 16px);
+}
+
+:where(photos-grid, photos-grid *).photos-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+
+:where(photos-grid, photos-grid *).photos-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--color-raised, #20242c);
+  background-position: center;
+  background-size: cover;
+  cursor: pointer;
+}
+
+:where(photos-grid, photos-grid *).photos-cell.loading {
+  background-color: var(--color-pane, #151920);
+}
+
+:where(photos-grid, photos-grid *) lc-empty-state {
+  --lc-empty-state-padding: 18px var(--layout-margin, 16px);
+  --lc-empty-state-desc-size: 14px;
+  --lc-empty-state-desc-line-height: 1.45;
+}
+
+:where(photos-viewer) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(photos-viewer, photos-viewer *).photos-viewer-view {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(photos-viewer, photos-viewer *).photos-underlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+:where(photos-viewer, photos-viewer *).photos-viewer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--photos-ground);
+  color: var(--photos-on-ground);
+  touch-action: none;
+}
+
+:where(photos-viewer, photos-viewer *).pv-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+:where(photos-viewer, photos-viewer *).pv-slide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+
+:where(photos-viewer, photos-viewer *).pv-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+:where(photos-viewer, photos-viewer *).pv-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 16px var(--layout-margin, 16px) 28px;
+  background: linear-gradient(var(--photos-shade), transparent);
+  pointer-events: none;
+  transition: opacity 200ms var(--motion-ease, ease);
+}
+
+:where(photos-viewer, photos-viewer *).pv-when {
+  font: 300 20px/1.2 var(--font-family-base, inherit);
+}
+
+:where(photos-viewer, photos-viewer *).pv-caption {
+  margin-top: 2px;
+  font: var(--font-caption, 400 13px/1.35 inherit);
+  color: var(--photos-ink-dim);
+}
+
+:where(photos-viewer, photos-viewer *).photos-viewer.bars-hidden .pv-top,
+:where(photos-viewer, photos-viewer *).photos-viewer.bars-hidden carlos-command-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:where(photos-viewer) carlos-sheet {
+  --carlos-sheet-align: flex-end;
+  --carlos-sheet-width: 100%;
+  --carlos-sheet-max-width: 100%;
+  --carlos-sheet-margin: 0;
+  --carlos-sheet-gap: 0;
+  --carlos-sheet-padding: 0 20px 20px;
+  --carlos-sheet-padding-compact: 0 20px var(--layout-navbar-clear, 0px);
+  --carlos-sheet-grip-display: block;
+  --carlos-sheet-grip-margin: 10px auto 14px;
+  --carlos-sheet-title-color: var(--photos-on-ground);
+}
+
+:where(photos-viewer) carlos-sheet [part~="carlos-sheet-title"] {
+  overflow-wrap: anywhere;
+}
+
+:where(photos-viewer) carlos-sheet [part~="carlos-sheet-caption"] {
+  margin: 8px 0 22px;
+}
+
+:where(photos-viewer, photos-viewer *).pv-info {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 20px;
+}
+
+:where(photos-viewer, photos-viewer *).pv-info lc-list-row {
+  --lc-list-row-gap: 16px;
+  --lc-list-row-padding: 9px 0;
+  --lc-list-row-color: currentColor;
+  --lc-list-row-label-size: 13px;
+  --lc-list-row-label-font-weight: 400;
+  --lc-list-row-meta-size: 13px;
+  --lc-list-row-meta-font-weight: 400;
+}
+
+:where(photos-viewer, photos-viewer *).pv-info lc-list-row [part~="lc-list-row-row"] {
+  box-shadow: inset 0 -1px 0 var(--photos-line);
+}
+
+:where(photos-viewer, photos-viewer *).pv-info lc-list-row [part~="lc-list-row-label"] {
+  color: var(--text-secondary, #9aa0aa);
+  line-height: 1.3;
+}
+
+:where(photos-viewer, photos-viewer *).pv-info lc-list-row [part~="lc-list-row-meta"] {
+  text-align: right;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  color: inherit;
+}
+
+:where(photos-viewer, photos-viewer *).pv-actions {
+  display: flex;
+  gap: 8px;
+}
+
+:where(photos-viewer, photos-viewer *).pv-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  background: var(--color-raised, #20242c);
+  color: var(--text-color, #eef0f4);
+  font: var(--font-label, 600 14px/1 inherit);
+  cursor: pointer;
+}
+
+:where(photos-viewer, photos-viewer *).pv-btn.primary {
+  background: var(--color-primary, #008a00);
+  color: var(--color-on-primary, #fff);
+  font-weight: 600;
+}

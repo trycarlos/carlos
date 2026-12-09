@@ -1,0 +1,32 @@
+{
+  "kind": "light",
+  "id": "photos",
+  "name": "Photos",
+  "description": "The photos on this machine.",
+  "icon": {
+    "name": "app-photos"
+  },
+  "color": "#008a00",
+  "categories": [
+    "Photo"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 520,
+    "height": 820,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "photos:read",
+    "photos:write"
+  ],
+  "api": 2,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}
