@@ -26,7 +26,7 @@
 # back, and scripts/pmos-drift tracks that package too.
 pkgname=carlos-base
 pkgver=0.1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="carlOS's base: the OpenRC services and the files a carlOS phone needs, in place of postmarketOS's base layers"
 url="https://trycarlos.dev"
 arch="noarch"
@@ -83,12 +83,13 @@ depends="
 	!postmarketos-config-nftables-openusb
 	!postmarketos-config-nftables-networkmanager
 	"
-# The postmarketOS packages are replaced for the files taken over; busybox-openrc and
-# wpa_supplicant-openrc are listed for /etc/conf.d/syslog and /etc/conf.d/wpa_supplicant, which
-# those packages also ship and carlOS's base now owns (as postmarketOS's own base does).
+# The postmarketOS packages are replaced for the files taken over; busybox-openrc is listed for
+# /etc/conf.d/syslog, which it also ships and carlOS's base now owns (as postmarketOS's own base
+# does). /etc/conf.d/wpa_supplicant stays postmarketOS's: postmarketos-base-ui-wifi-wpa_supplicant,
+# the Wi-Fi backend pmbootstrap puts in the world, ships it, and two owners make an upgrade fail.
 # postmarketos-config-nftables' files carlOS ships are 01_wwan.nft and the NetworkManager backend
 # setting. The conflicts above remove the package and its rule subpackages.
-replaces="postmarketos-base-openrc postmarketos-base-ui postmarketos-base-ui-networkmanager postmarketos-base-ui-modemmanager-openrc postmarketos-base-ui-bluez-openrc postmarketos-config-nftables postmarketos-config-nftables-networkmanager busybox-openrc wpa_supplicant-openrc chrony modemmanager-openrc bluez-openrc"
+replaces="postmarketos-base-openrc postmarketos-base-ui postmarketos-base-ui-networkmanager postmarketos-base-ui-modemmanager-openrc postmarketos-base-ui-bluez-openrc postmarketos-config-nftables postmarketos-config-nftables-networkmanager busybox-openrc chrony modemmanager-openrc bluez-openrc"
 install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
 source="
 	tmpfs
@@ -97,7 +98,6 @@ source="
 	50-hostname-mode.conf
 	50-random-mac.conf
 	60-carlos.conf
-	wpa_supplicant.confd
 	syslog.confd
 	01_wwan.nft
 	50_carlos_ssh.nft
@@ -125,7 +125,6 @@ package() {
 	install -Dm644 "$srcdir"/50-nftables.conf \
 		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-nftables.conf
 	install -Dm644 "$srcdir"/60-carlos.conf "$pkgdir"/etc/ssh/sshd_config.d/60-carlos.conf
-	install -Dm644 "$srcdir"/wpa_supplicant.confd "$pkgdir"/etc/conf.d/wpa_supplicant
 	install -Dm644 "$srcdir"/syslog.confd "$pkgdir"/etc/conf.d/syslog
 	install -Dm644 "$srcdir"/01_wwan.nft "$pkgdir"/etc/nftables.d/01_wwan.nft
 	install -Dm644 "$srcdir"/50_carlos_ssh.nft \
@@ -154,7 +153,6 @@ sha512sums="
 3c9ae7415f4891bee8595166ed6a42cb577a837f741c6b5409d193558626348b41516888a01d0c4895282c5f4e9a1ff838c19712888750b2ef68429bb4b42ee3  50-hostname-mode.conf
 d4b4c4fed2dee7266f6a87ae266691377593014943e2953e4cd87a59f3110f25bfb5f3f866cc843519f628695e4df7602bfdcd3d79f2c2cd6e8256535c33b038  50-random-mac.conf
 ef0c9a1744eefdf12a239e3dcb12610c807616fbacd3a53caf7b911a94ada9ab5e2a71c59f138e060088a029e46492ff46121639b0e9f5b6f1c5ee54ab80e1c1  60-carlos.conf
-e9f6167d8e0af6d2b60dd4b95b7a58af3cb4856ea1650dc9f17d7562c603a578ea51597cd7b82401e74f9ffb66ce306b6478ef0c0d702de9f49c0a12613b8bea  wpa_supplicant.confd
 49c2030561e97eab3bb2f9ca69011853cead1645aa8ca692cf955281e5e8437de2028b32f7bf83a0a6fd919fb8857513b6527ed97f102f953dacc140726fee3f  syslog.confd
 105efb74d61526f64dcbee126f7de2f220edfdfb876e584ab2cdd410c248ba22325d7d638f7132062a1218ceb82448a9bb5d0065839b6b0726374483fc153134  01_wwan.nft
 69c8b6a065c74d8dd0840b251d44578c0947da20a8ccc99db72ca0377d0572f56e2cd1b533923ae596a6b1b3e4c87a443534dbc3dbccbfcff39460cdc3a1f729  50_carlos_ssh.nft
