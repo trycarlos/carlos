@@ -3,6 +3,7 @@ import { html, nothing } from "@lightstart/light/html";
 import T from "@lightstart/light/types";
 import { t } from "@lightstart/i18n";
 import music from "../controllers/music.js";
+import player from "../controllers/player.js";
 import start from "../controllers/start.js";
 
 /** @import { HomeTile } from "../lib/home.js" */
@@ -38,14 +39,14 @@ class PlayerTile extends View.props({
 
   render() {
     const first = music.albums.value[0];
-    const playingTrack = music.hasTrack.value && music.title.value.length > 0;
+    const playingTrack = player.hasTrack.value && player.title.value.length > 0;
     const door = !playingTrack && first === undefined;
-    const title = playingTrack ? music.title.value : first !== undefined ? first.name : t("home.tile.music");
-    const artist = playingTrack ? music.artist.value : first !== undefined ? first.artist : "";
-    const cover = playingTrack ? music.cover.value : first !== undefined ? music.coverOf(first) : "";
-    const playing = playingTrack && music.playing.value;
-    const position = playingTrack ? music.position.value : 0;
-    const duration = playingTrack ? music.duration.value : first?.tracks[0]?.duration ?? 0;
+    const title = playingTrack ? player.title.value : first !== undefined ? first.name : t("home.tile.music");
+    const artist = playingTrack ? player.artist.value : first !== undefined ? first.artist : "";
+    const cover = playingTrack ? player.cover.value : first !== undefined ? music.coverOf(first) : "";
+    const playing = playingTrack && player.playing.value;
+    const position = playingTrack ? player.position.value : 0;
+    const duration = playingTrack ? player.duration.value : first?.tracks[0]?.duration ?? 0;
     const times = duration > 0 ? t("home.tile.of", { position: timeText(position), duration: timeText(duration) }) : "";
     this.classList.toggle("door", door);
     this.style.setProperty("--carlos-tile", door ? "var(--color-app-music)" : "var(--color-magenta)");
@@ -54,12 +55,12 @@ class PlayerTile extends View.props({
     return html`
       <carlos-tile class="player" .role=${"content"}>
         ${door ? nothing : html`<button slot="cover" type="button" class="cover" aria-label=${playing ? t("home.tile.pause") : t("home.tile.play")} style=${cover.length > 0 ? 'background-image:url("' + cover + '")' : ""}
-          @click=${(/** @type {Event} */ e) => { e.stopPropagation(); void music.toggle(); }}><lc-icon name=${"os-" + (playing ? "pause" : "play")}></lc-icon></button>`}
+          @click=${(/** @type {Event} */ e) => { e.stopPropagation(); void player.toggle(); }}><lc-icon name=${"os-" + (playing ? "pause" : "play")}></lc-icon></button>`}
         <div class="ptext"><span class="ptitle">${title}</span>${door ? nothing : html`<span class="partist">${[artist, times].filter((part) => part.length > 0).join(" · ")}</span>`}</div>
         ${door ? nothing : html`
-          ${control("prev", "previous", t("home.tile.previous"), () => music.previous())}
-          ${control("next", "next", t("home.tile.next"), () => music.next())}
-          ${control("shuffle", "shuffle " + (music.shuffle.value ? "on" : "off"), t("home.tile.shuffle"), () => music.toggleShuffle())}
+          ${control("prev", "previous", t("home.tile.previous"), () => player.previous())}
+          ${control("next", "next", t("home.tile.next"), () => player.next())}
+          ${control("shuffle", "shuffle " + (player.shuffle.value ? "on" : "off"), t("home.tile.shuffle"), () => player.toggleShuffle())}
           <div class="pbar"><i style=${"width:" + percent + "%"}></i></div>`}
       </carlos-tile>
     `;

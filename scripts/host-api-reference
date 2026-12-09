@@ -54,6 +54,8 @@ const KINDS = {
   camera: APP_KINDS,
   photos: APP_KINDS,
   files: APP_KINDS,
+  media: APP_KINDS,
+  music: APP_KINDS,
   stores: APP_KINDS,
   terminal: APP_KINDS,
 };
@@ -80,6 +82,7 @@ const MIRRORS = {
   "lock.music": { kinds: ["lockscreen"], level: 1, value: "The song, or `null`." },
   "lock.theme": { kinds: ["lockscreen"], level: 1, value: "The theme to draw with." },
   "system.battery": { kinds: APP_KINDS, level: 1, value: "`{ present, level, charging }`: the battery." },
+  "media.now": { kinds: APP_KINDS, level: 2, value: "The player `{ trackId, albumId, title, artist, album, year, cover, playing, position, duration, at, shuffle, repeat, index, queue }`, or `null`." },
 };
 
 const buildArguments = (api) => {
@@ -95,6 +98,10 @@ const buildArguments = (api) => {
     MAX_PHOTO_NAMES,
     MAX_PATH,
     MAX_FILE_NAME,
+    MAX_MEDIA_TRACKS,
+    MAX_MEDIA_TRACK_ID,
+    MAX_ALBUM_IDS,
+    MAX_ALBUM_ID,
     KEYBOARD_KEYS,
   } = api;
   return {
@@ -126,6 +133,11 @@ const buildArguments = (api) => {
     "files.remove": "One string: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
     "files.rename": "A path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to " + MAX_FILE_NAME + " characters, with no `/` or NUL and not `.` or `..`.",
     "stores.request": "One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`).",
+    "media.play": "One array: 1 to " + MAX_MEDIA_TRACKS + " track ids, each 1 to " + MAX_MEDIA_TRACK_ID + " characters; then an index, a whole number from 0 to one less than the array's length.",
+    "media.seek": "One number: a ratio from 0 to 1.",
+    "media.shuffle": "One boolean: on or off.",
+    "media.repeat": "One boolean: on or off.",
+    "music.covers": "One array: 1 to " + MAX_ALBUM_IDS + " album ids, each 1 to " + MAX_ALBUM_ID + " characters.",
   };
 };
 
@@ -183,6 +195,15 @@ const ANSWERS = {
   "files.remove": "`Listing`: the parent folder after the remove.",
   "files.storage": "`Storage`: `{ total, free }`, in bytes, of the filesystem holding the home.",
   "stores.request": "The store frame's answer (`{ kind: \"response\", id, ok, value }` or `{ kind: \"response\", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read.",
+  "media.play": "`null`: the queue of library tracks plays from the index. Also mirrored as `media.now`.",
+  "media.toggle": "`null`: the player pauses if it was playing, else plays. Also mirrored as `media.now`.",
+  "media.next": "`null`: the player moves to the next track. Also mirrored as `media.now`.",
+  "media.previous": "`null`: the player moves to the previous track. Also mirrored as `media.now`.",
+  "media.seek": "`null`: the player seeks to the ratio of the track. Also mirrored as `media.now`.",
+  "media.shuffle": "`null`: shuffle is turned on or off. Also mirrored as `media.now`.",
+  "media.repeat": "`null`: repeat is turned on or off. Also mirrored as `media.now`.",
+  "music.covers": "An array of `{ albumId, data }`: each album's cover as a JPEG data URL.",
+  "music.scan": "`null`: the Music folder is scanned into the album and track rows.",
 };
 
 const GROUPS = [
@@ -195,6 +216,18 @@ const GROUPS = [
   { namespace: "keyboard", title: "keyboard.*", kinds: "Only a `keyboard` package." },
   { namespace: "camera", title: "camera.*", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
   { namespace: "photos", title: "photos.*", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
+  {
+    namespace: "media",
+    title: "media.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's player: never asked, so any app may play the person's library.",
+  },
+  {
+    namespace: "music",
+    title: "music.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The library's rows and covers; `music:read` is asked like `photos:read`.",
+  },
   {
     namespace: "files",
     title: "files.*",
@@ -226,8 +259,20 @@ const LIMIT_NAMES = [
   "MAX_PHOTO_NAMES",
   "MAX_PATH",
   "MAX_FILE_NAME",
+  "MAX_MEDIA_TRACKS",
+  "MAX_MEDIA_TRACK_ID",
+  "MAX_ALBUM_IDS",
+  "MAX_ALBUM_ID",
   "MAX_TYPED",
 ];
+
+/** The level each limit was added at; a limit absent here was there at level 1. */
+const LIMIT_LEVELS = {
+  MAX_MEDIA_TRACKS: 2,
+  MAX_MEDIA_TRACK_ID: 2,
+  MAX_ALBUM_IDS: 2,
+  MAX_ALBUM_ID: 2,
+};
 
 /** Sort every object's keys, so the JSON is stable however it was built. */
 const stableKeys = (value) => {
@@ -316,7 +361,7 @@ const snapshotAt = (surface, level) => ({
   API_LEVEL: level,
   capabilities: Object.fromEntries(Object.entries(surface.capabilities).filter(([, entry]) => entry.level <= level)),
   events: Object.fromEntries(Object.entries(surface.events).filter(([, entry]) => entry.level <= level)),
-  limits: surface.limits,
+  limits: Object.fromEntries(Object.entries(surface.limits).filter(([name]) => (LIMIT_LEVELS[name] ?? 1) <= level)),
   methods: Object.fromEntries(Object.entries(surface.methods).filter(([, entry]) => entry.level <= level)),
   mirrors: Object.fromEntries(Object.entries(surface.mirrors).filter(([, entry]) => entry.level <= level)),
   models: Object.fromEntries(Object.entries(surface.models).filter(([, entry]) => entry.level <= level)),

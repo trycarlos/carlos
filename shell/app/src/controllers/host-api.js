@@ -32,7 +32,7 @@ import { homeApps, homeLive } from "../lib/home-apps.js";
 import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
 import { lockLines } from "../lib/lock-lines.js";
-import { lockMusic, musicChanged } from "../lib/lock-music.js";
+import { lockMusic, musicChanged, expectedPosition, SEEK_SLACK } from "../lib/lock-music.js";
 import appearance from "./appearance.js";
 import system from "./system.js";
 import apps from "./apps.js";
@@ -50,6 +50,7 @@ import language from "./language.js";
 import lockLook from "./lock-look.js";
 import look from "./look.js";
 import music from "./music.js";
+import player from "./player.js";
 import notifications from "./notifications.js";
 import permissions from "./permissions.js";
 import person from "./person.js";
@@ -85,6 +86,35 @@ const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 /** A keyboard's keys go unlogged: a line a keystroke would be noise, and a record of the person's typing. */
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key"]);
 
+/**
+ * Whether an app must be told `media.now` again: another track, play or pause, a seek, shuffle or
+ * repeat, a queue change, or the cover arriving; never the clock's own drift. `position` and `at`
+ * are counted by the app.
+ * @param {Record<string, unknown> | null} sent
+ * @param {Record<string, unknown> | null} next
+ * @returns {boolean}
+ */
+const mediaChanged = (sent, next) => {
+  if (sent === null || next === null) return sent !== next;
+  if (
+    sent.trackId !== next.trackId ||
+    sent.playing !== next.playing ||
+    sent.shuffle !== next.shuffle ||
+    sent.repeat !== next.repeat ||
+    sent.index !== next.index ||
+    sent.duration !== next.duration ||
+    sent.cover !== next.cover
+  )
+    return true;
+  const sentQueue = Array.isArray(sent.queue) ? sent.queue : [];
+  const nextQueue = Array.isArray(next.queue) ? next.queue : [];
+  if (sentQueue.length !== nextQueue.length || sentQueue.some((id, at) => id !== nextQueue[at])) return true;
+  const position = Number(next.position) || 0;
+  const at = Number(next.at) || 0;
+  const playing = next.playing === true;
+  return Math.abs(expectedPosition({ title: "", artist: "", playing, position: Number(sent.position) || 0, duration: Number(sent.duration) || 0, at: Number(sent.at) || 0 }, at) - position) > SEEK_SLACK;
+};
+
 class HostApi extends Controller {
   /** The heights a home keeps clear at the top and the bottom: the status bar's and the navigation bar's, which float over it (carlos-root reads them from the page). @type {Signal<{ top: number, bottom: number }>} */
   insets = signal({ top: 44, bottom: 62 });
@@ -103,6 +133,7 @@ class HostApi extends Controller {
     "keyboard.info": signal(/** @type {unknown} */ (null)),
     "keyboard.field": signal(/** @type {unknown} */ (null)),
     "system.battery": signal(/** @type {unknown} */ (null)),
+    "media.now": signal(/** @type {unknown} */ (null)),
   };
 
   constructor() {
@@ -150,6 +181,7 @@ class HostApi extends Controller {
     watch("keyboard.info", () => this._keyboardInfoValue());
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
+    watch("media.now", () => this._mediaNowValue(), (last, next) => mediaChanged(/** @type {Record<string, unknown> | null} */ (last), /** @type {Record<string, unknown> | null} */ (next)));
 
     const rowChanges = modelChanged.on((change) => {
       for (const session of this._sessions.values()) {
@@ -233,7 +265,7 @@ class HostApi extends Controller {
       session.rows = event();
       session.stops.push(relay(port, { "stores.event": session.rows }));
     }
-    const names = record.kind === "lockscreen" ? LOCK_MIRRORS : record.kind === "home" ? HOME_MIRRORS : record.kind === "keyboard" ? KEYBOARD_MIRRORS : refusal(record, "system.battery") === null && record.granted.includes("system:battery") ? ["system.battery"] : [];
+    const names = record.kind === "lockscreen" ? LOCK_MIRRORS : record.kind === "home" ? HOME_MIRRORS : record.kind === "keyboard" ? KEYBOARD_MIRRORS : this._appMirrors(record);
     for (const name of names) {
       const value = this._values[name];
       if (value !== undefined) session.stops.push(mirror(port, name, value, { owner: true }));
@@ -267,13 +299,26 @@ class HostApi extends Controller {
     return [...this._sessions.values()].filter((session) => session.record.kind === "lockscreen");
   }
 
+  /**
+   * The mirrored values an ordinary app may follow: the battery when it was granted, and the
+   * player when it may use it.
+   * @param {Installed} record
+   * @returns {string[]}
+   */
+  _appMirrors(record) {
+    const names = [];
+    if (refusal(record, "system.battery") === null && record.granted.includes("system:battery")) names.push("system.battery");
+    if (record.granted.includes("media")) names.push("media.now");
+    return names;
+  }
+
   /** A home sees everything a lock may show, unfiltered: it is behind the lock. @returns {ReturnType<typeof lockLines>} */
   _homeLinesValue() {
     return lockLines({
       messages: { count: hub.summary.value.total, senders: hub.summary.value.senders },
       tasks: tasks.state.value,
       weather: weather.current.value,
-      playing: music.nowPlaying.value,
+      playing: player.nowPlaying.value,
       battery: device.battery.value,
       privacy: { messages: "names", task: "title", weather: true, music: true },
     });
@@ -281,12 +326,12 @@ class HostApi extends Controller {
 
   _homeMusicValue() {
     return lockMusic({
-      hasTrack: music.hasTrack.value,
-      title: music.title.value,
-      artist: music.artist.value,
-      playing: music.playing.value,
-      position: music.position.value,
-      duration: music.duration.value,
+      hasTrack: player.hasTrack.value,
+      title: player.title.value,
+      artist: player.artist.value,
+      playing: player.playing.value,
+      position: player.position.value,
+      duration: player.duration.value,
     }, true, Date.now());
   }
 
@@ -319,7 +364,7 @@ class HostApi extends Controller {
       messages: { count: hub.summary.value.total, senders: hub.summary.value.senders },
       tasks: tasks.state.value,
       weather: weather.current.value,
-      playing: music.nowPlaying.value,
+      playing: player.nowPlaying.value,
       battery: device.battery.value,
       privacy: lockLook.privacy.value,
     });
@@ -327,13 +372,35 @@ class HostApi extends Controller {
 
   _musicValue() {
     return lockMusic({
-      hasTrack: music.hasTrack.value,
-      title: music.title.value,
-      artist: music.artist.value,
-      playing: music.playing.value,
-      position: music.position.value,
-      duration: music.duration.value,
+      hasTrack: player.hasTrack.value,
+      title: player.title.value,
+      artist: player.artist.value,
+      playing: player.playing.value,
+      position: player.position.value,
+      duration: player.duration.value,
     }, lockLook.privacy.value.music, Date.now());
+  }
+
+  /** The player's whole state for `media.now`, or null when nothing is loaded. @returns {Record<string, unknown> | null} */
+  _mediaNowValue() {
+    if (!player.hasTrack.value) return null;
+    return {
+      trackId: player.trackId.value,
+      albumId: player.albumId.value,
+      title: player.title.value,
+      artist: player.artist.value,
+      album: player.album.value,
+      year: player.year.value,
+      cover: player.cover.value,
+      playing: player.playing.value,
+      position: player.position.value,
+      duration: player.duration.value,
+      at: Date.now(),
+      shuffle: player.shuffle.value,
+      repeat: player.repeat.value,
+      index: player.index,
+      queue: player.queue,
+    };
   }
 
   _glanceValue() {
@@ -433,9 +500,9 @@ class HostApi extends Controller {
     else if (method === "lock.music") value = this._musicValue();
     else if (method === "lock.music.toggle" || method === "lock.music.next" || method === "lock.music.previous") {
       if (this._musicValue() !== null)
-        if (method === "lock.music.toggle") await music.toggle();
-        else if (method === "lock.music.next") music.next();
-        else music.previous();
+        if (method === "lock.music.toggle") await player.toggle();
+        else if (method === "lock.music.next") player.next();
+        else player.previous();
       value = this._musicValue();
     } else if (method === "lock.glance") value = this._glanceValue();
     else if (method === "lock.unlock") value = await lock.go();
@@ -452,9 +519,9 @@ class HostApi extends Controller {
     else if (method === "home.music") value = this._homeMusicValue();
     else if (method === "home.music.toggle" || method === "home.music.next" || method === "home.music.previous") {
       if (this._homeMusicValue() !== null)
-        if (method === "home.music.toggle") await music.toggle();
-        else if (method === "home.music.next") music.next();
-        else music.previous();
+        if (method === "home.music.toggle") await player.toggle();
+        else if (method === "home.music.next") player.next();
+        else player.previous();
       value = this._homeMusicValue();
     } else if (method === "home.open") {
       const id = /** @type {string} */ (args[0]);
@@ -554,6 +621,29 @@ class HostApi extends Controller {
     else if (method === "files.rename") value = await hostFiles.rename(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
     else if (method === "files.remove") value = await hostFiles.remove(/** @type {string} */ (args[0]));
     else if (method === "files.storage") value = await hostFiles.storage();
+    else if (method === "media.play") {
+      await player.playQueue(/** @type {string[]} */ (args[0]), /** @type {number} */ (args[1]));
+      value = null;
+    } else if (method === "media.toggle") {
+      await player.toggle();
+      value = null;
+    } else if (method === "media.next") {
+      player.next();
+      value = null;
+    } else if (method === "media.previous") {
+      player.previous();
+      value = null;
+    } else if (method === "media.seek") {
+      player.seek(/** @type {number} */ (args[0]));
+      value = null;
+    } else if (method === "media.shuffle") {
+      player.setShuffle(/** @type {boolean} */ (args[0]));
+      value = null;
+    } else if (method === "media.repeat") {
+      player.setRepeat(/** @type {boolean} */ (args[0]));
+      value = null;
+    } else if (method === "music.covers") value = await music.coverList(/** @type {string[]} */ (args[0]));
+    else if (method === "music.scan") value = await music.scan();
     else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     this._log(session, method, "");

@@ -8,15 +8,15 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 2 — not released yet
 
-Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed.
+Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library.
 
 Added:
 
-- Methods: `apps.open`, `camera.list`, `camera.select`, `camera.take`, `camera.viewfinder`, `files.list`, `files.makeDir`, `files.places`, `files.remove`, `files.rename`, `files.storage`, `photos.delete`, `photos.scan`, `photos.thumbs`, `photos.view`, `stores.request`, `terminal.attach`, `terminal.close`, `terminal.open`, `terminal.resize`, `terminal.status`, `terminal.write`.
+- Methods: `apps.open`, `camera.list`, `camera.select`, `camera.take`, `camera.viewfinder`, `files.list`, `files.makeDir`, `files.places`, `files.remove`, `files.rename`, `files.storage`, `media.next`, `media.play`, `media.previous`, `media.repeat`, `media.seek`, `media.shuffle`, `media.toggle`, `music.covers`, `music.scan`, `photos.delete`, `photos.scan`, `photos.thumbs`, `photos.view`, `stores.request`, `terminal.attach`, `terminal.close`, `terminal.open`, `terminal.resize`, `terminal.status`, `terminal.write`.
 - Events: `stores.event`, `terminal.data`, `terminal.exit`.
-- Mirrored values: none.
-- Models: `photo`.
-- Capabilities: `camera` (asked), `files:all` (install, privileged), `photos:read` (asked), `photos:write` (asked), `terminal` (install, privileged).
+- Mirrored values: `media.now`.
+- Models: `album`, `photo`, `track`.
+- Capabilities: `camera` (asked), `files:all` (install, privileged), `media` (install), `music:read` (asked), `photos:read` (asked), `photos:write` (asked), `terminal` (install, privileged).
 
 ## Level 1 — carlOS 0.3.5
 

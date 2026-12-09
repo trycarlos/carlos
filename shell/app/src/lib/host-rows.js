@@ -12,6 +12,8 @@
 /** The models carlOS serves to framed apps, and the permission each one's reads and writes need. */
 export const MODEL_CAPS = Object.freeze({
   photo: Object.freeze({ read: "photos:read", write: "photos:write" }),
+  album: Object.freeze({ read: "music:read", write: "" }),
+  track: Object.freeze({ read: "music:read", write: "" }),
 });
 
 const READ_ACTIONS = new Set(["MODEL:GET", "MODEL:QUERY", "MODEL:COUNT", "MODEL:EXISTS", "MODEL:FACETS"]);
@@ -73,10 +75,14 @@ export const planOf = (value) => {
   if (name === "model") {
     const action = payload["action"];
     if (READ_ACTIONS.has(String(action))) return { action: "forward", name, payload, model: String(model), capability: caps.read };
-    if (WRITE_ACTIONS.has(String(action))) return { action: "forward", name, payload, model: String(model), capability: caps.write };
+    if (WRITE_ACTIONS.has(String(action))) {
+      if (caps.write.length === 0) return { error: "carlOS does not give an app to change the " + String(model) + " rows" };
+      return { action: "forward", name, payload, model: String(model), capability: caps.write };
+    }
     return { error: "the store channel does not answer " + String(action) };
   }
   if (name === "store.count") return { action: "forward", name, payload, model: String(model), capability: caps.read };
+  if (caps.write.length === 0) return { error: "carlOS does not give an app to change the " + String(model) + " rows" };
   return { action: "forward", name, payload, model: String(model), capability: caps.write };
 };
 

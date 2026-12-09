@@ -33,6 +33,24 @@ export interface Music {
   at: number;
 }
 
+export interface MediaNow {
+  trackId: string;
+  albumId: string;
+  title: string;
+  artist: string;
+  album: string;
+  year: number;
+  cover: string;
+  playing: boolean;
+  position: number;
+  duration: number;
+  at: number;
+  shuffle: boolean;
+  repeat: boolean;
+  index: number;
+  queue: string[];
+}
+
 export interface Theme {
   id: string;
   name: string;
@@ -125,6 +143,15 @@ export interface CarlosRequest {
   "files.rename": { args: [path: string, name: string]; answer: Listing };
   "files.remove": { args: [path: string]; answer: Listing };
   "files.storage": { args: []; answer: Storage };
+  "media.play": { args: [trackIds: string[], index: number]; answer: null };
+  "media.toggle": { args: []; answer: null };
+  "media.next": { args: []; answer: null };
+  "media.previous": { args: []; answer: null };
+  "media.seek": { args: [ratio: number]; answer: null };
+  "media.shuffle": { args: [on: boolean]; answer: null };
+  "media.repeat": { args: [on: boolean]; answer: null };
+  "music.covers": { args: [albumIds: string[]]; answer: Array<{ albumId: string; data: string }> };
+  "music.scan": { args: []; answer: null };
   "stores.request": { args: [frame: unknown]; answer: StoreAnswer };
 }
 
@@ -139,6 +166,10 @@ export interface CarlosEvent {
 }
 
 export type CarlosEventName = keyof CarlosEvent;
+
+export interface CarlosMirror {
+  "media.now": MediaNow | null;
+}
 
 export interface Carlos {
   present: boolean;

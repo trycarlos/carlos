@@ -8,7 +8,7 @@
  * website's messages to the look, locks a phone once at the start, and takes the focus off whatever
  * had it when the phone locks. The person's activity, the power key and the page's visibility go to
  * the power and weather controllers; the bars' heights to the host API, for homes; the person's reduced-motion choice to the system's; the
- * keys to the browser's shortcuts; Music's audio element (attach/audio.js); the fields' focus, typing and caret to the keyboard, which it lets go of the focus when asked.
+ * keys to the browser's shortcuts; the system's player's audio element (attach/audio.js); the fields' focus, typing and caret to the keyboard, which it lets go of the focus when asked.
  */
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
@@ -33,7 +33,7 @@ import { fieldAttrs, typeInto } from "../attach/type.js";
 import { watchPresses } from "../attach/press.js";
 import { attachAudio } from "../attach/audio.js";
 import { hasControlledFrame } from "../attach/frame.js";
-import music from "../controllers/music.js";
+import player from "../controllers/player.js";
 import preferences from "../controllers/preferences.js";
 import siteNotifications from "../controllers/site-notifications.js";
 
@@ -127,7 +127,7 @@ class Root extends View {
     motion.addEventListener("change", followMotion);
     this.$own(() => motion.removeEventListener("change", followMotion));
     system.controlledFrames.value = hasControlledFrame();
-    this.$own(attachAudio(music));
+    this.$own(attachAudio(player));
     keyboard.useStorage(localStorage);
     preferences.carryFrom(localStorage, indexedDB);
     this.$own(keyboard.blurField.on(() => {

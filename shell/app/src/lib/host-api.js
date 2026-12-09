@@ -21,6 +21,10 @@ export const MAX_PHOTO_NAME = 255;
 export const MAX_PHOTO_NAMES = 60;
 export const MAX_PATH = 4096;
 export const MAX_FILE_NAME = 255;
+export const MAX_MEDIA_TRACKS = 1000;
+export const MAX_MEDIA_TRACK_ID = 200;
+export const MAX_ALBUM_IDS = 60;
+export const MAX_ALBUM_ID = 200;
 
 /** The highest app API level carlOS serves. */
 export const API_LEVEL = 2;
@@ -39,7 +43,7 @@ export const LEVELS = Object.freeze({
   }),
   2: Object.freeze({
     released: null,
-    summary: "Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed.",
+    summary: "Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library.",
   }),
 });
 
@@ -100,13 +104,22 @@ export const CAPABILITIES = Object.freeze({
   "files.rename": "files:all",
   "files.remove": "files:all",
   "files.storage": "files:all",
+  "media.play": "media",
+  "media.toggle": "media",
+  "media.next": "media",
+  "media.previous": "media",
+  "media.seek": "media",
+  "media.shuffle": "media",
+  "media.repeat": "media",
+  "music.covers": "music:read",
+  "music.scan": "music:read",
   "stores.request": null,
 });
 
 /**
  * The level each method belongs to: a method is added at a level and never changed in place.
  * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*`,
- * `photos.*` and `files.*`, added at level 2.
+ * `photos.*`, `files.*`, `media.*`, `music.*` and `stores.request`, added at level 2.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -132,6 +145,15 @@ export const METHOD_LEVELS = Object.freeze({
   "files.rename": 2,
   "files.remove": 2,
   "files.storage": 2,
+  "media.play": 2,
+  "media.toggle": 2,
+  "media.next": 2,
+  "media.previous": 2,
+  "media.seek": 2,
+  "media.shuffle": 2,
+  "media.repeat": 2,
+  "music.covers": 2,
+  "music.scan": 2,
   "stores.request": 2,
 });
 
@@ -310,6 +332,22 @@ const isPhotoName = (value) =>
 /** @param {unknown} value @returns {boolean} */
 const isPhotoNames = (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_PHOTO_NAMES && value.every(isPhotoName);
 
+/** Whether a value is a track's id: 1 to `MAX_MEDIA_TRACK_ID` characters. */
+/** @param {unknown} value @returns {boolean} */
+const isTrackId = (value) => typeof value === "string" && value.length >= 1 && value.length <= MAX_MEDIA_TRACK_ID;
+
+/** Whether a value is a list of 1 to `MAX_MEDIA_TRACKS` track ids. */
+/** @param {unknown} value @returns {boolean} */
+const isTrackIds = (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_MEDIA_TRACKS && value.every(isTrackId);
+
+/** Whether a value is an album's id: 1 to `MAX_ALBUM_ID` characters. */
+/** @param {unknown} value @returns {boolean} */
+const isAlbumId = (value) => typeof value === "string" && value.length >= 1 && value.length <= MAX_ALBUM_ID;
+
+/** Whether a value is a list of 1 to `MAX_ALBUM_IDS` album ids. */
+/** @param {unknown} value @returns {boolean} */
+const isAlbumIds = (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_ALBUM_IDS && value.every(isAlbumId);
+
 /** Whether a value is a path relative to the home: 0 to `MAX_PATH` characters, with no NUL and no leading `/`. */
 /** @param {unknown} value @returns {boolean} */
 const isPath = (value) =>
@@ -328,8 +366,8 @@ const isFileName = (value) =>
 
 /**
  * Why the method's arguments are wrong, or null when they are right. Methods other than notify,
- * home.open, apps.open, the keyboard's, the terminal's, the camera's, the photos' and the files'
- * take none.
+ * home.open, apps.open, the keyboard's, the terminal's, the camera's, the photos', the files', the
+ * media's and the music's take none.
  * @param {string} method
  * @param {unknown[]} args
  * @returns {string | null}
@@ -376,6 +414,20 @@ export const argumentError = (method, args) => {
     return args.length === 2 && isPath(args[0]) && isFileName(args[1])
       ? null
       : "files.rename takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and a name of 1 to " + String(MAX_FILE_NAME) + " characters, without / or NUL, not . or ..";
+  if (method === "media.play") {
+    if (args.length !== 2 || !isTrackIds(args[0]))
+      return "media.play takes 1 to " + String(MAX_MEDIA_TRACKS) + " track ids, each 1 to " + String(MAX_MEDIA_TRACK_ID) + " characters, and an index";
+    const length = /** @type {unknown[]} */ (args[0]).length;
+    const index = args[1];
+    return typeof index === "number" && Number.isInteger(index) && index >= 0 && index < length
+      ? null
+      : "media.play's index is a whole number from 0 to " + String(length - 1);
+  }
+  if (method === "media.seek")
+    return args.length === 1 && typeof args[0] === "number" && Number.isFinite(args[0]) && args[0] >= 0 && args[0] <= 1 ? null : "media.seek takes a ratio from 0 to 1";
+  if (method === "media.shuffle" || method === "media.repeat") return args.length === 1 && typeof args[0] === "boolean" ? null : method + " takes a boolean";
+  if (method === "music.covers")
+    return args.length === 1 && isAlbumIds(args[0]) ? null : "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters";
   return args.length === 0 ? null : method + " takes no arguments";
 };
 

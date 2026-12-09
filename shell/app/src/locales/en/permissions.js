@@ -21,4 +21,6 @@ export default {
   "contacts:write": { name: "Your contacts", sentence: "change your contacts" },
   "photos:read": { name: "Your photos", sentence: "read your photos" },
   "photos:write": { name: "Your photos", sentence: "change your photos" },
+  media: { name: "Your music", sentence: "play your music" },
+  "music:read": { name: "Your music", sentence: "read your music library" },
 };

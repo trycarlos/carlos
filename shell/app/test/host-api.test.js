@@ -15,6 +15,10 @@ import {
   MAX_PHOTO_NAMES,
   MAX_PATH,
   MAX_FILE_NAME,
+  MAX_MEDIA_TRACKS,
+  MAX_MEDIA_TRACK_ID,
+  MAX_ALBUM_IDS,
+  MAX_ALBUM_ID,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -155,6 +159,15 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("files.rename"), true);
     assert.equal(isMethod("files.remove"), true);
     assert.equal(isMethod("files.storage"), true);
+    assert.equal(isMethod("media.play"), true);
+    assert.equal(isMethod("media.toggle"), true);
+    assert.equal(isMethod("media.next"), true);
+    assert.equal(isMethod("media.previous"), true);
+    assert.equal(isMethod("media.seek"), true);
+    assert.equal(isMethod("media.shuffle"), true);
+    assert.equal(isMethod("media.repeat"), true);
+    assert.equal(isMethod("music.covers"), true);
+    assert.equal(isMethod("music.scan"), true);
     assert.equal(isMethod("stores.request"), true);
     assert.equal(isMethod("files.read"), false);
     assert.equal(capabilityOf("app.info"), null);
@@ -171,9 +184,12 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("photos.delete"), "photos:write");
     for (const method of ["files.places", "files.list", "files.makeDir", "files.rename", "files.remove", "files.storage"])
       assert.equal(capabilityOf(method), "files:all", method);
+    for (const method of ["media.play", "media.toggle", "media.next", "media.previous", "media.seek", "media.shuffle", "media.repeat"])
+      assert.equal(capabilityOf(method), "media", method);
+    for (const method of ["music.covers", "music.scan"]) assert.equal(capabilityOf(method), "music:read", method);
   });
 
-  it("gives every current method level 1 except apps.open's, the terminal's, the camera's, the photos', the files' and stores.request's 2, and refuses a newer level unless the app names it", () => {
+  it("gives every current method level 1 except apps.open's, the terminal's, the camera's, the photos', the files', the media's, the music's and stores.request's 2, and refuses a newer level unless the app names it", () => {
     const newer = new Set([
       "apps.open",
       "stores.request",
@@ -197,6 +213,15 @@ describe("the host API's methods and capabilities", () => {
       "files.rename",
       "files.remove",
       "files.storage",
+      "media.play",
+      "media.toggle",
+      "media.next",
+      "media.previous",
+      "media.seek",
+      "media.shuffle",
+      "media.repeat",
+      "music.covers",
+      "music.scan",
     ]);
     assert.equal(API_LEVEL, 2);
     assert.equal(API_FLOOR, 1);
@@ -412,6 +437,44 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "a\u0000b"]), renameError);
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf"]), renameError);
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "renamed.pdf", "again"]), renameError);
+  });
+
+  it("checks the player's queue, index, seek and switches", () => {
+    const idsError = "media.play takes 1 to " + String(MAX_MEDIA_TRACKS) + " track ids, each 1 to " + String(MAX_MEDIA_TRACK_ID) + " characters, and an index";
+    assert.equal(argumentError("media.play", [["a", "b"], 0]), null);
+    assert.equal(argumentError("media.play", [["x".repeat(MAX_MEDIA_TRACK_ID)], 0]), null);
+    assert.equal(argumentError("media.play", [["a", "b"], 1]), null);
+    assert.equal(argumentError("media.play", [[], 0]), idsError);
+    assert.equal(argumentError("media.play", [["a"], -1]), "media.play's index is a whole number from 0 to 0");
+    assert.equal(argumentError("media.play", [["a", "b"], 2]), "media.play's index is a whole number from 0 to 1");
+    assert.equal(argumentError("media.play", [["a", "b"], 0.5]), "media.play's index is a whole number from 0 to 1");
+    assert.equal(argumentError("media.play", [["a", "b"], "0"]), "media.play's index is a whole number from 0 to 1");
+    assert.equal(argumentError("media.play", [["a", "b"]]), idsError);
+    assert.equal(argumentError("media.play", [[""], 0]), idsError);
+    assert.equal(argumentError("media.play", [["x".repeat(MAX_MEDIA_TRACK_ID + 1)], 0]), idsError);
+    assert.equal(argumentError("media.play", [Array.from({ length: MAX_MEDIA_TRACKS + 1 }, (_, i) => String(i)), 0]), idsError);
+    assert.equal(argumentError("media.play", ["a", 0]), idsError);
+    assert.equal(argumentError("media.seek", [0]), null);
+    assert.equal(argumentError("media.seek", [0.5]), null);
+    assert.equal(argumentError("media.seek", [1]), null);
+    assert.equal(argumentError("media.seek", [-0.1]), "media.seek takes a ratio from 0 to 1");
+    assert.equal(argumentError("media.seek", [1.1]), "media.seek takes a ratio from 0 to 1");
+    assert.equal(argumentError("media.seek", ["0.5"]), "media.seek takes a ratio from 0 to 1");
+    assert.equal(argumentError("media.shuffle", [true]), null);
+    assert.equal(argumentError("media.shuffle", [false]), null);
+    assert.equal(argumentError("media.shuffle", [1]), "media.shuffle takes a boolean");
+    assert.equal(argumentError("media.repeat", [true]), null);
+    assert.equal(argumentError("media.repeat", []), "media.repeat takes a boolean");
+    assert.equal(argumentError("media.toggle", []), null);
+    assert.equal(argumentError("media.next", []), null);
+    assert.equal(argumentError("media.previous", [1]), "media.previous takes no arguments");
+    assert.equal(argumentError("music.scan", []), null);
+    assert.equal(argumentError("music.covers", [["a", "b"]]), null);
+    assert.equal(argumentError("music.covers", [["x".repeat(MAX_ALBUM_ID)]]), null);
+    assert.equal(argumentError("music.covers", [[]]), "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters");
+    assert.equal(argumentError("music.covers", [[""]]), "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters");
+    assert.equal(argumentError("music.covers", [[7]]), "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters");
+    assert.equal(argumentError("music.covers", [Array.from({ length: MAX_ALBUM_IDS + 1 }, (_, i) => String(i))]), "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters");
   });
 
   it("lets every other method take no arguments", () => {

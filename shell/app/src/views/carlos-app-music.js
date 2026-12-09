@@ -7,6 +7,7 @@ import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { withSwipeThreshold } from "@lightstart/components/mixins/swipe-threshold.js";
 import music from "../controllers/music.js";
+import player from "../controllers/player.js";
 import windows from "../controllers/windows.js";
 import system from "../controllers/system.js";
 import { PLACES } from "../lib/music.js";
@@ -70,14 +71,14 @@ class MusicApp extends MusicBase {
   /** @param {NowEvent} detail */
   _onNow(detail) {
     if (detail.type === "seek") {
-      music.seek(detail.ratio);
+      player.seek(detail.ratio);
       return;
     }
-    if (detail.action === "shuffle") music.toggleShuffle();
-    else if (detail.action === "repeat") music.toggleRepeat();
-    else if (detail.action === "previous") music.previous();
-    else if (detail.action === "next") music.next();
-    else void music.toggle();
+    if (detail.action === "shuffle") player.toggleShuffle();
+    else if (detail.action === "repeat") player.toggleRepeat();
+    else if (detail.action === "previous") player.previous();
+    else if (detail.action === "next") player.next();
+    else void player.toggle();
   }
 
   /** @param {CollectionEvent} detail */
@@ -108,14 +109,14 @@ class MusicApp extends MusicBase {
             @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => music.setPlace(/** @type {"now" | "collection"} */ (event.detail.value))}></lc-segmented>
         </div>
         <div class="music-page" data-cascade>
-          ${place === "now" ? html`<carlos-music-now-playing .hasTrack=${music.hasTrack.value} .cover=${music.cover.value}
-            .title=${music.title.value} .artist=${music.artist.value} .year=${music.year.value}
-            .position=${music.position.value} .duration=${music.duration.value} .playing=${music.playing.value}
-            .shuffle=${music.shuffle.value} .repeat=${music.repeat.value}
+          ${place === "now" ? html`<carlos-music-now-playing .hasTrack=${player.hasTrack.value} .cover=${player.cover.value}
+            .title=${player.title.value} .artist=${player.artist.value} .year=${player.year.value}
+            .position=${player.position.value} .duration=${player.duration.value} .playing=${player.playing.value}
+            .shuffle=${player.shuffle.value} .repeat=${player.repeat.value}
             @carlos-music-now-playing=${(/** @type {CustomEvent<NowEvent>} */ event) => this._onNow(event.detail)}></carlos-music-now-playing>` : html`<carlos-music-collection
             .albums=${music.albums.value} .covers=${music.covers.value} .loading=${music.loading.value}
-            .hasTrack=${music.hasTrack.value} .cover=${music.cover.value} .title=${music.title.value}
-            .artist=${music.artist.value} .playing=${music.playing.value}
+            .hasTrack=${player.hasTrack.value} .cover=${player.cover.value} .title=${player.title.value}
+            .artist=${player.artist.value} .playing=${player.playing.value}
             @carlos-music-collection=${(/** @type {CustomEvent<CollectionEvent>} */ event) => this._onCollection(event.detail)}></carlos-music-collection>`}
         </div>
       </main>

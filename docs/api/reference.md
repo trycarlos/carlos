@@ -129,6 +129,29 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `photos.thumbs` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One array: 1 to 60 photo names, each 1 to 255 characters, with no `/` and no `..`. | An array of `{ name, data }`: each photo's thumbnail as a JPEG data URL (never logged). |
 | `photos.view` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | A string: the photo at screen size as a JPEG data URL (never logged). |
 
+## media.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's player: never asked, so any app may play the person's library.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `media.next` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player moves to the next track. Also mirrored as `media.now`. |
+| `media.play` | 2 | `media` — Your music (install; allowed at install, not prompted) | One array: 1 to 1000 track ids, each 1 to 200 characters; then an index, a whole number from 0 to one less than the array's length. | `null`: the queue of library tracks plays from the index. Also mirrored as `media.now`. |
+| `media.previous` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player moves to the previous track. Also mirrored as `media.now`. |
+| `media.repeat` | 2 | `media` — Your music (install; allowed at install, not prompted) | One boolean: on or off. | `null`: repeat is turned on or off. Also mirrored as `media.now`. |
+| `media.seek` | 2 | `media` — Your music (install; allowed at install, not prompted) | One number: a ratio from 0 to 1. | `null`: the player seeks to the ratio of the track. Also mirrored as `media.now`. |
+| `media.shuffle` | 2 | `media` — Your music (install; allowed at install, not prompted) | One boolean: on or off. | `null`: shuffle is turned on or off. Also mirrored as `media.now`. |
+| `media.toggle` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player pauses if it was playing, else plays. Also mirrored as `media.now`. |
+
+## music.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The library's rows and covers; `music:read` is asked like `photos:read`.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `music.covers` | 2 | `music:read` — Your music (asked; prompted the first time it is needed) | One array: 1 to 60 album ids, each 1 to 200 characters. | An array of `{ albumId, data }`: each album's cover as a JPEG data URL. |
+| `music.scan` | 2 | `music:read` — Your music (asked; prompted the first time it is needed) | Takes no arguments. | `null`: the Music folder is scanned into the album and track rows. |
+
 ## files.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
@@ -216,6 +239,12 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 | `lock.music` | 1 | `lockscreen` | The song, or `null`. |
 | `lock.theme` | 1 | `lockscreen` | The theme to draw with. |
 
+### media
+
+| Value | Since | Kinds | Values |
+|---|---|---|---|
+| `media.now` | 2 | `shell`, `site`, `pwa`, `light` | The player `{ trackId, albumId, title, artist, album, year, cover, playing, position, duration, at, shuffle, repeat, index, queue }`, or `null`. |
+
 ### system
 
 | Value | Since | Kinds | Values |
@@ -229,7 +258,9 @@ the shell serves only the models the app's capabilities name and filters them th
 
 | Model | Since | Read capability | Write capability |
 |---|---|---|---|
+| `album` | 2 | `music:read` | `` |
 | `photo` | 2 | `photos:read` | `photos:write` |
+| `track` | 2 | `music:read` | `` |
 
 ## Errors
 
@@ -281,6 +312,8 @@ never use what it does not declare.
 | `contacts:write` | Your contacts | asked | Yes, at first use | No | change your contacts |
 | `photos:read` | Your photos | asked | Yes, at first use | No | read your photos |
 | `photos:write` | Your photos | asked | Yes, at first use | No | change your photos |
+| `media` | Your music | install | No, on at install | No | play your music |
+| `music:read` | Your music | asked | Yes, at first use | No | read your music library |
 | `terminal` | Terminal | install | No, on at install | No | open a shell |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and

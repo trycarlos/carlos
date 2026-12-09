@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import music from "../src/controllers/music.js";
+import player from "../src/controllers/player.js";
 import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
 
@@ -68,8 +69,8 @@ const fakeAudio = () => {
     set currentTime(value) { currentTime = value; },
     get duration() { return 30; },
     src: "",
-    pause() { paused = true; music.audioPlaying(false); },
-    play() { paused = false; music.audioPlaying(true); return Promise.resolve(); },
+    pause() { paused = true; player.audioPlaying(false); },
+    play() { paused = false; player.audioPlaying(true); return Promise.resolve(); },
     load() {},
     removeAttribute() { audio.src = ""; },
   };
@@ -81,7 +82,7 @@ describe("Music, on the demo backend", () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast" }, stores: demoStores() });
     system.width.value = 390;
     windows.open("music");
-    await until(() => music.albums.value.length > 0 && music.hasTrack.value);
+    await until(() => music.albums.value.length > 0 && player.hasTrack.value);
     await opened().settle();
   });
 
@@ -90,18 +91,18 @@ describe("Music, on the demo backend", () => {
   });
 
   it("plays and pauses from the player's button", async () => {
-    music.useAudio(fakeAudio());
-    music.playing.value = false;
+    player.useAudio(fakeAudio());
+    player.playing.value = false;
     await opened().settle();
     const play = control("Play");
     assert.ok(play instanceof HTMLElement, "the player offers Play");
     play.click();
-    await until(() => music.playing.value);
+    await until(() => player.playing.value);
     await until(() => control("Pause") !== null);
     const pause = control("Pause");
     assert.ok(pause instanceof HTMLElement);
     pause.click();
-    await until(() => !music.playing.value);
+    await until(() => !player.playing.value);
   });
 
   it("opens an album from the collection and plays its first track", async () => {
@@ -111,27 +112,54 @@ describe("Music, on the demo backend", () => {
     assert.ok(album instanceof HTMLElement);
     album.click();
     await until(() => music.place.value === "now");
-    await until(() => music.title.value === "Exotica" && music.hasTrack.value);
-    assert.equal(music.album.value, "Exotica");
+    await until(() => player.title.value === "Exotica" && player.hasTrack.value);
+    assert.equal(player.album.value, "Exotica");
   });
 
   it("plays the next track when Next is pressed", async () => {
     music.selectAlbum("jazz-hop", false);
     await opened().settle();
-    await until(() => music.title.value === "Pacing");
+    await until(() => player.title.value === "Pacing");
     const next = control("Next");
     assert.ok(next instanceof HTMLElement);
     next.click();
-    await until(() => music.title.value === "Make It Good");
-    assert.equal(music.title.value, "Make It Good");
+    await until(() => player.title.value === "Make It Good");
+    assert.equal(player.title.value, "Make It Good");
+  });
+
+  it("goes to the previous track, wrapping at the start of the queue", async () => {
+    music.selectAlbum("jazz-hop", false);
+    await opened().settle();
+    await until(() => player.title.value === "Pacing");
+    const previous = control("Previous");
+    assert.ok(previous instanceof HTMLElement);
+    previous.click();
+    await until(() => player.title.value !== "Pacing" && player.hasTrack.value);
+    assert.equal(player.index, player.queue.length - 1);
+  });
+
+  it("turns shuffle and repeat on and off", async () => {
+    player.setShuffle(false);
+    player.setRepeat(false);
+    await opened().settle();
+    const shuffle = control("Shuffle");
+    const repeat = control("Repeat");
+    assert.ok(shuffle instanceof HTMLElement);
+    assert.ok(repeat instanceof HTMLElement);
+    shuffle.click();
+    repeat.click();
+    await until(() => player.shuffle.value && player.repeat.value);
+    shuffle.click();
+    repeat.click();
+    await until(() => !player.shuffle.value && !player.repeat.value);
   });
 
   it("seeks on a press and follows a drag along the scrubber", async () => {
-    music.useAudio(fakeAudio());
+    player.useAudio(fakeAudio());
     music.selectAlbum("jazz-hop", false);
     await opened().settle();
-    await until(() => music.duration.value > 0);
-    const duration = music.duration.value;
+    await until(() => player.duration.value > 0);
+    const duration = player.duration.value;
     const bar = document.querySelector("carlos-app-music carlos-music-now-playing .music-progress");
     assert.ok(bar instanceof HTMLElement, "the player offers the scrubber");
     captureless(/** @type {Element} */ (document.querySelector("carlos-app-music carlos-music-now-playing")));
@@ -139,10 +167,10 @@ describe("Music, on the demo backend", () => {
     const y = rect.top + rect.height / 2;
     point(bar, "pointerdown", { x: rect.left + rect.width * 0.25, y, id: 3 });
     point(bar, "pointerup", { x: rect.left + rect.width * 0.25, y, id: 3 });
-    await until(() => Math.abs(music.position.value / duration - 0.25) < 0.02);
+    await until(() => Math.abs(player.position.value / duration - 0.25) < 0.02);
     point(bar, "pointerdown", { x: rect.left + rect.width * 0.25, y, id: 4 });
     point(bar, "pointermove", { x: rect.left + rect.width * 0.75, y, id: 4 });
     point(bar, "pointerup", { x: rect.left + rect.width * 0.75, y, id: 4 });
-    await until(() => Math.abs(music.position.value / duration - 0.75) < 0.02);
+    await until(() => Math.abs(player.position.value / duration - 0.75) < 0.02);
   });
 });

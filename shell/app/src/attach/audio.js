@@ -1,35 +1,35 @@
 /**
- * @file Music's one hidden <audio>, kept by the page for as long as the shell runs (carlos-root
- * attaches it), so a song plays on with Music's window closed: its events go to the music
- * controller, and a press of play is announced as `carlos:play` for the screen-capture tools
- * (shell/tools/capture.ts).
+ * @file The system's one hidden <audio>, kept by the page for as long as the shell runs
+ * (carlos-root attaches it), so a song plays on with Music's window closed or with no app open:
+ * its events go to the player, and a press of play is announced as `carlos:play` for the
+ * screen-capture tools (shell/tools/capture.ts).
  */
 
 /**
- * @param {import("../controllers/music.js").default} music
+ * @param {import("../controllers/player.js").default} player
  * @returns {() => void} the teardown
  */
-export const attachAudio = (music) => {
+export const attachAudio = (player) => {
   const audio = new Audio();
   audio.preload = "metadata";
   audio.hidden = true;
-  const time = () => music.audioTime();
-  const metadata = () => music.audioMetadata();
-  const play = () => music.audioPlaying(true);
-  const pause = () => music.audioPlaying(false);
-  const ended = () => music.audioEnded();
-  const error = () => music.audioFailed(audio.error === null ? "" : audio.error.code + " " + audio.error.message);
+  const time = () => player.audioTime();
+  const metadata = () => player.audioMetadata();
+  const play = () => player.audioPlaying(true);
+  const pause = () => player.audioPlaying(false);
+  const ended = () => player.audioEnded();
+  const error = () => player.audioFailed(audio.error === null ? "" : audio.error.code + " " + audio.error.message);
   audio.addEventListener("timeupdate", time);
   audio.addEventListener("loadedmetadata", metadata);
   audio.addEventListener("play", play);
   audio.addEventListener("pause", pause);
   audio.addEventListener("ended", ended);
   audio.addEventListener("error", error);
-  const pressed = music.pressedPlay.on((at) => window.dispatchEvent(new CustomEvent("carlos:play", { detail: { at } })));
-  music.useAudio(audio);
+  const pressed = player.pressedPlay.on((at) => window.dispatchEvent(new CustomEvent("carlos:play", { detail: { at } })));
+  player.useAudio(audio);
   return () => {
     pressed();
-    music.useAudio(null);
+    player.useAudio(null);
     audio.removeEventListener("timeupdate", time);
     audio.removeEventListener("loadedmetadata", metadata);
     audio.removeEventListener("play", play);

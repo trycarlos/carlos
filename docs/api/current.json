@@ -12,6 +12,16 @@
       "level": 2,
       "privileged": true
     },
+    "media": {
+      "kind": "install",
+      "level": 2,
+      "privileged": false
+    },
+    "music:read": {
+      "kind": "asked",
+      "level": 2,
+      "privileged": false
+    },
     "notifications": {
       "kind": "install",
       "level": 1,
@@ -85,9 +95,13 @@
     }
   },
   "limits": {
+    "MAX_ALBUM_ID": 200,
+    "MAX_ALBUM_IDS": 60,
     "MAX_BODY": 300,
     "MAX_CAMERA_ID": 100,
     "MAX_FILE_NAME": 255,
+    "MAX_MEDIA_TRACKS": 1000,
+    "MAX_MEDIA_TRACK_ID": 200,
     "MAX_PATH": 4096,
     "MAX_PHOTO_NAME": 255,
     "MAX_PHOTO_NAMES": 60,
@@ -403,6 +417,96 @@
       ],
       "level": 1
     },
+    "media.next": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.play": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.previous": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.repeat": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.seek": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.shuffle": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "media.toggle": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "music.covers": {
+      "capability": "music:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
+    "music.scan": {
+      "capability": "music:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
     "notify": {
       "capability": "notifications",
       "kinds": [
@@ -605,6 +709,15 @@
       ],
       "level": 1
     },
+    "media.now": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
+    },
     "system.battery": {
       "kinds": [
         "shell",
@@ -616,10 +729,20 @@
     }
   },
   "models": {
+    "album": {
+      "level": 2,
+      "read": "music:read",
+      "write": ""
+    },
     "photo": {
       "level": 2,
       "read": "photos:read",
       "write": "photos:write"
+    },
+    "track": {
+      "level": 2,
+      "read": "music:read",
+      "write": ""
     }
   }
 }

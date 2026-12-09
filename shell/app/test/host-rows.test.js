@@ -11,11 +11,14 @@ const command = (action, model) => request("r1", "model", { action, model, paylo
 describe("the rows an app in a frame may see", () => {
   it("serves a model its capabilities name", () => {
     assert.deepEqual(capsOf("photo"), { read: "photos:read", write: "photos:write" });
+    assert.deepEqual(capsOf("album"), { read: "music:read", write: "" });
+    assert.deepEqual(capsOf("track"), { read: "music:read", write: "" });
     assert.equal(capsOf("contact"), null);
     assert.equal(usesModels(["photos:read"]), true);
     assert.equal(usesModels(["photos:write"]), true);
+    assert.equal(usesModels(["music:read"]), true);
     assert.equal(usesModels(["notifications"]), false);
-    assert.deepEqual(Object.keys(MODEL_CAPS), ["photo"]);
+    assert.deepEqual(Object.keys(MODEL_CAPS), ["photo", "album", "track"]);
   });
 
   it("allows a read the app may make, and opens the shell's stores without naming a model", () => {
@@ -51,6 +54,19 @@ describe("the rows an app in a frame may see", () => {
     assert.equal(capabilityRefusal(plan, ["photos:read", "photos:write"]), null);
   });
 
+  it("serves the library's rows read-only and refuses a write to a track", () => {
+    assert.deepEqual(planOf(command("MODEL:QUERY", "track")), {
+      action: "forward",
+      name: "model",
+      payload: { action: "MODEL:QUERY", model: "track", payload: {} },
+      model: "track",
+      capability: "music:read",
+    });
+    assert.deepEqual(planOf(command("MODEL:EDIT", "track")), { error: "carlOS does not give an app to change the track rows" });
+    assert.deepEqual(planOf(command("MODEL:ADD", "album")), { error: "carlOS does not give an app to change the album rows" });
+    assert.deepEqual(planOf(request("r1", "store.addMany", { model: "track", rows: [] })), { error: "carlOS does not give an app to change the track rows" });
+  });
+
   it("refuses a model that is not in the table, and a call it does not answer", () => {
     assert.deepEqual(planOf(command("MODEL:QUERY", "contact")), { error: "carlOS does not give an app the contact rows" });
     assert.deepEqual(planOf(command("MODEL:EXPLODE", "photo")), { error: "the store channel does not answer MODEL:EXPLODE" });
@@ -62,6 +78,8 @@ describe("the rows an app in a frame may see", () => {
     assert.equal(eventAllowed("photo", ["photos:read"]), true);
     assert.equal(eventAllowed("photo", ["photos:write"]), false);
     assert.equal(eventAllowed("photo", []), false);
+    assert.equal(eventAllowed("track", ["music:read"]), true);
+    assert.equal(eventAllowed("album", []), false);
     assert.equal(eventAllowed("contact", ["contacts:read"]), false);
   });
 });
