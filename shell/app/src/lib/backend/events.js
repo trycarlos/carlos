@@ -18,6 +18,7 @@ export const BACKEND_EVENTS = [
   "screenshot",
   "screenshotPrepare",
   "screenFading",
+  "shortcut",
   "terminal",
   "memory",
   "installed",

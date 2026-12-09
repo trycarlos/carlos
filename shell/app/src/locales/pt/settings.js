@@ -59,6 +59,13 @@ export default {
     screenOffCaption: "Sem toque por este tempo, a tela desliga",
     lockOn: "Bloqueio",
     lockOnCaption: "Quando o telefone se bloqueia",
+    mode: "Modo",
+    modeCaption: "Como o carlOS se organiza: como a máquina é, ou fixo",
+    modeAutomaticPhone: "Automático (telefone)",
+    modeAutomaticDesktop: "Automático (desktop)",
+    modeAutomaticWidth: "Automático (a janela)",
+    modePhone: "Telefone",
+    modeDesktop: "Desktop",
     noOutputs: "Nenhuma saída.",
   },
   region: {

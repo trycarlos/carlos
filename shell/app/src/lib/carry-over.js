@@ -13,7 +13,7 @@ export const CARRIED_KEY = "carlos.carried";
 const OLD_DATABASE = "carlos-os";
 
 /** @type {Set<string>} */
-const BACKEND_FIELDS = new Set(["id", "blocking", "screenOffSeconds", "lockOn"]);
+const BACKEND_FIELDS = new Set(["id", "blocking", "screenOffSeconds", "lockOn", "mode"]);
 
 /** @typedef {{ getItem: (key: string) => string | null, setItem: (key: string, value: string) => void }} CarryStorage */
 

@@ -25,9 +25,10 @@ export const MAX_MEDIA_TRACKS = 1000;
 export const MAX_MEDIA_TRACK_ID = 200;
 export const MAX_ALBUM_IDS = 60;
 export const MAX_ALBUM_ID = 200;
+export const MAX_WINDOW_TITLE = 200;
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 2;
+export const API_LEVEL = 3;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -44,6 +45,10 @@ export const LEVELS = Object.freeze({
   2: Object.freeze({
     released: "0.4.0",
     summary: "Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library, the system's theme.",
+  }),
+  3: Object.freeze({
+    released: null,
+    summary: "The window: its mode, size class, size and input; its title.",
   }),
 });
 
@@ -114,6 +119,7 @@ export const CAPABILITIES = Object.freeze({
   "music.covers": "music:read",
   "music.scan": "music:read",
   "stores.request": null,
+  "window.setTitle": null,
 });
 
 /**
@@ -155,6 +161,7 @@ export const METHOD_LEVELS = Object.freeze({
   "music.covers": 2,
   "music.scan": 2,
   "stores.request": 2,
+  "window.setTitle": 3,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -428,6 +435,10 @@ export const argumentError = (method, args) => {
   if (method === "media.shuffle" || method === "media.repeat") return args.length === 1 && typeof args[0] === "boolean" ? null : method + " takes a boolean";
   if (method === "music.covers")
     return args.length === 1 && isAlbumIds(args[0]) ? null : "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters";
+  if (method === "window.setTitle")
+    return args.length === 1 && typeof args[0] === "string" && args[0].trim().length >= 1 && args[0].trim().length <= MAX_WINDOW_TITLE
+      ? null
+      : "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters";
   return args.length === 0 ? null : method + " takes no arguments";
 };
 

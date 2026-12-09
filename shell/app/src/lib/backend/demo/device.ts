@@ -6,8 +6,8 @@
 import type { Airplane, Brightness, DeviceActionName, DeviceReadings, MobileData, Network, Privacy, Volume, Wifi } from "@carlos/models/device.ts";
 
 export interface DemoDevice {
-  /** Every reading as it is now. */
-  readings(): DeviceReadings;
+  /** Every reading as it is now; a reading it does not own (the machine's form) is absent. */
+  readings(): Partial<DeviceReadings>;
   /** Do one of the device's actions; a payload it cannot take is refused. */
   act(name: DeviceActionName, payload: unknown): void;
 }

@@ -3,6 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
+import lock from "../src/controllers/lock.js";
 import permissions from "../src/controllers/permissions.js";
 import { attachFrameAccess } from "../src/attach/frame-access.js";
 
@@ -135,6 +136,7 @@ const wire = (frame, token, origin, options = {}) => {
 describe("a controlled frame's access", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    lock.unlock();
   });
 
   after(async () => {

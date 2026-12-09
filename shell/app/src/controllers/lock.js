@@ -92,7 +92,7 @@ class Lock extends Controller {
 
   /** @returns {void} */
   lockAtStart() {
-    if (this._lockedAtStart || system.size.value !== "compact") return;
+    if (this._lockedAtStart) return;
     this._lockedAtStart = true;
     this.lock();
   }

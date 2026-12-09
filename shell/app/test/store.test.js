@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  meetsNeeds,
   categoryLabel,
   categoryOf,
   compareVersions,
@@ -147,4 +148,14 @@ test("a system app and a developer's app are never updated from the catalogue", 
   assert.equal(updateOf(system, [newer]), null);
   assert.equal(updateOf(developer, [newer]), null);
   assert.deepEqual(updatesFor([system, developer], [newer]), []);
+});
+
+test("the Store offers an app only where the hardware it needs is", () => {
+  const phone = { camera: true, modem: true, touch: true, keyboard: false };
+  const desktop = { camera: false, modem: false, touch: false, keyboard: true };
+  assert.equal(meetsNeeds({}, desktop), true);
+  assert.equal(meetsNeeds({ needs: ["camera", "touch"] }, phone), true);
+  assert.equal(meetsNeeds({ needs: ["camera"] }, desktop), false);
+  assert.equal(meetsNeeds({ needs: ["keyboard"] }, phone), false);
+  assert.equal(meetsNeeds({ needs: ["a later need"] }, desktop), true);
 });

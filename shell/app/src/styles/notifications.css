@@ -5,3 +5,61 @@
 :where(carlos-notification, carlos-notification *) carlos-notice.on-layer .notification-banner {
   background: var(--color-layer, var(--color-raised));
 }
+
+/* The desktop's toasts: up to three stacked above the taskbar's right corner, on the second
+   colour (design/desktop/Tray.dc.html). A phone keeps its banner; the tray's toast only shows on a
+   desktop. */
+:where(carlos-toasts) {
+  position: absolute;
+  right: 12px;
+  bottom: calc(var(--layout-taskbar) + 8px);
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 360px;
+  pointer-events: none;
+}
+
+:where(carlos-toasts) .toast {
+  position: relative;
+  pointer-events: auto;
+}
+
+:where(carlos-toasts) carlos-notice .qs-message {
+  background: var(--color-layer, var(--color-raised));
+  color: var(--color-layer-text, var(--text-color));
+  box-shadow: var(--shadow-3);
+}
+
+:where(carlos-toasts) carlos-notice .qs-message-title {
+  font: var(--font-label);
+}
+
+:where(carlos-toasts) carlos-notice .qs-message-text {
+  color: var(--color-layer-text-secondary, var(--text-secondary));
+}
+
+:where(carlos-toasts) .toast-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-layer-text-secondary, var(--text-secondary));
+  cursor: pointer;
+}
+
+:where(carlos-toasts) .toast-close lc-icon {
+  width: 15px;
+  height: 15px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-toasts) {
+  display: none;
+}

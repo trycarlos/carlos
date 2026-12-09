@@ -46,6 +46,10 @@ export default {
     notifications: "Notificações",
     notificationsCaption: "Alertas no bloco dele e nos ajustes rápidos.",
     tested: "Testado",
+    madeForPhones: "Feito para telefones",
+    madeForPhonesCaption: "Abre num computador numa janela em forma de telefone que não redimensiona.",
+    madeForDesktops: "Feito para computadores",
+    madeForDesktopsCaption: "Se organiza para uma janela; num telefone não é oferecido.",
     from: "De",
   },
   source: {

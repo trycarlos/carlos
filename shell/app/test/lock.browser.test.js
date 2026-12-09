@@ -7,6 +7,7 @@ import manifest from "../.light/app.js";
 import lock from "../src/controllers/lock.js";
 import lockLook from "../src/controllers/lock-look.js";
 import power from "../src/controllers/power.js";
+import system from "../src/controllers/system.js";
 
 /** @import { App } from "../../contract.ts" */
 
@@ -70,6 +71,7 @@ const press = (digit) => {
 describe("the lock's host on the demo backend", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    lock.unlock();
   });
 
   after(async () => {
@@ -128,6 +130,19 @@ describe("the lock's host on the demo backend", () => {
     assert.equal(document.querySelector("carlos-lock-fallback"), null);
     await until(() => document.querySelector("carlos-lock-fallback") !== null, 6000);
     lock.unlock();
+  });
+
+  it("locks at the start on a desktop too, not only a phone", () => {
+    lock.unlock();
+    const before = system.width.value;
+    system.width.value = 1440;
+    assert.equal(system.mode.value, "desktop");
+    lock._lockedAtStart = false;
+    lock.lockAtStart();
+    assert.equal(lock.locked.value, true);
+    lock.unlock();
+    lock._lockedAtStart = true;
+    system.width.value = before;
   });
 
   it("shows the keypad, marks a wrong PIN and unlocks with the right one", async () => {

@@ -19,6 +19,7 @@ import {
   MAX_MEDIA_TRACK_ID,
   MAX_ALBUM_IDS,
   MAX_ALBUM_ID,
+  MAX_WINDOW_TITLE,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -189,8 +190,8 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["music.covers", "music.scan"]) assert.equal(capabilityOf(method), "music:read", method);
   });
 
-  it("gives every current method level 1 except apps.open's, the terminal's, the camera's, the photos', the files', the media's, the music's and stores.request's 2, and refuses a newer level unless the app names it", () => {
-    const newer = new Set([
+  it("gives every current method level 1 except the level 2 methods, and window.setTitle at 3, and refuses a newer level unless the app names it", () => {
+    const level2 = new Set([
       "apps.open",
       "stores.request",
       "terminal.status",
@@ -223,9 +224,10 @@ describe("the host API's methods and capabilities", () => {
       "music.covers",
       "music.scan",
     ]);
-    assert.equal(API_LEVEL, 2);
+    const level3 = new Set(["window.setTitle"]);
+    assert.equal(API_LEVEL, 3);
     assert.equal(API_FLOOR, 1);
-    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), newer.has(method) ? 2 : 1, method);
+    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
@@ -235,6 +237,9 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(refusal({ name: "Notes", api: 1 }, "notify", levels), "Notes must name api 2 to use notify");
     assert.equal(refusal({ name: "Notes", api: 2 }, "notify", levels), null);
     assert.equal(refusal({ name: "Notes" }, "notify"), null, "an app that names no level is level 1");
+    assert.equal(refusal({ name: "Notes", api: 2 }, "window.setTitle"), "Notes must name api 3 to use window.setTitle");
+    assert.equal(refusal({ name: "Notes", api: 3 }, "window.setTitle"), null);
+    assert.equal(LEVELS[3].released, null);
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
@@ -475,6 +480,17 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("music.covers", [[""]]), "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters");
     assert.equal(argumentError("music.covers", [[7]]), "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters");
     assert.equal(argumentError("music.covers", [Array.from({ length: MAX_ALBUM_IDS + 1 }, (_, i) => String(i))]), "music.covers takes 1 to " + String(MAX_ALBUM_IDS) + " album ids, each 1 to " + String(MAX_ALBUM_ID) + " characters");
+  });
+
+  it("checks window.setTitle's one title", () => {
+    assert.equal(argumentError("window.setTitle", ["A new title"]), null);
+    assert.equal(argumentError("window.setTitle", ["x".repeat(MAX_WINDOW_TITLE)]), null);
+    assert.equal(argumentError("window.setTitle", [""]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
+    assert.equal(argumentError("window.setTitle", ["   "]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
+    assert.equal(argumentError("window.setTitle", ["x".repeat(MAX_WINDOW_TITLE + 1)]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
+    assert.equal(argumentError("window.setTitle", [7]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
+    assert.equal(argumentError("window.setTitle", []), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
+    assert.equal(argumentError("window.setTitle", ["a", "b"]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
   });
 
   it("lets every other method take no arguments", () => {

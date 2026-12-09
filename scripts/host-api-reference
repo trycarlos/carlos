@@ -58,6 +58,7 @@ const KINDS = {
   music: APP_KINDS,
   stores: APP_KINDS,
   terminal: APP_KINDS,
+  window: APP_KINDS,
 };
 
 /** The occurrences carlOS relays, and the level each was added at. */
@@ -88,6 +89,7 @@ const MIRRORS = {
     value: "The resolved theme `{ id, name, scheme, ground, ink, accent, roles, apps }`: its colours, every role (the second colour's included) and its app palette.",
   },
   "media.now": { kinds: APP_KINDS, level: 2, value: "The player `{ trackId, albumId, title, artist, album, year, cover, playing, position, duration, at, shuffle, repeat, index, queue }`, or `null`." },
+  "system.window": { kinds: APP_KINDS, level: 3, value: "The app's window `{ mode, size, width, height, input }`: the mode (`phone` or `desktop`), the size class, the size in CSS pixels (the screen on a phone) and the input `{ touch, keyboard, pointer }`." },
 };
 
 const buildArguments = (api) => {
@@ -107,6 +109,7 @@ const buildArguments = (api) => {
     MAX_MEDIA_TRACK_ID,
     MAX_ALBUM_IDS,
     MAX_ALBUM_ID,
+    MAX_WINDOW_TITLE,
     KEYBOARD_KEYS,
   } = api;
   return {
@@ -143,6 +146,7 @@ const buildArguments = (api) => {
     "media.shuffle": "One boolean: on or off.",
     "media.repeat": "One boolean: on or off.",
     "music.covers": "One array: 1 to " + MAX_ALBUM_IDS + " album ids, each 1 to " + MAX_ALBUM_ID + " characters.",
+    "window.setTitle": "One string: 1 to " + MAX_WINDOW_TITLE + " characters after trimming.",
   };
 };
 
@@ -209,6 +213,7 @@ const ANSWERS = {
   "media.repeat": "`null`: repeat is turned on or off. Also mirrored as `media.now`.",
   "music.covers": "An array of `{ id, data }`: each album's cover as a JPEG data URL.",
   "music.scan": "`null`: the Music folder is scanned into the album and track rows.",
+  "window.setTitle": "`null`: the app's window title is set in its title bar and the switcher.",
 };
 
 const GROUPS = [
@@ -246,6 +251,11 @@ const GROUPS = [
       "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities.",
   },
   {
+    namespace: "window",
+    title: "window",
+    kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
+  },
+  {
     namespace: "terminal",
     title: "terminal.*",
     kinds:
@@ -269,6 +279,7 @@ const LIMIT_NAMES = [
   "MAX_ALBUM_IDS",
   "MAX_ALBUM_ID",
   "MAX_TYPED",
+  "MAX_WINDOW_TITLE",
 ];
 
 /** The level each limit was added at; a limit absent here was there at level 1. */
@@ -277,6 +288,7 @@ const LIMIT_LEVELS = {
   MAX_MEDIA_TRACK_ID: 2,
   MAX_ALBUM_IDS: 2,
   MAX_ALBUM_ID: 2,
+  MAX_WINDOW_TITLE: 3,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */

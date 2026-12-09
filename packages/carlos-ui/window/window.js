@@ -22,6 +22,7 @@ export default defineComponent({
     titleClass: T.string({ defaultValue: "" }),
     focused: T.boolean({ defaultValue: false }),
     maximized: T.boolean({ defaultValue: false }),
+    resizable: T.boolean({ defaultValue: true }),
   },
   events: {
     minimize: T.object({}),
@@ -56,18 +57,21 @@ export default defineComponent({
     this.classList.toggle("focused", this.focused === true);
     this.classList.toggle("maximized", this.maximized === true);
     return html`
-      <header class=${"titlebar" + (this.titleClass.length > 0 ? " " + this.titleClass : "")} @dblclick=${() => this.$emit("toggle", {})}>
+      <header class=${"titlebar" + (this.titleClass.length > 0 ? " " + this.titleClass : "")} @dblclick=${() => { if (this.resizable) this.$emit("toggle", {}); }}>
         ${this._bare(app) ? nothing : html`${this._mark(app)}<span class="titlebar-title">${this.title}</span>`}
         <div class="titlebar-extra"></div>
         <span class="titlebar-spacer"></span>
         <div class="caption">
           <button type="button" class="cap-btn" aria-label="Minimise" @click=${(/** @type {Event} */ event) => { event.stopPropagation(); this.$emit("minimize", {}); }}><lc-icon name="os-min"></lc-icon></button>
-          <button type="button" class="cap-btn" aria-label=${this.maximized ? "Restore" : "Maximise"} @click=${(/** @type {Event} */ event) => { event.stopPropagation(); this.$emit("maximize", {}); }}><lc-icon name=${"os-" + (this.maximized ? "restore" : "max")}></lc-icon></button>
+          ${this.resizable ? html`<button type="button" class="cap-btn" aria-label=${this.maximized ? "Restore" : "Maximise"} @click=${(/** @type {Event} */ event) => { event.stopPropagation(); this.$emit("maximize", {}); }}><lc-icon name=${"os-" + (this.maximized ? "restore" : "max")}></lc-icon></button>` : nothing}
           <button type="button" class="cap-btn close" aria-label="Close" @click=${(/** @type {Event} */ event) => { event.stopPropagation(); this.$emit("close", {}); }}><lc-icon name="os-x"></lc-icon></button>
         </div>
       </header>
       <slot class="win-content" part="carlos-window-content"></slot>
-      <div class="rz rz-r"></div><div class="rz rz-b"></div><div class="rz rz-br"></div>
+      ${this.resizable
+        ? html`<div class="rz rz-l"></div><div class="rz rz-t"></div><div class="rz rz-r"></div><div class="rz rz-b"></div>
+          <div class="rz rz-tl"></div><div class="rz rz-tr"></div><div class="rz rz-bl"></div><div class="rz rz-br"></div>`
+        : nothing}
     `;
   },
 });
@@ -88,6 +92,7 @@ export default defineComponent({
  * @prop {string} titleClass An extra class for the title bar (the Browser's `tabbar`).
  * @prop {boolean} focused Whether the window is in front.
  * @prop {boolean} maximized Whether the window fills the screen.
+ * @prop {boolean} resizable Whether it resizes: false hides the maximise button and the resize handles.
  *
  * @slot - The app's view.
  *

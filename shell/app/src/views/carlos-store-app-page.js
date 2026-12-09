@@ -73,6 +73,8 @@ class StoreAppPage extends View {
         <div class="store-appdesc">${app.description}</div>
         <div class="store-facts">
           ${app.adapter === null ? nothing : fact("phone", t("store.app.phoneLayout"), t("store.app.phoneLayoutCaption"))}
+          ${app.layouts.includes("desktop") ? nothing : fact("phone", t("store.app.madeForPhones"), t("store.app.madeForPhonesCaption"))}
+          ${app.layouts.includes("phone") ? nothing : fact("max", t("store.app.madeForDesktops"), t("store.app.madeForDesktopsCaption"))}
           ${app.uses.includes("notifications") ? fact("message", t("store.app.notifications"), t("store.app.notificationsCaption")) : nothing}
           ${tested.length === 0 ? nothing : fact("shield", t("store.app.tested"), tested)}
           ${fact("github", t("store.app.from"), sourceLine(app))}

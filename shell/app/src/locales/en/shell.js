@@ -30,6 +30,11 @@ export default {
     unmute: "Unmute",
     using: "{who} is using the {permission}",
   },
+  tray: {
+    status: "Quick settings and notifications",
+    closeWindow: "Close window",
+    dismiss: "Dismiss",
+  },
   power: {
     title: "Power",
     lock: "Lock",

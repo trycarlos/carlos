@@ -126,11 +126,18 @@ class Keyboard extends Controller {
     this._page = target;
   }
 
+  /** Whether the on-screen keyboard belongs on this machine: always on a phone, and on a desktop only when it can touch and has no keyboard of its own. @returns {boolean} */
+  _wanted() {
+    if (system.mode.value === "phone") return true;
+    const input = system.input.value;
+    return input.touch && !input.keyboard;
+  }
+
   /** A field of the shell's own took the focus. @param {Field} field */
   fieldFocused(field) {
     this._field = field;
     this._dropFrame();
-    if (system.size.value !== "compact") return;
+    if (!this._wanted()) return;
     this._follow();
   }
 
@@ -192,7 +199,7 @@ class Keyboard extends Controller {
    * @param {FieldAttrs | null} [attrs] the field's attributes, as the frame's field script read them
    */
   frameField(editing, target, attrs = null) {
-    if (system.size.value !== "compact") return;
+    if (!this._wanted()) return;
     this._clearFrameTimer();
     if (editing) {
       this._frame = target;

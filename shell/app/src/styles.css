@@ -4,6 +4,7 @@
 @import "./styles/boot.css";
 @import "./styles/motion.css";
 @import "./styles/switcher.css";
+@import "./styles/desktop-switcher.css";
 @import "./styles/settings.css";
 @import "./styles/preview.css";
 @import "./styles/keyboard.css";
@@ -27,3 +28,4 @@
 @import "./styles/themes.css";
 @import "./styles/shell.css";
 @import "./styles/notifications.css";
+@import "./styles/tray.css";

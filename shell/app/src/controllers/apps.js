@@ -12,6 +12,7 @@ import { backend } from "../lib/backend/index.js";
 import { servesApi } from "../lib/components.js";
 import { appList, appOfWindow, windowEntry, windowId } from "../lib/installed.js";
 import { apps as appsSlot } from "../slots.js";
+import system from "./system.js";
 import windows from "./windows.js";
 import installed from "../models/installed.js";
 
@@ -84,7 +85,7 @@ class Apps extends Controller {
   open(id, route) {
     const record = this.byId(id);
     if (record === null || !servesApi(record)) return false;
-    const entry = windowEntry(record);
+    const entry = windowEntry(record, system.mode.value);
     if (route !== undefined) entry.route = route;
     return windows.open(windowId(id), entry);
   }

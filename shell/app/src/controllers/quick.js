@@ -8,6 +8,8 @@
  * - `pullBegin`: a pull from the status bar begins; answers whether quick settings follows it.
  * - `visible`: the panel is there at all, open or following a pull; it does not read the pull's
  *   distance, so the panel is not drawn again as the finger moves.
+ * - `trayOpen` and `traySection`: the desktop tray's flyout, separate from the phone's pull; the
+ *   status icons open it at the quick settings, the notifications button at the notices.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { batch, computed, signal } from "@lightstart/light/signals";
@@ -37,6 +39,10 @@ class Quick extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<number | null>} */
   pulled = signal(/** @type {number | null} */ (null));
   visible = computed(() => this.shown.value || this.pulled.value !== null);
+  /** Whether the desktop tray's flyout is open; separate from the phone's pull state. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  trayOpen = signal(false);
+  /** Which part the desktop tray was opened at. @type {import("@lightstart/light/signals").Signal<"quick" | "notifications">} */
+  traySection = signal(/** @type {"quick" | "notifications"} */ ("quick"));
   /** @type {QuickEdges | null} */
   _edges = null;
   /** @type {import("@lightstart/light/signals").Computed<Level>} */
@@ -67,7 +73,19 @@ class Quick extends Controller {
       clearTimeout(first);
       this._layer?.();
     });
+    this.$own(backend().on("shortcut", (name) => this._shortcut(name)));
     return null;
+  }
+
+  /** A desktop keyboard shortcut from the backend: the tray, or its notifications. @param {string} name */
+  _shortcut(name) {
+    if (system.mode.value !== "desktop") return;
+    if (name === "quick") {
+      if (this.trayOpen.value) this.closeTray();
+      else this.openTray("quick");
+      return;
+    }
+    if (name === "notifications") this.toggleTray("notifications");
   }
 
   /** A change the panel asks of the device; a refusal goes to the journal, the reading stays as it was. @param {() => Promise<unknown>} change */
@@ -145,10 +163,37 @@ class Quick extends Controller {
     else this.open();
   }
 
-  /** Where a pull from the status bar started: 0 closed, or the edge a panel rested on. */
+  /** Open the desktop tray's flyout at a section; a phone has no tray. @param {"quick" | "notifications"} [section] */
+  openTray(section = "quick") {
+    if (system.size.value === "compact") return;
+    this.traySection.value = section;
+    if (this.trayOpen.value) return;
+    this.trayOpen.value = true;
+    void this.refresh();
+  }
+
+  closeTray() {
+    this.trayOpen.value = false;
+  }
+
+  /** A tray button: its own section closes the flyout, another one moves it there. @param {"quick" | "notifications"} [section] */
+  toggleTray(section) {
+    if (system.size.value === "compact") return;
+    if (!this.trayOpen.value) {
+      this.openTray(section ?? "quick");
+      return;
+    }
+    if ((section ?? this.traySection.value) === this.traySection.value) {
+      this.closeTray();
+      return;
+    }
+    this.openTray(section ?? "quick");
+  }
+
+  /** The edge a pull from the status bar started at, in px: 0 is closed. @type {number} */
   _pullFrom = 0;
 
-  /** A pull from the status bar picks the panel up where it is: closed, or resting part way. */
+  /** A pull from the status bar picks the panel up where it is: closed, or resting part way. @returns {boolean} */
   pullBegin() {
     if (system.size.value !== "compact") return false;
     this._pullFrom = this.shown.value && this._edges !== null ? edgePixels(this.edge.value, this._edges) : 0;

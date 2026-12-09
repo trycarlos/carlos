@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { worker } from "@lightstart/app/web/worker";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
+import lock from "../src/controllers/lock.js";
 import permissions from "../src/controllers/permissions.js";
 import preferences from "../src/controllers/preferences.js";
 import settings from "../src/controllers/settings.js";
@@ -64,6 +65,7 @@ describe("Weather asks the permission broker for the location", () => {
   before(async () => {
     globalThis.fetch = /** @type {typeof fetch} */ (stubFetch);
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    lock.unlock();
     worker.request = (name, payload) => {
       if (name === "locateOnce") {
         locateCalls += 1;

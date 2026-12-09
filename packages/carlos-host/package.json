@@ -1,6 +1,6 @@
 {
   "name": "@carlos/host",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
   "private": true,
   "description": "The carlOS API as a look package or a Light app reaches it: the client carlOS injects, waited for; the values it pushes, followed into signals; a stand-in outside the shell.",

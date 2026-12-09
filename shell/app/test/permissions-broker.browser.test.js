@@ -62,6 +62,7 @@ const installAndOpen = async (id, uses) => {
 describe("the permission broker", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    lock.unlock();
   });
 
   after(async () => {

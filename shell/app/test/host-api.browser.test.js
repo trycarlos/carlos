@@ -12,6 +12,7 @@ import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
 import photoModel from "../src/models/photo.js";
 import notifications from "../src/controllers/notifications.js";
+import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
 import { refusal } from "../src/lib/host-api.js";
@@ -368,6 +369,72 @@ describe("a Light app's window", () => {
     } finally {
       look.visit.value = before;
       host.forget(record.id);
+    }
+  });
+
+  it("gives an api-3 app its window and title, and neither to an api-2 app", async () => {
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const record = { ...hosted("window-demo", []), api: 3 };
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record)), choice: { granted: [], start: false, notifications: false } });
+    await until(() => apps.byId("window-demo") !== null);
+    const previousWidth = system.width.value;
+    const previousChoice = system.choice.value;
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    const mirrors = () => sent.filter((message) => message.kind === "mirror" && message.signal === "system.window");
+    /** @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (id, name, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    try {
+      system.choice.value = "phone";
+      system.width.value = 360;
+      host.accept(record.id, session.token + JSON.stringify({ kind: "hello", signal: "system.window" }));
+      await until(() => mirrors().length > 0);
+      const phone = /** @type {Record<string, unknown>} */ (mirrors().at(-1)?.value);
+      assert.equal(phone.mode, "phone");
+      assert.equal(phone.size, "compact");
+      assert.equal(typeof phone.width, "number");
+      assert.equal(typeof /** @type {Record<string, unknown>} */ (phone.input).touch, "boolean");
+
+      system.choice.value = "desktop";
+      system.width.value = 1440;
+      windows.area.value = { width: 1440, height: 900 };
+      windows.open("app:window-demo", { name: "Window Demo", width: 900, height: 700, minWidth: 420, minHeight: 260, resizable: true });
+      const win = windows.list.value.find((entry) => entry.id === "app:window-demo");
+      assert.ok(win !== undefined);
+      await until(() => {
+        const value = /** @type {Record<string, unknown>} */ (mirrors().at(-1)?.value);
+        return value.mode === "desktop" && value.width === win.width;
+      });
+      const desktop = /** @type {Record<string, unknown>} */ (mirrors().at(-1)?.value);
+      assert.equal(desktop.size, win.width < 1200 ? "medium" : "expanded");
+      assert.equal(desktop.height, win.height);
+
+      ask("t1", "window.setTitle", ["A new title"]);
+      await until(() => sent.some((message) => message.id === "t1" && message.kind === "response"));
+      assert.equal(sent.find((message) => message.id === "t1")?.ok, true);
+      assert.equal(windows.list.value.find((win) => win.id === "app:window-demo")?.title, "A new title");
+    } finally {
+      system.width.value = previousWidth;
+      system.choice.value = previousChoice;
+      windows.close("app:window-demo");
+      host.forget(record.id);
+      await act("apps.uninstall", { id: "window-demo" });
+    }
+
+    /** @type {Array<Record<string, unknown>>} */
+    const older = [];
+    const olderRecord = { ...hosted("older-demo", []), api: 2 };
+    const olderSession = host.open(olderRecord, fakeFrame(), "https://example.com/", (message) => older.push(/** @type {Record<string, unknown>} */ (message)));
+    try {
+      host.accept(olderRecord.id, olderSession.token + JSON.stringify({ kind: "hello", signal: "system.window" }));
+      host.accept(olderRecord.id, olderSession.token + JSON.stringify({ kind: "request", id: "t1", name: "window.setTitle", payload: ["Nope"] }));
+      await until(() => older.some((message) => message.id === "t1" && message.kind === "response"));
+      assert.equal(older.some((message) => message.kind === "mirror" && message.signal === "system.window"), false);
+      const response = older.find((message) => message.id === "t1");
+      assert.equal(response?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (response?.error).message), /must name api 3/);
+    } finally {
+      host.forget(olderRecord.id);
     }
   });
 

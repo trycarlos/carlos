@@ -725,7 +725,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("musicTrack", () => Promise.resolve({ type: "", data: "" }));
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
-  let screenSettings = { screenOffSeconds: 0, lockOn: "power-key" as "screen-off" | "power-key" };
+  let screenSettings: { screenOffSeconds: number, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, lockOn: "power-key", mode: "auto" };
   app.handle("screenSettings", () => Promise.resolve({ ...screenSettings }));
   app.handle("setScreenOffSeconds", (args: unknown[]) => {
     const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);
@@ -737,6 +737,12 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const lockOn = str(args, 0);
     if (lockOn !== "screen-off" && lockOn !== "power-key") return Promise.reject(new Error('lock must be "screen-off" or "power-key"'));
     screenSettings = { ...screenSettings, lockOn };
+    return Promise.resolve({ ...screenSettings });
+  });
+  app.handle("setDeviceMode", (args: unknown[]) => {
+    const mode = str(args, 0);
+    if (mode !== "auto" && mode !== "phone" && mode !== "desktop") return Promise.reject(new Error('mode must be "auto", "phone" or "desktop"'));
+    screenSettings = { ...screenSettings, mode };
     return Promise.resolve({ ...screenSettings });
   });
   app.handle("haptic", () => Promise.resolve(false));

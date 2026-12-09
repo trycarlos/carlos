@@ -7,8 +7,10 @@ import preferences from "./preferences.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 
-/** What counts as the person using the phone (carlos-root listens for them). */
-export const ACTIVITY = ["pointerdown", "keydown", "wheel"];
+/** What counts as the person using the phone (carlos-root listens for them); a pointer moving counts only on a desktop. */
+export const ACTIVITY = ["pointerdown", "keydown", "wheel", "pointermove"];
+
+const MOVE_EVERY_MS = 1000;
 
 /** How long the screen takes to fade to black before it goes off, in milliseconds. */
 export const FADE_OFF_MS = 260;
@@ -49,13 +51,32 @@ class Power extends Controller {
   _fading = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _dimTimer = null;
+  /** @type {number} */
+  _movedAt = 0;
 
   constructor() {
     super("power");
   }
 
-  /** @returns {void} */
-  activity() {
+  /**
+   * The person did something. On a desktop a key, a click or the pointer moving also turns the
+   * screen back on, as no power key will; a phone's screen comes on only by its power key, so a touch
+   * in a pocket never wakes it.
+   * @param {string} [kind] the event's type
+   * @returns {void}
+   */
+  activity(kind = "") {
+    const desktop = system.mode.value === "desktop";
+    if (kind === "pointermove") {
+      if (!desktop) return;
+      const now = Date.now();
+      if (now - this._movedAt < MOVE_EVERY_MS && this._screenOn) return;
+      this._movedAt = now;
+    }
+    if (desktop && !this._screenOn) {
+      this.wake();
+      return;
+    }
     this._cancelFade();
     this.rearm();
   }
@@ -129,7 +150,7 @@ class Power extends Controller {
   }
 
   _sleep() {
-    if (!this._compact() || this._held) {
+    if (this._held) {
       this.rearm();
       return;
     }
@@ -163,7 +184,6 @@ class Power extends Controller {
 
   /** The screen fades to black; it lifts again if the screen never goes off. @returns {void} */
   _fadeOut() {
-    if (!this._compact()) return;
     this.dim.value = "in";
     if (this._dimTimer !== null) clearTimeout(this._dimTimer);
     this._dimTimer = setTimeout(() => {
@@ -192,7 +212,6 @@ class Power extends Controller {
   }
 
   wake() {
-    if (!this._compact()) return;
     if (this._screenOn) this.rearm();
     else void this._touchScreen(true).then(() => this.rearm());
   }
@@ -211,7 +230,7 @@ class Power extends Controller {
     if (this._idle !== null) clearTimeout(this._idle);
     this._idle = null;
     if (this.awake.value) return;
-    if (this._compact() && this._screenOn && this._screenOffSeconds > 0) this._idle = setTimeout(() => this._sleep(), this._screenOffSeconds * 1000);
+    if (this._screenOn && this._screenOffSeconds > 0) this._idle = setTimeout(() => this._sleep(), this._screenOffSeconds * 1000);
   }
 
   /** @param {boolean} on */

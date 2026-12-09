@@ -266,3 +266,15 @@ export const updatesFor = (installed, apps) => {
   }
   return updates;
 };
+
+/** @typedef {{ camera: boolean, modem: boolean, touch: boolean, keyboard: boolean }} Hardware */
+
+/**
+ * Whether this machine has every piece of hardware an app's record `needs`: the Store offers an
+ * app only where it can run (docs/desktop.md, Apps on a desktop).
+ * @param {{ needs?: ReadonlyArray<string> }} app
+ * @param {Hardware} have
+ * @returns {boolean}
+ */
+export const meetsNeeds = (app, have) =>
+  (app.needs ?? []).every((need) => need !== "camera" && need !== "modem" && need !== "touch" && need !== "keyboard" ? true : have[need]);

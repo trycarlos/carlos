@@ -11,13 +11,16 @@ import { computed, signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
 import { appById } from "../lib/apps.js";
+import { MIN_HEIGHT, MIN_WIDTH, dragPlace } from "../lib/desktop.js";
+import { restorePlace, snapRect } from "../lib/snap.js";
 
 /** @import { WindowEntry } from "../lib/installed.js" */
 
 /**
  * An open window. On a phone each is the whole screen and only the one in front shows; on a
- * desktop it is placed, sized, maximised or minimised.
- * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, asleep?: boolean, z: number, x: number, y: number, width: number, height: number, route?: string | null }} Win
+ * desktop it is placed, sized, maximised or minimised. `restore` keeps the rectangle from before it
+ * snapped or maximised, and `snapped` names the half it takes, so a drag can put it back.
+ * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, asleep?: boolean, snapped?: "left" | "right" | null, restore?: { x: number, y: number, width: number, height: number } | null, z: number, x: number, y: number, width: number, height: number, minWidth: number, minHeight: number, resizable: boolean, route?: string | null }} Win
  */
 
 class Windows extends Controller {
@@ -25,6 +28,8 @@ class Windows extends Controller {
   list = signal(/** @type {Win[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Signal<string | null>} */
   focused = signal(/** @type {string | null} */ (null));
+  /** The open windows' ids, the one last in front first, for the desktop switcher. @type {import("@lightstart/light/signals").Signal<string[]>} */
+  mru = signal(/** @type {string[]} */ ([]));
   area = signal({ width: 1440, height: 900 });
   /** @type {Map<string, () => boolean>} */
   backs = new Map();
@@ -86,6 +91,9 @@ class Windows extends Controller {
       width: shell.window?.width ?? 1200,
       height: shell.window?.height ?? 860,
       maximized: shell.maximized === true,
+      minWidth: shell.window?.minWidth ?? MIN_WIDTH,
+      minHeight: shell.window?.minHeight ?? MIN_HEIGHT,
+      resizable: shell.window?.resizable !== false,
     });
     if (app === null || app === undefined) return false;
     if (this.list.value.some((win) => win.id === id)) {
@@ -101,13 +109,19 @@ class Windows extends Controller {
       title: app.name,
       minimized: false,
       maximized: app.maximized === true,
+      snapped: null,
+      restore: null,
       z: ++this._z,
       x: Math.max(0, Math.round((area.width - width) / 2)),
       y: Math.max(0, Math.round((area.height - height) / 2) - 30),
       width,
       height,
+      minWidth: app.minWidth ?? MIN_WIDTH,
+      minHeight: app.minHeight ?? MIN_HEIGHT,
+      resizable: app.resizable !== false,
       route: app.route,
     }];
+    this.mru.value = [id, ...this.mru.value.filter((entry) => entry !== id)];
     this.focused.value = id;
     return true;
   }
@@ -116,6 +130,7 @@ class Windows extends Controller {
   focus(id) {
     if (!this.list.value.some((win) => win.id === id)) return;
     this._edit(id, { minimized: false, asleep: false, z: ++this._z });
+    this.mru.value = [id, ...this.mru.value.filter((entry) => entry !== id)];
     this.focused.value = id;
   }
 
@@ -146,6 +161,7 @@ class Windows extends Controller {
   close(id) {
     this.list.value = this.list.value.filter((win) => win.id !== id);
     this.backs.delete(id);
+    this.mru.value = this.mru.value.filter((entry) => entry !== id);
     if (this.focused.value === id) this.focused.value = this.topVisible();
   }
 
@@ -155,15 +171,82 @@ class Windows extends Controller {
     if (this.focused.value === id) this.focused.value = this.topVisible();
   }
 
+  /** @param {string} id */
+  unminimize(id) {
+    this._edit(id, { minimized: false });
+  }
+
   minimizeAll() {
     this.list.value = this.list.value.map((win) => ({ ...win, minimized: true }));
     this.focused.value = null;
   }
 
+  /**
+   * The window's own rectangle, without a snap or maximise on top of it.
+   * @param {Win} win
+   * @returns {{ x: number, y: number, width: number, height: number }}
+   */
+  rectOf(win) {
+    return { x: win.x, y: win.y, width: win.width, height: win.height };
+  }
+
+  /** @param {string} id */
+  maximize(id) {
+    const win = this.list.value.find((entry) => entry.id === id);
+    if (win === undefined || win.maximized || !win.resizable) return;
+    const restore = win.restore ?? this.rectOf(win);
+    this._edit(id, { maximized: true, snapped: null, restore });
+  }
+
+  /**
+   * Snap a window to a half of the area, remembering the rectangle it had before.
+   * @param {string} id
+   * @param {"left" | "right"} edge
+   */
+  snap(id, edge) {
+    const win = this.list.value.find((entry) => entry.id === id);
+    if (win === undefined || !win.resizable) return;
+    const restore = win.restore ?? this.rectOf(win);
+    this._edit(id, { ...snapRect(edge, this.area.value), maximized: false, snapped: edge, restore });
+  }
+
+  /**
+   * Put a snapped or maximised window back to the rectangle it had before; nothing happens to one
+   * that is neither.
+   * @param {string} id
+   */
+  restore(id) {
+    const win = this.list.value.find((entry) => entry.id === id);
+    if (win === undefined) return;
+    if (!win.maximized && (win.snapped ?? null) === null && (win.restore ?? null) === null) return;
+    const rect = win.restore ?? this.rectOf(win);
+    this._edit(id, { ...rect, maximized: false, snapped: null, restore: null });
+  }
+
+  /**
+   * Take a snapped or maximised window under the pointer: restore it there and answer its new
+   * rectangle, so the drag can go on from there.
+   * @param {string} id
+   * @param {{ x: number, y: number }} pointer
+   * @returns {{ x: number, y: number, width: number, height: number } | null}
+   */
+  grab(id, pointer) {
+    const win = this.list.value.find((entry) => entry.id === id);
+    if (win === undefined) return null;
+    if (!win.maximized && (win.snapped ?? null) === null) return null;
+    const restore = win.restore ?? this.rectOf(win);
+    const placed = restorePlace(restore, pointer);
+    const origin = dragPlace({ x: placed.x, y: placed.y }, 0, 0, this.area.value);
+    this._edit(id, { x: origin.x, y: origin.y, width: placed.width, height: placed.height, maximized: false, snapped: null, restore: null });
+    return { x: origin.x, y: origin.y, width: placed.width, height: placed.height };
+  }
+
   /** @param {string} id */
   toggleMaximize(id) {
     const win = this.list.value.find((entry) => entry.id === id);
-    if (win !== undefined) this._edit(id, { maximized: !win.maximized });
+    if (win === undefined) return;
+    if (win.maximized) this.restore(id);
+    else this.maximize(id);
   }
 
   /**

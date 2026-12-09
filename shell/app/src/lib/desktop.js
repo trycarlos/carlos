@@ -74,6 +74,48 @@ export const resizeSize = (start, dx, dy, edge, area, origin) => {
 };
 
 /**
+ * The rectangle a resize makes from any edge or corner: the right and bottom edges change the size,
+ * the left and top edges move the origin, and neither passes the minimum size nor leaves the area
+ * (the title bar stays reachable at the top and left).
+ * @param {{ x: number, y: number, width: number, height: number }} start the window's rectangle when the resize began
+ * @param {number} dx
+ * @param {number} dy
+ * @param {"l" | "t" | "r" | "b" | "tl" | "tr" | "bl" | "br"} edge
+ * @param {Extent} area
+ * @param {Extent} [min] the window's own smallest size, the shell's by default
+ * @returns {{ x: number, y: number, width: number, height: number }}
+ */
+export const resizeRect = (start, dx, dy, edge, area, min = { width: MIN_WIDTH, height: MIN_HEIGHT }) => {
+  const left = edge.includes("l");
+  const right = edge.includes("r");
+  const top = edge.includes("t");
+  const bottom = edge.includes("b");
+  const minWidth = min.width;
+  const minHeight = min.height;
+  let x = start.x;
+  let y = start.y;
+  let width = start.width;
+  let height = start.height;
+  if (left) {
+    const maxX = start.x + start.width - minWidth;
+    x = Math.round(Math.max(0, Math.min(start.x + dx, maxX)));
+    width = start.width + (start.x - x);
+  } else if (right) {
+    const maxWidth = Math.max(minWidth, area.width - start.x);
+    width = Math.round(Math.max(minWidth, Math.min(start.width + dx, maxWidth)));
+  }
+  if (top) {
+    const maxY = start.y + start.height - minHeight;
+    y = Math.round(Math.max(0, Math.min(start.y + dy, maxY)));
+    height = start.height + (start.y - y);
+  } else if (bottom) {
+    const maxHeight = Math.max(minHeight, area.height - start.y);
+    height = Math.round(Math.max(minHeight, Math.min(start.height + dy, maxHeight)));
+  }
+  return { x, y, width: Math.round(width), height: Math.round(height) };
+};
+
+/**
  * The entries whose names contain the filter, ignoring case and the filter's own whitespace.
  * @template {{ name: string }} T
  * @param {T[]} entries

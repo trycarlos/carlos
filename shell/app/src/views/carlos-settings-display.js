@@ -54,8 +54,27 @@ class SettingsDisplay extends View {
     const brightness = settings.brightness.value;
     const screen = settings.screen.value;
     const compact = system.size.value === "compact";
+    const detected = system.detected.value;
+    const automatic = detected === "phone"
+      ? t("settings.display.modeAutomaticPhone")
+      : detected === "desktop"
+        ? t("settings.display.modeAutomaticDesktop")
+        : t("settings.display.modeAutomaticWidth");
+    const modeOptions = [
+      { value: "auto", label: automatic },
+      { value: "phone", label: t("settings.display.modePhone") },
+      { value: "desktop", label: t("settings.display.modeDesktop") },
+    ];
     return html`
       ${group(null, [this.lookItem()])}
+      ${group(null, [
+        item(
+          t("settings.display.mode"),
+          t("settings.display.modeCaption"),
+          choices(t("settings.display.mode"), modeOptions, system.choice.value, (value) => { void settings.changeDeviceMode(/** @type {"auto" | "phone" | "desktop"} */ (value)); }, settings.screenBusy.value),
+          settings.displayErrors.value.get("screen"),
+        ),
+      ])}
       ${group(null, [
         actionItem(
           t("settings.display.languageRegion"),

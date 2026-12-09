@@ -46,6 +46,10 @@ export default {
     notifications: "Notifications",
     notificationsCaption: "Alerts on its tile and in quick settings.",
     tested: "Tested",
+    madeForPhones: "Made for phones",
+    madeForPhonesCaption: "It opens on a desktop in a phone-shaped window that does not resize.",
+    madeForDesktops: "Made for desktops",
+    madeForDesktopsCaption: "It lays itself out for a window; on a phone it is not offered.",
     from: "From",
   },
   source: {

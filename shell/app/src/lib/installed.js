@@ -4,6 +4,7 @@
  * the door tiles a start app adds, and the text colour for an app's colour.
  */
 import { textFor } from "./bars.js";
+import { MIN_HEIGHT, MIN_WIDTH } from "./desktop.js";
 import { markOf } from "./mark.js";
 
 /** @import { Installed } from "../../../contract.ts" */
@@ -11,6 +12,9 @@ import { markOf } from "./mark.js";
 
 export const DEFAULT_WIDTH = 1200;
 export const DEFAULT_HEIGHT = 860;
+/** A phone-only app's window on a desktop: a phone's shape, not resizable. */
+export const PHONE_WINDOW_WIDTH = 412;
+export const PHONE_WINDOW_HEIGHT = 860;
 
 /**
  * @typedef {{
@@ -19,6 +23,9 @@ export const DEFAULT_HEIGHT = 860;
  *   height: number,
  *   maximized?: boolean,
  *   route?: string,
+ *   minWidth?: number,
+ *   minHeight?: number,
+ *   resizable?: boolean,
  * }} WindowEntry
  */
 
@@ -54,15 +61,27 @@ export const appOfWindow = (id, installed) => {
 };
 
 /**
- * The window an installed app opens: its record's size, else the shell's default.
+ * The window an installed app opens: its record's size, else the shell's default. On a desktop an
+ * app whose `layouts` lacks `desktop` opens in a phone-shaped window that does not resize and has
+ * no maximise; its minimum size is the record's, else the shell's.
  * @param {Installed} record
+ * @param {"phone" | "desktop"} [mode]
  * @returns {WindowEntry}
  */
-export const windowEntry = (record) => ({
-  name: record.name,
-  width: record.window?.width ?? DEFAULT_WIDTH,
-  height: record.window?.height ?? DEFAULT_HEIGHT,
-});
+export const windowEntry = (record, mode = "phone") => {
+  const minWidth = record.window?.minWidth ?? MIN_WIDTH;
+  const minHeight = record.window?.minHeight ?? MIN_HEIGHT;
+  if (mode === "desktop" && !record.layouts.includes("desktop"))
+    return { name: record.name, width: PHONE_WINDOW_WIDTH, height: PHONE_WINDOW_HEIGHT, minWidth, minHeight, resizable: false };
+  return {
+    name: record.name,
+    width: record.window?.width ?? DEFAULT_WIDTH,
+    height: record.window?.height ?? DEFAULT_HEIGHT,
+    minWidth,
+    minHeight,
+    resizable: record.window?.resizable !== false,
+  };
+};
 
 /**
  * Where a window's frame loads: its origin, plus the route it was opened at when it has one.

@@ -12,7 +12,9 @@ import apps from "./apps.js";
 import { act } from "../lib/actions.js";
 import { installGrants } from "../lib/permissions.js";
 import { backend } from "../lib/backend/index.js";
-import { updateOf, updatesFor } from "../lib/store.js";
+import { meetsNeeds, updateOf, updatesFor } from "../lib/store.js";
+import device from "./device.js";
+import system from "./system.js";
 
 /** @import { App, Catalogue, InstallChoice, Installed } from "../../../contract.ts" */
 
@@ -101,6 +103,13 @@ class Store extends Controller {
     if (this.catalogue.value === null) await this.loadCatalogue(false);
   }
 
+  /** @returns {Promise<import("../lib/store.js").Hardware>} */
+  async _hardware() {
+    const cameras = await backend().call.cameras().then((found) => found.cameras.length > 0, () => false);
+    const input = system.input.value;
+    return { camera: cameras, modem: device.now("modem")?.present === true, touch: input.touch, keyboard: input.keyboard };
+  }
+
   /** @param {boolean} refresh */
   async loadCatalogue(refresh) {
     if (this._loading) return;
@@ -108,8 +117,8 @@ class Store extends Controller {
     this.loading.value = true;
     this.error.value = "";
     try {
-      const catalogue = await backend().call.storeCatalogue(refresh);
-      this.catalogue.value = { ...catalogue, apps: catalogue.apps.filter((app) => app.kind !== "lockscreen" && app.kind !== "keyboard") };
+      const [catalogue, have] = await Promise.all([backend().call.storeCatalogue(refresh), this._hardware()]);
+      this.catalogue.value = { ...catalogue, apps: catalogue.apps.filter((app) => app.kind !== "lockscreen" && app.kind !== "keyboard" && meetsNeeds(app, have)) };
     } catch (error) {
       this.error.value = messageOf(error);
     } finally {

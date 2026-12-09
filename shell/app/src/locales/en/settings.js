@@ -59,6 +59,13 @@ export default {
     screenOffCaption: "Untouched this long, the screen turns off",
     lockOn: "Lock",
     lockOnCaption: "When the phone locks itself",
+    mode: "Mode",
+    modeCaption: "How carlOS lays itself out: as the machine it is, or pinned",
+    modeAutomaticPhone: "Automatic (phone)",
+    modeAutomaticDesktop: "Automatic (desktop)",
+    modeAutomaticWidth: "Automatic (the window)",
+    modePhone: "Phone",
+    modeDesktop: "Desktop",
     noOutputs: "No outputs.",
   },
   region: {

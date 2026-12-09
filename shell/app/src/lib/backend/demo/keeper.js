@@ -62,7 +62,7 @@ const demoDeviceParts = () => {
     const now = demoDevice.readings();
     for (const name of READING_NAMES) {
       const reading = readings.get(name);
-      const next = { value: now[name], error: "" };
+      const next = { value: now[name] ?? null, error: "" };
       if (reading !== undefined && JSON.stringify(reading.peek()) !== JSON.stringify(next)) reading.value = next;
     }
   };

@@ -26,6 +26,7 @@ import {
 import { servesApi } from "../lib/components.js";
 import { capabilityRefusal, eventAllowed, planOf, usesModels } from "../lib/host-rows.js";
 import { hostScripts } from "../lib/host-scripts.js";
+import { sizeIn } from "../lib/size.js";
 import { backgroundFile } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
 import { systemThemeOf } from "../lib/theme.js";
@@ -272,6 +273,15 @@ class HostApi extends Controller {
       const value = this._values[name];
       if (value !== undefined) session.stops.push(mirror(port, name, value, { owner: true }));
     }
+    if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 3) {
+      const value = signal(this._windowValue(record));
+      const changes = effect(() => {
+        const now = this._windowValue(record);
+        if (JSON.stringify(now) !== JSON.stringify(value.peek())) value.value = now;
+      });
+      session.stops.push({ dispose: () => changes.dispose() });
+      session.stops.push(mirror(port, "system.window", value, { owner: true }));
+    }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
@@ -312,6 +322,24 @@ class HostApi extends Controller {
     if (refusal(record, "system.battery") === null && record.granted.includes("system:battery")) names.push("system.battery");
     if (record.granted.includes("media")) names.push("media.now");
     return names;
+  }
+
+  /**
+   * The value of `system.window` for one app: its own window on a desktop, the screen on a phone,
+   * with the size class from its own width and the input the machine has.
+   * @param {Installed} record
+   * @returns {{ mode: "phone" | "desktop", size: "compact" | "medium" | "expanded", width: number, height: number, input: { touch: boolean, keyboard: boolean, pointer: boolean } }}
+   */
+  _windowValue(record) {
+    const mode = system.mode.value;
+    const input = system.input.value;
+    if (mode === "desktop") {
+      const win = windows.list.value.find((entry) => entry.id === windowId(record.id));
+      if (win !== undefined)
+        return { mode, size: sizeIn(mode, win.width), width: win.width, height: win.height, input: { ...input } };
+    }
+    const screen = system.viewport();
+    return { mode, size: mode === "phone" ? "compact" : sizeIn(mode, screen.width), width: Math.round(screen.width), height: Math.round(screen.height), input: { ...input } };
   }
 
   /** A home sees everything a lock may show, unfiltered: it is behind the lock. @returns {ReturnType<typeof lockLines>} */
@@ -649,6 +677,10 @@ class HostApi extends Controller {
     else if (method === "music.scan") value = await player.scan();
     else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
+    else if (method === "window.setTitle") {
+      windows.setTitle(windowId(session.record.id), /** @type {string} */ (args[0]).trim());
+      value = null;
+    }
     this._log(session, method, "");
     return value;
   }

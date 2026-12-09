@@ -42,6 +42,7 @@ const METHODS = [
   "home.open",
   "home.search",
   "home.shown",
+  "window.setTitle",
 ];
 
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
@@ -55,6 +56,19 @@ const COMMAND_MIRROR = {
   "home.music.toggle": "home.music",
   "home.music.next": "home.music",
   "home.music.previous": "home.music",
+};
+
+/**
+ * The stand-in's reading of its own window, as carlOS would mirror it.
+ * @returns {{ mode: "phone" | "desktop", size: "compact" | "medium" | "expanded", width: number, height: number, input: { touch: boolean, keyboard: boolean, pointer: boolean } }}
+ */
+const windowValue = () => {
+  const width = typeof globalThis.innerWidth === "number" ? globalThis.innerWidth : 0;
+  const height = typeof globalThis.innerHeight === "number" ? globalThis.innerHeight : 0;
+  const touch = typeof globalThis.matchMedia === "function" ? globalThis.matchMedia("(pointer: coarse)").matches : false;
+  const mode = width < 600 ? "phone" : "desktop";
+  const size = width < 600 ? "compact" : width < 1200 ? "medium" : "expanded";
+  return { mode, size, width, height, input: { touch, keyboard: !touch, pointer: !touch } };
 };
 
 const THEME = { id: "cobalt", name: "Cobalt", ground: "#2457c5", ink: "#f3ead8", inkDim: "#e3dcd4", accent: "#f3ead8", font: "Selawik, sans-serif", fontUrl: "" };
@@ -200,9 +214,13 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "home.open": () => null,
     "home.search": () => null,
     "home.shown": () => null,
+    "window.setTitle": (/** @type {unknown} */ title) => {
+      if (typeof document !== "undefined") document.title = String(title);
+      return null;
+    },
   };
 
-  const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme"];
+  const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window"];
   const values = /** @type {Record<string, import("@lightstart/rpc").MirrorSignal<unknown>>} */ ({});
   const initial = /** @type {Record<string, unknown>} */ ({
     "lock.theme": theme,
@@ -215,6 +233,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "home.music": musicNow(),
     "system.battery": battery,
     "system.theme": SYSTEM_THEME,
+    "system.window": windowValue(),
   });
   for (const mirrorName of names) {
     const answer = answers[mirrorName];
@@ -244,6 +263,14 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   for (const mirrorName of names) {
     const signal = values[mirrorName];
     if (signal !== undefined) stops.push(mirror(served, mirrorName, signal, { owner: true }));
+  }
+  if (typeof globalThis.addEventListener === "function") {
+    const update = () => {
+      const value = values["system.window"];
+      if (value !== undefined) value.value = windowValue();
+    };
+    globalThis.addEventListener("resize", update);
+    stops.push({ dispose: () => globalThis.removeEventListener("resize", update) });
   }
   stops.push(relay(served, events));
 

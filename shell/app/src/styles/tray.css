@@ -1,0 +1,41 @@
+/* The desktop tray's flyout (design/desktop/Tray.dc.html, "Tray: Quick settings and
+   notifications, from the tray"): a panel above the taskbar's right corner on the second colour,
+   holding the phone's quick settings and the notifications list. A phone has no tray. */
+
+:where(carlos-tray) {
+  position: absolute;
+  right: 12px;
+  bottom: calc(var(--layout-taskbar) + 8px);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  max-height: calc(100vh - var(--layout-taskbar) - 24px);
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0;
+  background: var(--color-layer, var(--color-raised));
+  color: var(--color-layer-text, var(--text-color));
+  box-shadow: var(--shadow-3);
+  font: var(--font-body);
+}
+
+:where(carlos-tray) carlos-quick-head,
+:where(carlos-tray) carlos-quick-toggles,
+:where(carlos-tray) carlos-quick-slider,
+:where(carlos-tray) carlos-quick-notices {
+  display: contents;
+}
+
+:where(carlos-tray) .qs-notifications {
+  flex: none;
+}
+
+:where(carlos-tray) .qs-notes {
+  max-height: 300px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-tray) {
+  display: none;
+}

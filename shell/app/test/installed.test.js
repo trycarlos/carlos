@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { appList, appOfWindow, fillStartTiles, idOfWindow, installedTiles, textOn, windowEntry, windowId, DEFAULT_HEIGHT, DEFAULT_WIDTH } from "../src/lib/installed.js";
+import { appList, appOfWindow, fillStartTiles, idOfWindow, installedTiles, textOn, windowEntry, windowId, DEFAULT_HEIGHT, DEFAULT_WIDTH, PHONE_WINDOW_HEIGHT, PHONE_WINDOW_WIDTH } from "../src/lib/installed.js";
+import { MIN_HEIGHT, MIN_WIDTH } from "../src/lib/desktop.js";
 
 /** @import { Installed } from "../../contract.ts" */
 
@@ -57,12 +58,24 @@ describe("window ids", () => {
 
 describe("the window an installed app opens", () => {
   it("takes the shell's default size when the record has none", () => {
-    assert.deepEqual(windowEntry(record("whatsapp", "WhatsApp")), { name: "WhatsApp", width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT });
+    assert.deepEqual(windowEntry(record("whatsapp", "WhatsApp")), { name: "WhatsApp", width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT, minWidth: MIN_WIDTH, minHeight: MIN_HEIGHT, resizable: true });
   });
 
   it("takes the record's window when it has one", () => {
     const entry = windowEntry(record("whatsapp", "WhatsApp", { window: { width: 900, height: 700, bare: false } }));
-    assert.deepEqual(entry, { name: "WhatsApp", width: 900, height: 700 });
+    assert.deepEqual(entry, { name: "WhatsApp", width: 900, height: 700, minWidth: MIN_WIDTH, minHeight: MIN_HEIGHT, resizable: true });
+  });
+
+  it("takes the record's minimum size and whether it resizes", () => {
+    const entry = windowEntry(record("whatsapp", "WhatsApp", { window: { width: 900, height: 700, bare: false, minWidth: 500, minHeight: 400, resizable: false } }));
+    assert.deepEqual(entry, { name: "WhatsApp", width: 900, height: 700, minWidth: 500, minHeight: 400, resizable: false });
+  });
+
+  it("opens a phone-only app in a fixed phone-shaped window on a desktop", () => {
+    const entry = windowEntry(record("phone-only", "Phone Only", { layouts: ["phone"] }), "desktop");
+    assert.deepEqual(entry, { name: "Phone Only", width: PHONE_WINDOW_WIDTH, height: PHONE_WINDOW_HEIGHT, minWidth: MIN_WIDTH, minHeight: MIN_HEIGHT, resizable: false });
+    assert.equal(windowEntry(record("phone-only", "Phone Only", { layouts: ["phone"] }), "phone").resizable, true);
+    assert.equal(windowEntry(record("both", "Both", { layouts: ["phone", "desktop"] }), "desktop").width, DEFAULT_WIDTH);
   });
 });
 

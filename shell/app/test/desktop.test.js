@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { clockParts, dateParts, dragPlace, filterEntries, groupByLetter, resizeSize, tabLabel } from "../src/lib/desktop.js";
+import { clockParts, dateParts, dragPlace, filterEntries, groupByLetter, resizeRect, resizeSize, tabLabel } from "../src/lib/desktop.js";
 
 describe("desktop", () => {
   it("writes the taskbar's clock", () => {
@@ -29,6 +29,30 @@ describe("desktop", () => {
     assert.deepEqual(resizeSize(start, 0, -500, "b", area, origin), { width: 800, height: 260 });
     assert.deepEqual(resizeSize(start, 0, 500, "b", area, origin), { width: 800, height: 700 });
     assert.deepEqual(resizeSize(start, -500, -500, "br", area, origin), { width: 420, height: 260 });
+  });
+
+  it("resizes from the left and the top, moving the origin and keeping the minimum", () => {
+    const area = { width: 1000, height: 800 };
+    const start = { x: 200, y: 150, width: 600, height: 500 };
+    assert.deepEqual(resizeRect(start, -100, 0, "l", area), { x: 100, y: 150, width: 700, height: 500 });
+    assert.deepEqual(resizeRect(start, 500, 0, "l", area), { x: 380, y: 150, width: 420, height: 500 });
+    assert.deepEqual(resizeRect(start, -500, 0, "l", area), { x: 0, y: 150, width: 800, height: 500 });
+    assert.deepEqual(resizeRect(start, 0, -100, "t", area), { x: 200, y: 50, width: 600, height: 600 });
+    assert.deepEqual(resizeRect(start, 0, 500, "t", area), { x: 200, y: 390, width: 600, height: 260 });
+    assert.deepEqual(resizeRect(start, 0, -500, "t", area), { x: 200, y: 0, width: 600, height: 650 });
+  });
+
+  it("resizes from the right and bottom and every corner, keeping the minimum and the area", () => {
+    const area = { width: 1000, height: 800 };
+    const start = { x: 100, y: 100, width: 600, height: 400 };
+    assert.deepEqual(resizeRect(start, -500, 0, "r", area), { x: 100, y: 100, width: 420, height: 400 });
+    assert.deepEqual(resizeRect(start, 500, 0, "r", area), { x: 100, y: 100, width: 900, height: 400 });
+    assert.deepEqual(resizeRect(start, 0, -500, "b", area), { x: 100, y: 100, width: 600, height: 260 });
+    assert.deepEqual(resizeRect(start, 0, 500, "b", area), { x: 100, y: 100, width: 600, height: 700 });
+    assert.deepEqual(resizeRect(start, -100, -100, "tl", area), { x: 0, y: 0, width: 700, height: 500 });
+    assert.deepEqual(resizeRect(start, 100, 100, "br", area), { x: 100, y: 100, width: 700, height: 500 });
+    assert.deepEqual(resizeRect(start, -100, 100, "bl", area), { x: 0, y: 100, width: 700, height: 500 });
+    assert.deepEqual(resizeRect(start, 100, -100, "tr", area), { x: 100, y: 0, width: 700, height: 500 });
   });
 
   it("filters All apps by name, ignoring case and whitespace", () => {

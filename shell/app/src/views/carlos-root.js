@@ -150,7 +150,8 @@ class Root extends View {
     this.$own(() => document.removeEventListener("visibilitychange", this._visibility));
   }
 
-  _activity = () => power.activity();
+  /** @param {Event} event */
+  _activity = (event) => power.activity(event.type);
 
   /** @param {KeyboardEvent} event */
   _powerKey = (event) => {
@@ -222,6 +223,8 @@ class Root extends View {
       <carlos-start id="start-menu"></carlos-start>
       <carlos-desktop-start id="desktop-start"></carlos-desktop-start>
       <carlos-taskbar-view id="taskbar"></carlos-taskbar-view>
+      <carlos-tray></carlos-tray>
+      <carlos-toasts></carlos-toasts>
       <carlos-statusbar id="statusbar" class="statusbar"></carlos-statusbar>
       <carlos-search hidden></carlos-search>
       <carlos-notification></carlos-notification>
@@ -229,6 +232,7 @@ class Root extends View {
       <carlos-quick hidden></carlos-quick>
       <carlos-call></carlos-call>
       <carlos-switcher></carlos-switcher>
+      <carlos-desktop-switcher></carlos-desktop-switcher>
       <carlos-permission-prompt></carlos-permission-prompt>
       <carlos-password-prompt></carlos-password-prompt>
       <carlos-lock id="lock"></carlos-lock>

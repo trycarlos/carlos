@@ -90,6 +90,7 @@ export default {
     allApps: "Todos os apps",
     home: "Início",
     downloads: "Downloads",
+    switcher: "Alternar janela",
     tabs: { one: "{count} aba", other: "{count} abas" },
   },
   preview: {

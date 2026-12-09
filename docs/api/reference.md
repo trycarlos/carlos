@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 2 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 3 or
 below its floor, level 1.
 
 ## app
@@ -173,6 +173,14 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 |---|---|---|---|---|
 | `stores.request` | 2 | None | One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`). | The store frame's answer (`{ kind: "response", id, ok, value }` or `{ kind: "response", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read. |
 
+## window
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `window.setTitle` | 3 | None | One string: 1 to 200 characters after trimming. | `null`: the app's window title is set in its title bar and the switcher. |
+
 ## terminal.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
@@ -251,6 +259,7 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 |---|---|---|---|
 | `system.battery` | 1 | `shell`, `site`, `pwa`, `light` | `{ present, level, charging }`: the battery. |
 | `system.theme` | 2 | `shell`, `site`, `pwa`, `light` | The resolved theme `{ id, name, scheme, ground, ink, accent, roles, apps }`: its colours, every role (the second colour's included) and its app palette. |
+| `system.window` | 3 | `shell`, `site`, `pwa`, `light` | The app's window `{ mode, size, width, height, input }`: the mode (`phone` or `desktop`), the size class, the size in CSS pixels (the screen on a phone) and the input `{ touch, keyboard, pointer }`. |
 
 ## Model rows
 

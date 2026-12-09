@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 2,
+  "API_LEVEL": 3,
   "capabilities": {
     "camera": {
       "kind": "asked",
@@ -109,7 +109,8 @@
     "MAX_TERMINAL_DATA": 65536,
     "MAX_TERMINAL_SIZE": 1000,
     "MAX_TITLE": 120,
-    "MAX_TYPED": 64
+    "MAX_TYPED": 64,
+    "MAX_WINDOW_TITLE": 200
   },
   "methods": {
     "app.info": {
@@ -646,6 +647,16 @@
         "light"
       ],
       "level": 2
+    },
+    "window.setTitle": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
     }
   },
   "mirrors": {
@@ -735,6 +746,15 @@
         "light"
       ],
       "level": 2
+    },
+    "system.window": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
     }
   },
   "models": {

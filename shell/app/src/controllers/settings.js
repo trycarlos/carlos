@@ -732,6 +732,14 @@ class Settings extends Controller {
     await this.change("screen", () => backend().call.setLockOn(lockOn), (answer) => this.screenInfo.mutate(() => answer));
   }
 
+  /** @param {"auto" | "phone" | "desktop"} mode */
+  async changeDeviceMode(mode) {
+    await this.change("screen", () => backend().call.setDeviceMode(mode), (answer) => {
+      this.screenInfo.mutate(() => answer);
+      system.setModeChoice(mode);
+    });
+  }
+
   async changeBlocking() {
     const privacy = this.privacy.value;
     if (privacy === null) return;

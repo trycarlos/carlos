@@ -62,6 +62,14 @@ export interface Theme {
   fontUrl: string;
 }
 
+export interface WindowMirror {
+  mode: "phone" | "desktop";
+  size: "compact" | "medium" | "expanded";
+  width: number;
+  height: number;
+  input: { touch: boolean; keyboard: boolean; pointer: boolean };
+}
+
 export interface SystemTheme {
   id: string;
   name: string;
@@ -164,6 +172,7 @@ export interface CarlosRequest {
   "music.covers": { args: [albumIds: string[]]; answer: Array<{ id: string; data: string }> };
   "music.scan": { args: []; answer: null };
   "stores.request": { args: [frame: unknown]; answer: StoreAnswer };
+  "window.setTitle": { args: [title: string]; answer: null };
 }
 
 export type CarlosMethod = keyof CarlosRequest;
@@ -180,6 +189,7 @@ export type CarlosEventName = keyof CarlosEvent;
 
 export interface CarlosMirror {
   "system.theme": SystemTheme;
+  "system.window": WindowMirror;
   "media.now": MediaNow | null;
 }
 

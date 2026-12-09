@@ -30,6 +30,11 @@ export default {
     unmute: "Ativar som",
     using: "{who} está usando {permission}",
   },
+  tray: {
+    status: "Configurações rápidas e notificações",
+    closeWindow: "Fechar janela",
+    dismiss: "Dispensar",
+  },
   power: {
     title: "Energia",
     lock: "Bloquear",

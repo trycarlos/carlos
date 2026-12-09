@@ -12,6 +12,7 @@
 }
 
 :where(carlos-window) .titlebar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -20,6 +21,28 @@
   background: var(--color-chrome);
   font: var(--font-label);
   touch-action: none;
+}
+/* The window in front: a brighter title bar and an accent bar at its start; the others dim. */
+:where(carlos-window).fwin.focused .titlebar {
+  background: var(--color-raised);
+}
+:where(carlos-window).fwin.focused .titlebar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--color-primary);
+}
+:where(carlos-window).fwin.focused .titlebar.tabbar {
+  background: var(--color-bar);
+}
+:where(carlos-window).fwin:not(.focused) .titlebar-title {
+  color: var(--text-muted);
+}
+:where(carlos-window).fwin.focused .cap-btn {
+  color: var(--text-color);
 }
 :where(carlos-window) .titlebar.tabbar {
   padding-left: 0;
@@ -44,6 +67,8 @@
   flex: 1;
 }
 :where(carlos-window) .caption {
+  position: relative;
+  z-index: 8;
   display: flex;
   height: 100%;
   flex: none;
@@ -95,12 +120,26 @@
   position: absolute;
   z-index: 6;
 }
+:where(carlos-window) .rz-l {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  cursor: ew-resize;
+}
 :where(carlos-window) .rz-r {
   top: 0;
   right: 0;
   bottom: 0;
   width: 7px;
   cursor: ew-resize;
+}
+:where(carlos-window) .rz-t {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  cursor: ns-resize;
 }
 :where(carlos-window) .rz-b {
   left: 0;
@@ -109,11 +148,32 @@
   height: 7px;
   cursor: ns-resize;
 }
+:where(carlos-window) .rz-tl,
+:where(carlos-window) .rz-tr,
+:where(carlos-window) .rz-bl,
+:where(carlos-window) .rz-br {
+  z-index: 7;
+  width: 14px;
+  height: 14px;
+}
+:where(carlos-window) .rz-tl {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+:where(carlos-window) .rz-tr {
+  right: 0;
+  top: 0;
+  cursor: nesw-resize;
+}
+:where(carlos-window) .rz-bl {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+}
 :where(carlos-window) .rz-br {
   right: 0;
   bottom: 0;
-  width: 14px;
-  height: 14px;
   cursor: nwse-resize;
 }
 
@@ -153,4 +213,13 @@
 }
 [data-size="compact"] :where(carlos-window).fwin .titlebar {
   display: none;
+}
+
+/* A drag near an edge draws the half it will take, over the windows and below the taskbar. */
+:where(carlos-windows) .snap-preview {
+  position: absolute;
+  z-index: 9000;
+  background: var(--color-primary);
+  opacity: 0.22;
+  pointer-events: none;
 }

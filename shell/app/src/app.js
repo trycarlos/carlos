@@ -14,6 +14,7 @@ export default defineApp({
   stores,
   args: {
     backend: { choices: ["native", "demo"], description: "Which backend answers: the phone's own, or the demo in the tab" },
+    mode: { choices: ["phone", "desktop"], description: "Lay the interface out as a phone or a desktop for this visit" },
     boot: { choices: ["normal", "fast", "replay"], default: "normal", description: "The boot sequence: in full, at once, or replayed without using up the first run" },
     onboarding: { flag: true, description: "Run the first-use steps, from an empty person" },
     open: { description: "An app to open once Start is up" },

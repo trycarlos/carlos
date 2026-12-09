@@ -3,11 +3,14 @@ import { element, html, key } from "@lightstart/light/html";
 import system from "../controllers/system.js";
 import windows from "../controllers/windows.js";
 import apps from "../controllers/apps.js";
+import shortcuts from "../controllers/shortcuts.js";
 import { attachBars } from "../attach/bars.js";
 import { attachLaunchMotion } from "../attach/launch-motion.js";
 import { attachWindowDrag } from "../attach/window-drag.js";
 import { appById, appTag } from "../lib/apps.js";
+import { MIN_HEIGHT, MIN_WIDTH } from "../lib/desktop.js";
 import { textOn } from "../lib/installed.js";
+import { snapRect, snapTarget, snapWindow } from "../lib/snap.js";
 
 /** @import { Win } from "../controllers/windows.js" */
 
@@ -42,8 +45,16 @@ class WindowsView extends View {
       windows.area.value = { width: this.clientWidth, height: this.clientHeight };
     });
     area.observe(this);
+    /** @param {KeyboardEvent} event */
+    const keydown = (event) => shortcuts.onKeyDown(event);
+    /** @param {KeyboardEvent} event */
+    const keyup = (event) => shortcuts.onKeyUp(event);
+    document.addEventListener("keydown", keydown);
+    document.addEventListener("keyup", keyup);
     this.$own(() => {
       area.disconnect();
+      document.removeEventListener("keydown", keydown);
+      document.removeEventListener("keyup", keyup);
       this._motion?.dispose();
       this._bars?.dispose();
       for (const undo of this._drags.values()) undo();
@@ -61,6 +72,21 @@ class WindowsView extends View {
         undo();
         this._drags.delete(id);
       }
+    /** @param {"left" | "right" | "top" | null} target */
+    const preview = (target) => {
+      const element = /** @type {HTMLElement | null} */ (this.querySelector(".snap-preview"));
+      if (element === null) return;
+      if (target === null) {
+        element.hidden = true;
+        return;
+      }
+      const rect = snapRect(target, windows.area.value);
+      element.style.left = rect.x + "px";
+      element.style.top = rect.y + "px";
+      element.style.width = rect.width + "px";
+      element.style.height = rect.height + "px";
+      element.hidden = false;
+    };
     for (const win of windows.list.value) {
       if (this._drags.has(win.id)) continue;
       const frame = /** @type {HTMLElement | null} */ (this.querySelector(`.fwin[data-app="${win.id}"]`));
@@ -68,8 +94,19 @@ class WindowsView extends View {
       const id = win.id;
       this._drags.set(id, attachWindowDrag(frame, {
         area: () => windows.area.value,
+        min: () => {
+          const entry = windows.list.value.find((candidate) => candidate.id === id);
+          return { width: entry?.minWidth ?? MIN_WIDTH, height: entry?.minHeight ?? MIN_HEIGHT };
+        },
         isMaximized: () => windows.list.value.find((entry) => entry.id === id)?.maximized === true,
         onPlace: (rect) => windows.place(id, rect),
+        onGrab: (pointer) => windows.grab(id, pointer),
+        snap: (pointer, rect) => snapTarget(pointer, windows.area.value) ?? snapWindow(rect, windows.area.value),
+        onSnapPreview: preview,
+        onSnap: (target) => {
+          if (target === "top") windows.maximize(id);
+          else windows.snap(id, target);
+        },
       }));
     }
   }
@@ -104,7 +141,7 @@ class WindowsView extends View {
     const colour = record === null ? "" : record.color.length > 0 ? record.color : "var(--color-surface)";
     const style = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;z-index:${win.z};${win.minimized ? "display:none" : ""}${record === null ? "" : `--carlos-app-color:${colour};--carlos-app-fg:${textOn(record.color)}`}`;
     return html`
-      <carlos-window data-app=${win.id} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized}
+      <carlos-window data-app=${win.id} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized} ?resizable=${win.resizable !== false}
         style=${style}
         @focus=${() => windows.focus(win.id)}
         @minimize=${() => windows.minimize(win.id)}
@@ -115,7 +152,7 @@ class WindowsView extends View {
   }
 
   render() {
-    return html`${windows.list.value.map((win) => key(win.id, this.frame(win)))}`;
+    return html`${windows.list.value.map((win) => key(win.id, this.frame(win)))}<div class="snap-preview" hidden></div>`;
   }
 }
 
