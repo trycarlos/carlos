@@ -11,7 +11,7 @@ import { DEFAULT_THEME, THEMES } from "./themes.js";
 /** @import { Theme } from "./themes.js" */
 /** @typedef {import("@carlos/ui/theme/theme.js").PackageTheme} PackageTheme */
 
-export { appColorIn, contrast, derive, distance, hexColor, lightThemeOf, markOn, markTone, mix, packageThemeOf, themeOf } from "@carlos/ui/theme/theme.js";
+export { appColorIn, contrast, derive, distance, hexColor, lightThemeOf, markOn, markTone, mix, packageThemeOf, systemThemeOf, themeOf } from "@carlos/ui/theme/theme.js";
 
 /** The theme the page is in, for the app colours a record names as hex (`tint`). @type {Theme} */
 let current = THEMES[DEFAULT_THEME];

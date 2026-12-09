@@ -11,6 +11,7 @@
 
 import { event } from "@lightstart/light/signals";
 import { client, mirror, relay, serve } from "@lightstart/rpc";
+import { themeOf } from "@carlos/ui/theme/theme.js";
 
 /** @typedef {{ kind: string, label: string, text: string, detail: string }} Line */
 /** @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme */
@@ -57,6 +58,7 @@ const COMMAND_MIRROR = {
 };
 
 const THEME = { id: "cobalt", name: "Cobalt", ground: "#2457c5", ink: "#f3ead8", inkDim: "#e3dcd4", accent: "#f3ead8", font: "Selawik, sans-serif", fontUrl: "" };
+const SYSTEM_THEME = themeOf("night");
 const GLANCE = {
   person: { name: "Jane Doe", picture: null },
   today: { done: 3, total: 7, next: { title: "Book the flat", time: "16:00", project: { name: "Lisbon trip", color: "#c8553d" } } },
@@ -200,7 +202,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "home.shown": () => null,
   };
 
-  const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery"];
+  const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme"];
   const values = /** @type {Record<string, import("@lightstart/rpc").MirrorSignal<unknown>>} */ ({});
   const initial = /** @type {Record<string, unknown>} */ ({
     "lock.theme": theme,
@@ -212,6 +214,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "home.apps": apps,
     "home.music": musicNow(),
     "system.battery": battery,
+    "system.theme": SYSTEM_THEME,
   });
   for (const mirrorName of names) {
     const answer = answers[mirrorName];

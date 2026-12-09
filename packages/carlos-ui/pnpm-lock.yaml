@@ -11,3 +11,6 @@ importers:
       '@lightstart/light':
         specifier: link:../../../light/packages/light
         version: link:../../../light/packages/light
+      '@lightstart/rpc':
+        specifier: link:../../../light/packages/rpc
+        version: link:../../../light/packages/rpc

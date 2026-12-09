@@ -6,6 +6,7 @@ import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import device from "../src/controllers/device.js";
 import host from "../src/controllers/host-api.js";
+import look from "../src/controllers/look.js";
 import hostFiles from "../src/controllers/host-files.js";
 import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
@@ -337,6 +338,35 @@ describe("a Light app's window", () => {
         return typeof value === "object" && value !== null && /** @type {Record<string, unknown>} */ (value).level === level;
       });
     } finally {
+      host.forget(record.id);
+    }
+  });
+
+  it("serves an app the system theme and sends it again when the theme changes", async () => {
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const record = { ...hosted("theme-demo", []), api: 2 };
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    const mirrors = () => sent.filter((message) => message.kind === "mirror" && message.signal === "system.theme");
+    const before = look.visit.value;
+    try {
+      host.accept(record.id, session.token + JSON.stringify({ kind: "hello", signal: "system.theme" }));
+      await until(() => mirrors().length > 0);
+      const first = /** @type {Record<string, unknown>} */ (mirrors().at(-1)?.value);
+      assert.equal(first.id, look.theme.value.id);
+      assert.equal(first.scheme, look.theme.value.scheme);
+      assert.equal(typeof /** @type {Record<string, unknown>} */ (first.roles).layer, "string", "the second colour's roles come too");
+      assert.equal(typeof /** @type {Record<string, unknown>} */ (first.roles).layerText, "string");
+      const next = first.id === "palette" ? "cobalt" : "palette";
+      look.visit.value = { theme: next, layout: "" };
+      await until(() => {
+        const value = /** @type {Record<string, unknown>} */ (mirrors().at(-1)?.value);
+        return value.id === next && value.id !== first.id;
+      });
+      const last = /** @type {{ roles: Record<string, string> }} */ (mirrors().at(-1)?.value);
+      assert.equal(look.theme.value.roles.layer, last.roles.layer);
+    } finally {
+      look.visit.value = before;
       host.forget(record.id);
     }
   });

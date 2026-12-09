@@ -62,6 +62,17 @@ export interface Theme {
   fontUrl: string;
 }
 
+export interface SystemTheme {
+  id: string;
+  name: string;
+  scheme: "dark" | "light";
+  ground: string;
+  ink: string;
+  accent: string;
+  roles: Record<string, string>;
+  apps: Record<string, string>;
+}
+
 export interface CameraList {
   current: string;
   cameras: Array<{ id: string; label: string }>;
@@ -168,6 +179,7 @@ export interface CarlosEvent {
 export type CarlosEventName = keyof CarlosEvent;
 
 export interface CarlosMirror {
+  "system.theme": SystemTheme;
   "media.now": MediaNow | null;
 }
 

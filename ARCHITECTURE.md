@@ -338,8 +338,9 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   against a per-frame token the app cannot read, and `executeScript` back; a tab's iframe's
   events), with one serve table of the API's methods, each behind the arguments' checks and its
   capability, which the permission broker decides (it may ask the person). The values a frame follows are mirrors the
-  shell owns (`system.battery`, the lock's and the home's values below), the occurrences relayed
-  events. Every frame view (an app's window, a Browser tab, a component's frame) attaches a frame the same way (`attachFrame`). The methods:
+  shell owns (`system.theme`, the resolved theme it sends again when the theme, accent or layers
+  change, which `@carlos/ui`'s `followSystemTheme` applies to an app; `system.battery`; the lock's and
+  the home's values below), the occurrences relayed events. Every frame view (an app's window, a Browser tab, a component's frame) attaches a frame the same way (`attachFrame`). The methods:
   `app.info` (always; its `window` says which window the frame is in and its `resumed` whether the
   frame started by waking a sleeping one), `system.battery` (`system:battery`; `{ present, level, charging }`, also
   mirrored), `system.network` (`system:network`; `{ online, wifi, cell }`), `notify`

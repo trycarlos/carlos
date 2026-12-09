@@ -17,6 +17,12 @@ import { APP_TILES, DEFAULT_THEME, THEMES } from "./themes.js";
  * @typedef {{ id: string, name: string, scheme: "dark" | "light", ground: string, ink: string, inkDim: string, accent: string, onAccent: string, surface: string, raised: string, font: string, fontUrl: string, apps: Record<string, string> }} PackageTheme
  */
 
+/**
+ * The resolved theme carlOS mirrors to an app's page as `system.theme`: what `themeOf` returns,
+ * its roles (the second colour's included) and its app palette, in carlOS's own names.
+ * @typedef {{ id: string, name: string, scheme: "dark" | "light", ground: string, ink: string, accent: string, roles: Record<string, string>, apps: Record<string, string> }} SystemTheme
+ */
+
 export { contrast, distance, hexColor, layerRoles, markOn, markTone, mix };
 
 /**
@@ -61,6 +67,24 @@ export const themeOf = (id, overrides = {}) => {
   };
   return { ...preset, ...seed, roles: derive(seed, layers) };
 };
+
+/**
+ * The resolved theme as the host mirrors it to an app, `system.theme`: its seed and scheme, every
+ * role (so it draws exactly like the shell, the second colour's roles included) and its app
+ * palette. A copy, so the app's value is its own.
+ * @param {Theme} theme
+ * @returns {SystemTheme}
+ */
+export const systemThemeOf = (theme) => ({
+  id: theme.id,
+  name: theme.name,
+  scheme: theme.scheme,
+  ground: theme.ground,
+  ink: theme.ink,
+  accent: theme.accent,
+  roles: { ...theme.roles },
+  apps: { ...theme.apps },
+});
 
 /**
  * A theme as a Light theme object for `applyTheme`: the ground is `canvas.background`, the scrim

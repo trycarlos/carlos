@@ -32,8 +32,8 @@ export const terminal = defineController({
   async host() {
     if (this._carlos !== null) return this._carlos;
     const carlos = await whenCarlos();
-    this._carlos = carlos;
-    return carlos;
+    this._carlos = carlos === null ? null : /** @type {Carlos} */ (/** @type {unknown} */ (carlos));
+    return this._carlos;
   },
 
   /**

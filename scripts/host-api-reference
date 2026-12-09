@@ -82,6 +82,11 @@ const MIRRORS = {
   "lock.music": { kinds: ["lockscreen"], level: 1, value: "The song, or `null`." },
   "lock.theme": { kinds: ["lockscreen"], level: 1, value: "The theme to draw with." },
   "system.battery": { kinds: APP_KINDS, level: 1, value: "`{ present, level, charging }`: the battery." },
+  "system.theme": {
+    kinds: APP_KINDS,
+    level: 2,
+    value: "The resolved theme `{ id, name, scheme, ground, ink, accent, roles, apps }`: its colours, every role (the second colour's included) and its app palette.",
+  },
   "media.now": { kinds: APP_KINDS, level: 2, value: "The player `{ trackId, albumId, title, artist, album, year, cover, playing, position, duration, at, shuffle, repeat, index, queue }`, or `null`." },
 };
 

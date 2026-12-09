@@ -726,6 +726,15 @@
         "light"
       ],
       "level": 1
+    },
+    "system.theme": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 2
     }
   },
   "models": {

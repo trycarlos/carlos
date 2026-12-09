@@ -250,6 +250,7 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 | Value | Since | Kinds | Values |
 |---|---|---|---|
 | `system.battery` | 1 | `shell`, `site`, `pwa`, `light` | `{ present, level, charging }`: the battery. |
+| `system.theme` | 2 | `shell`, `site`, `pwa`, `light` | The resolved theme `{ id, name, scheme, ground, ink, accent, roles, apps }`: its colours, every role (the second colour's included) and its app palette. |
 
 ## Model rows
 

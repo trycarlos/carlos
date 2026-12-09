@@ -28,6 +28,7 @@ import { capabilityRefusal, eventAllowed, planOf, usesModels } from "../lib/host
 import { hostScripts } from "../lib/host-scripts.js";
 import { backgroundFile } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
+import { systemThemeOf } from "../lib/theme.js";
 import { homeApps, homeLive } from "../lib/home-apps.js";
 import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
@@ -132,6 +133,7 @@ class HostApi extends Controller {
     "keyboard.info": signal(/** @type {unknown} */ (null)),
     "keyboard.field": signal(/** @type {unknown} */ (null)),
     "system.battery": signal(/** @type {unknown} */ (null)),
+    "system.theme": signal(/** @type {unknown} */ (null)),
     "media.now": signal(/** @type {unknown} */ (null)),
   };
 
@@ -180,6 +182,7 @@ class HostApi extends Controller {
     watch("keyboard.info", () => this._keyboardInfoValue());
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
+    watch("system.theme", () => systemThemeOf(look.theme.value));
     watch("media.now", () => this._mediaNowValue(), (last, next) => mediaChanged(/** @type {Record<string, unknown> | null} */ (last), /** @type {Record<string, unknown> | null} */ (next)));
 
     const rowChanges = modelChanged.on((change) => {
@@ -299,13 +302,13 @@ class HostApi extends Controller {
   }
 
   /**
-   * The mirrored values an ordinary app may follow: the battery when it was granted, and the
-   * player when it may use it.
+   * The mirrored values an ordinary app may follow: the theme (not private), the battery when it
+   * was granted, and the player when it may use it.
    * @param {Installed} record
    * @returns {string[]}
    */
   _appMirrors(record) {
-    const names = [];
+    const names = ["system.theme"];
     if (refusal(record, "system.battery") === null && record.granted.includes("system:battery")) names.push("system.battery");
     if (record.granted.includes("media")) names.push("media.now");
     return names;
