@@ -1,6 +1,6 @@
 # @carlos/host
 
-carlOS's host API as a look package or a Light app reaches it (ARCHITECTURE.md, "The host API"):
+The carlOS API as a look package or a Light app reaches it (ARCHITECTURE.md, "Apps"):
 
 - `whenCarlos(waitMs?)`: the client carlOS injects as `window.carlos`, once it is there. It runs
   `@lightstart/rpc` on the client's `port`: `request(method, args)` sends requests, `ready` is
@@ -18,13 +18,16 @@ carlOS's host API as a look package or a Light app reaches it (ARCHITECTURE.md, 
   `window.__carlosDev = { window, resumed }` before the page loads to change them, as the sleep
   check does (`apps/check-sleep.mjs`).
 
-The look packages (`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mustache`) link it
+The package's major version is the carlOS API level it covers: `2.x` speaks level 2, whose methods
+are in [`docs/api/reference.md`](../../docs/api/reference.md). Its types are in `api.d.ts`, the
+method and event names with their arguments, answers and values. The look packages
+(`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mustache`) link it
 (`"@carlos/host": "link:../../packages/carlos-host"`). `npm test` runs its tests under node.
 
 ## Stores: the person's data as live rows
 
 `@carlos/host/stores` gives a Light app in a frame the shell's models as Light's own stores. The app
-declares `worker: true` and a `src/connect.js` that answers the host API's port instead of spawning
+declares `worker: true` and a `src/connect.js` that answers the carlOS API's port instead of spawning
 a worker:
 
 ```js
@@ -46,7 +49,7 @@ export default defineApp({ name: "photos", host: "web", worker: true, stores, ro
 ```
 
 Then `liveRows(this, photo, () => ({ order: [{ field: "takenAt", direction: "desc" }] }))` and
-`photo.edit(row.id, { name })` work unchanged: each store frame is a `stores.request` host call, and
+`photo.edit(row.id, { name })` work unchanged: each store frame is a `stores.request` carlOS API call, and
 the shell relays the model's changes back as `stores.event`. The shell serves only the models the
 app's record names in `uses` and the person grants (`photos:read`, `photos:write`); a write needs
 the write capability, and any other model or call is refused with a plain reason. `hostStores()`

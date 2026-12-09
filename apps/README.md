@@ -136,7 +136,7 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
   (notifications, battery, network); the rest (camera, microphone, location, ...) are asked for the
   first time the app needs one ([`docs/permissions.md`](../docs/permissions.md)).
 - `version`: its version, `""` when it has none. Change it whenever the adapter changes: an installed app's adapter is the one fetched at its install; a `light` or `lockscreen` bundle has a version, and it must match its `files.json`.
-- `api`: the lowest level of the host API the app needs, an integer, for `light`, `lockscreen`, `home` and `keyboard`; absent means 1. Sites, PWAs and shell apps have none. carlOS refuses to open or install an app that needs a level it does not serve, and the catalogue refuses one above the served level or below its floor ([`docs/apps/host-api.md`](../docs/apps/host-api.md)).
+- `api`: the lowest level of the carlOS API the app needs, an integer, for `light`, `lockscreen`, `home` and `keyboard`; absent means 1. Sites, PWAs and shell apps have none. carlOS refuses to open or install an app that needs a level it does not serve, and the catalogue refuses one above the served level or below its floor ([`docs/api/levels.md`](../docs/api/levels.md)).
 - `system`: `true` only for carlOS's own apps. The catalogue sets it when the id is on its `SYSTEM_APPS` list (empty for now), and only a `catalogue` or `shell` record may carry it; a developer's, made or site record is forced false. Only a system app may use a privileged capability; anyone else asking is refused without a prompt.
 - `lock`: a `lockscreen`'s look, and `null` for every other kind: `{ "themes": [...], "defaultTheme", "mark", "preview" }`. Each theme is `{ "id", "name", "ground", "ink", "inkDim", "accent" }`: the id is `[a-z0-9-]{1,40}`, the name 1 to 40 characters and the four colours `#rrggbb`. `defaultTheme` names one of the themes. `mark` (the shell draws it over the PIN keypad) and `preview` (Settings' picture) are files in the bundle, relative to its folder; either may be `""`.
 - `tested`: at most 10 entries of `date`, `device` and `os`, newest first.
@@ -173,7 +173,7 @@ follows this method with you.
 
 A lock screen is a package of kind `lockscreen`, made like a Light app (`apps/lock-mustache/` and
 `apps/lock-glance/` are the two carlOS ships). It draws the face and its gesture; carlOS owns
-locking. It asks through carlOS's host API, `@lightstart/rpc` frames on `window.carlos.port`
+locking. It asks through the carlOS API, `@lightstart/rpc` frames on `window.carlos.port`
 (reached with [`@carlos/host`](../packages/carlos-host/README.md): wait for the client, follow a
 value carlOS mirrors into a signal, apply the theme as a Light theme object), and only for the
 lock's methods: `lock.info` (its theme

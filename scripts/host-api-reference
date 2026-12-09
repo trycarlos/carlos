@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
- * Writes docs/apps/host-api.md from the one table the host checks, shell/app/src/lib/host-api.js,
- * and the one permission table, shell/app/src/lib/permissions.js. The arguments and the answers are
- * described here by hand, from `argumentError` and the `host-api` controller; the limits and the
- * keyboard's keys are imported from the table so they cannot drift.
+ * Writes the carlOS API's home in docs/api from the tables the host checks:
+ * shell/app/src/lib/host-api.js (the methods, their levels and the limits),
+ * shell/app/src/lib/permissions.js (what a capability is and whether it is privileged) and
+ * shell/app/src/lib/host-rows.js (the models an app may read and write). The arguments and the
+ * answers are described here by hand, from `argumentError` and the `host-api` controller; the
+ * events and the mirrored values are the ones `controllers/host-api.js` relays and mirrors.
  *
  * Usage:
- *   node scripts/host-api-reference           write docs/apps/host-api.md
- *   node scripts/host-api-reference --check   exit non-zero when the file on disk differs
- *   node scripts/host-api-reference --stdout  print the file instead of writing it
+ *   node scripts/host-api-reference           write reference.md, levels.md and current.json
+ *   node scripts/host-api-reference --check   exit non-zero when a file differs, or a released
+ *                                             level has no snapshot or its snapshot changed
+ *   node scripts/host-api-reference --freeze  write each released level's missing snapshot
+ *   node scripts/host-api-reference --stdout  print reference.md instead of writing it
  */
 "use strict";
 
@@ -19,7 +23,12 @@ const { pathToFileURL } = require("node:url");
 const root = path.resolve(__dirname, "..");
 const hostApiPath = path.join(root, "shell", "app", "src", "lib", "host-api.js");
 const permissionsPath = path.join(root, "shell", "app", "src", "lib", "permissions.js");
-const outputPath = path.join(root, "docs", "apps", "host-api.md");
+const hostRowsPath = path.join(root, "shell", "app", "src", "lib", "host-rows.js");
+const docsDir = path.join(root, "docs", "api");
+const referencePath = path.join(docsDir, "reference.md");
+const levelsPath = path.join(docsDir, "levels.md");
+const currentPath = path.join(docsDir, "current.json");
+const snapshotsDir = path.join(docsDir, "levels");
 
 const importModule = (file) => import(pathToFileURL(file).href);
 
@@ -31,11 +40,64 @@ const namespaceOf = (method) => {
   return method.slice(0, method.indexOf("."));
 };
 
-const build = (api, permissions) => {
-  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS, MAX_TERMINAL_DATA, MAX_TERMINAL_SIZE, MAX_CAMERA_ID, MAX_PHOTO_NAME, MAX_PHOTO_NAMES, MAX_PATH, MAX_FILE_NAME } = api;
-  const { PERMISSIONS } = permissions;
+const ALL_KINDS = ["lockscreen", "home", "keyboard", "shell", "site", "pwa", "light"];
+const APP_KINDS = ["shell", "site", "pwa", "light"];
 
-  const ARGUMENTS = {
+const KINDS = {
+  app: ALL_KINDS,
+  apps: APP_KINDS,
+  system: APP_KINDS,
+  notify: APP_KINDS,
+  lock: ["lockscreen"],
+  home: ["home"],
+  keyboard: ["keyboard"],
+  camera: APP_KINDS,
+  photos: APP_KINDS,
+  files: APP_KINDS,
+  stores: APP_KINDS,
+  terminal: APP_KINDS,
+};
+
+/** The occurrences carlOS relays, and the level each was added at. */
+const EVENTS = {
+  "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The PIN as it is entered." },
+  "lock.wake": { kinds: ["lockscreen"], level: 1, value: "`null`: the screen woke." },
+  "stores.event": { kinds: APP_KINDS, level: 2, value: "`{ model, action, row }`: a served model's change." },
+  "terminal.data": { kinds: APP_KINDS, level: 2, value: "`{ id, data }`: a session's output." },
+  "terminal.exit": { kinds: APP_KINDS, level: 2, value: "`{ id, status }`: a session ended." },
+};
+
+/** The values carlOS mirrors, and the level each was added at. */
+const MIRRORS = {
+  "home.apps": { kinds: ["home"], level: 1, value: "Each app with its mark." },
+  "home.info": { kinds: ["home"], level: 1, value: "The theme, the chosen settings, the bars' heights, the person and the time." },
+  "home.lines": { kinds: ["home"], level: 1, value: "The lock's lines, unfiltered." },
+  "home.music": { kinds: ["home"], level: 1, value: "The song, or `null`." },
+  "keyboard.field": { kinds: ["keyboard"], level: 1, value: "The focused field, described, or `null`." },
+  "keyboard.info": { kinds: ["keyboard"], level: 1, value: "The theme to draw with and the screen's size class." },
+  "lock.glance": { kinds: ["lockscreen"], level: 1, value: "The glance, filtered by the privacy choices." },
+  "lock.lines": { kinds: ["lockscreen"], level: 1, value: "The lines carlOS lets the lock show." },
+  "lock.music": { kinds: ["lockscreen"], level: 1, value: "The song, or `null`." },
+  "lock.theme": { kinds: ["lockscreen"], level: 1, value: "The theme to draw with." },
+  "system.battery": { kinds: APP_KINDS, level: 1, value: "`{ present, level, charging }`: the battery." },
+};
+
+const buildArguments = (api) => {
+  const {
+    MAX_TITLE,
+    MAX_BODY,
+    MAX_ROUTE,
+    MAX_TYPED,
+    MAX_TERMINAL_DATA,
+    MAX_TERMINAL_SIZE,
+    MAX_CAMERA_ID,
+    MAX_PHOTO_NAME,
+    MAX_PHOTO_NAMES,
+    MAX_PATH,
+    MAX_FILE_NAME,
+    KEYBOARD_KEYS,
+  } = api;
+  return {
     notify:
       "One object: `title` (text, 1 to " +
       MAX_TITLE +
@@ -50,23 +112,13 @@ const build = (api, permissions) => {
     "keyboard.type": "One string: 1 to " + MAX_TYPED + " characters.",
     "keyboard.key": "One string: one of " + list(KEYBOARD_KEYS) + ".",
     "keyboard.height": "One number: its height in pixels, 0 to 1000.",
-    "terminal.open":
-      "Two numbers: the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
+    "terminal.open": "Two numbers: the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
     "terminal.attach": "One string: a session id.",
-    "terminal.write":
-      "A session id, then text of at most " +
-      MAX_TERMINAL_DATA +
-      " characters.",
-    "terminal.resize":
-      "A session id, then the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
+    "terminal.write": "A session id, then text of at most " + MAX_TERMINAL_DATA + " characters.",
+    "terminal.resize": "A session id, then the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
     "terminal.close": "One string: a session id.",
     "camera.select": "One string: a camera's id, 1 to " + MAX_CAMERA_ID + " characters.",
-    "photos.thumbs":
-      "One array: 1 to " +
-      MAX_PHOTO_NAMES +
-      " photo names, each 1 to " +
-      MAX_PHOTO_NAME +
-      " characters, with no `/` and no `..`.",
+    "photos.thumbs": "One array: 1 to " + MAX_PHOTO_NAMES + " photo names, each 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
     "photos.view": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
     "photos.delete": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
     "files.list": "One string: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
@@ -75,204 +127,295 @@ const build = (api, permissions) => {
     "files.rename": "A path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to " + MAX_FILE_NAME + " characters, with no `/` or NUL and not `.` or `..`.",
     "stores.request": "One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`).",
   };
+};
 
-  const ANSWERS = {
-    "app.info": "`{ id, name, version, capabilities, api, served, window, resumed }`: the app's record, the capabilities it was granted, the API level it named, the level carlOS serves, the window it is in and whether this frame started by waking an asleep window.",
-    "system.battery": "`{ present, level, charging }`: the battery; also mirrored as `system.battery`.",
-    "system.network": "`{ online, wifi, cell }`: the network.",
-    notify: "`null`: the notification is shown as the app's.",
-    "lock.info": "`{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time.",
-    "lock.lines": "The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored.",
-    "lock.glance": "`{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored.",
-    "lock.unlock": '`"open"` when the shell opens, or `"pin"` when it shows its own keypad.',
-    "lock.opened": "`null`: the leaving animation is done.",
-    "lock.shown": "`null`: the first frame is drawn; carlOS answers after boot.",
-    "lock.music": "The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored.",
-    "lock.music.toggle": "The song after toggling, or `null`.",
-    "lock.music.next": "The next song, or `null`.",
-    "lock.music.previous": "The previous song, or `null`.",
-    "home.info": "`{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time.",
-    "home.lines": "The lock's lines, unfiltered: a home is behind the lock.",
-    "home.apps": "`{ pinned, others, dock }`: each app with its mark; also mirrored.",
-    "home.music": "The song, or `null`; also mirrored.",
-    "home.music.toggle": "The song after toggling, or `null`.",
-    "home.music.next": "The next song, or `null`.",
-    "home.music.previous": "The previous song, or `null`.",
-    "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
-    "apps.open":
-      "`null`: the app opens, or comes to the front, at its route when it is a framed bundle. Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",
-    "home.search": "`null`: carlOS's search opens.",
-    "home.shown": "`null`: the first frame is drawn.",
-    "keyboard.info": "`{ theme, size }`: the theme to draw with and the screen's size class.",
-    "keyboard.field": "The focused field, described, or `null`; also mirrored.",
-    "keyboard.type": "`null`: the text is typed at the caret.",
-    "keyboard.key": "`null`: the named key is pressed.",
-    "keyboard.height": "`null`: the keyboard's height is set.",
-    "keyboard.shown": "`null`: the first frame is drawn.",
-    "terminal.status": "`{ available, mode }`: whether a shell can open, and how (`vm`, `direct` or `none`).",
-    "terminal.open": "A session id: the new pty's. Its output and its end arrive as the relayed events `terminal.data` (`{ id, data }`) and `terminal.exit` (`{ id, status }`).",
-    "terminal.attach": "`true` when the session still exists and belongs to this app, else `false`.",
-    "terminal.write": "`null`: the bytes are written to the pty.",
-    "terminal.resize": "`null`: the pty is resized.",
-    "terminal.close": "`null`: the session is closed and forgotten.",
-    "camera.list": "The phone's cameras `{ current, cameras }`, each with its id and label.",
-    "camera.select": "The cameras after the switch `{ current, cameras }`: the viewfinder comes back on the chosen one.",
-    "camera.viewfinder": "A string: the viewfinder page's address, from the shell's own loopback server.",
-    "camera.take": "`{ path, preview }`: the saved photo's path relative to the home, and the viewfinder's last frame as a JPEG data URL (never logged).",
-    "photos.scan": "`null`: Pictures is scanned into the photos' model.",
-    "photos.thumbs": "An array of `{ name, data }`: each photo's thumbnail as a JPEG data URL (never logged).",
-    "photos.view": "A string: the photo at screen size as a JPEG data URL (never logged).",
-    "photos.delete": "`null`: the photo is deleted from Pictures.",
-    "files.places": "`Place[]`: the home and the named folders that exist, each `{ id, name, path }`, the path relative to the home.",
-    "files.list": "`Listing`: the folder's path and its entries `{ name, kind, size, modified, type }`, folders first, hidden entries left out.",
-    "files.makeDir": "`Listing`: the parent folder after the new folder is made.",
-    "files.rename": "`Listing`: the parent folder after the rename.",
-    "files.remove": "`Listing`: the parent folder after the remove.",
-    "files.storage": "`Storage`: `{ total, free }`, in bytes, of the filesystem holding the home.",
-    "stores.request": "The store frame's answer (`{ kind: \"response\", id, ok, value }` or `{ kind: \"response\", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read.",
+const ANSWERS = {
+  "app.info": "`{ id, name, version, capabilities, api, served, window, resumed }`: the app's record, the capabilities it was granted, the API level it named, the level carlOS serves, the window it is in and whether this frame started by waking an asleep window.",
+  "system.battery": "`{ present, level, charging }`: the battery; also mirrored as `system.battery`.",
+  "system.network": "`{ online, wifi, cell }`: the network.",
+  notify: "`null`: the notification is shown as the app's.",
+  "lock.info": "`{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time.",
+  "lock.lines": "The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored.",
+  "lock.glance": "`{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored.",
+  "lock.unlock": '`"open"` when the shell opens, or `"pin"` when it shows its own keypad.',
+  "lock.opened": "`null`: the leaving animation is done.",
+  "lock.shown": "`null`: the first frame is drawn; carlOS answers after boot.",
+  "lock.music": "The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored.",
+  "lock.music.toggle": "The song after toggling, or `null`.",
+  "lock.music.next": "The next song, or `null`.",
+  "lock.music.previous": "The previous song, or `null`.",
+  "home.info": "`{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time.",
+  "home.lines": "The lock's lines, unfiltered: a home is behind the lock.",
+  "home.apps": "`{ pinned, others, dock }`: each app with its mark; also mirrored.",
+  "home.music": "The song, or `null`; also mirrored.",
+  "home.music.toggle": "The song after toggling, or `null`.",
+  "home.music.next": "The next song, or `null`.",
+  "home.music.previous": "The previous song, or `null`.",
+  "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
+  "apps.open":
+    "`null`: the app opens, or comes to the front, at its route when it is a framed bundle. Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",
+  "home.search": "`null`: carlOS's search opens.",
+  "home.shown": "`null`: the first frame is drawn.",
+  "keyboard.info": "`{ theme, size }`: the theme to draw with and the screen's size class.",
+  "keyboard.field": "The focused field, described, or `null`; also mirrored.",
+  "keyboard.type": "`null`: the text is typed at the caret.",
+  "keyboard.key": "`null`: the named key is pressed.",
+  "keyboard.height": "`null`: the keyboard's height is set.",
+  "keyboard.shown": "`null`: the first frame is drawn.",
+  "terminal.status": "`{ available, mode }`: whether a shell can open, and how (`vm`, `direct` or `none`).",
+  "terminal.open": "A session id: the new pty's. Its output and its end arrive as the relayed events `terminal.data` (`{ id, data }`) and `terminal.exit` (`{ id, status }`).",
+  "terminal.attach": "`true` when the session still exists and belongs to this app, else `false`.",
+  "terminal.write": "`null`: the bytes are written to the pty.",
+  "terminal.resize": "`null`: the pty is resized.",
+  "terminal.close": "`null`: the session is closed and forgotten.",
+  "camera.list": "The phone's cameras `{ current, cameras }`, each with its id and label.",
+  "camera.select": "The cameras after the switch `{ current, cameras }`: the viewfinder comes back on the chosen one.",
+  "camera.viewfinder": "A string: the viewfinder page's address, from the shell's own loopback server.",
+  "camera.take": "`{ path, preview }`: the saved photo's path relative to the home, and the viewfinder's last frame as a JPEG data URL (never logged).",
+  "photos.scan": "`null`: Pictures is scanned into the photos' model.",
+  "photos.thumbs": "An array of `{ name, data }`: each photo's thumbnail as a JPEG data URL (never logged).",
+  "photos.view": "A string: the photo at screen size as a JPEG data URL (never logged).",
+  "photos.delete": "`null`: the photo is deleted from Pictures.",
+  "files.places": "`Place[]`: the home and the named folders that exist, each `{ id, name, path }`, the path relative to the home.",
+  "files.list": "`Listing`: the folder's path and its entries `{ name, kind, size, modified, type }`, folders first, hidden entries left out.",
+  "files.makeDir": "`Listing`: the parent folder after the new folder is made.",
+  "files.rename": "`Listing`: the parent folder after the rename.",
+  "files.remove": "`Listing`: the parent folder after the remove.",
+  "files.storage": "`Storage`: `{ total, free }`, in bytes, of the filesystem holding the home.",
+  "stores.request": "The store frame's answer (`{ kind: \"response\", id, ok, value }` or `{ kind: \"response\", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read.",
+};
+
+const GROUPS = [
+  { namespace: "app", title: "app", kinds: "Every kind may call these, lock screens, homes and keyboards included." },
+  { namespace: "apps", title: "apps", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
+  { namespace: "system", title: "system", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
+  { namespace: "notify", title: "notify", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
+  { namespace: "lock", title: "lock.*", kinds: "Only a `lockscreen` package." },
+  { namespace: "home", title: "home.*", kinds: "Only a `home` package." },
+  { namespace: "keyboard", title: "keyboard.*", kinds: "Only a `keyboard` package." },
+  { namespace: "camera", title: "camera.*", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
+  { namespace: "photos", title: "photos.*", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
+  {
+    namespace: "files",
+    title: "files.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
+  },
+  {
+    namespace: "stores",
+    title: "stores",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities.",
+  },
+  {
+    namespace: "terminal",
+    title: "terminal.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
+  },
+];
+
+const LIMIT_NAMES = [
+  "MAX_TITLE",
+  "MAX_BODY",
+  "MAX_ROUTE",
+  "MAX_TERMINAL_DATA",
+  "MAX_TERMINAL_SIZE",
+  "MAX_CAMERA_ID",
+  "MAX_PHOTO_NAME",
+  "MAX_PHOTO_NAMES",
+  "MAX_PATH",
+  "MAX_FILE_NAME",
+  "MAX_TYPED",
+];
+
+/** Sort every object's keys, so the JSON is stable however it was built. */
+const stableKeys = (value) => {
+  if (Array.isArray(value)) return value.map(stableKeys);
+  if (typeof value !== "object" || value === null) return value;
+  const sorted = {};
+  for (const key of Object.keys(value).sort()) sorted[key] = stableKeys(value[key]);
+  return sorted;
+};
+
+const json = (value) => JSON.stringify(stableKeys(value), null, 2) + "\n";
+
+/** The whole surface, as current.json holds it. */
+const buildSurface = (api, permissions, modelCaps) => {
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS } = api;
+  const { PERMISSIONS, PRIVILEGED } = permissions;
+
+  const methods = {};
+  for (const method of Object.keys(CAPABILITIES).sort()) {
+    methods[method] = {
+      capability: CAPABILITIES[method],
+      kinds: KINDS[namespaceOf(method)],
+      level: METHOD_LEVELS[method] ?? 1,
+    };
+  }
+
+  const capabilities = {};
+  for (const method of Object.keys(CAPABILITIES)) {
+    const id = CAPABILITIES[method];
+    if (id === null || capabilities[id] !== undefined) continue;
+    const entry = PERMISSIONS[id];
+    capabilities[id] = {
+      kind: entry === undefined ? null : entry.kind,
+      level: Math.min(
+        ...Object.keys(CAPABILITIES)
+          .filter((candidate) => CAPABILITIES[candidate] === id)
+          .map((candidate) => METHOD_LEVELS[candidate] ?? 1),
+      ),
+      privileged: PRIVILEGED.has(id),
+    };
+  }
+
+  const models = {};
+  for (const model of Object.keys(modelCaps).sort()) {
+    const caps = modelCaps[model];
+    const levels = Object.keys(CAPABILITIES)
+      .filter((method) => CAPABILITIES[method] === caps.read || CAPABILITIES[method] === caps.write)
+      .map((method) => METHOD_LEVELS[method] ?? 1);
+    models[model] = {
+      level: levels.length === 0 ? 1 : Math.min(...levels),
+      read: caps.read,
+      write: caps.write,
+    };
+  }
+
+  const events = {};
+  for (const name of Object.keys(EVENTS).sort()) {
+    events[name] = { kinds: EVENTS[name].kinds, level: EVENTS[name].level };
+  }
+
+  const mirrors = {};
+  for (const name of Object.keys(MIRRORS).sort()) {
+    mirrors[name] = { kinds: MIRRORS[name].kinds, level: MIRRORS[name].level };
+  }
+
+  const limits = {};
+  for (const name of LIMIT_NAMES) {
+    if (typeof api[name] === "number") limits[name] = api[name];
+  }
+
+  return {
+    API_FLOOR,
+    API_LEVEL,
+    capabilities,
+    events,
+    limits,
+    methods,
+    mirrors,
+    models,
   };
+};
+
+/** The part of a surface at levels up to and including `level`, in the same shape. */
+const snapshotAt = (surface, level) => ({
+  API_FLOOR: surface.API_FLOOR,
+  API_LEVEL: level,
+  capabilities: Object.fromEntries(Object.entries(surface.capabilities).filter(([, entry]) => entry.level <= level)),
+  events: Object.fromEntries(Object.entries(surface.events).filter(([, entry]) => entry.level <= level)),
+  limits: surface.limits,
+  methods: Object.fromEntries(Object.entries(surface.methods).filter(([, entry]) => entry.level <= level)),
+  mirrors: Object.fromEntries(Object.entries(surface.mirrors).filter(([, entry]) => entry.level <= level)),
+  models: Object.fromEntries(Object.entries(surface.models).filter(([, entry]) => entry.level <= level)),
+});
+
+/** The differences between a released level's snapshot and the current surface at that level. */
+const snapshotProblems = (surface, level, saved) => {
+  const expected = snapshotAt(surface, level);
+  if (JSON.stringify(stableKeys(expected)) === JSON.stringify(stableKeys(saved))) return [];
+  const problems = [];
+  for (const section of ["API_FLOOR", "API_LEVEL", "capabilities", "events", "limits", "methods", "mirrors", "models"]) {
+    const want = expected[section];
+    const have = saved[section];
+    if (JSON.stringify(stableKeys(want)) === JSON.stringify(stableKeys(have))) continue;
+    if (typeof want !== "object" || want === null || typeof have !== "object" || have === null) {
+      problems.push(section + " changed");
+      continue;
+    }
+    const added = Object.keys(want).filter((key) => !(key in have));
+    const removed = Object.keys(have).filter((key) => !(key in want));
+    const changed = Object.keys(want).filter(
+      (key) => key in have && JSON.stringify(stableKeys(want[key])) !== JSON.stringify(stableKeys(have[key])),
+    );
+    const parts = [];
+    if (added.length > 0) parts.push("added " + added.join(", "));
+    if (removed.length > 0) parts.push("removed " + removed.join(", "));
+    if (changed.length > 0) parts.push("changed " + changed.join(", "));
+    problems.push(section + ": " + (parts.length > 0 ? parts.join("; ") : "changed"));
+  }
+  return problems;
+};
+
+const buildReference = (api, permissions, modelCaps) => {
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, LEVELS } = api;
+  const { PERMISSIONS } = permissions;
+  const surface = buildSurface(api, permissions, modelCaps);
+  const methods = Object.keys(CAPABILITIES);
+  const ARGUMENTS = buildArguments(api);
 
   const permissionOf = (id) => {
     if (id === null) return "None";
     const entry = PERMISSIONS[id];
     if (entry === undefined) return "`" + id + "`";
-    const kind =
-      entry.kind === "install"
-        ? "install; allowed at install, not prompted"
-        : "asked; prompted the first time it is needed";
+    const kind = entry.kind === "install" ? "install; allowed at install, not prompted" : "asked; prompted the first time it is needed";
     return "`" + entry.id + "` — " + entry.name + " (" + kind + ")";
   };
 
   const argumentsOf = (method) => ARGUMENTS[method] ?? "Takes no arguments.";
   const answerOf = (method) => ANSWERS[method] ?? "`null`.";
-
-  const methods = Object.keys(CAPABILITIES);
-
-  const groups = [
-    {
-      namespace: "app",
-      title: "app",
-      kinds:
-        "Every kind may call these, lock screens, homes and keyboards included.",
-      methods: methods.filter((method) => namespaceOf(method) === "app"),
-    },
-    {
-      namespace: "apps",
-      title: "apps",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
-      methods: methods.filter((method) => namespaceOf(method) === "apps"),
-    },
-    {
-      namespace: "system",
-      title: "system",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
-      methods: methods.filter((method) => namespaceOf(method) === "system"),
-    },
-    {
-      namespace: "notify",
-      title: "notify",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
-      methods: methods.filter((method) => namespaceOf(method) === "notify"),
-    },
-    {
-      namespace: "lock.*",
-      title: "lock.*",
-      kinds: "Only a `lockscreen` package.",
-      methods: methods.filter((method) => namespaceOf(method) === "lock"),
-    },
-    {
-      namespace: "home.*",
-      title: "home.*",
-      kinds: "Only a `home` package.",
-      methods: methods.filter((method) => namespaceOf(method) === "home"),
-    },
-    {
-      namespace: "keyboard.*",
-      title: "keyboard.*",
-      kinds: "Only a `keyboard` package.",
-      methods: methods.filter((method) => namespaceOf(method) === "keyboard"),
-    },
-    {
-      namespace: "camera.*",
-      title: "camera.*",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
-      methods: methods.filter((method) => namespaceOf(method) === "camera"),
-    },
-    {
-      namespace: "photos.*",
-      title: "photos.*",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
-      methods: methods.filter((method) => namespaceOf(method) === "photos"),
-    },
-    {
-      namespace: "files.*",
-      title: "files.*",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
-      methods: methods.filter((method) => namespaceOf(method) === "files"),
-    },
-    {
-      namespace: "stores",
-      title: "stores",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities (today `photo` with `photos:read` and `photos:write`).",
-      methods: methods.filter((method) => namespaceOf(method) === "stores"),
-    },
-    {
-      namespace: "terminal.*",
-      title: "terminal.*",
-      kinds:
-        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
-      methods: methods.filter((method) => namespaceOf(method) === "terminal"),
-    },
-  ];
+  const sinceOf = (method) => String(METHOD_LEVELS[method] ?? 1);
 
   const lines = [];
   lines.push("<!-- Generated by scripts/host-api-reference; do not edit. -->");
   lines.push("");
-  lines.push("# The host API");
+  lines.push("# The carlOS API");
   lines.push("");
   lines.push(
     "This is the reference for every method an app may call on carlOS, generated from the table the",
-    "host checks (`shell/app/src/lib/host-api.js`) and the one permission table",
-    "(`shell/app/src/lib/permissions.js`). The kinds, the permissions, the arguments and the limits",
-    "come from that code; the answers are described from `ARCHITECTURE.md` and the `host-api`",
-    "controller (`shell/app/src/controllers/host-api.js`).",
+    "host checks (`shell/app/src/lib/host-api.js`), the one permission table",
+    "(`shell/app/src/lib/permissions.js`) and the models a frame may see (`shell/app/src/lib/host-rows.js`).",
+    "The kinds, the levels, the permissions, the arguments and the limits come from that code; the",
+    "answers are described from `ARCHITECTURE.md` and the `host-api` controller",
+    "(`shell/app/src/controllers/host-api.js`). The host API is the carlOS API's name in the code.",
     "",
     "Regenerate it with `node scripts/host-api-reference`. Check that it is current with",
-    "`node scripts/host-api-reference --check`.",
+    "`node scripts/host-api-reference --check`; that check also compares each released level's snapshot",
+    "in `docs/api/levels/` with the surface it served.",
+    "",
+    "The levels and what each added are in [levels.md](levels.md); the promise that a released level",
+    "never changes is in [README.md](README.md).",
     "",
     "`@carlos/host` is the client an app imports: `whenCarlos()` waits for `window.carlos`,",
     "`carlos.ready` is `app.info`, `carlos.can(name)` reads its capabilities,",
     "`carlos.request(method, args)` makes a request, and `carlos.on(name, fn)` hears the occurrences",
-    "carlOS relays. See [making.md](making.md).",
+    "carlOS relays. See [making.md](../apps/making.md).",
     "",
-    "Every method is at the level in its row. An app's record names the lowest level it needs",
-    "(`\"api\": 1`; absent means 1), and carlOS refuses an app that needs a level it does not serve.",
-    "An app may call only the methods up to the level it names: a newer method is refused with",
+    "The Since column is the level a method was added at. An app's record names the lowest level it",
+    "needs (`\"api\": 1`; absent means 1), and carlOS refuses an app that needs a level it does not",
+    "serve. An app may call only the methods up to the level it names: a newer method is refused with",
     "`<name> must name api <n> to use <method>`. The catalogue refuses an app above level " + API_LEVEL + " or",
     "below its floor, level " + API_FLOOR + ".",
   );
 
-  for (const group of groups) {
+  for (const group of GROUPS) {
+    const groupMethods = methods.filter((method) => namespaceOf(method) === group.namespace).sort();
+    if (groupMethods.length === 0) continue;
     lines.push("");
     lines.push("## " + group.title);
     lines.push("");
     lines.push(group.kinds);
     lines.push("");
-    lines.push("| Method | Level | Permission | Arguments | Answers |");
+    lines.push("| Method | Since | Permission | Arguments | Answers |");
     lines.push("|---|---|---|---|---|");
-    for (const method of group.methods) {
+    for (const method of groupMethods) {
       lines.push(
         "| `" +
           method +
           "` | " +
-          String(METHOD_LEVELS[method] ?? 1) +
+          sinceOf(method) +
           " | " +
           permissionOf(CAPABILITIES[method]) +
           " | " +
@@ -282,6 +425,63 @@ const build = (api, permissions) => {
           " |",
       );
     }
+  }
+
+  const eventsByNamespace = {};
+  for (const name of Object.keys(EVENTS).sort()) {
+    const namespace = name.slice(0, name.indexOf("."));
+    (eventsByNamespace[namespace] ??= []).push(name);
+  }
+  lines.push("");
+  lines.push("## Events");
+  lines.push("");
+  lines.push("Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(name, fn)`.");
+  for (const namespace of Object.keys(eventsByNamespace).sort()) {
+    lines.push("");
+    lines.push("### " + namespace);
+    lines.push("");
+    lines.push("| Event | Since | Kinds | Values |");
+    lines.push("|---|---|---|---|");
+    for (const name of eventsByNamespace[namespace]) {
+      const event = EVENTS[name];
+      lines.push("| `" + name + "` | " + event.level + " | " + list(event.kinds) + " | " + event.value + " |");
+    }
+  }
+
+  const mirrorsByNamespace = {};
+  for (const name of Object.keys(MIRRORS).sort()) {
+    const namespace = name.slice(0, name.indexOf("."));
+    (mirrorsByNamespace[namespace] ??= []).push(name);
+  }
+  lines.push("");
+  lines.push("## Mirrored values");
+  lines.push("");
+  lines.push("The values carlOS owns and keeps current; follow one with `follow(name, signal)` from `@carlos/host`.");
+  for (const namespace of Object.keys(mirrorsByNamespace).sort()) {
+    lines.push("");
+    lines.push("### " + namespace);
+    lines.push("");
+    lines.push("| Value | Since | Kinds | Values |");
+    lines.push("|---|---|---|---|");
+    for (const name of mirrorsByNamespace[namespace]) {
+      const mirror = MIRRORS[name];
+      lines.push("| `" + name + "` | " + mirror.level + " | " + list(mirror.kinds) + " | " + mirror.value + " |");
+    }
+  }
+
+  lines.push("");
+  lines.push("## Model rows");
+  lines.push("");
+  lines.push(
+    "An app may read and change the person's data as rows of these models over `stores.request`;",
+    "the shell serves only the models the app's capabilities name and filters them there.",
+    "",
+    "| Model | Since | Read capability | Write capability |",
+    "|---|---|---|---|",
+  );
+  for (const model of Object.keys(surface.models).sort()) {
+    const entry = surface.models[model];
+    lines.push("| `" + model + "` | " + entry.level + " | `" + entry.read + "` | `" + entry.write + "` |");
   }
 
   lines.push("");
@@ -354,39 +554,167 @@ const build = (api, permissions) => {
   return lines.join("\n");
 };
 
+const buildLevels = (api, permissions, modelCaps) => {
+  const { LEVELS } = api;
+  const { PERMISSIONS } = permissions;
+  const surface = buildSurface(api, permissions, modelCaps);
+  const levels = Object.keys(LEVELS).map(Number).sort((a, b) => b - a);
+
+  const lines = [];
+  lines.push("<!-- Generated by scripts/host-api-reference; do not edit. -->");
+  lines.push("");
+  lines.push("# The carlOS API's levels");
+  lines.push("");
+  lines.push(
+    "Each level is a release's promise: it never changes. Additions come only in a new level, and a",
+    "method leaves only by raising the floor, announced a release ahead. The current reference is",
+    "[reference.md](reference.md); the promise is in [README.md](README.md).",
+  );
+
+  for (const level of levels) {
+    const entry = LEVELS[level];
+    lines.push("");
+    lines.push("## Level " + level + " — " + (entry.released === null ? "not released yet" : "carlOS " + entry.released));
+    lines.push("");
+    lines.push(entry.summary);
+    lines.push("");
+
+    const methods = Object.keys(surface.methods).filter((name) => surface.methods[name].level === level).sort();
+    const events = Object.keys(surface.events).filter((name) => surface.events[name].level === level).sort();
+    const mirrors = Object.keys(surface.mirrors).filter((name) => surface.mirrors[name].level === level).sort();
+    const models = Object.keys(surface.models).filter((name) => surface.models[name].level === level).sort();
+    const capabilities = Object.keys(surface.capabilities).filter((name) => surface.capabilities[name].level === level).sort();
+
+    lines.push("Added:");
+    lines.push("");
+    lines.push("- Methods: " + (methods.length > 0 ? list(methods) : "none") + ".");
+    lines.push("- Events: " + (events.length > 0 ? list(events) : "none") + ".");
+    lines.push("- Mirrored values: " + (mirrors.length > 0 ? list(mirrors) : "none") + ".");
+    lines.push("- Models: " + (models.length > 0 ? list(models) : "none") + ".");
+    const capabilityWords = capabilities.map((name) => {
+      const cap = surface.capabilities[name];
+      const permission = PERMISSIONS[name];
+      const kind = permission === undefined ? "" : " (" + permission.kind + (cap.privileged ? ", privileged" : "") + ")";
+      return "`" + name + "`" + kind;
+    });
+    lines.push("- Capabilities: " + (capabilityWords.length > 0 ? capabilityWords.join(", ") : "none") + ".");
+  }
+  lines.push("");
+  return lines.join("\n");
+};
+
+/** One released level's snapshot, as docs/api/levels/<n>.json holds it. */
+const buildSnapshot = (api, permissions, modelCaps, level) =>
+  snapshotAt(buildSurface(api, permissions, modelCaps), level);
+
+const readJson = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+};
+
 const main = async () => {
-  const [api, permissions] = await Promise.all([
+  const [api, permissions, hostRows] = await Promise.all([
     importModule(hostApiPath),
     importModule(permissionsPath),
+    importModule(hostRowsPath),
   ]);
-  const text = build(api, permissions);
+  const modelCaps = hostRows.MODEL_CAPS;
+  const surface = buildSurface(api, permissions, modelCaps);
+  const reference = buildReference(api, permissions, modelCaps);
+  const levels = buildLevels(api, permissions, modelCaps);
+  const current = json(surface);
+
   const check = process.argv.includes("--check");
+  const freeze = process.argv.includes("--freeze");
   const stdout = process.argv.includes("--stdout");
 
   if (stdout) {
-    process.stdout.write(text);
+    process.stdout.write(reference);
     return;
   }
+
+  const released = Object.keys(api.LEVELS)
+    .map(Number)
+    .filter((level) => api.LEVELS[level].released !== null)
+    .sort((a, b) => a - b);
 
   if (check) {
-    let current = "";
-    try {
-      current = fs.readFileSync(outputPath, "utf8");
-    } catch {
-      current = "";
+    let failed = false;
+    for (const [file, text] of [
+      [referencePath, reference],
+      [levelsPath, levels],
+      [currentPath, current],
+    ]) {
+      let onDisk = "";
+      try {
+        onDisk = fs.readFileSync(file, "utf8");
+      } catch {
+        onDisk = "";
+      }
+      if (onDisk !== text) {
+        console.error(path.relative(root, file) + " is out of date; run node scripts/host-api-reference");
+        failed = true;
+      }
     }
-    if (current !== text) {
-      console.error("docs/apps/host-api.md is out of date; run node scripts/host-api-reference");
-      process.exitCode = 1;
+    for (const level of released) {
+      const file = path.join(snapshotsDir, level + ".json");
+      const saved = readJson(file);
+      if (saved === null) {
+        console.error(
+          "level " + level + " is released but has no snapshot; run node scripts/host-api-reference --freeze",
+        );
+        failed = true;
+        continue;
+      }
+      const problems = snapshotProblems(surface, level, saved);
+      if (problems.length > 0) {
+        console.error(
+          "level " + level + " changed after release (" + path.relative(root, file) + "): " + problems.join("; "),
+        );
+        failed = true;
+      }
+    }
+    if (failed) process.exitCode = 1;
+    return;
+  }
+
+  if (freeze) {
+    fs.mkdirSync(docsDir, { recursive: true });
+    fs.writeFileSync(referencePath, reference);
+    fs.writeFileSync(levelsPath, levels);
+    fs.writeFileSync(currentPath, current);
+    fs.mkdirSync(snapshotsDir, { recursive: true });
+    for (const level of released) {
+      const file = path.join(snapshotsDir, level + ".json");
+      if (fs.existsSync(file)) continue;
+      fs.writeFileSync(file, json(buildSnapshot(api, permissions, modelCaps, level)));
+      console.log("wrote " + path.relative(root, file));
     }
     return;
   }
 
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, text);
+  fs.mkdirSync(docsDir, { recursive: true });
+  fs.writeFileSync(referencePath, reference);
+  fs.writeFileSync(levelsPath, levels);
+  fs.writeFileSync(currentPath, current);
 };
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = {
+  buildLevels,
+  buildReference,
+  buildSnapshot,
+  buildSurface,
+  snapshotAt,
+  snapshotProblems,
+  stableKeys,
+};

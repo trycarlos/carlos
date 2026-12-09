@@ -257,7 +257,7 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   it through `Intl` (`src/lib/locale.js`). `test/locales.test.js` keeps both languages' keys and
   holes the same, and the check `carlos-os/view-control-names` that every control has a name.
 - **The permission broker** (`src/lib/permissions.js`, the `permissions` controller;
-  [`docs/permissions.md`](docs/permissions.md)) answers every request an app makes, the host API's
+  [`docs/permissions.md`](docs/permissions.md)) answers every request an app makes, the carlOS API's
   capabilities and a frame's web permissions alike, by one rule: a permission carlOS does not offer,
   a component asking, another origin inside an app's frame, or an app not declaring it in `uses`
   is refused; what the person allowed or refused is kept on the installed app (`granted`,
@@ -288,7 +288,7 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 
 Every app is one record, `App` in `shell/contract.ts` and `app.json` in `apps/` (`apps/README.md`
 has its fields): its kind, name, icon, colour, layouts, entry, adapter, what it uses, its version,
-and for a bundle the lowest app API level it needs (`api`). `system` marks carlOS's own apps: the
+and for a bundle the lowest carlOS API level it needs (`api`). `system` marks carlOS's own apps: the
 shell refuses to open or install an app that needs a newer level than it serves, and only a system
 app may use a privileged capability. `Installed` adds what the person chose: what it was allowed and refused of `uses`, a tile on Start, notifications.
 
@@ -322,13 +322,14 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `apps/<id>/<version>/` in the state folder and points `apps/<id>/current` at it, keeping the
   previous version; the backend serves it at `http://<id>.apps.localhost:8471/`, and the page opens
   it in its own window and partition like a site. `apps/README.md` has how to make one.
-- **The host API.** A Light app or a look speaks `@lightstart/rpc` with carlOS on
+- **The carlOS API.** In the code it is the host API; its home is [`docs/api/`](docs/api/), with the
+  reference, the levels and the frozen snapshots. A Light app or a look speaks `@lightstart/rpc` with carlOS on
   `window.carlos.port`, and `window.carlos` keeps `present`, `ready` (its name, version and granted
   capabilities), `can`, `request(method, args)` and `on(name, fn)` over it (`@carlos/host` is the
   client the apps import). The page (`src/lib/host-api.js`, the `host-api` controller) gives each
   frame a session: a `Port` over the frame's carrier (a controlled frame's console line, checked
   against a per-frame token the app cannot read, and `executeScript` back; a tab's iframe's
-  events), with one serve table of the host's methods, each behind the arguments' checks and its
+  events), with one serve table of the API's methods, each behind the arguments' checks and its
   capability, which the permission broker decides (it may ask the person). The values a frame follows are mirrors the
   shell owns (`system.battery`, the lock's and the home's values below), the occurrences relayed
   events. Every frame view (an app's window, a Browser tab, a component's frame) attaches a frame the same way (`attachFrame`). The methods:
@@ -389,7 +390,7 @@ model, proposed in [`docs/components.md`](docs/components.md), with its own orde
    and the home's blocks checked on the device; the unlock as one movement when the lock and the
    home are both Mustache (design/mobile HomeMustacheOpen); the tiles as a home package too; the
    Store leaves lock screens and homes out (they are chosen in Settings).
-2. **More of the host API.** Files in an app's own folder (`files:own`), contacts, the person's
+2. **More of the carlOS API.** Files in an app's own folder (`files:own`), contacts, the person's
    pictures, location, each a permission of the broker's table; a source of position for the
    frames (the GPS through ModemManager or GeoClue).
 3. **Versions and updates.** The catalogue's first signature committed (`apps/catalogue.json.sig`,

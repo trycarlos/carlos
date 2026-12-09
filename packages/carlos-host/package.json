@@ -1,11 +1,14 @@
 {
   "name": "@carlos/host",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "type": "module",
   "private": true,
-  "description": "carlOS's host API as a look package sees it: the client carlOS injects, waited for; the values it pushes, followed into signals; a stand-in outside the shell.",
+  "description": "The carlOS API as a look package or a Light app reaches it: the client carlOS injects, waited for; the values it pushes, followed into signals; a stand-in outside the shell.",
   "exports": {
-    ".": "./index.js",
+    ".": {
+      "types": "./api.d.ts",
+      "default": "./index.js"
+    },
     "./dev": "./dev.js",
     "./stores": "./stores.js"
   },
@@ -17,5 +20,6 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js"
-  }
+  },
+  "types": "./api.d.ts"
 }

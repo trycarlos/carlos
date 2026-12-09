@@ -28,6 +28,22 @@ export const API_LEVEL = 2;
 export const API_FLOOR = 1;
 
 /**
+ * The carlOS API levels: the release each came with and what it added. A level that has shipped
+ * never changes; `released` is null for the level still being added to.
+ * @type {Readonly<Record<number, { released: string | null, summary: string }>>}
+ */
+export const LEVELS = Object.freeze({
+  1: Object.freeze({
+    released: "0.3.5",
+    summary: "The app's info, battery and network, notifications, the lock, home and keyboard contracts.",
+  }),
+  2: Object.freeze({
+    released: null,
+    summary: "Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed.",
+  }),
+});
+
+/**
  * Every method an app may call, and the capability it needs from the app's `granted` list
  * (null when it needs none).
  * @type {Readonly<Record<string, string | null>>}

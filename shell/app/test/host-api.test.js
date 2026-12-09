@@ -15,6 +15,7 @@ import {
   MAX_PHOTO_NAMES,
   MAX_PATH,
   MAX_FILE_NAME,
+  LEVELS,
   METHOD_LEVELS,
   argumentError,
   capabilityOf,
@@ -209,6 +210,17 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(refusal({ name: "Notes", api: 1 }, "notify", levels), "Notes must name api 2 to use notify");
     assert.equal(refusal({ name: "Notes", api: 2 }, "notify", levels), null);
     assert.equal(refusal({ name: "Notes" }, "notify"), null, "an app that names no level is level 1");
+  });
+
+  it("names a level for every method, and only the highest may be unreleased", () => {
+    for (const method of Object.keys(METHOD_LEVELS)) {
+      assert.equal(typeof LEVELS[levelOf(method)], "object", "no entry for " + method + "'s level");
+    }
+    const keys = Object.keys(LEVELS).map(Number);
+    assert.equal(Math.max(...keys), API_LEVEL, "API_LEVEL is the highest key");
+    const unreleased = keys.filter((level) => LEVELS[level].released === null);
+    assert.ok(unreleased.length <= 1, "at most one level is unreleased");
+    for (const level of unreleased) assert.equal(level, API_LEVEL, "only the highest level may be unreleased");
   });
 
   it("leaves capabilities to the broker and refuses an unknown method in plain words", () => {

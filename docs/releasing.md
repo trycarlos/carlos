@@ -26,6 +26,16 @@ carlOS's own version is the `carlos` package's `pkgver` in
 The tag is annotated (`git tag -a vX.Y.Z -m "carlOS X.Y.Z"`), sits on the release commit (the one
 that sets `pkgver`), and is pushed with the commit.
 
+## The carlOS API's level
+
+A release publishes an API level. Before a release, set the unreleased level's `released` in
+`LEVELS` (`shell/app/src/lib/host-api.js`) to the version, run
+`node scripts/host-api-reference --freeze`, and commit the snapshot it writes in
+`docs/api/levels/<n>.json` with the frozen reference and changelog. The next additions start a new
+level: raise `API_LEVEL`, add its `LEVELS` entry with `released: null`, and add its methods, events,
+mirrored values, models and capabilities to the tables. A released level never changes; the check
+refuses a new surface at or below a frozen level.
+
 ## Channels
 
 A release goes to **testing** first. It is promoted to **stable** only after it has been on a phone

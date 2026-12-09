@@ -1,0 +1,156 @@
+/**
+ * The carlOS API as @carlos/host types it. A method's name is the key of `CarlosRequest`, with its
+ * argument tuple and its answer; an event's name is the key of `CarlosEvent`, with the value carlOS
+ * sends. The package's major version is the carlOS API level it covers.
+ */
+
+import type { MirrorSignal, Port } from "@lightstart/rpc";
+
+export interface AppInfo {
+  id: string;
+  name: string;
+  version: string;
+  capabilities: string[];
+  api: number;
+  served: number;
+  window: string;
+  resumed: boolean;
+}
+
+export interface Line {
+  kind: string;
+  label: string;
+  text: string;
+  detail: string;
+}
+
+export interface Music {
+  title: string;
+  artist: string;
+  playing: boolean;
+  position: number;
+  duration: number;
+  at: number;
+}
+
+export interface Theme {
+  id: string;
+  name: string;
+  ground: string;
+  ink: string;
+  inkDim: string;
+  accent: string;
+  font: string;
+  fontUrl: string;
+}
+
+export interface CameraList {
+  current: string;
+  cameras: Array<{ id: string; label: string }>;
+}
+
+export interface Place {
+  id: string;
+  name: string;
+  path: string;
+}
+
+export interface Listing {
+  path: string;
+  entries: Array<{ name: string; kind: string; size: number; modified: number; type: string }>;
+}
+
+export interface Storage {
+  total: number;
+  free: number;
+}
+
+export interface StoreAnswer {
+  kind: "response";
+  id: string;
+  ok: boolean;
+  value?: unknown;
+  error?: unknown;
+}
+
+export interface CarlosRequest {
+  "app.info": { args: []; answer: AppInfo };
+  "apps.open": { args: [id: string, route?: string]; answer: null };
+  "system.battery": { args: []; answer: { present: boolean; level: number; charging: boolean } };
+  "system.network": { args: []; answer: { online: boolean; wifi: unknown; cell: unknown } };
+  "notify": { args: [{ title: string; body?: string }]; answer: null };
+  "lock.info": { args: []; answer: unknown };
+  "lock.lines": { args: []; answer: Line[] };
+  "lock.glance": { args: []; answer: unknown };
+  "lock.unlock": { args: []; answer: "open" | "pin" };
+  "lock.opened": { args: []; answer: null };
+  "lock.shown": { args: []; answer: null };
+  "lock.music": { args: []; answer: Music | null };
+  "lock.music.toggle": { args: []; answer: Music | null };
+  "lock.music.next": { args: []; answer: Music | null };
+  "lock.music.previous": { args: []; answer: Music | null };
+  "home.info": { args: []; answer: unknown };
+  "home.lines": { args: []; answer: Line[] };
+  "home.apps": { args: []; answer: unknown };
+  "home.music": { args: []; answer: Music | null };
+  "home.music.toggle": { args: []; answer: Music | null };
+  "home.music.next": { args: []; answer: Music | null };
+  "home.music.previous": { args: []; answer: Music | null };
+  "home.open": { args: [id: string]; answer: null };
+  "home.search": { args: []; answer: null };
+  "home.shown": { args: []; answer: null };
+  "keyboard.info": { args: []; answer: unknown };
+  "keyboard.field": { args: []; answer: unknown };
+  "keyboard.type": { args: [text: string]; answer: null };
+  "keyboard.key": { args: [key: "Backspace" | "Enter" | "ArrowLeft" | "ArrowRight"]; answer: null };
+  "keyboard.height": { args: [height: number]; answer: null };
+  "keyboard.shown": { args: []; answer: null };
+  "terminal.status": { args: []; answer: { available: boolean; mode: "vm" | "direct" | "none" } };
+  "terminal.open": { args: [cols: number, rows: number]; answer: string };
+  "terminal.attach": { args: [id: string]; answer: boolean };
+  "terminal.write": { args: [id: string, data: string]; answer: null };
+  "terminal.resize": { args: [id: string, cols: number, rows: number]; answer: null };
+  "terminal.close": { args: [id: string]; answer: null };
+  "camera.list": { args: []; answer: CameraList };
+  "camera.select": { args: [id: string]; answer: CameraList };
+  "camera.viewfinder": { args: []; answer: string };
+  "camera.take": { args: []; answer: { path: string; preview: string } };
+  "photos.scan": { args: []; answer: null };
+  "photos.thumbs": { args: [names: string[]]; answer: Array<{ name: string; data: string }> };
+  "photos.view": { args: [name: string]; answer: string };
+  "photos.delete": { args: [name: string]; answer: null };
+  "files.places": { args: []; answer: Place[] };
+  "files.list": { args: [path: string]; answer: Listing };
+  "files.makeDir": { args: [path: string]; answer: Listing };
+  "files.rename": { args: [path: string, name: string]; answer: Listing };
+  "files.remove": { args: [path: string]; answer: Listing };
+  "files.storage": { args: []; answer: Storage };
+  "stores.request": { args: [frame: unknown]; answer: StoreAnswer };
+}
+
+export type CarlosMethod = keyof CarlosRequest;
+
+export interface CarlosEvent {
+  "lock.pin": unknown;
+  "lock.wake": null;
+  "terminal.data": { id: string; data: string };
+  "terminal.exit": { id: string; status: number };
+  "stores.event": { model: string; action: string; row: unknown };
+}
+
+export type CarlosEventName = keyof CarlosEvent;
+
+export interface Carlos {
+  present: boolean;
+  ready: Promise<AppInfo>;
+  can(name: string): boolean;
+  request<M extends CarlosMethod>(method: M, args?: CarlosRequest[M]["args"]): Promise<CarlosRequest[M]["answer"]>;
+  on<E extends CarlosEventName>(name: E, fn: (value: CarlosEvent[E]) => void): () => void;
+  port: Port;
+}
+
+export function whenCarlos(waitMs?: number): Promise<Carlos | null>;
+export function follow(name: string, signal: MirrorSignal<unknown>, check?: (value: unknown) => boolean): () => void;
+export function isLines(value: unknown): value is Line[];
+export function isMusic(value: unknown): value is Music;
+export function lightThemeOf(theme: Theme): unknown;

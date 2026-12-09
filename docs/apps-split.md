@@ -11,7 +11,7 @@ person replaces (the lock, the home, the keyboard).
 - [What it costs and what it gains](#what-it-costs-and-what-it-gains)
 - [Four layers](#four-layers)
 - [Each app's verdict](#each-apps-verdict)
-- [The app API](#the-app-api)
+- [The carlOS API](#the-carlos-api)
 - [Trust: system apps](#trust-system-apps)
 - [Memory: apps that sleep](#memory-apps-that-sleep)
 - [Versions and updates](#versions-and-updates)
@@ -35,12 +35,12 @@ carlOS runs two kinds of app in two different ways.
   `@carlos/models`), with no permission between them and the system.
 - **Every other app** (Notes, the sites, the lock screens, the home, the keyboard packages) is a
   bundle or a site on an origin of its own, in a controlled frame with a partition of its own,
-  speaking the host API (`@carlos/host` over `@lightstart/rpc`) with the permission broker
+  speaking the carlOS API (`@carlos/host` over `@lightstart/rpc`) with the permission broker
   deciding each call. A bundle carries its version in `files.json`, is checked against the signed
   catalogue, and keeps its previous version.
 
 So carlOS's own apps use none of what it asks of everyone else, a fault in one of them is a fault
-in the shell, they update only with the whole `carlos` package, and the host API is exercised only
+in the shell, they update only with the whole `carlos` package, and the carlOS API is exercised only
 by the apps carlOS did not write.
 
 ## What it costs and what it gains
@@ -86,7 +86,7 @@ Three findings shape the rest:
 3. **Components** ([`docs/components.md`](components.md)): parts of the shell a person replaces
    with a package, drawn in a frame or in the page as that document decides.
 4. **Apps**: everything a person opens from Start, each its own bundle, frame, partition and
-   version, reaching the system only through the app API.
+   version, reaching the system only through the carlOS API.
 
 ## Each app's verdict
 
@@ -115,9 +115,9 @@ with the person on 2026-12-08.
 What leaves the page if every "move" and "split" lands: roughly 11,000 lines, a quarter of the
 page, with their share of the 1.03 MB script and the 5 MB heap.
 
-## The app API
+## The carlOS API
 
-The host API grows from what the looks and Notes use into the API carlOS's own apps are written
+The carlOS API grows from what the looks and Notes use into the API carlOS's own apps are written
 against, nothing private beside it.
 
 - **One version for the whole API.** `app.json` names the range it speaks (`"api": "^2"`), as a
@@ -164,14 +164,14 @@ to keep and nothing a person notices but a moment's start.
 | The state | Its home in Light | Survives sleep |
 |---|---|---|
 | Where the person is (the screen, the item open, a tab of the app) | the route: the router's path and query | yes: the shell keeps each window's address and starts the frame at it |
-| The data (a task, a contact, a note) | models: the system's rows over the app API, or the app's own stores in its partition | yes |
+| The data (a task, a contact, a note) | models: the system's rows over the carlOS API, or the app's own stores in its partition | yes |
 | What is under way and not saved (a draft, a selection, an open sheet, the scroll, a search typed) | a controller prop with a `sync` binding to `resume` (below) | yes |
 | What follows from the rest (a filtered list, a count) | `computed` | rebuilt |
 | What the controller holds for itself (a timer, a resource, a socket) | a member, made in `connected()` and given back with `$own` | rebuilt |
 
 - **`resume`, one new sync adapter.** Light's `"session"` adapter will not do: sessionStorage
   belongs to the frame, and a new frame starts with an empty one. `resume` keeps a prop in the
-  app's own storage under the window's key (the host API gives it with `app.info`), written as it
+  app's own storage under the window's key (the carlOS API gives it with `app.info`), written as it
   changes, so even a frame the kernel kills without warning comes back as it was; a window the
   person closes takes its keys with it. It is Light's, so any Light app sleeps the same way.
 - **A rule that holds it**: a prop with no `sync` and no `computed` is state lost in sleep. A Light
@@ -217,7 +217,7 @@ and memory, a declaration of the data it uses. carlOS's apps get the same, its o
 with one check run in three places: by the developer (`apps/check <folder>`), by the catalogue's
 build (`apps/catalogue.py` refuses an app that fails), and shown in the Store on the app's page.
 
-- **API level.** An app names the lowest level of the app API it needs (`"api": 1`); carlOS
+- **API level.** An app names the lowest level of the carlOS API it needs (`"api": 1`); carlOS
   refuses one that needs a newer level than it serves, and the app may call only the methods of
   the levels it names (a method from a newer level is refused with the level to name), so the
   declaration stays true. The catalogue refuses a level below its floor, raised a release's
@@ -227,7 +227,7 @@ build (`apps/catalogue.py` refuses an app that fails), and shown in the Store on
   (`confineToOrigin`).
 - **The bundle**: `files.json` true to its bytes, a version newer than the published one, its size
   under a budget (Light is about 160 KB of it).
-- **Sleep, the pre-launch report**: the app opened in headless Chromium through the host API's
+- **Sleep, the pre-launch report**: the app opened in headless Chromium through the carlOS API's
   stand-in, each route visited, left mid-task, removed, started again at its address, and its
   screen compared; errors in the console fail it.
 - **Vitals**: its start and its memory against budgets from the phone's numbers above, measured

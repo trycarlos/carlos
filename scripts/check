@@ -76,7 +76,7 @@ begin "packages/carlos-ui: tests"
 begin "scripts/release: pure parts"
 sh scripts/release.test.sh || fail
 
-begin "docs/apps/host-api.md: up to date with the host's tables"
+begin "docs/api: up to date with the host's tables, and every released level frozen"
 node scripts/host-api-reference --check || fail
 node --test scripts/host-api-reference.test.mjs || fail
 

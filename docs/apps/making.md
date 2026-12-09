@@ -129,7 +129,8 @@ For the values carlOS mirrors, `follow(name, signal, check?)` keeps a signal on 
 `installDevCarlos({ id, name, answers })` is the stand-in that answers as carlOS would.
 
 Every method, its permission, its arguments, its answers and its errors are in
-[host-api.md](host-api.md).
+[the carlOS API's reference](../api/reference.md). Its levels are in
+[levels.md](../api/levels.md): a record's `api` is the lowest level the app needs.
 
 ## A lock screen, a home or a keyboard
 

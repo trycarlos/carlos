@@ -2,7 +2,7 @@
 
 An app on carlOS is one record, `app.json`, and what that record names: a website, a bundle of
 files, or a package that fills a part of the system. It runs in a frame of its own, with its own
-storage, and asks carlOS for what it needs through the host API. This guide is for people who make
+storage, and asks carlOS for what it needs through the carlOS API. This guide is for people who make
 one.
 
 ## Contents
@@ -10,7 +10,7 @@ one.
 - [Kinds of app](#kinds-of-app)
 - [Which to choose](#which-to-choose)
 - [The guide](#the-guide)
-- [The host API](#the-host-api)
+- [The carlOS API](#the-carlos-api)
 - [The template](#the-template)
 
 ## Kinds of app
@@ -25,14 +25,14 @@ one.
 | `keyboard` | A keyboard: a layout the page draws, or its own page in a frame. | The catalogue, or carlOS itself |
 
 `lockscreen`, `home` and `keyboard` are components: they fill one slot of the system, and may call
-only their own part of the host API. [docs/components.md](../components.md) is their model.
+only their own part of the carlOS API. [docs/components.md](../components.md) is their model.
 
 ## Which to choose
 
 - **The site already works on a phone**: make a `site` or a `pwa`. Add an adapter only for the
   layout, and only when the site's own layout does not fit.
 - **You are writing the app**: make a `light` app from the [template](../../apps/template/). It runs
-  at its own origin, keeps its own storage and asks through the host API.
+  at its own origin, keeps its own storage and asks through the carlOS API.
 - **You are replacing the lock screen, the home or the keyboard**: make a package of that kind.
   Start from a real one: [lock-glance](../../apps/lock-glance/),
   [home-mustache](../../apps/home-mustache/) or [keyboard-abnt2](../../apps/keyboard-abnt2/).
@@ -45,10 +45,12 @@ only their own part of the host API. [docs/components.md](../components.md) is t
 - [Publishing an app](publishing.md): the catalogue as a pull request, what reviewers check,
   versions and signing.
 
-## The host API
+## The carlOS API
 
 Every method an app may call, its permission, its arguments, its answers and its errors are in
-[host-api.md](host-api.md). That file is generated from the tables the host checks; do not edit it.
+[the reference](../api/reference.md), with [its levels](../api/levels.md) and
+[the promise](../api/README.md). The reference is generated from the tables the host checks; do not
+edit it. An app's `api` names the lowest level it needs.
 
 ## The template
 

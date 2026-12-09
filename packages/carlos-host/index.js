@@ -31,8 +31,8 @@ import { client, mirror, relay } from "@lightstart/rpc";
 /** @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme */
 /** @typedef {{ title: string, artist: string, playing: boolean, position: number, duration: number, at: number }} Music */
 
-/** The occurrences carlOS reports to a lock screen, relayed rather than mirrored. */
-const RELAYED = ["lock.pin", "lock.wake"];
+/** The occurrences carlOS reports to an app, relayed rather than mirrored. */
+const RELAYED = ["lock.pin", "lock.wake", "terminal.data", "terminal.exit", "stores.event"];
 
 /** The shape each mirrored value must have before it reaches a signal. @type {Record<string, (value: unknown) => boolean>} */
 const CHECKS = {
