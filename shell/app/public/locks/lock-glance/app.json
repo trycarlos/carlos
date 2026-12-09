@@ -15,8 +15,7 @@
     "Lock screens"
   ],
   "layouts": [
-    "phone",
-    "desktop"
+    "phone"
   ],
   "entry": "bundle/",
   "window": null,
@@ -27,6 +26,6 @@
     "preview": "preview.png"
   },
   "uses": [],
-  "version": "1.0.2",
+  "version": "1.0.3",
   "tested": []
 }

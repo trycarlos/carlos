@@ -49,4 +49,4 @@ if (dev !== null)
     },
   });
 
-export default defineApp({ name: "lock-mustache", host: "web", base: "/", scheme: "dark", root: "lock-root", theme: lightThemeOf(COBALT) });
+export default defineApp({ name: "lock-mustache", host: "web", base: "/", scheme: "dark", root: "lock-root", theme: /** @type {import("@lightstart/light/theme").ThemeData} */ (lightThemeOf(COBALT)) });

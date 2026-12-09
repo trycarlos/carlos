@@ -14,6 +14,33 @@ export const PULL = 24;
 export const MARK_WIDTH = 76;
 
 /**
+ * The machine the lock draws for, from what carlOS sends; one that says nothing keeps the phone's
+ * face, as it had before carlOS knew the difference.
+ * @param {unknown} value
+ * @returns {"phone" | "desktop"}
+ */
+export const modeOf = (value) => (value === "desktop" ? "desktop" : "phone");
+
+/**
+ * The face a mode picks.
+ * @param {"phone" | "desktop"} mode
+ * @returns {"lock-face" | "lock-face-desktop"}
+ */
+export const faceOf = (mode) => (mode === "desktop" ? "lock-face-desktop" : "lock-face");
+
+/**
+ * Whether a key raises the desktop face: any key but Tab and the modifiers, and none typed into a
+ * music control.
+ * @param {string} key
+ * @param {{ defaultPrevented?: boolean, inControls?: boolean }} [options]
+ * @returns {boolean}
+ */
+export const unlockKey = (key, options = {}) => {
+  if (options.defaultPrevented === true || options.inControls === true) return false;
+  return !["Tab", "Shift", "Control", "Alt", "Meta"].includes(key);
+};
+
+/**
  * The hours and the minutes, stacked: ["14", "32"].
  * @param {Date} date
  * @param {"en" | "pt"} [language]

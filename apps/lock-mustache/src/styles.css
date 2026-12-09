@@ -24,7 +24,8 @@ body {
   touch-action: none;
 }
 lock-root,
-lock-face {
+lock-face,
+lock-face-desktop {
   display: block;
   height: 100%;
 }
@@ -237,5 +238,169 @@ lock-face {
   :where(lock-face, lock-face *).mu-hint,
   :where(lock-face, lock-face *).mu-lock {
     transition: none;
+  }
+}
+
+/* The desktop face: Windows 10's lock in Mustache's look, the time at the bottom left. */
+:where(lock-face-desktop, lock-face-desktop *).fd {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 64px;
+  background: var(--canvas-background);
+  color: var(--text-color);
+  transition: transform 250ms ease-in, opacity 250ms ease-in;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd.raised {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-brand {
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.85;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-mark {
+  display: block;
+  fill: currentColor;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 720px;
+  margin-top: -4vh;
+  text-align: center;
+}
+/* The hour is the page: very large and thin, its figures of one width so it does not shift as the
+   minutes turn, the colon lighter and raised to the figures' middle. The day sits under it small,
+   in spaced capitals, a caption to the hour. */
+:where(lock-face-desktop, lock-face-desktop *).fd-time {
+  display: flex;
+  align-items: baseline;
+  font: 200 clamp(120px, 17vw, 240px)/0.9 var(--font-family-base);
+  letter-spacing: -0.04em;
+  font-feature-settings: "tnum", "lnum";
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-colon {
+  margin: 0 0.02em;
+  opacity: 0.45;
+  transform: translateY(-0.06em);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-date {
+  margin-top: 28px;
+  font: 500 15px/1.3 var(--font-family-base);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-glance {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 10px 16px;
+  margin: 56px 0 0;
+  align-items: baseline;
+  text-align: left;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-glance dt {
+  font: 600 11px/1.5 var(--font-family-base);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-glance dd {
+  margin: 0;
+  font: 400 16px/1.4 var(--font-family-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-glance dd small {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-music {
+  margin-top: 32px;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-song {
+  font: 400 16px/1.4 var(--font-family-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-song small {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 320px;
+  margin-top: 10px;
+  font: 400 13px/1 var(--font-family-base);
+  color: var(--text-secondary);
+  font-feature-settings: "tnum";
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-progress .line {
+  flex: 1;
+  height: 2px;
+  background: color-mix(in srgb, var(--text-color) 30%, transparent);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-progress .line i {
+  display: block;
+  height: 100%;
+  background: var(--text-color);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0 -10px;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-color);
+  cursor: pointer;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-controls button.pp {
+  width: 52px;
+  height: 52px;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-controls button:active {
+  transform: scale(0.94);
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-controls button:focus-visible {
+  outline: 2px solid var(--text-color);
+  outline-offset: 2px;
+}
+:where(lock-face-desktop, lock-face-desktop *).fd-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  font: 400 14px/1 var(--font-family-base);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(lock-face-desktop, lock-face-desktop *).fd {
+    transition: opacity 250ms ease;
+  }
+  :where(lock-face-desktop, lock-face-desktop *).fd.raised {
+    transform: none;
   }
 }

@@ -42,9 +42,6 @@ const laidOut = async (element) => {
   return null;
 };
 
-/** Whether the lock is on a machine with a mouse, where a click or a key unlocks. @returns {boolean} */
-const desktop = () => typeof matchMedia === "function" && matchMedia("(pointer: fine) and (hover: hover)").matches;
-
 class LockFace extends View {
   /** @type {{ id: number, x: number, dx: number } | null} */
   _drag = null;
@@ -58,8 +55,6 @@ class LockFace extends View {
     this.addEventListener("pointermove", (event) => this._move(/** @type {PointerEvent} */ (event)));
     this.addEventListener("pointerup", (event) => this._up(/** @type {PointerEvent} */ (event)));
     this.addEventListener("pointercancel", (event) => this._up(/** @type {PointerEvent} */ (event)));
-    this.addEventListener("click", (event) => this._click(/** @type {MouseEvent} */ (event)));
-    document.addEventListener("keydown", this._anyKey);
     return null;
   }
 
@@ -67,7 +62,7 @@ class LockFace extends View {
     const theme = lock.theme.value;
     if (theme !== this._applied) {
       this._applied = theme;
-      applyTheme(lightThemeOf(theme));
+      applyTheme(/** @type {import("@lightstart/light/theme").ThemeData} */ (lightThemeOf(theme)));
       document.documentElement.style.setProperty("--font-family-base", theme.font);
     }
     this._face(theme.font, theme.fontUrl);
@@ -224,29 +219,6 @@ class LockFace extends View {
     lock.opened();
   }
 
-  disconnected() {
-    document.removeEventListener("keydown", this._anyKey);
-  }
-
-  /**
-   * With a mouse and a keyboard (a desktop) a key or a click on the face unlocks, as a slide does
-   * on a phone; the music's controls and the slide keep their own.
-   * @param {KeyboardEvent} event
-   */
-  _anyKey = (event) => {
-    if (!desktop() || event.defaultPrevented || ["Shift", "Control", "Alt", "Meta", "Tab", "Escape"].includes(event.key)) return;
-    if (event.target instanceof Element && event.target.closest(".mu-slide, .mu-controls") !== null) return;
-    event.preventDefault();
-    this._tap();
-  };
-
-  /** @param {MouseEvent} event */
-  _click(event) {
-    if (!desktop() || event.detail === 0) return;
-    if (event.target instanceof Element && event.target.closest(".mu-slide, .mu-controls") !== null) return;
-    this._tap();
-  }
-
   /** @param {KeyboardEvent} event */
   _key(event) {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -307,7 +279,7 @@ class LockFace extends View {
         <div class="mu-slide" role="button" tabindex="0" aria-label=${t(language, "unlock")} ?hidden=${phase === "pin"}
           @keydown=${(/** @type {KeyboardEvent} */ event) => this._key(event)}>
           <span class="mu-handle" @click=${(/** @type {MouseEvent} */ event) => { if (event.detail === 0) this._tap(); }}>${mark(MARK_WIDTH)}</span>
-          <span class="mu-hint">${t(language, desktop() ? "press" : "slide")}</span>
+          <span class="mu-hint">${t(language, "slide")}</span>
           <span class="mu-lock" @click=${() => this._tap()}>${LOCK}</span>
         </div>
         <div class="mu-boot" hidden>${mark(MARK_WIDTH)}</div>

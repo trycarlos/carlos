@@ -9,6 +9,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { follow, isMusic, whenCarlos } from "@carlos/host";
+import { modeOf } from "../lib/look.js";
 
 /** @import { Carlos, Line, Music } from "@carlos/host" */
 
@@ -34,6 +35,8 @@ class Lock extends Controller {
   music = signal(/** @type {Music | null} */ (null));
   /** The person's language, as `lock.info` gives it. @type {import("@lightstart/light/signals").Signal<"en" | "pt">} */
   language = signal(/** @type {"en" | "pt"} */ ("en"));
+  /** The machine to draw for, as `lock.info` gives it. @type {import("@lightstart/light/signals").Signal<"phone" | "desktop">} */
+  mode = signal(/** @type {"phone" | "desktop"} */ ("phone"));
 
   /** @type {Carlos | null} */
   _carlos = null;
@@ -66,13 +69,13 @@ class Lock extends Controller {
   async _start() {
     const carlos = await whenCarlos();
     if (carlos === null) {
+      this._applyMode(null);
       this._reveal();
       return;
     }
     await carlos.ready;
-    const info = /** @type {{ theme?: Theme, language?: string } | null} */ (await carlos.request("lock.info").catch(() => null));
-    if (info !== null && info.theme !== undefined) this.theme.value = info.theme;
-    if (info !== null) this.language.value = info.language === "pt" ? "pt" : "en";
+    const info = /** @type {{ theme?: Theme, language?: string, mode?: unknown } | null} */ (await carlos.request("lock.info").catch(() => null));
+    this._applyInfo(info);
     this._carlos = carlos;
     if (this._drawn) requestAnimationFrame(() => this._tellShown(carlos));
     this.$own(follow("lock.lines", this.lines));
@@ -97,9 +100,25 @@ class Lock extends Controller {
    * @returns {Promise<void>}
    */
   async _refresh(carlos) {
-    const info = /** @type {{ theme?: Theme, language?: string } | null} */ (await carlos.request("lock.info").catch(() => null));
+    const info = /** @type {{ theme?: Theme, language?: string, mode?: unknown } | null} */ (await carlos.request("lock.info").catch(() => null));
+    this._applyInfo(info);
+  }
+
+  /**
+   * Takes what `lock.info` answers, and on the stand-in, where it may say no mode, lets the URL's
+   * `?mode=desktop` choose.
+   * @param {{ theme?: Theme, language?: string, mode?: unknown } | null} info
+   */
+  _applyInfo(info) {
     if (info !== null && info.theme !== undefined) this.theme.value = info.theme;
     if (info !== null) this.language.value = info.language === "pt" ? "pt" : "en";
+    this._applyMode(info?.mode ?? null);
+  }
+
+  /** @param {unknown} mode */
+  _applyMode(mode) {
+    const fromUrl = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("mode");
+    this.mode.value = modeOf(mode ?? fromUrl);
   }
 
   shown() {
@@ -135,7 +154,8 @@ class Lock extends Controller {
   async control(control) {
     const carlos = this._carlos;
     if (carlos === null) return;
-    const value = await carlos.request("lock.music." + control).catch(() => null);
+    const method = control === "toggle" ? "lock.music.toggle" : control === "next" ? "lock.music.next" : "lock.music.previous";
+    const value = await carlos.request(method).catch(() => null);
     if (isMusic(value)) this.music.value = value;
   }
 

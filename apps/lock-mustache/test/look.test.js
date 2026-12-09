@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import lock, { COBALT } from "../src/controllers/lock.js";
-import { PULL, clockParts, contrast, linesBeside, progressOf, pulled, tiltOf } from "../src/lib/look.js";
+import { PULL, clockParts, contrast, faceOf, linesBeside, modeOf, progressOf, pulled, tiltOf, unlockKey } from "../src/lib/look.js";
 import { dateText, t } from "../src/lib/words.js";
 
 const record = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
@@ -48,6 +48,33 @@ describe("the slide", () => {
   });
 });
 
+describe("the faces", () => {
+  it("keeps the phone's face when carlOS does not say the mode", () => {
+    assert.equal(modeOf(undefined), "phone");
+    assert.equal(modeOf("phone"), "phone");
+    assert.equal(modeOf("something"), "phone");
+    assert.equal(modeOf("desktop"), "desktop");
+  });
+
+  it("picks each mode's own component", () => {
+    assert.equal(faceOf("phone"), "lock-face");
+    assert.equal(faceOf("desktop"), "lock-face-desktop");
+  });
+
+  it("lets a key raise the desktop face but not Tab, the modifiers or a music control", () => {
+    assert.equal(unlockKey("a"), true);
+    assert.equal(unlockKey("Enter"), true);
+    assert.equal(unlockKey(" "), true);
+    assert.equal(unlockKey("Tab"), false);
+    assert.equal(unlockKey("Shift"), false);
+    assert.equal(unlockKey("Control"), false);
+    assert.equal(unlockKey("Alt"), false);
+    assert.equal(unlockKey("Meta"), false);
+    assert.equal(unlockKey("a", { inControls: true }), false);
+    assert.equal(unlockKey("a", { defaultPrevented: true }), false);
+  });
+});
+
 describe("the theme", () => {
   it("is carlOS's: the record only suggests Cobalt, and draws until carlOS answers in Cobalt, readable", () => {
     assert.equal(record.lock.theme, "cobalt");
@@ -62,6 +89,10 @@ describe("the lock controller", () => {
     assert.equal(lock.phase.value, "entering");
     lock.entered();
     assert.equal(lock.phase.value, "face");
+  });
+
+  it("draws the phone's face until carlOS says otherwise", () => {
+    assert.equal(lock.mode.value, "phone");
   });
 });
 
