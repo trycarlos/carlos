@@ -31,15 +31,15 @@
     },
     {
       "path": "index.html",
-      "size": 346
+      "size": 344
     },
     {
       "path": "indexeddb-6FDXDM3I.js",
       "size": 5770
     },
     {
-      "path": "module-0-PRRB7RAM.js",
-      "size": 215753
+      "path": "module-0-AEJTWJW7.js",
+      "size": 215800
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -55,7 +55,7 @@
     },
     {
       "path": "worker.js",
-      "size": 60470
+      "size": 60517
     }
   ]
 }

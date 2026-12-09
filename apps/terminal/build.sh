@@ -10,9 +10,6 @@ build=$(readlink -f .deployed/current)
 rm -rf bundle
 mkdir -p bundle
 cp -R "$build"/. bundle/
-# Relative asset paths, so the same bundle works at the root of its own origin on carlOS and under
-# /apps/<id>/ in the shell's page in a tab.
-sed -i -e 's#href="/#href="./#g' -e 's#src="/#src="./#g' bundle/index.html
 
 python3 - "$dir" <<'PY'
 import json
@@ -41,4 +38,8 @@ apps="$dir/../../shell/app/public/apps/$(basename "$dir")"
 rm -rf "$apps" && mkdir -p "$apps"
 cp -R bundle/. "$apps/"
 cp app.json "$apps/app.json"
+# On carlOS an app is served at the root of its own origin, so the bundle keeps the build's absolute
+# asset paths (a deep route, /photo/<name> or /folder/<path>, loads correctly). In the shell's page in
+# a tab it sits under /apps/<id>/, so the copy there uses relative paths instead.
+sed -i -e 's#href="/#href="./#g' -e 's#src="/#src="./#g' "$apps/index.html"
 echo "copied to $apps"

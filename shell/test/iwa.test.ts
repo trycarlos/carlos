@@ -12,9 +12,9 @@ interface Answer {
   body: Buffer;
 }
 
-const answer = (port: number, host: string, path: string, method = "GET"): Promise<Answer> =>
+const answer = (port: number, host: string, path: string, method = "GET", extra: Record<string, string> = {}): Promise<Answer> =>
   new Promise((resolve, reject) => {
-    const req = httpRequest({ host: "127.0.0.1", port, path, method, headers: { host } }, (res) => {
+    const req = httpRequest({ host: "127.0.0.1", port, path, method, headers: { host, ...extra } }, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
@@ -117,6 +117,15 @@ describe("the loopback server's Light app origins", () => {
   it("answers 404 for a missing file with an extension", async () => {
     const got = await answer(server.port, "demo.apps.localhost:" + String(server.port), "/missing.png");
     assert.equal(got.status, 404);
+  });
+
+  it("answers index.html for a route the frame navigates to, an extension in it or not", async () => {
+    const host = "demo.apps.localhost:" + String(server.port);
+    const page = await answer(server.port, host, "/photo/IMG_20261208_101500.jpg", "GET", { "sec-fetch-mode": "navigate" });
+    assert.equal(page.status, 200);
+    assert.equal(page.body.toString("utf8"), "<h1>demo</h1>");
+    const script = await answer(server.port, host, "/photo/module-0.js", "GET", { "sec-fetch-mode": "no-cors" });
+    assert.equal(script.status, 404);
   });
 
   it("refuses a parent path and its encoded form", async () => {

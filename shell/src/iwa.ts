@@ -101,7 +101,7 @@ const readTextFile = (path: string): string => {
   }
 };
 
-/** One file of an installed Light app, or a 404; `/` is index.html and a route without an extension is too. */
+/** One file of an installed Light app, or a 404; `/` is index.html, and so is a route: an address without an extension, or one the frame navigates to. */
 const appFile = (c: Context, id: string, apps: LightApps): Reply => {
   if (!apps.installed(id)) return text("not found", 404);
   const folder = currentFolder(apps, id);
@@ -122,7 +122,9 @@ const appFile = (c: Context, id: string, apps: LightApps): Reply => {
 
   let file = join(folder, relative);
   if (!isFile(file)) {
-    if (extensionOf(relative) !== "") return text("not found", 404);
+    // A route is the app's page: one without an extension, or any address the frame navigates to
+    // (Photos' /photo/IMG_….jpg ends in one); a script or a picture that is not there stays a 404.
+    if (extensionOf(relative) !== "" && c.header("sec-fetch-mode") !== "navigate") return text("not found", 404);
     file = join(folder, "index.html");
     if (!isFile(file)) return text("not found", 404);
   }
