@@ -24,8 +24,8 @@
   "uses": [
     "files:all"
   ],
-  "api": 2,
+  "api": 3,
   "system": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tested": []
 }

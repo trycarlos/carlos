@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "files": [
     {
       "path": "404.html",
@@ -38,8 +38,8 @@
       "size": 5770
     },
     {
-      "path": "module-0-46OJCLPB.js",
-      "size": 245945
+      "path": "module-0-TGP6CB4A.js",
+      "size": 267150
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -50,8 +50,8 @@
       "size": 23
     },
     {
-      "path": "style-0-JMPDFPXZ.css",
-      "size": 65443
+      "path": "style-0-7L3I5QP4.css",
+      "size": 71949
     }
   ]
 }

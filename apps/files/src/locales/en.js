@@ -35,9 +35,18 @@ export default {
       delete: "Delete",
       search: "Search",
       sort: "Sort",
+      sortBy: "Sort by",
+      view: "View",
+      cut: "Cut",
+      copy: "Copy",
+      paste: "Paste",
       select: "Select",
       open: "Open",
       cancel: "Cancel",
+    },
+    view: {
+      details: "Details",
+      icons: "Icons",
     },
     selected: "{count} selected",
     sort: {
@@ -64,6 +73,7 @@ export default {
     status: {
       selected: "1 item selected, {size}",
       selectedFolder: "1 item selected, Folder",
+      selectedMany: "{count} selected, {size}",
     },
     search: {
       folder: "Search {name}",

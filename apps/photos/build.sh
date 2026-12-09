@@ -42,4 +42,7 @@ cp app.json "$apps/app.json"
 # asset paths (a deep route, /photo/<name> or /folder/<path>, loads correctly). In the shell's page in
 # a tab it sits under /apps/<id>/, so the copy there uses relative paths instead.
 sed -i -e 's#href="/#href="./#g' -e 's#src="/#src="./#g' "$apps/index.html"
+# Its router knows only the root, so the copy names its folder as the base for its files and tells
+# the router its path without that folder (the address bar of a frame in a tab is nobody's to read).
+sed -i "s#<head>#<head><base href=\"/apps/$(basename "$dir")/\"><script>history.replaceState(history.state, \"\", (location.pathname.slice(\"/apps/$(basename "$dir")\".length) || \"/\") + location.search + location.hash)</script>#" "$apps/index.html"
 echo "copied to $apps"

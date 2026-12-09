@@ -13,6 +13,11 @@ import { defineController } from "@lightstart/light/controller";
  * @typedef {{ title: string, value?: string, note?: string, confirm?: string }} PromptState
  */
 
+/**
+ * @typedef {{ id: string, label: string, icon?: string, disabled?: boolean, danger?: boolean, separator?: boolean }} MenuItem
+ * @typedef {{ x: number, y: number, items: MenuItem[] }} MenuState
+ */
+
 export const filesState = defineController({
   name: "files-state",
 
@@ -22,7 +27,11 @@ export const filesState = defineController({
     selected: "",
     selection: /** @type {string[]} */ ([]),
     selectMode: false,
+    anchor: "",
+    view: /** @type {"details" | "icons"} */ ("details"),
+    renaming: "",
     prompt: /** @type {PromptState | null} */ (null),
+    menu: /** @type {MenuState | null} */ (null),
     sortOpen: false,
     sortKey: /** @type {SortKey} */ ("name"),
     sortAscending: true,
@@ -36,6 +45,8 @@ export const filesState = defineController({
     selected: "resume",
     selection: "resume",
     selectMode: "resume",
+    anchor: "resume",
+    view: "resume",
     prompt: "resume",
     sortOpen: "resume",
     sortKey: "resume",
@@ -66,6 +77,9 @@ export const filesState = defineController({
     this.selected = "";
     this.selection = [];
     this.selectMode = false;
+    this.anchor = "";
+    this.renaming = "";
+    this.menu = null;
     this.prompt = null;
     this.sortOpen = false;
     this.searching = false;
@@ -76,12 +90,53 @@ export const filesState = defineController({
   select(name) {
     this.selected = name;
     this.selection = [];
+    this.anchor = name;
+  },
+
+  /**
+   * @param {string[]} names
+   * @param {string} [anchor]
+   */
+  setSelection(names, anchor) {
+    const clean = names.filter((name) => name.length > 0);
+    this.selection = clean;
+    this.selected = anchor !== undefined && clean.includes(anchor) ? anchor : clean[0] ?? "";
+    this.anchor = this.selected;
+    this.selectMode = false;
+  },
+
+  /** @param {string} name */
+  toggleSelected(name) {
+    this.selection = this.selection.includes(name) ? this.selection.filter((item) => item !== name) : [...this.selection, name];
+    this.selected = name;
+    this.anchor = name;
+    this.selectMode = false;
   },
 
   clearSelection() {
     this.selected = "";
     this.selection = [];
     this.selectMode = false;
+    this.anchor = "";
+  },
+
+  /** @param {string} view */
+  setView(view) {
+    this.view = view === "icons" ? "icons" : "details";
+  },
+
+  /** @param {string} name */
+  setRenaming(name) {
+    this.renaming = name;
+  },
+
+  /** @param {number} x @param {number} y @param {MenuItem[]} items */
+  openMenu(x, y, items) {
+    this.menu = { x, y, items };
+  },
+
+  closeMenu() {
+    this.menu = null;
   },
 
   /** @param {string} name */

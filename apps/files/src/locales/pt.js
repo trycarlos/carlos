@@ -35,9 +35,18 @@ export default {
       delete: "Apagar",
       search: "Buscar",
       sort: "Ordenar",
+      sortBy: "Ordenar por",
+      view: "Visualizar",
+      cut: "Recortar",
+      copy: "Copiar",
+      paste: "Colar",
       select: "Selecionar",
       open: "Abrir",
       cancel: "Cancelar",
+    },
+    view: {
+      details: "Detalhes",
+      icons: "Ícones",
     },
     selected: "{count} selecionados",
     sort: {
@@ -64,6 +73,7 @@ export default {
     status: {
       selected: "1 item selecionado, {size}",
       selectedFolder: "1 item selecionado, Pasta",
+      selectedMany: "{count} selecionados, {size}",
     },
     search: {
       folder: "Buscar em {name}",

@@ -32,7 +32,7 @@ class FilesAddress extends View.props({
         <button type="button" class="nb" aria-label=${t("files.address.refresh")} title=${t("files.address.refresh")} @click=${() => this.$emit("carlos-files-address", { type: "refresh" })}><lc-icon name="os-reload"></lc-icon></button>
         <div class="path"><carlos-files-crumbs .path=${this.path}
           @carlos-files-crumbs=${(/** @type {CustomEvent<CrumbsEvent>} */ event) => this._crumbs(event.detail)}></carlos-files-crumbs></div>
-        <lc-search class="files-search-field" .query=${this.filter} placeholder=${this.searchLabel.length > 0 ? this.searchLabel : t("files.search.thisFolder")}
+        <lc-search id="files-search" class="files-search-field" .query=${this.filter} placeholder=${this.searchLabel.length > 0 ? this.searchLabel : t("files.search.thisFolder")}
           aria-label=${this.searchLabel.length > 0 ? this.searchLabel : t("files.search.thisFolder")} spellcheck="false"
           @search-input=${(/** @type {CustomEvent<string>} */ event) => this.$emit("carlos-files-address", { type: "filter", value: event.detail })}></lc-search>
       </div>

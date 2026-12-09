@@ -17,6 +17,7 @@ import { navigate } from "@lightstart/app/web";
 import { demo, listing as demoListing, places as demoPlaces, storage as demoStorage } from "../seed.js";
 import { filesState } from "./files-state.js";
 import { folderRoute, formatBytes, isPictureName, joinPath, parentOf, pictureRoute, visibleEntries } from "../lib/files.js";
+import { nextFreeName, rangeSelection, totalSize } from "../lib/selection.js";
 
 /** @import { Entry, Listing, Place, Storage } from "../../../../shell/contract.ts" */
 /** @import { SortKey } from "../lib/files.js" */
@@ -75,12 +76,22 @@ class Files extends Controller {
   /** @type {import("@lightstart/light/signals").Computed<string>} */
   statusRight = computed(() => {
     if (this.error.value.length > 0) return this.error.value;
+    const targets = this.selection.value;
+    if (targets.length > 1) {
+      const size = formatBytes(totalSize(targets.filter((entry) => entry.kind !== "folder").map((entry) => entry.size)));
+      return text("files.status.selectedMany", targets.length + " selected, " + size, { count: targets.length, size });
+    }
     const selected = this.selected.value;
     if (selected === null) return "";
     if (selected.kind === "folder") return text("files.status.selectedFolder", "1 item selected, Folder");
     const size = formatBytes(selected.size);
     return text("files.status.selected", "1 item selected, " + size, { size });
   });
+
+  /** @type {import("@lightstart/light/signals").Signal<{ mode: "copy" | "move", names: string[] } | null>} */
+  clipboard = signal(/** @type {{ mode: "copy" | "move", names: string[] } | null} */ (null));
+  /** @type {() => void} */
+  focusSearch = () => {};
 
   /** @type {Carlos | null} */
   _carlos = null;
@@ -290,15 +301,134 @@ class Files extends Controller {
     filesState.clearSelection();
   }
 
-  /** @param {Entry} entry */
-  clickEntry(entry) {
+  clearSelection() {
+    filesState.clearSelection();
+  }
+
+  /**
+   * @param {Entry} entry
+   * @param {{ ctrl?: boolean, meta?: boolean, shift?: boolean }} [mods]
+   */
+  clickEntry(entry, mods = {}) {
     if (filesState.selectMode) filesState.toggleSelection(entry.name);
     else if (this.compact.value) {
       this.clearError();
       void this.openEntry(entry);
       return;
-    } else filesState.select(entry.name);
+    } else this.selectEntry(entry, mods);
     this.clearError();
+  }
+
+  /**
+   * @param {Entry} entry
+   * @param {{ ctrl?: boolean, meta?: boolean, shift?: boolean }} [mods]
+   */
+  selectEntry(entry, mods = {}) {
+    if (mods.shift === true) {
+      const names = rangeSelection(this.visible.value.map((item) => item.name), filesState.anchor || filesState.selected, entry.name);
+      filesState.setSelection(names.length > 0 ? names : [entry.name], filesState.anchor || entry.name);
+    } else if (mods.ctrl === true || mods.meta === true) filesState.toggleSelected(entry.name);
+    else filesState.setSelection([entry.name], entry.name);
+  }
+
+  selectAll() {
+    filesState.setSelection(this.visible.value.map((entry) => entry.name));
+  }
+
+  /** @param {string[]} names @param {string} [anchor] */
+  setMarqueeSelection(names, anchor) {
+    filesState.setSelection(names, anchor);
+  }
+
+  /**
+   * @param {number} delta
+   * @param {boolean} extend
+   */
+  moveFocus(delta, extend) {
+    const entries = this.visible.value;
+    if (entries.length === 0) return;
+    const at = entries.findIndex((entry) => entry.name === filesState.selected);
+    const from = at < 0 ? (delta > 0 ? -1 : entries.length) : at;
+    const next = entries[Math.max(0, Math.min(entries.length - 1, from + delta))];
+    if (next === undefined) return;
+    if (extend) {
+      const names = rangeSelection(entries.map((entry) => entry.name), filesState.anchor || next.name, next.name);
+      filesState.setSelection(names.length > 0 ? names : [next.name], filesState.anchor || next.name);
+    } else filesState.setSelection([next.name], next.name);
+  }
+
+  openFocused() {
+    const target = this.entries.value.find((entry) => entry.name === filesState.selected);
+    if (target !== undefined) void this.openEntry(target);
+  }
+
+  toggleView() {
+    filesState.setView(filesState.view === "details" ? "icons" : "details");
+  }
+
+  /** @param {SortKey} key */
+  sortBy(key) {
+    if (filesState.sortKey === key) filesState.setSortAscending(!filesState.sortAscending);
+    else {
+      filesState.setSortKey(key);
+      filesState.setSortAscending(true);
+    }
+  }
+
+  /** @param {Entry} entry */
+  beginRename(entry) {
+    filesState.select(entry.name);
+    filesState.setRenaming(entry.name);
+  }
+
+  cancelRename() {
+    filesState.setRenaming("");
+  }
+
+  /** @param {Entry} entry @param {string} name */
+  async commitRename(entry, name) {
+    filesState.setRenaming("");
+    const clean = name.trim();
+    if (clean.length === 0 || clean === entry.name) return;
+    await this._edit("rename", [joinPath(this.path.value, entry.name), clean]);
+  }
+
+  copySelection() {
+    const names = this.selection.value.map((entry) => entry.name);
+    if (names.length > 0) this.clipboard.value = { mode: "copy", names };
+  }
+
+  cutSelection() {
+    const names = this.selection.value.map((entry) => entry.name);
+    if (names.length > 0) this.clipboard.value = { mode: "move", names };
+  }
+
+  async paste() {
+    const clip = this.clipboard.value;
+    if (clip === null) return;
+    await this.transfer(clip.mode === "move" ? "move" : "copy", clip.names, this.path.value);
+    if (clip.mode === "move") this.clipboard.value = null;
+  }
+
+  /**
+   * @param {"move" | "copy"} mode
+   * @param {string[]} names
+   * @param {string} folder
+   */
+  async transfer(mode, names, folder) {
+    if (names.length === 0 || folder === this.path.value) return;
+    const paths = names.map((name) => joinPath(this.path.value, name));
+    try {
+      if (!demo) {
+        const carlos = await this.host();
+        if (carlos === null) return;
+        await carlos.request("files." + mode, [paths, folder]);
+      }
+      filesState.clearSelection();
+      await this._load(this.path.value);
+    } catch (error) {
+      this.showError(error);
+    }
   }
 
   /** @param {Entry} entry */
@@ -356,9 +486,11 @@ class Files extends Controller {
   }
 
   async newFolder() {
+    const base = text("files.prompt.newFolderValue", "New folder");
+    const suggestion = this.compact.value ? base : nextFreeName(base, this.entries.value.map((entry) => entry.name));
     const name = await this.promptFor({
       title: text("files.prompt.newFolderTitle", "New folder"),
-      value: text("files.prompt.newFolderValue", "New folder"),
+      value: suggestion,
       confirm: text("files.prompt.create", "Create"),
     });
     if (typeof name !== "string" || name.trim().length === 0) return;
@@ -400,7 +532,10 @@ class Files extends Controller {
   }
 
   async renameSelected() {
-    await this.renameTarget(this.selected.value);
+    const target = this.selected.value;
+    if (target === null) return;
+    if (this.compact.value) await this.renameTarget(target);
+    else this.beginRename(target);
   }
 
   /**
@@ -413,26 +548,28 @@ class Files extends Controller {
 
   /** @param {Entry} target @returns {Promise<void>} */
   async removeTarget(target) {
-    const compact = this.compact.value;
     const note = (target.kind === "folder" ? "" : formatBytes(target.size) + ". ") + text("files.prompt.goesNow", "It goes straight away: there is no trash yet.");
     const answer = await this._confirm({
       title: text("files.prompt.deleteOne", "Delete \u201c" + target.name + "\u201d?", { name: target.name }),
-      note: compact ? note : undefined,
-      confirm: compact ? text("files.commands.delete", "Delete") : text("files.prompt.ok", "OK"),
+      note,
+      confirm: text("files.commands.delete", "Delete"),
     });
     if (!answer) return;
     await this._edit("remove", [joinPath(this.path.value, target.name)]);
   }
 
   async removeSelected() {
-    const selected = this.selected.value;
-    if (selected !== null) await this.removeTarget(selected);
+    if (this.compact.value) {
+      const selected = this.selected.value;
+      if (selected !== null) await this.removeTarget(selected);
+      return;
+    }
+    await this.deleteSelection();
   }
 
   async deleteSelection() {
     const targets = this.selection.value;
     if (targets.length === 0) return;
-    const compact = this.compact.value;
     const single = targets[0];
     if (single === undefined) return;
     const note = targets.length === 1
@@ -442,8 +579,8 @@ class Files extends Controller {
       title: targets.length === 1
         ? text("files.prompt.deleteOne", "Delete \u201c" + single.name + "\u201d?", { name: single.name })
         : text("files.prompt.deleteMany", "Delete " + targets.length + " items?", { count: targets.length }),
-      note: compact ? note : undefined,
-      confirm: compact ? text("files.commands.delete", "Delete") : text("files.prompt.ok", "OK"),
+      note,
+      confirm: text("files.commands.delete", "Delete"),
     });
     if (!answer) return;
     try {

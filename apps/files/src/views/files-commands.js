@@ -18,14 +18,22 @@ class FilesCommands extends View.props({
   selectMode: T.boolean({ defaultValue: false }),
   selection: /** @type {import("@lightstart/light/types").TypeDefinition<Entry[]>} */ (T.array({ defaultValue: [] })),
   selected: /** @type {import("@lightstart/light/types").TypeDefinition<Entry | null>} */ (T.object({ attribute: false, defaultValue: null })),
+  hasClipboard: T.boolean({ defaultValue: false }),
+  view: T.string({ defaultValue: "details" }),
 }) {
   /** @returns {CommandItem[]} */
   _desktop() {
-    const selected = this.selected;
+    const none = this.selection.length === 0;
+    const one = this.selection.length === 1;
     return [
       { id: "new-folder", icon: "os-plus", short: t("files.commands.newFolder"), long: t("files.commands.newFolder"), primary: true },
-      { id: "rename-selected", icon: "os-notes", short: t("files.commands.rename"), long: t("files.commands.rename"), disabled: selected === null },
-      { id: "delete-selected", icon: "os-x", short: t("files.commands.delete"), long: t("files.commands.delete"), disabled: selected === null },
+      { id: "cut", icon: "scissors", short: t("files.commands.cut"), long: t("files.commands.cut"), disabled: none },
+      { id: "copy", icon: "copy", short: t("files.commands.copy"), long: t("files.commands.copy"), disabled: none },
+      { id: "paste", icon: "clipboard-paste", short: t("files.commands.paste"), long: t("files.commands.paste"), disabled: !this.hasClipboard },
+      { id: "rename-selected", icon: "os-notes", short: t("files.commands.rename"), long: t("files.commands.rename"), disabled: !one },
+      { id: "delete-selected", icon: "os-x", short: t("files.commands.delete"), long: t("files.commands.delete"), disabled: none },
+      { id: "sort", icon: "arrow-up-down", short: t("files.commands.sort"), long: t("files.commands.sort") },
+      { id: "view", icon: this.view === "icons" ? "os-list" : "os-gridview", short: t("files.commands.view"), long: t("files.commands.view") },
     ];
   }
 
