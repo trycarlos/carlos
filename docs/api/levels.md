@@ -8,15 +8,15 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 3 — not released yet
 
-The window: its mode, size class, size and input; its title. Moving and copying files and folders.
+The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, the live tile, vibration, and the app's pause and resume.
 
 Added:
 
-- Methods: `files.copy`, `files.move`, `window.setTitle`.
-- Events: none.
+- Methods: `files.copy`, `files.move`, `games.load`, `games.progress`, `games.save`, `system.vibrate`, `tile.set`, `window.setTitle`.
+- Events: `app.paused`, `app.resumed`.
 - Mirrored values: `system.window`.
 - Models: none.
-- Capabilities: none.
+- Capabilities: `games:saves` (install), `tile` (install), `vibrate` (install).
 
 ## Level 2 — carlOS 0.4.0
 

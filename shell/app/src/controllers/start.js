@@ -40,7 +40,7 @@ class Start extends Controller {
   });
   /** @type {import("@lightstart/light/signals").Signal<{ unit: number, step: number, out: number }>} */
   grid = signal({ unit: 0, step: 0, out: 0 });
-  tiles = computed(() => fillStartTiles(HOME, apps.installed.value));
+  tiles = computed(() => fillStartTiles(HOME, apps.installed.value, /** @type {Record<string, import("../lib/home.js").TileLive>} */ (preferences.saved.value?.gameTiles ?? {})));
 
   constructor() {
     super("start");

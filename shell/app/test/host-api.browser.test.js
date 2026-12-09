@@ -8,6 +8,8 @@ import device from "../src/controllers/device.js";
 import host from "../src/controllers/host-api.js";
 import look from "../src/controllers/look.js";
 import hostFiles from "../src/controllers/host-files.js";
+import lock from "../src/controllers/lock.js";
+import power from "../src/controllers/power.js";
 import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
 import photoModel from "../src/models/photo.js";
@@ -300,6 +302,10 @@ describe("a Light app's window", () => {
       move: () => listing,
       copy: () => listing,
       storage: () => storage,
+      saveGame: () => true,
+      loadGame: () => null,
+      saveProgress: () => true,
+      loadProgress: () => null,
     };
     const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
     /** @param {string} id @param {string} name @param {unknown[]} args */
@@ -324,6 +330,40 @@ describe("a Light app's window", () => {
       hostFiles.api = previous;
       host.forget(record.id);
       await act("apps.uninstall", { id: "files-demo" });
+    }
+  });
+
+  it("tells a level 3 app when its window is paused and resumed", async () => {
+    const record = { ...hosted("pause-demo", []), api: 3 };
+    const wasLocked = lock.locked.value;
+    const wasOn = power.screenOn.value;
+    lock.locked.value = false;
+    power.screenOn.value = true;
+    windows.open("app:pause-demo", { name: "Pause Demo", width: 800, height: 600 });
+    host.open(record, fakeFrame(), "https://example.com/", () => {});
+    assert.equal(host._visible(record), true, "the window starts visible");
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const events = host._sessions.get(record.id)?.events;
+    assert.ok(events?.paused !== undefined && events?.resumed !== undefined);
+    /** @param {unknown} value */
+    const heard = (value) => sent.push({ value });
+    const stopPaused = events?.paused?.on(heard) ?? (() => {});
+    const stopResumed = events?.resumed?.on(heard) ?? (() => {});
+    try {
+      windows.minimize("app:pause-demo");
+      await until(() => sent.length === 1);
+      assert.equal(sent[0]?.value, null);
+      windows.focus("app:pause-demo");
+      await until(() => sent.length === 2);
+      assert.equal(sent[1]?.value, null);
+    } finally {
+      stopPaused();
+      stopResumed();
+      host.forget(record.id);
+      windows.close("app:pause-demo");
+      lock.locked.value = wasLocked;
+      power.screenOn.value = wasOn;
     }
   });
 

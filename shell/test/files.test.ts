@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { Files, filesService } from "../src/files.ts";
+import { Files, MAX_GAME_SAVE, filesService } from "../src/files.ts";
 import { Args } from "../host/service.ts";
 
 const withHome = (run: (home: string, files: Files) => void): void => {
@@ -277,6 +277,44 @@ describe("files", () => {
     });
   });
 
+  it("keeps a game's save at Games/<id>/save.json, written atomically", () => {
+    withHome((home, files) => {
+      assert.equal(files.loadGame("solitaire"), null);
+      assert.equal(files.saveGame("solitaire", '{"deal":1}'), true);
+      assert.equal(files.loadGame("solitaire"), '{"deal":1}');
+      const dir = join(home, "Games", "solitaire");
+      assert.deepEqual(readdirSync(dir), ["save.json"]);
+      assert.equal(files.saveGame("solitaire", '{"deal":2}'), true);
+      assert.equal(readFileSync(join(dir, "save.json"), "utf8"), '{"deal":2}');
+      assert.deepEqual(readdirSync(dir), ["save.json"]);
+    });
+  });
+
+  it("keeps a game's progress at Games/<id>/progress.json", () => {
+    withHome((home, files) => {
+      assert.equal(files.loadProgress("solitaire"), null);
+      assert.equal(files.saveProgress("solitaire", '{"done":1,"total":2}'), true);
+      assert.equal(files.loadProgress("solitaire"), '{"done":1,"total":2}');
+      assert.ok(existsSync(join(home, "Games", "solitaire", "progress.json")));
+    });
+  });
+
+  it("refuses a save over the limit and a game id that would leave the home", () => {
+    withHome((home, files) => {
+      assert.throws(() => files.saveGame("solitaire", "x".repeat(MAX_GAME_SAVE + 1)), /longer than/);
+      assert.throws(() => files.saveProgress("solitaire", "x".repeat(MAX_GAME_SAVE + 1)), /longer than/);
+      assert.throws(() => files.saveGame("../evil", "{}"), /invalid game/);
+      assert.throws(() => files.loadGame("Bad Id"), /invalid game/);
+      const outside = mkdtempSync(join(tmpdir(), "os-games-outside-"));
+      try {
+        symlinkSync(outside, join(home, "Games"), "dir");
+        assert.throws(() => files.saveGame("solitaire", "{}"), /outside the home/);
+      } finally {
+        rmSync(outside, { recursive: true, force: true });
+      }
+    });
+  });
+
   it("exposes the files service", async () => {
     const home = mkdtempSync(join(tmpdir(), "os-files-service-"));
     try {
@@ -285,7 +323,7 @@ describe("files", () => {
       assert.equal(service.name, "files");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["places", "listDir", "makeDir", "rename", "remove", "move", "copy", "storage"],
+        ["places", "listDir", "makeDir", "rename", "remove", "move", "copy", "storage", "saveGame", "loadGame", "saveProgress", "loadProgress"],
       );
       const listing = (await service.methods[1]?.invoke(new Args([""]))) as { entries: { name: string }[] };
       assert.ok(listing.entries.some((entry) => entry.name === "a.txt"));

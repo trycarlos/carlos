@@ -48,6 +48,9 @@ KNOWN_USES = (
     "media",
     "music:read",
     "terminal",
+    "games:saves",
+    "tile",
+    "vibrate",
 )
 LIGHT_MAX_FILES = 500
 LIGHT_MAX_FILE = 5 * 1024 * 1024

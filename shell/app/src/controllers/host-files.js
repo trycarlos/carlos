@@ -19,6 +19,10 @@ import { backend } from "../lib/backend/index.js";
  *   move: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   copy: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   storage: () => Storage | Promise<Storage>,
+ *   saveGame: (id: string, data: string) => boolean | Promise<boolean>,
+ *   loadGame: (id: string) => string | null | Promise<string | null>,
+ *   saveProgress: (id: string, data: string) => boolean | Promise<boolean>,
+ *   loadProgress: (id: string) => string | null | Promise<string | null>,
  * }} FilesBackend
  */
 
@@ -33,6 +37,10 @@ class HostFiles extends Controller {
     move: (paths, folder) => backend().call.move(paths, folder),
     copy: (paths, folder) => backend().call.copy(paths, folder),
     storage: () => backend().call.storage(),
+    saveGame: (id, data) => backend().call.saveGame(id, data),
+    loadGame: (id) => backend().call.loadGame(id),
+    saveProgress: (id, data) => backend().call.saveProgress(id, data),
+    loadProgress: (id) => backend().call.loadProgress(id),
   };
 
   constructor() {
@@ -77,6 +85,26 @@ class HostFiles extends Controller {
   /** @returns {Storage | Promise<Storage>} */
   storage() {
     return this.api.storage();
+  }
+
+  /** @param {string} id @param {string} data @returns {boolean | Promise<boolean>} */
+  saveGame(id, data) {
+    return this.api.saveGame(id, data);
+  }
+
+  /** @param {string} id @returns {string | null | Promise<string | null>} */
+  loadGame(id) {
+    return this.api.loadGame(id);
+  }
+
+  /** @param {string} id @param {string} data @returns {boolean | Promise<boolean>} */
+  saveProgress(id, data) {
+    return this.api.saveProgress(id, data);
+  }
+
+  /** @param {string} id @returns {string | null | Promise<string | null>} */
+  loadProgress(id) {
+    return this.api.loadProgress(id);
   }
 }
 

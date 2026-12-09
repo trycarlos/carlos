@@ -12,6 +12,11 @@
       "level": 2,
       "privileged": true
     },
+    "games:saves": {
+      "kind": "install",
+      "level": 3,
+      "privileged": false
+    },
     "media": {
       "kind": "install",
       "level": 2,
@@ -51,9 +56,37 @@
       "kind": "install",
       "level": 2,
       "privileged": true
+    },
+    "tile": {
+      "kind": "install",
+      "level": 3,
+      "privileged": false
+    },
+    "vibrate": {
+      "kind": "install",
+      "level": 3,
+      "privileged": false
     }
   },
   "events": {
+    "app.paused": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
+    },
+    "app.resumed": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
+    },
     "lock.pin": {
       "kinds": [
         "lockscreen"
@@ -101,6 +134,7 @@
     "MAX_CAMERA_ID": 100,
     "MAX_FILE_BATCH": 500,
     "MAX_FILE_NAME": 255,
+    "MAX_GAME_SAVE": 262144,
     "MAX_MEDIA_TRACKS": 1000,
     "MAX_MEDIA_TRACK_ID": 200,
     "MAX_PATH": 4096,
@@ -109,6 +143,7 @@
     "MAX_ROUTE": 300,
     "MAX_TERMINAL_DATA": 65536,
     "MAX_TERMINAL_SIZE": 1000,
+    "MAX_TILE_TEXT": 60,
     "MAX_TITLE": 120,
     "MAX_TYPED": 64,
     "MAX_WINDOW_TITLE": 200
@@ -256,6 +291,36 @@
         "light"
       ],
       "level": 2
+    },
+    "games.load": {
+      "capability": "games:saves",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
+    },
+    "games.progress": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
+    },
+    "games.save": {
+      "capability": "games:saves",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
     },
     "home.apps": {
       "capability": null,
@@ -609,6 +674,16 @@
       ],
       "level": 1
     },
+    "system.vibrate": {
+      "capability": "vibrate",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
+    },
     "terminal.attach": {
       "capability": "terminal",
       "kinds": [
@@ -668,6 +743,16 @@
         "light"
       ],
       "level": 2
+    },
+    "tile.set": {
+      "capability": "tile",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
     },
     "window.setTitle": {
       "capability": null,

@@ -11,6 +11,7 @@ import hub from "../controllers/hub.js";
 import start from "../controllers/start.js";
 import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
+import preferences from "../controllers/preferences.js";
 import { appById } from "../lib/apps.js";
 import { dateParts, filterEntries, groupByLetter, tabLabel } from "../lib/desktop.js";
 import { markOf } from "../lib/mark.js";
@@ -161,15 +162,22 @@ class DesktopStartView extends StartBase {
   /** @param {Installed} record */
   pinnedTile(record) {
     const mark = markOf(record);
+    const tiles = /** @type {Record<string, { eyebrow?: string, text: string, sub?: string }>} */ (preferences.saved.value?.gameTiles ?? {});
+    const live = tiles[record.id];
     return this.tile({
       color: mark.color,
       ink: mark.ink,
-      role: "door",
+      role: live === undefined ? "door" : "live",
       image: mark.image.length > 0 ? mark.image : undefined,
       glyph: mark.image.length === 0 && mark.glyph.length > 0 ? mark.glyph : undefined,
       glyphText: mark.image.length === 0 && mark.glyph.length === 0 ? mark.text : undefined,
       glyphFont: "600 40px 'Noto Sans', sans-serif",
       name: record.name,
+      live: live === undefined ? undefined : [
+        ...(live.eyebrow !== undefined && live.eyebrow.length > 0 ? [{ text: live.eyebrow, dim: true }] : []),
+        ...(live.text.length > 0 ? [{ text: live.text, big: true }] : []),
+        ...(live.sub !== undefined && live.sub.length > 0 ? [{ text: live.sub, dim: true }] : []),
+      ],
       onClick: () => void apps.open(record.id),
     });
   }

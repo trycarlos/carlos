@@ -84,6 +84,19 @@ class Device extends Controller {
   tap() {
     if (isNative()) void Promise.resolve(backend().call.haptic()).catch(() => false);
   }
+
+  /**
+   * A named haptic effect through the same feedbackd path as the navigation bar's tap.
+   * @param {"tap" | "drop" | "win"} effect
+   * @returns {Promise<boolean>}
+   */
+  async vibrate(effect) {
+    try {
+      return (await backend().call.vibrate(effect)) === true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 export default new Device();

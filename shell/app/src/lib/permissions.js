@@ -47,6 +47,9 @@ export const PERMISSIONS = Object.freeze({
   media: Object.freeze({ id: "media", name: "Your music", sentence: "play your music", kind: "install", sign: false }),
   "music:read": Object.freeze({ id: "music:read", name: "Your music", sentence: "read your music library", kind: "asked", sign: false }),
   terminal: Object.freeze({ id: "terminal", name: "Terminal", sentence: "open a shell", kind: "install", sign: false }),
+  "games:saves": Object.freeze({ id: "games:saves", name: "Your saves", sentence: "keep its save in your files", kind: "install", sign: false }),
+  tile: Object.freeze({ id: "tile", name: "Live tile", sentence: "put what it is doing on its tile", kind: "install", sign: false }),
+  vibrate: Object.freeze({ id: "vibrate", name: "Vibration", sentence: "vibrate the phone", kind: "install", sign: false }),
 });
 
 /**

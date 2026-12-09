@@ -106,9 +106,10 @@ export const appList = (shell, installed) =>
 /**
  * A door for an installed app that asked for a tile on Start.
  * @param {Installed} record
+ * @param {import("./home.js").TileLive | null} [live]
  * @returns {HomeTile}
  */
-const installedDoor = (record) => {
+const installedDoor = (record, live = null) => {
   const mark = markOf(record);
   return {
     kind: "door",
@@ -124,6 +125,7 @@ const installedDoor = (record) => {
       text: mark.image.length === 0 && mark.glyph.length === 0 ? mark.text : undefined,
       ink: mark.ink,
       installed: record.id,
+      live,
     },
   };
 };
@@ -131,18 +133,20 @@ const installedDoor = (record) => {
 /**
  * A door for every installed app that asked for a tile on Start, in the order they were installed.
  * @param {readonly Installed[]} installed
+ * @param {Readonly<Record<string, import("./home.js").TileLive>>} [live]
  * @returns {HomeTile[]}
  */
-export const installedTiles = (installed) => installed.filter((record) => record.start === true).map(installedDoor);
+export const installedTiles = (installed, live = {}) => installed.filter((record) => record.start === true).map((record) => installedDoor(record, live[record.id] ?? null));
 
 /**
  * Start's grid with its pinned placeholders filled by the installed apps that asked for a tile, in
  * order; extra apps are added after the grid, and a placeholder with no app is left out.
  * @param {readonly HomeTile[]} home
  * @param {readonly Installed[]} installed
+ * @param {Readonly<Record<string, import("./home.js").TileLive>>} [live]
  * @returns {HomeTile[]}
  */
-export const fillStartTiles = (home, installed) => {
+export const fillStartTiles = (home, installed, live = {}) => {
   const placed = installed.filter((record) => record.start === true);
   const out = [];
   let at = 0;
@@ -151,10 +155,10 @@ export const fillStartTiles = (home, installed) => {
       const record = placed[at];
       if (record === undefined) continue;
       at += 1;
-      out.push({ ...tile, door: installedDoor(record).door });
+      out.push({ ...tile, door: installedDoor(record, live[record.id] ?? null).door });
     } else out.push(tile);
 
-  for (const record of placed.slice(at)) out.push(installedDoor(record));
+  for (const record of placed.slice(at)) out.push(installedDoor(record, live[record.id] ?? null));
   return out;
 };
 

@@ -21,6 +21,8 @@ import {
   MAX_ALBUM_IDS,
   MAX_ALBUM_ID,
   MAX_WINDOW_TITLE,
+  MAX_GAME_SAVE,
+  MAX_TILE_TEXT,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -30,7 +32,10 @@ import {
   messageCode,
   newToken,
   readChannelFrame,
+  readGameProgress,
+  readGameSave,
   readNotify,
+  readTile,
   refusal,
 } from "../src/lib/host-api.js";
 
@@ -163,6 +168,11 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("files.move"), true);
     assert.equal(isMethod("files.copy"), true);
     assert.equal(isMethod("files.storage"), true);
+    assert.equal(isMethod("games.save"), true);
+    assert.equal(isMethod("games.load"), true);
+    assert.equal(isMethod("games.progress"), true);
+    assert.equal(isMethod("tile.set"), true);
+    assert.equal(isMethod("system.vibrate"), true);
     assert.equal(isMethod("media.play"), true);
     assert.equal(isMethod("media.toggle"), true);
     assert.equal(isMethod("media.next"), true);
@@ -191,6 +201,10 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["media.play", "media.toggle", "media.next", "media.previous", "media.seek", "media.shuffle", "media.repeat"])
       assert.equal(capabilityOf(method), "media", method);
     for (const method of ["music.covers", "music.scan"]) assert.equal(capabilityOf(method), "music:read", method);
+    for (const method of ["games.save", "games.load"]) assert.equal(capabilityOf(method), "games:saves", method);
+    assert.equal(capabilityOf("games.progress"), null);
+    assert.equal(capabilityOf("tile.set"), "tile");
+    assert.equal(capabilityOf("system.vibrate"), "vibrate");
   });
 
   it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {
@@ -227,7 +241,7 @@ describe("the host API's methods and capabilities", () => {
       "music.covers",
       "music.scan",
     ]);
-    const level3 = new Set(["window.setTitle", "files.move", "files.copy"]);
+    const level3 = new Set(["window.setTitle", "files.move", "files.copy", "games.save", "games.load", "games.progress", "tile.set", "system.vibrate"]);
     assert.equal(API_LEVEL, 3);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
@@ -242,6 +256,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(refusal({ name: "Notes" }, "notify"), null, "an app that names no level is level 1");
     assert.equal(refusal({ name: "Notes", api: 2 }, "window.setTitle"), "Notes must name api 3 to use window.setTitle");
     assert.equal(refusal({ name: "Notes", api: 3 }, "window.setTitle"), null);
+    assert.equal(refusal({ name: "Notes", api: 2 }, "games.save"), "Notes must name api 3 to use games.save");
+    assert.equal(refusal({ name: "Notes", api: 3 }, "games.save"), null);
     assert.equal(LEVELS[3].released, null);
   });
 
@@ -415,6 +431,45 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("photos.thumbs", [["folder/b.jpg"]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
     assert.equal(argumentError("photos.thumbs", [Array.from({ length: MAX_PHOTO_NAMES + 1 }, (_, i) => i + ".jpg")]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
     assert.equal(argumentError("photos.thumbs", ["a.jpg"]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
+  });
+
+  it("checks a game's save, progress and live tile, and the vibration's effect", () => {
+    assert.equal(argumentError("games.save", [{ deal: 3 }]), null);
+    assert.equal(argumentError("games.save", ["x".repeat(MAX_GAME_SAVE - 2)]), null);
+    assert.equal(argumentError("games.save", []), "games.save takes one JSON value");
+    assert.equal(argumentError("games.save", [1, 2]), "games.save takes one JSON value");
+    assert.equal(argumentError("games.save", ["x".repeat(MAX_GAME_SAVE)]), "the save is longer than " + String(MAX_GAME_SAVE) + " characters");
+    assert.deepEqual(readGameSave([{ won: 2 }]), { value: '{"won":2}' });
+    assert.equal(argumentError("games.load", []), null);
+    assert.equal(argumentError("games.load", [1]), "games.load takes no arguments");
+
+    assert.equal(argumentError("games.progress", [{ done: 2, total: 3 }]), null);
+    assert.equal(argumentError("games.progress", [{ done: 2, total: 3, best: "2:14" }]), null);
+    assert.equal(argumentError("games.progress", []), "games.progress takes one object");
+    assert.equal(argumentError("games.progress", [{ done: -1, total: 3 }]), "games.progress needs done as a whole number from 0");
+    assert.equal(argumentError("games.progress", [{ done: 1 }]), "games.progress needs total as a whole number from 0");
+    assert.equal(argumentError("games.progress", [{ done: 1, total: 2, best: 3 }]), "games.progress's best must be text");
+    assert.deepEqual(readGameProgress([{ done: 1, total: 2, best: "1:02" }]), { value: '{"done":1,"total":2,"best":"1:02"}' });
+
+    assert.equal(argumentError("tile.set", [{ text: "12 won" }]), null);
+    assert.equal(argumentError("tile.set", [{ eyebrow: "Solitaire", text: "12 won", sub: "3 games" }]), null);
+    assert.equal(argumentError("tile.set", [{ text: "x".repeat(MAX_TILE_TEXT) }]), null);
+    assert.equal(argumentError("tile.set", [null]), null);
+    assert.equal(argumentError("tile.set", []), "tile.set takes one object or null");
+    assert.equal(argumentError("tile.set", [1]), "tile.set takes one object or null");
+    assert.equal(argumentError("tile.set", [{}]), "tile.set needs text");
+    assert.equal(argumentError("tile.set", [{ text: 3 }]), "tile.set needs text");
+    assert.equal(argumentError("tile.set", [{ eyebrow: 3, text: "x" }]), "tile.set's eyebrow must be text");
+    assert.equal(argumentError("tile.set", [{ text: "x", sub: 3 }]), "tile.set's sub must be text");
+    assert.equal(argumentError("tile.set", [{ text: "x".repeat(MAX_TILE_TEXT + 1) }]), "each tile string is at most " + String(MAX_TILE_TEXT) + " characters");
+    assert.deepEqual(readTile([{ eyebrow: "Solitaire", text: "12 won" }]), { value: { eyebrow: "Solitaire", text: "12 won", sub: "" } });
+    assert.deepEqual(readTile([null]), { value: null });
+
+    assert.equal(argumentError("system.vibrate", ["tap"]), null);
+    assert.equal(argumentError("system.vibrate", ["drop"]), null);
+    assert.equal(argumentError("system.vibrate", ["win"]), null);
+    assert.equal(argumentError("system.vibrate", ["buzz"]), "system.vibrate takes one of tap, drop, win");
+    assert.equal(argumentError("system.vibrate", []), "system.vibrate takes one of tap, drop, win");
   });
 
   it("checks the files' paths and names", () => {

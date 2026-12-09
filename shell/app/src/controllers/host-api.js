@@ -19,8 +19,11 @@ import {
   messageCode,
   newToken,
   readChannelFrame,
+  readGameProgress,
+  readGameSave,
   readNotify,
   readRpcFrame,
+  readTile,
   refusal,
 } from "../lib/host-api.js";
 import { servesApi } from "../lib/components.js";
@@ -55,6 +58,7 @@ import player from "./player.js";
 import notifications from "./notifications.js";
 import permissions from "./permissions.js";
 import person from "./person.js";
+import preferences from "./preferences.js";
 import power from "./power.js";
 import start from "./start.js";
 import tasks from "./tasks.js";
@@ -76,7 +80,7 @@ import windows from "./windows.js";
  *   deliver: (frame: Record<string, unknown>) => void,
  *   resumed: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin: Emitter<unknown>, wake: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -198,14 +202,14 @@ class HostApi extends Controller {
     const pinChanges = effect(() => {
       const value = lock.pinEvent.value;
       if (value === null) return;
-      for (const session of this._lockSessions()) session.events?.pin.emit(value);
+      for (const session of this._lockSessions()) session.events?.pin?.emit(value);
     });
     this.$own(() => pinChanges.dispose());
 
     let screenLast = power.screenOn.value;
     const wakeChanges = effect(() => {
       const on = power.screenOn.value;
-      if (on && !screenLast) for (const session of this._lockSessions()) session.events?.wake.emit(null);
+      if (on && !screenLast) for (const session of this._lockSessions()) session.events?.wake?.emit(null);
       screenLast = on;
     });
     this.$own(() => wakeChanges.dispose());
@@ -281,6 +285,18 @@ class HostApi extends Controller {
       });
       session.stops.push({ dispose: () => changes.dispose() });
       session.stops.push(mirror(port, "system.window", value, { owner: true }));
+      const paused = /** @type {Emitter<unknown>} */ (event());
+      const resumed = /** @type {Emitter<unknown>} */ (event());
+      session.events = { paused, resumed };
+      session.stops.push(relay(port, { "app.paused": paused, "app.resumed": resumed }));
+      let visible = this._visible(record);
+      const visibility = effect(() => {
+        const now = this._visible(record);
+        if (now === visible) return;
+        visible = now;
+        (now ? resumed : paused).emit(null);
+      });
+      session.stops.push({ dispose: () => visibility.dispose() });
     }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
@@ -340,6 +356,22 @@ class HostApi extends Controller {
     }
     const screen = system.viewport();
     return { mode, size: mode === "phone" ? "compact" : sizeIn(mode, screen.width), width: Math.round(screen.width), height: Math.round(screen.height), input: { ...input } };
+  }
+
+  /**
+   * Whether an app's window can be seen now: not while the screen is off or the lock is up, and
+   * not while it is minimised, asleep, behind a maximised window on a desktop, or not in front on
+   * a phone.
+   * @param {Installed} record
+   * @returns {boolean}
+   */
+  _visible(record) {
+    if (!power.screenOn.value || lock.locked.value) return false;
+    const id = windowId(record.id);
+    const win = windows.list.value.find((entry) => entry.id === id);
+    if (win === undefined || win.minimized || win.asleep === true) return false;
+    if (system.mode.value === "phone") return windows.front.value === id;
+    return !windows.list.value.some((other) => other.id !== id && !other.minimized && other.maximized && other.z > win.z);
   }
 
   /** A home sees everything a lock may show, unfiltered: it is behind the lock. @returns {ReturnType<typeof lockLines>} */
@@ -654,7 +686,41 @@ class HostApi extends Controller {
     else if (method === "files.move") value = await hostFiles.move(/** @type {string[]} */ (args[0]), /** @type {string} */ (args[1]));
     else if (method === "files.copy") value = await hostFiles.copy(/** @type {string[]} */ (args[0]), /** @type {string} */ (args[1]));
     else if (method === "files.storage") value = await hostFiles.storage();
-    else if (method === "media.play") {
+    else if (method === "games.save") {
+      const read = readGameSave(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await hostFiles.saveGame(session.record.id, read.value);
+      value = true;
+    } else if (method === "games.load") {
+      const text = await hostFiles.loadGame(session.record.id);
+      value = text === null ? null : JSON.parse(text);
+    } else if (method === "games.progress") {
+      const read = readGameProgress(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await hostFiles.saveProgress(session.record.id, read.value);
+      value = true;
+    } else if (method === "tile.set") {
+      const read = readTile(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const all = /** @type {Record<string, unknown>} */ (preferences.saved.peek()?.gameTiles ?? {});
+      const next = { ...all };
+      if (read.value === null) delete next[session.record.id];
+      else next[session.record.id] = read.value;
+      await preferences.save({ gameTiles: next });
+      value = true;
+    } else if (method === "system.vibrate") {
+      await device.vibrate(/** @type {"tap" | "drop" | "win"} */ (args[0]));
+      value = true;
+    } else if (method === "media.play") {
       await player.playQueue(/** @type {string[]} */ (args[0]), /** @type {number} */ (args[1]));
       value = null;
     } else if (method === "media.toggle") {

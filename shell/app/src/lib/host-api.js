@@ -27,6 +27,8 @@ export const MAX_MEDIA_TRACK_ID = 200;
 export const MAX_ALBUM_IDS = 60;
 export const MAX_ALBUM_ID = 200;
 export const MAX_WINDOW_TITLE = 200;
+export const MAX_GAME_SAVE = 256 * 1024;
+export const MAX_TILE_TEXT = 60;
 
 /** The highest app API level carlOS serves. */
 export const API_LEVEL = 3;
@@ -49,7 +51,7 @@ export const LEVELS = Object.freeze({
   }),
   3: Object.freeze({
     released: null,
-    summary: "The window: its mode, size class, size and input; its title. Moving and copying files and folders.",
+    summary: "The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, the live tile, vibration, and the app's pause and resume.",
   }),
 });
 
@@ -112,6 +114,11 @@ export const CAPABILITIES = Object.freeze({
   "files.move": "files:all",
   "files.copy": "files:all",
   "files.storage": "files:all",
+  "games.save": "games:saves",
+  "games.load": "games:saves",
+  "games.progress": null,
+  "tile.set": "tile",
+  "system.vibrate": "vibrate",
   "media.play": "media",
   "media.toggle": "media",
   "media.next": "media",
@@ -129,7 +136,8 @@ export const CAPABILITIES = Object.freeze({
  * The level each method belongs to: a method is added at a level and never changed in place.
  * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*`,
  * `photos.*`, the files' level 2 methods, `media.*`, `music.*` and `stores.request`, added at
- * level 2, and `window.setTitle`, `files.move` and `files.copy`, added at level 3.
+ * level 2, and `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
+ * `system.vibrate`, added at level 3.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -168,6 +176,11 @@ export const METHOD_LEVELS = Object.freeze({
   "music.scan": 2,
   "stores.request": 2,
   "window.setTitle": 3,
+  "games.save": 3,
+  "games.load": 3,
+  "games.progress": 3,
+  "tile.set": 3,
+  "system.vibrate": 3,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -320,6 +333,69 @@ export const readNotify = (args) => {
   return { value: { title, body } };
 };
 
+/**
+ * A game save's one argument, checked and serialised: any JSON value whose serialised form is at
+ * most `MAX_GAME_SAVE` characters.
+ * @param {unknown[]} args
+ * @returns {{ value: string } | { error: string }}
+ */
+export const readGameSave = (args) => {
+  if (args.length !== 1) return { error: "games.save takes one JSON value" };
+  let value;
+  try {
+    value = JSON.stringify(args[0]);
+  } catch {
+    return { error: "games.save takes a JSON value" };
+  }
+  if (typeof value !== "string") return { error: "games.save takes a JSON value" };
+  if (value.length > MAX_GAME_SAVE) return { error: "the save is longer than " + String(MAX_GAME_SAVE) + " characters" };
+  return { value };
+};
+
+/**
+ * A game's progress, checked and serialised: `{ done, total, best? }`, each count a whole number
+ * from 0, and the best time text.
+ * @param {unknown[]} args
+ * @returns {{ value: string } | { error: string }}
+ */
+export const readGameProgress = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "games.progress takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const done = record.done;
+  const total = record.total;
+  const best = record.best;
+  if (typeof done !== "number" || !Number.isInteger(done) || done < 0) return { error: "games.progress needs done as a whole number from 0" };
+  if (typeof total !== "number" || !Number.isInteger(total) || total < 0) return { error: "games.progress needs total as a whole number from 0" };
+  if (best !== undefined && typeof best !== "string") return { error: "games.progress's best must be text" };
+  return { value: JSON.stringify(best === undefined ? { done, total } : { done, total, best }) };
+};
+
+/**
+ * A live tile's one argument, checked: null to clear it, or `{ eyebrow?, text, sub? }` with each
+ * string at most `MAX_TILE_TEXT` characters.
+ * @param {unknown[]} args
+ * @returns {{ value: { eyebrow: string, text: string, sub: string } | null } | { error: string }}
+ */
+export const readTile = (args) => {
+  if (args.length !== 1) return { error: "tile.set takes one object or null" };
+  if (args[0] === null) return { value: null };
+  if (typeof args[0] !== "object" || Array.isArray(args[0])) return { error: "tile.set takes one object or null" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const eyebrow = record.eyebrow === undefined ? "" : record.eyebrow;
+  const text = record.text;
+  const sub = record.sub === undefined ? "" : record.sub;
+  if (typeof text !== "string") return { error: "tile.set needs text" };
+  if (typeof eyebrow !== "string") return { error: "tile.set's eyebrow must be text" };
+  if (typeof sub !== "string") return { error: "tile.set's sub must be text" };
+  if (eyebrow.length > MAX_TILE_TEXT || text.length > MAX_TILE_TEXT || sub.length > MAX_TILE_TEXT)
+    return { error: "each tile string is at most " + String(MAX_TILE_TEXT) + " characters" };
+  return { value: { eyebrow, text, sub } };
+};
+
+/** The effects `system.vibrate` plays. */
+export const VIBRATE_EFFECTS = Object.freeze(["tap", "drop", "win"]);
+
 /** The app id pattern `apps.open` and `home.open` take. */
 const APP_ID = /^[a-z0-9-]{1,40}$/;
 /** A route inside an opened app's origin: a path, with an optional query and hash, never an address. */
@@ -400,6 +476,20 @@ export const argumentError = (method, args) => {
     const read = readNotify(args);
     return "error" in read ? read.error : null;
   }
+  if (method === "games.save") {
+    const read = readGameSave(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "games.progress") {
+    const read = readGameProgress(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "tile.set") {
+    const read = readTile(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "system.vibrate")
+    return args.length === 1 && typeof args[0] === "string" && VIBRATE_EFFECTS.includes(args[0]) ? null : "system.vibrate takes one of " + VIBRATE_EFFECTS.join(", ");
   if (method === "home.open")
     return args.length === 1 && typeof args[0] === "string" && APP_ID.test(args[0]) ? null : "home.open takes an app's id";
   if (method === "apps.open") {

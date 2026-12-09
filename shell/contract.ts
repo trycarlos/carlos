@@ -57,6 +57,14 @@ export interface Api {
   copy(paths: string[], folder: string): Listing;
   /** The space of the filesystem the home is on. */
   storage(): Storage;
+  /** Keep an app's save at Games/<id>/save.json, written atomically; `data` is its JSON text. */
+  saveGame(id: string, data: string): boolean;
+  /** The app's save's JSON text at Games/<id>/save.json, or null when there is none. */
+  loadGame(id: string): string | null;
+  /** Keep an app's progress at Games/<id>/progress.json, written atomically; `data` is its JSON text. */
+  saveProgress(id: string, data: string): boolean;
+  /** The app's progress's JSON text at Games/<id>/progress.json, or null when there is none. */
+  loadProgress(id: string): string | null;
   /** The Camera app's viewfinder page, served by the shell's own loopback server. */
   cameraUrl(): string;
   /** Take a photo with the camera at its full size and save it to Pictures: its path relative to
@@ -142,6 +150,8 @@ export interface Api {
   // Quick settings. The device's readings and their changes are @carlos/models/device.ts's.
   /** A short vibration for a touch on the shell's own buttons (feedbackd's carlos-tap, which the phone's theme defines); false when none went. */
   haptic(): boolean;
+  /** A named haptic effect ("tap", "drop" or "win"): carlos-tap played once, twice or three times; false when none went. */
+  vibrate(effect: "tap" | "drop" | "win"): boolean;
   /** The Wi-Fi networks in reach; names are private and never logged. */
   wifiNetworks(): WifiNetworks;
   /** Join a network; a password goes to nmcli's stdin, never its command line. */

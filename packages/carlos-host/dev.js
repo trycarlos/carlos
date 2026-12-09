@@ -43,6 +43,11 @@ const METHODS = [
   "home.search",
   "home.shown",
   "window.setTitle",
+  "games.save",
+  "games.load",
+  "games.progress",
+  "tile.set",
+  "system.vibrate",
 ];
 
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
@@ -154,6 +159,26 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   if (host.carlos !== undefined || globalThis.top !== globalThis.self) return null;
   const asked = typeof host.__carlosDev === "object" && host.__carlosDev !== null ? host.__carlosDev : {};
   const dev = /** @type {{ window?: unknown, resumed?: unknown }} */ (asked);
+  const gameKey = "carlos:game:" + id + ":save";
+  const memory = new Map();
+  /** @param {string} key @returns {string | null} */
+  const readStore = (key) => {
+    try {
+      const value = globalThis.localStorage?.getItem(key);
+      if (value !== undefined) return value;
+    } catch {}
+    return memory.get(key) ?? null;
+  };
+  /** @param {string} key @param {string} value */
+  const writeStore = (key, value) => {
+    try {
+      if (globalThis.localStorage !== undefined) {
+        globalThis.localStorage.setItem(key, value);
+        return;
+      }
+    } catch {}
+    memory.set(key, value);
+  };
   const info = {
     id,
     name,
@@ -218,6 +243,27 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       if (typeof document !== "undefined") document.title = String(title);
       return null;
     },
+    "games.save": (/** @type {unknown} */ data) => {
+      writeStore(gameKey, JSON.stringify(data));
+      return true;
+    },
+    "games.load": () => {
+      const text = readStore(gameKey);
+      if (text === null) return null;
+      try {
+        return JSON.parse(text);
+      } catch {
+        return null;
+      }
+    },
+    "games.progress": () => true,
+    "tile.set": () => true,
+    "system.vibrate": (/** @type {unknown} */ effect) => {
+      const durations = /** @type {Record<string, number>} */ ({ tap: 10, drop: 30, win: 80 });
+      const navigatorValue = /** @type {{ vibrate?: (pattern: number) => unknown }} */ (/** @type {unknown} */ (globalThis.navigator));
+      if (typeof navigatorValue?.vibrate === "function") navigatorValue.vibrate(durations[String(effect)] ?? 10);
+      return true;
+    },
   };
 
   const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window"];
@@ -254,7 +300,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event() };
+  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;
@@ -271,6 +317,11 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     };
     globalThis.addEventListener("resize", update);
     stops.push({ dispose: () => globalThis.removeEventListener("resize", update) });
+  }
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+    const visibility = () => events[document.visibilityState === "hidden" ? "app.paused" : "app.resumed"].emit(null);
+    document.addEventListener("visibilitychange", visibility);
+    stops.push({ dispose: () => document.removeEventListener("visibilitychange", visibility) });
   }
   stops.push(relay(served, events));
 

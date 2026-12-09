@@ -54,6 +54,8 @@ const KINDS = {
   camera: APP_KINDS,
   photos: APP_KINDS,
   files: APP_KINDS,
+  games: APP_KINDS,
+  tile: APP_KINDS,
   media: APP_KINDS,
   music: APP_KINDS,
   stores: APP_KINDS,
@@ -65,6 +67,8 @@ const KINDS = {
 const EVENTS = {
   "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The PIN as it is entered." },
   "lock.wake": { kinds: ["lockscreen"], level: 1, value: "`null`: the screen woke." },
+  "app.paused": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window stopped being visible." },
+  "app.resumed": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window is visible again." },
   "stores.event": { kinds: APP_KINDS, level: 2, value: "`{ model, action, row }`: a served model's change." },
   "terminal.data": { kinds: APP_KINDS, level: 2, value: "`{ id, data }`: a session's output." },
   "terminal.exit": { kinds: APP_KINDS, level: 2, value: "`{ id, status }`: a session ended." },
@@ -111,6 +115,8 @@ const buildArguments = (api) => {
     MAX_ALBUM_IDS,
     MAX_ALBUM_ID,
     MAX_WINDOW_TITLE,
+    MAX_GAME_SAVE,
+    MAX_TILE_TEXT,
     KEYBOARD_KEYS,
   } = api;
   return {
@@ -143,6 +149,10 @@ const buildArguments = (api) => {
     "files.rename": "A path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to " + MAX_FILE_NAME + " characters, with no `/` or NUL and not `.` or `..`.",
     "files.move": "One array of 1 to " + MAX_FILE_BATCH + " paths, each 1 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a folder path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
     "files.copy": "One array of 1 to " + MAX_FILE_BATCH + " paths, each 1 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a folder path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
+    "games.save": "One value: any JSON value, its serialised form at most " + MAX_GAME_SAVE + " characters.",
+    "games.progress": "One object: `done` and `total`, each a whole number from 0, and an optional `best` (text, the best time).",
+    "tile.set": "One object, `{ eyebrow?, text, sub? }` (each a string of at most " + MAX_TILE_TEXT + " characters; `text` is required), or `null` to clear the tile.",
+    "system.vibrate": "One string: `tap`, `drop` or `win`.",
     "stores.request": "One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`).",
     "media.play": "One array: 1 to " + MAX_MEDIA_TRACKS + " track ids, each 1 to " + MAX_MEDIA_TRACK_ID + " characters; then an index, a whole number from 0 to one less than the array's length.",
     "media.seek": "One number: a ratio from 0 to 1.",
@@ -208,6 +218,11 @@ const ANSWERS = {
   "files.move": "`Listing`: the destination folder after the move. An item whose name is taken takes the next free name (`report (2).pdf`); moving one into the folder it is already in leaves it be; a folder moved into itself or into one of its own subfolders is refused.",
   "files.copy": "`Listing`: the destination folder after the copy. An item whose name is taken takes the next free name (`report (2).pdf`); a folder is copied with what it holds; a folder copied into itself or into one of its own subfolders is refused.",
   "files.storage": "`Storage`: `{ total, free }`, in bytes, of the filesystem holding the home.",
+  "games.save": "`true`: the save is kept at `Games/<app id>/save.json` in the home, written atomically, and survives a reinstall.",
+  "games.load": "The save's value, or `null` when there is none.",
+  "games.progress": "`true`: what the game's page shows as progress, kept at `Games/<app id>/progress.json`.",
+  "tile.set": "`true`: the app's live tile on Start says this now; `null` clears it.",
+  "system.vibrate": "`true`: a short, medium or long haptic, even on a machine with no motor.",
   "stores.request": "The store frame's answer (`{ kind: \"response\", id, ok, value }` or `{ kind: \"response\", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read.",
   "media.play": "`null`: the queue of library tracks plays from the index. Also mirrored as `media.now`.",
   "media.toggle": "`null`: the player pauses if it was playing, else plays. Also mirrored as `media.now`.",
@@ -250,6 +265,16 @@ const GROUPS = [
       "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
   },
   {
+    namespace: "games",
+    title: "games.*",
+    kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A game's save in Files › Games, kept through a reinstall, and what its page shows as progress.",
+  },
+  {
+    namespace: "tile",
+    title: "tile.*",
+    kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). What an app's live tile on Start says now.",
+  },
+  {
     namespace: "stores",
     title: "stores",
     kinds:
@@ -286,6 +311,8 @@ const LIMIT_NAMES = [
   "MAX_ALBUM_ID",
   "MAX_TYPED",
   "MAX_WINDOW_TITLE",
+  "MAX_GAME_SAVE",
+  "MAX_TILE_TEXT",
 ];
 
 /** The level each limit was added at; a limit absent here was there at level 1. */
@@ -296,6 +323,8 @@ const LIMIT_LEVELS = {
   MAX_ALBUM_ID: 2,
   MAX_FILE_BATCH: 3,
   MAX_WINDOW_TITLE: 3,
+  MAX_GAME_SAVE: 3,
+  MAX_TILE_TEXT: 3,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */

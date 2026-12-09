@@ -83,6 +83,21 @@ export class Devices {
     return result.code === 0;
   }
 
+  /**
+   * A named effect for an app: the same carlos-tap the navigation bar plays, once for a short tap,
+   * twice for a medium drop and three times for a long win. False when none went.
+   * @param effect
+   */
+  async vibrate(effect: string): Promise<boolean> {
+    const times = effect === "win" ? 3 : effect === "drop" ? 2 : 1;
+    let went = false;
+    for (let count = 0; count < times; count += 1) {
+      const result = await this.run("fbcli", ["-E", "carlos-tap", "-w", "1"], { timeoutMs: 2000 });
+      if (result.code === 0) went = true;
+    }
+    return went;
+  }
+
   async brightness(): Promise<Brightness> {
     const found = this.backlight();
     if (found === null) return { present: false, level: 0 };
@@ -237,6 +252,7 @@ export const devicesService = (devices: Devices): Service =>
     name: "devices",
     methods: [
       asyncMethod("haptic", [], () => devices.haptic()),
+      asyncMethod("vibrate", ["string"], (args) => devices.vibrate(args.str(0))),
     ],
     events: [],
   });

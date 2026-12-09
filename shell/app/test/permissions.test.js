@@ -54,7 +54,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 17);
+    assert.equal(Object.keys(PERMISSIONS).length, 20);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
@@ -68,6 +68,9 @@ describe("the permissions table", () => {
     assert.deepEqual(PERMISSIONS["files:all"], { id: "files:all", name: "All your files", sentence: "read and change every file in your home", kind: "install", sign: false });
     assert.deepEqual(PERMISSIONS.media, { id: "media", name: "Your music", sentence: "play your music", kind: "install", sign: false });
     assert.deepEqual(PERMISSIONS["music:read"], { id: "music:read", name: "Your music", sentence: "read your music library", kind: "asked", sign: false });
+    assert.deepEqual(PERMISSIONS["games:saves"], { id: "games:saves", name: "Your saves", sentence: "keep its save in your files", kind: "install", sign: false });
+    assert.deepEqual(PERMISSIONS.tile, { id: "tile", name: "Live tile", sentence: "put what it is doing on its tile", kind: "install", sign: false });
+    assert.deepEqual(PERMISSIONS.vibrate, { id: "vibrate", name: "Vibration", sentence: "vibrate the phone", kind: "install", sign: false });
     assert.equal(isPermission("camera"), true);
     assert.equal(isPermission("midi"), false);
     assert.deepEqual(permissionOf("location"), PERMISSIONS.location);

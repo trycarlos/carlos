@@ -6,7 +6,8 @@
 import { TILES } from "./catalog.js";
 
 /**
- * @typedef {{ name: string, color: string, mark: string, glyph?: string, text?: string, image?: string, ink?: boolean, app?: string, url?: string, installed?: string }} Door
+ * @typedef {{ eyebrow?: string, text: string, sub?: string }} TileLive
+ * @typedef {{ name: string, color: string, mark: string, glyph?: string, text?: string, image?: string, ink?: boolean, app?: string, url?: string, installed?: string, live?: TileLive | null }} Door
  * @typedef {{ kind: string, cols: number, steps: number, priority: number, door?: Door, pinned?: number }} HomeTile
  */
 

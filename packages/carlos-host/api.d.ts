@@ -102,6 +102,18 @@ export interface Storage {
   free: number;
 }
 
+export interface GameProgress {
+  done: number;
+  total: number;
+  best?: string;
+}
+
+export interface GameTile {
+  eyebrow?: string;
+  text: string;
+  sub?: string;
+}
+
 export interface StoreAnswer {
   kind: "response";
   id: string;
@@ -164,6 +176,11 @@ export interface CarlosRequest {
   "files.move": { args: [paths: string[], folder: string]; answer: Listing };
   "files.copy": { args: [paths: string[], folder: string]; answer: Listing };
   "files.storage": { args: []; answer: Storage };
+  "games.save": { args: [data: unknown]; answer: true };
+  "games.load": { args: []; answer: unknown | null };
+  "games.progress": { args: [progress: GameProgress]; answer: true };
+  "tile.set": { args: [tile: GameTile | null]; answer: true };
+  "system.vibrate": { args: [effect: "tap" | "drop" | "win"]; answer: true };
   "media.play": { args: [trackIds: string[], index: number]; answer: null };
   "media.toggle": { args: []; answer: null };
   "media.next": { args: []; answer: null };
@@ -180,6 +197,8 @@ export interface CarlosRequest {
 export type CarlosMethod = keyof CarlosRequest;
 
 export interface CarlosEvent {
+  "app.paused": null;
+  "app.resumed": null;
   "lock.pin": unknown;
   "lock.wake": null;
   "terminal.data": { id: string; data: string };

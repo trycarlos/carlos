@@ -713,6 +713,48 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     }
   });
   app.handle("storage", () => Promise.resolve({ ...filesFile.storage }));
+  const gameSaves = new Map<string, string>();
+  const gameProgress = new Map<string, string>();
+  const gameId = (args: unknown[]): string => {
+    const id = str(args, 0);
+    if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error("invalid game");
+    return id;
+  };
+  const keep = (store: Map<string, string>, args: unknown[]): boolean => {
+    const id = gameId(args);
+    const data = str(args, 1);
+    if (data.length > 256 * 1024) throw new Error("the save is longer than " + String(256 * 1024) + " characters");
+    store.set(id, data);
+    return true;
+  };
+  app.handle("saveGame", (args: unknown[]) => {
+    try {
+      return Promise.resolve(keep(gameSaves, args));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+  app.handle("loadGame", (args: unknown[]) => {
+    try {
+      return Promise.resolve(gameSaves.get(gameId(args)) ?? null);
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+  app.handle("saveProgress", (args: unknown[]) => {
+    try {
+      return Promise.resolve(keep(gameProgress, args));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+  app.handle("loadProgress", (args: unknown[]) => {
+    try {
+      return Promise.resolve(gameProgress.get(gameId(args)) ?? null);
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
 
   // Two cameras, as on the phone: the switch is live and the chip names the one in use.
   const cameras: Cameras = { current: "ultrawide", cameras: [{ id: "ultrawide", label: "Ultrawide · 8 MP" }, { id: "macro", label: "Macro · 5 MP" }] };
@@ -798,6 +840,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve({ ...screenSettings });
   });
   app.handle("haptic", () => Promise.resolve(false));
+  app.handle("vibrate", () => Promise.resolve(true));
 
   // Wi-Fi networks and the access points: made-up names, never a real one.
   let wifiNetworks: WifiNetworks = {

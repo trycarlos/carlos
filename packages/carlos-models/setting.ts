@@ -24,6 +24,8 @@ const setting = defineModel("setting", {
   systemPermissions: T.object({ defaultValue: {} }),
   /** The keyboard package chosen; "" for carlOS's own, built into the shell. */
   keyboardLook: T.string({ defaultValue: "" }),
+  /** What installed apps put on their live tiles, by app id: `{ [id]: { eyebrow, text, sub } }`. */
+  gameTiles: T.object({ defaultValue: {} }),
   onboarded: T.boolean({ defaultValue: false }),
   booted: T.boolean({ defaultValue: false }),
   quiet: T.boolean({ defaultValue: false }),

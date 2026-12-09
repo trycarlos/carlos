@@ -23,4 +23,7 @@ export default {
   "photos:write": { name: "Suas fotos", sentence: "alterar suas fotos" },
   media: { name: "Sua música", sentence: "tocar sua música" },
   "music:read": { name: "Sua música", sentence: "ler sua biblioteca de música" },
+  "games:saves": { name: "Seus saves", sentence: "guardar o save dele nos seus arquivos" },
+  tile: { name: "Bloco ao vivo", sentence: "mostrar o que ele está fazendo no bloco dele" },
+  vibrate: { name: "Vibração", sentence: "vibrar o telefone" },
 };

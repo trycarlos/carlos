@@ -7,11 +7,13 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   renameSync,
   rmSync,
   statSync,
   statfsSync,
+  writeFileSync,
 } from "node:fs";
 import type { Stats } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -19,6 +21,14 @@ import type { Entry, Listing, Place, Storage } from "../contract.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 
 const invalid = (): Error => new Error("invalid path");
+
+/** The largest JSON text an app may keep as a game save. */
+export const MAX_GAME_SAVE = 256 * 1024;
+
+/** An app id, as the catalogue and the host API make them. */
+const GAME_ID = /^[a-z0-9-]{1,40}$/;
+
+let tempSeq = 0;
 
 const parentOf = (path: string): string => {
   const at = path.lastIndexOf("/");
@@ -168,9 +178,61 @@ export class Files {
     return this.listDir(folder);
   }
 
+  saveGame(id: string, data: string): boolean {
+    return this.writeGame(id, "save.json", data);
+  }
+
+  loadGame(id: string): string | null {
+    return this.readGame(id, "save.json");
+  }
+
+  saveProgress(id: string, data: string): boolean {
+    return this.writeGame(id, "progress.json", data);
+  }
+
+  loadProgress(id: string): string | null {
+    return this.readGame(id, "progress.json");
+  }
+
   storage(): Storage {
     const info = statfsSync(this.home);
     return { total: info.bsize * info.blocks, free: info.bsize * info.bavail };
+  }
+
+  private writeGame(id: string, name: string, data: string): boolean {
+    if (data.length > MAX_GAME_SAVE) throw new Error("the save is longer than " + String(MAX_GAME_SAVE) + " characters");
+    const target = this.gamePath(id, name, true);
+    if (target === null) throw new Error("invalid game");
+    const temp = target + "." + String(process.pid) + "." + String(++tempSeq) + ".tmp";
+    try {
+      writeFileSync(temp, data, "utf8");
+      renameSync(temp, target);
+    } catch {
+      try {
+        rmSync(temp, { force: true });
+      } catch {}
+      throw new Error("could not save");
+    }
+    return true;
+  }
+
+  private readGame(id: string, name: string): string | null {
+    const target = this.gamePath(id, name, false);
+    if (target === null || !existsSync(target)) return null;
+    try {
+      return readFileSync(target, "utf8");
+    } catch {
+      return null;
+    }
+  }
+
+  private gamePath(id: string, name: string, create: boolean): string | null {
+    if (!GAME_ID.test(id)) throw new Error("invalid game");
+    const dir = join(this.home, "Games", id);
+    if (!create && !existsSync(dir)) return null;
+    mkdirSync(dir, { recursive: true });
+    if (!this.contains(realpathSync(dir))) throw new Error("outside the home");
+    return join(dir, name);
   }
 
   private folder(path: string): { absolute: string; real: string } {
@@ -336,6 +398,10 @@ export const filesService = (files: Files): Service =>
       method("move", ["strings", "string"], (args) => files.move(args.strings(0), args.str(1))),
       method("copy", ["strings", "string"], (args) => files.copy(args.strings(0), args.str(1))),
       method("storage", [], () => files.storage()),
+      method("saveGame", ["string", "string"], (args) => files.saveGame(args.str(0), args.str(1))),
+      method("loadGame", ["string"], (args) => files.loadGame(args.str(0))),
+      method("saveProgress", ["string", "string"], (args) => files.saveProgress(args.str(0), args.str(1))),
+      method("loadProgress", ["string"], (args) => files.loadProgress(args.str(0))),
     ],
     events: [],
   });

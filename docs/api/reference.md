@@ -51,6 +51,7 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 |---|---|---|---|---|
 | `system.battery` | 1 | `system:battery` — Battery (install; allowed at install, not prompted) | Takes no arguments. | `{ present, level, charging }`: the battery; also mirrored as `system.battery`. |
 | `system.network` | 1 | `system:network` — Network (install; allowed at install, not prompted) | Takes no arguments. | `{ online, wifi, cell }`: the network. |
+| `system.vibrate` | 3 | `vibrate` — Vibration (install; allowed at install, not prompted) | One string: `tap`, `drop` or `win`. | `true`: a short, medium or long haptic, even on a machine with no motor. |
 
 ## notify
 
@@ -167,6 +168,24 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `files.rename` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | A path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to 255 characters, with no `/` or NUL and not `.` or `..`. | `Listing`: the parent folder after the rename. |
 | `files.storage` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | Takes no arguments. | `Storage`: `{ total, free }`, in bytes, of the filesystem holding the home. |
 
+## games.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A game's save in Files › Games, kept through a reinstall, and what its page shows as progress.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `games.load` | 3 | `games:saves` — Your saves (install; allowed at install, not prompted) | Takes no arguments. | The save's value, or `null` when there is none. |
+| `games.progress` | 3 | None | One object: `done` and `total`, each a whole number from 0, and an optional `best` (text, the best time). | `true`: what the game's page shows as progress, kept at `Games/<app id>/progress.json`. |
+| `games.save` | 3 | `games:saves` — Your saves (install; allowed at install, not prompted) | One value: any JSON value, its serialised form at most 262144 characters. | `true`: the save is kept at `Games/<app id>/save.json` in the home, written atomically, and survives a reinstall. |
+
+## tile.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). What an app's live tile on Start says now.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `tile.set` | 3 | `tile` — Live tile (install; allowed at install, not prompted) | One object, `{ eyebrow?, text, sub? }` (each a string of at most 60 characters; `text` is required), or `null` to clear the tile. | `true`: the app's live tile on Start says this now; `null` clears it. |
+
 ## stores
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities.
@@ -199,6 +218,13 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 ## Events
 
 Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(name, fn)`.
+
+### app
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `app.paused` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window stopped being visible. |
+| `app.resumed` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window is visible again. |
 
 ### lock
 
@@ -327,6 +353,9 @@ never use what it does not declare.
 | `media` | Your music | install | No, on at install | No | play your music |
 | `music:read` | Your music | asked | Yes, at first use | No | read your music library |
 | `terminal` | Terminal | install | No, on at install | No | open a shell |
+| `games:saves` | Your saves | install | No, on at install | No | keep its save in your files |
+| `tile` | Live tile | install | No, on at install | No | put what it is doing on its tile |
+| `vibrate` | Vibration | install | No, on at install | No | vibrate the phone |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and
 changeable after. An `asked` permission touches the person: the install sheet lists it as

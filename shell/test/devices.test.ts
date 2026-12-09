@@ -103,6 +103,24 @@ describe("devices", () => {
     assert.equal(await missing.haptic(5000), false);
   });
 
+  it("plays a named effect as one, two or three carlos-taps", async () => {
+    /** @type {string[][]} */
+    const calls: string[][] = [];
+    const devices = new Devices({ run: async (command, args) => {
+      calls.push([command, ...args]);
+      return result("");
+    } });
+    assert.equal(await devices.vibrate("tap"), true);
+    assert.equal(calls.length, 1);
+    assert.equal(await devices.vibrate("drop"), true);
+    assert.equal(calls.length, 3);
+    assert.equal(await devices.vibrate("win"), true);
+    assert.equal(calls.length, 6);
+    assert.deepEqual(calls[0], ["fbcli", "-E", "carlos-tap", "-w", "1"]);
+    const missing = new Devices({ run: async () => result("", 1, "spawn fbcli ENOENT") });
+    assert.equal(await missing.vibrate("win"), false);
+  });
+
   it("reads the volume and mute from wpctl", async () => {
     const run: Run = async (command, args) => {
       if (command === "wpctl" && args[0] === "get-volume") return result("Volume: 0.75 [MUTED]\n");
@@ -197,7 +215,7 @@ describe("devices", () => {
       const devices = new Devices({ run, backlightRoot: root });
       const service = devicesService(devices);
       assert.equal(service.name, "devices");
-      assert.deepEqual(service.methods.map((entry) => entry.name), ["haptic"]);
+      assert.deepEqual(service.methods.map((entry) => entry.name), ["haptic", "vibrate"]);
       assert.deepEqual(await devices.setBrightness(40), { present: true, level: 40 });
       assert.equal(calls[0]?.[0], "busctl");
     });
