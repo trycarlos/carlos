@@ -22,6 +22,14 @@ for look in dist/image/share/carlos-shell/web/apps/*/ dist/image/share/carlos-sh
   version=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$look/app.json")
   mkdir -p "dist/image/share/carlos-shell/apps/$id/$version"
   cp -R "$look". "dist/image/share/carlos-shell/apps/$id/$version/"
+  # An app's bundle is served at the root of its own origin: the page's copy (made relative for a tab,
+  # under /apps/<id>/) gets the build's absolute asset paths back, so a deep route loads its scripts.
+  case $look in
+    */web/apps/*)
+      index="dist/image/share/carlos-shell/apps/$id/$version/index.html"
+      sed -e 's#href="\./#href="/#g' -e 's#src="\./#src="/#g' "$index" > "$index.tmp" && mv "$index.tmp" "$index"
+      ;;
+  esac
   mv "dist/image/share/carlos-shell/apps/$id/$version/app.json" "dist/image/share/carlos-shell/apps/$id/app.json"
   printf '%s\n' "$version" > "dist/image/share/carlos-shell/apps/$id/current"
 done
