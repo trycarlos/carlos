@@ -80,7 +80,7 @@ body {
   flex: none;
 }
 
-:where(carlos-app-files, carlos-app-files *, carlos-desktop-start, carlos-desktop-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *).spacer {
+:where(carlos-desktop-start, carlos-desktop-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *).spacer {
   flex: 1;
 }
 
@@ -200,7 +200,7 @@ body.dragging controlledframe {
   pointer-events: none;
 }
 
-:where(carlos-app-browser, carlos-app-browser *, carlos-app-files, carlos-app-files *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field {
+:where(carlos-app-browser, carlos-app-browser *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -210,7 +210,7 @@ body.dragging controlledframe {
   color: var(--text-muted);
   font: var(--font-label);
 }
-:where(carlos-app-browser, carlos-app-browser *, carlos-app-files, carlos-app-files *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field svg {
+:where(carlos-app-browser, carlos-app-browser *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field svg {
   width: 15px;
   height: 15px;
 }
@@ -283,82 +283,82 @@ body.dragging controlledframe {
   overflow-y: auto;
 }
 /* Files */
-:where(carlos-app-files, carlos-app-files *, carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive {
+:where(carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive {
   margin: 16px 20px 0;
   color: var(--text-secondary);
   font: var(--font-caption);
 }
-:where(carlos-app-files, carlos-app-files *, carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive b {
+:where(carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive b {
   color: var(--text-color);
   font-weight: 400;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive .bar {
+:where(carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive .bar {
   height: 6px;
   margin: 8px 0 5px;
   background: var(--color-hover);
 }
-:where(carlos-app-files, carlos-app-files *, carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive .bar i {
+:where(carlos-switcher, carlos-switcher *, body > .switcher-hits *).drive .bar i {
   display: block;
   height: 100%;
   background: var(--color-primary);
 }
 
-:where(carlos-app-files, carlos-app-files *, carlos-start, carlos-start *).cols,
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row {
+:where(carlos-start, carlos-start *).cols,
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row {
   display: grid;
   grid-template-columns: 1fr 200px 170px 110px;
   align-items: center;
   padding: 0 22px;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-start, carlos-start *).cols {
+:where(carlos-start, carlos-start *).cols {
   flex: none;
   height: 34px;
   color: var(--text-secondary);
   font: var(--font-caption);
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-security, carlos-settings-security *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-tile-today, carlos-tile-today *).rows {
+:where(carlos-app-phone, carlos-app-phone *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-security, carlos-settings-security *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-tile-today, carlos-tile-today *).rows {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row {
   position: relative;
   height: 36px;
   font: var(--font-body);
   cursor: default;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row:hover {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row:hover {
   background: var(--color-hover);
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
   flex: none;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k svg {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k svg {
   width: 15px;
   height: 15px;
   color: var(--carlos-on-colour);
   stroke-width: 1.8;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .m {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .m {
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row.on {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row.on {
   background: var(--color-primary-soft);
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row.on::before {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row.on::before {
   content: "";
   position: absolute;
   left: 0;
@@ -368,7 +368,7 @@ body.dragging controlledframe {
   background: var(--color-primary);
 }
 
-:where(carlos-app-files, carlos-app-files *, carlos-notification, carlos-notification *, carlos-volume-hud, carlos-volume-hud *).status {
+:where(carlos-notification, carlos-notification *, carlos-volume-hud, carlos-volume-hud *).status {
   display: flex;
   align-items: center;
   gap: 20px;
@@ -385,7 +385,7 @@ body.dragging controlledframe {
   display: none;
 }
 
-:where(html)[data-size="compact"] :where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k lc-icon {
+:where(html)[data-size="compact"] :where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k lc-icon {
   width: 22px;
   height: 22px;
 }
@@ -402,11 +402,11 @@ lc-icon {
   width: 26px;
   height: 26px;
 }
-:where(carlos-app-browser, carlos-app-browser *, carlos-app-files, carlos-app-files *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field lc-icon {
+:where(carlos-app-browser, carlos-app-browser *, carlos-preview, carlos-preview *, carlos-root, carlos-root *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *).field lc-icon {
   width: 15px;
   height: 15px;
 }
-:where(carlos-app-files, carlos-app-files *, carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k lc-icon {
+:where(carlos-app-phone, carlos-app-phone *, carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-keyboard, carlos-keyboard *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k lc-icon {
   width: 15px;
   height: 15px;
   color: var(--carlos-on-colour);

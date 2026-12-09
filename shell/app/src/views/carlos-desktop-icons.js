@@ -1,8 +1,8 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
-import files from "../controllers/files.js";
-import windows from "../controllers/windows.js";
+import apps from "../controllers/apps.js";
+import hostFiles from "../controllers/host-files.js";
 
 class DesktopIconsView extends View {
   connected() {
@@ -11,16 +11,13 @@ class DesktopIconsView extends View {
   }
 
   home() {
-    windows.open("files");
-    void files.open().then(() => files.navigate(""));
+    void apps.open("files");
   }
 
-  downloads() {
-    windows.open("files");
-    void files.open().then(() => {
-      const place = files.places.value.find((entry) => entry.id === "downloads");
-      void files.navigate(place?.path ?? "Downloads");
-    });
+  async downloads() {
+    const places = await hostFiles.places();
+    const place = places.find((entry) => entry.id === "downloads");
+    void apps.open("files", "/folder/" + encodeURIComponent(place?.path ?? "Downloads"));
   }
 
   render() {

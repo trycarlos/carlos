@@ -1389,15 +1389,20 @@ describe("store system Light apps", () => {
     await withStore(async (harness) => {
       writeSystem(harness.system, lightRecord({ id: "camera", name: "Camera", uses: ["camera"], system: true }), "1.0.0", "camera");
       writeSystem(harness.system, lightRecord({ id: "photos", name: "Photos", uses: ["photos:read", "photos:write"], system: true }), "1.0.0", "photos");
+      writeSystem(harness.system, lightRecord({ id: "files", name: "Files", uses: ["files:all"], system: true }), "1.0.0", "files");
       const store = await harness.store({ systemDir: harness.system });
       const camera = store.list().find((app) => app.id === "camera");
       const photos = store.list().find((app) => app.id === "photos");
+      const files = store.list().find((app) => app.id === "files");
       assert.equal(camera?.kind, "light");
       assert.equal(photos?.kind, "light");
+      assert.equal(files?.kind, "light");
       assert.deepEqual(camera?.granted, ["camera"]);
       assert.deepEqual(photos?.granted, ["photos:read", "photos:write"]);
+      assert.deepEqual(files?.granted, ["files:all"]);
       assert.equal(camera?.start, true);
       assert.equal(photos?.start, true);
+      assert.equal(files?.start, true);
     });
   });
 

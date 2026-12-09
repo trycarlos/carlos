@@ -77,7 +77,7 @@ describe("a home package on Start, on the demo backend", () => {
     const files = [...doc.querySelectorAll(".mh-app")].find((button) => button.textContent?.trim().startsWith("Files"));
     assert.ok(files !== undefined, "Files is listed");
     /** @type {HTMLElement} */ (files).click();
-    await until(() => windows.list.value.some((win) => win.id === "files"));
+    await until(() => windows.list.value.some((win) => win.id === "app:files"));
     windows.home();
   });
 

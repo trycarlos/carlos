@@ -771,8 +771,10 @@ class Browser extends Controller {
     if (next !== undefined) this.activate(next.id);
   }
 
-  openDownloadsFolder() {
-    windows.open("files");
+  async openDownloadsFolder() {
+    const places = await backend().call.places();
+    const place = places.find((entry) => entry.id === "downloads");
+    void apps.open("files", "/folder/" + encodeURIComponent(place?.path ?? "Downloads"));
   }
 
   /** @param {SiteTitle} value */

@@ -268,6 +268,9 @@ Each step ends with no change a person sees, tested, measured on the phone, and 
    `apps/camera/` and `apps/photos/` open in their own windows, Photos on the system's `photo`
    rows, and everything that opened them goes through `apps.open`.*
 5. **Files**: privileged access to the home, "open with".
+   *Done, 2026-12-08: the in-page Files is gone; the system Light app `apps/files/` reaches the
+   home through `files.*` behind the privileged `files:all`, each folder a route, and the desktop's
+   icons, the Browser's downloads and Start open it through `apps.open`.*
 6. **Music**: `media.*` over the shell's player; the library and Now playing move.
 7. **Tasks, then Messages and Phone**: the rows the lock and the home share; the call screen stays.
 8. **The Store**, its install and grants a shell prompt.

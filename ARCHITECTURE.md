@@ -297,7 +297,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 | `shell` | A view of the page | `src/extensions/<id>.js`; versioned with carlOS |
 | `site` | A website as an app, with an adapter when it needs a phone layout | the catalogue, or Add a site |
 | `pwa` | A site with a web manifest | the catalogue, or Add a site |
-| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`) and Photos (`apps/photos/`) |
+| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Photos (`apps/photos/`) and Files (`apps/files/`) |
 | `lockscreen` | A lock screen's look, a bundle like a Light app, drawing in the system theme (`lock` in its record: the theme it suggests, its mark, its preview) | built into carlOS (`--system-apps`): Mustache (`apps/lock-mustache`) and Glance (`apps/lock-glance`) |
 | `home` | A home, a bundle like a Light app, drawing in the system theme, with its own settings (`home` in its record: the theme it suggests, options with their choices, such as a layout) | built into carlOS (`--system-apps`): Mustache (`apps/home-mustache`) |
 
@@ -308,7 +308,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 - **Installing** (the Store's backend, `shell/src/store.ts`) writes the record to the installed list
   and fetches the app's adapter from the catalogue into the state folder; uninstalling removes both
   and erases the app's own partition and the site's data by origin.
-- **carlOS's own Light apps** (Terminal, Camera, Photos) are system packages like the looks: at
+- **carlOS's own Light apps** (Terminal, Camera, Photos, Files) are system packages like the looks: at
   open the backend lists each as an installed row (`source: "shell"`, `system: true`), grants every
   use it declares since it is the system's, and puts it on Start; it refreshes the row when the
   package's version changes, keeping the person's tile and notifications, and refuses to uninstall

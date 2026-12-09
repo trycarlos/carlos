@@ -95,7 +95,7 @@ class DesktopStartView extends StartBase {
     `;
   }
 
-  /** @param {ShellApp} app */
+  /** @param {ShellApp | Installed} app */
   appTile(app) {
     const mark = markOf(app);
     const downloads = desktop.downloads.value;
@@ -144,7 +144,7 @@ class DesktopStartView extends StartBase {
       <div class="desktop-group">
         <h2>${t("home.desktop.everyday")}</h2>
         <div class="tiles">
-          ${EVERYDAY.map((id) => appById(id)).map((app) => (app === null ? nothing : this.appTile(app)))}
+          ${EVERYDAY.map((id) => appById(id) ?? apps.byId(id)).map((app) => (app === null ? nothing : this.appTile(app)))}
           ${this.tile({
             wide: true,
             color: "var(--color-app-calendar)",

@@ -7,6 +7,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import start from "./start.js";
+import apps from "./apps.js";
 import system from "./system.js";
 import windows from "./windows.js";
 import { backend } from "../lib/backend/index.js";
@@ -69,7 +70,8 @@ class Desktop extends Controller {
   /** @param {string} id */
   launch(id) {
     this.close();
-    windows.open(id);
+    if (apps.byId(id) !== null) void apps.open(id);
+    else windows.open(id);
   }
 
   /** @param {string} url */
