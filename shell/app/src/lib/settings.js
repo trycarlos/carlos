@@ -40,7 +40,7 @@ export const PAGES = Object.freeze([
   { id: "passwords", name: "Passwords", icon: "lock", tint: "emerald", caption: "The logins carlOS offers to fill in, and the sites it never saves for.", view: "carlos-settings-passwords", order: 5 },
   { id: "permissions", name: "Permissions", icon: "shield", tint: "magenta", caption: "Which apps may use the camera, the microphone, your location and the rest.", view: "carlos-settings-permissions", order: 5, hidden: true },
   { id: "security", name: "Security", icon: "lock", tint: "emerald", caption: "How your data is kept unreadable off this machine, and starting again.", view: "carlos-settings-security", order: 6 },
-  { id: "updates", name: "Updates", icon: "download", tint: "teal", caption: "Keep carlOS up to date.", view: "carlos-settings-updates", order: 7 },
+  { id: "updates", name: "Updates", icon: "download", tint: "teal", caption: "Keep carlOS up to date.", view: "carlos-settings-updates", order: 0 },
   { id: "about", name: "About", icon: "settings", tint: "crimson", caption: "This machine and the system it runs.", view: "carlos-settings-about", order: 8 },
   { id: "reset", name: "Reset", icon: "reload", tint: "crimson", caption: "Start again: reset your settings, erase everything, or save and restore your data.", view: "carlos-settings-reset", order: 9 },
   { id: "developer", name: "Developer", icon: "terminal", tint: "graphite", caption: "Install a Light app from an address, for making apps.", view: "carlos-settings-developer", order: 10, hidden: true },
