@@ -472,7 +472,13 @@ def app_of(raw, where, write=True):
 def main():
     entries = []
     for manifest in sorted(here.glob('*/app.json')):
-        entries.append(app_of(json.loads(manifest.read_text()), manifest))
+        raw = json.loads(manifest.read_text())
+        # carlOS's own apps are checked like any other but neither listed nor rewritten: they ship
+        # inside carlOS and update with it, never from the catalogue (the Store refuses them).
+        if isinstance(raw, dict) and raw.get("system") is True:
+            app_of(raw, manifest, write=False)
+            continue
+        entries.append(app_of(raw, manifest))
     entries.sort(key=lambda app: app["id"])
 
     defaults = []
