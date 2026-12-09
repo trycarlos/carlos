@@ -19,9 +19,11 @@ import type { DemoRows } from "../../app/src/lib/backend/demo/handlers.ts";
 export const NO_ROWS: DemoRows = { projects: [], tasks: [], duties: [], contacts: [], calls: [], conversations: [], messages: [], photos: [], albums: [], tracks: [], installed: [] };
 
 /** Serve the models and the device on the app's port, seeded with these rows; answers what stops it. */
-export const serveDemoModels = async (app: ChromiumApp, rows: DemoRows = NO_ROWS): Promise<() => Promise<void>> => {
+export const serveDemoModels = async (app: ChromiumApp, rows: DemoRows = NO_ROWS, options: { onboarded?: boolean } = {}): Promise<() => Promise<void>> => {
   const modelApp = defineApp({ name: "carlos-os", host: "web", stores });
   const store = await openServedStore({ app: modelApp, models, memoryOnly: true });
+  // A phone already set up, as the e2e tests seed it, so the first-use steps don't cover the shots.
+  if (options.onboarded !== false) await store.add("setting", { id: "device", onboarded: true, booted: true, weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
   const keeper = demoKeeper(() => Promise.resolve({ handlers: new Map(), rows }));
   const serve: Record<string, (payload: unknown) => unknown> = { ...keeper.serve, ...app.callTable() };
   const served = serveModels({ app: modelApp, models, port: app.port as unknown as Port, store, worker: defineWorker({ ...keeper, serve }) });

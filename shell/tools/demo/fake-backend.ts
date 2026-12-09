@@ -5,14 +5,16 @@
  * demo uses it, so this file is the only part that touches the filesystem. It also serves carlOS's
  * models and the device on the app's port (serve-models.ts), seeded with the demo's rows.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { hostname, release, uptime } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { hostname, release, tmpdir, uptime } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ChromiumApp } from "../../src/app.ts";
 import type { PhotoEntry } from "../../contract.ts";
 import { createDemoHandlers, type DemoCatalogue, type DemoData, type DemoPhotoSet, type FakeBackend } from "../../app/src/lib/backend/demo/handlers.ts";
 import { serveDemoModels } from "./serve-models.ts";
+import { setLightApps } from "../../src/iwa.ts";
+import { pageDir } from "../page.ts";
 
 export type { FakeBackend } from "../../app/src/lib/backend/demo/handlers.ts";
 
@@ -100,10 +102,39 @@ const loadPhotos = (dataDir: string, now: () => number): DemoPhotoSet | null => 
   return { entries, thumbs, views };
 };
 
-/** A look package the page carries (`app/public/<folder>/<id>/app.json`), or null without one. */
-const lookPackage = (folder: "locks" | "homes", id: string): DemoData["locks"][number] | null => {
+/** A package the page carries (`app/public/<folder>/<id>/app.json`), or null without one. */
+const packageAt = (folder: "locks" | "homes" | "apps", id: string): DemoData["locks"][number] | null => {
   const path = join(here, "..", "..", "app", "public", folder, id, "app.json");
   return existsSync(path) ? readJson(path) : null;
+};
+
+/** A look package the page carries, or null without one. */
+const lookPackage = (folder: "locks" | "homes", id: string): DemoData["locks"][number] | null => packageAt(folder, id);
+
+/**
+ * Serve carlOS's own Light apps from the page build's `apps/` on `<id>.apps.localhost`, as
+ * backend.ts serves them from the system folder, and answer their origin with it: the in-tab demo's
+ * `/apps/<id>/` is relative to a tab's page, and a frame of the IWA can't load it.
+ * @param app
+ * @param ids
+ */
+const serveSystemApps = (app: ChromiumApp, ids: string[]): void => {
+  const bundles = join(pageDir(), "apps");
+  const systemDir = mkdtempSync(join(tmpdir(), "carlos-demo-apps-"));
+  const served = new Set<string>();
+  for (const id of ids) {
+    if (!existsSync(join(bundles, id, "index.html"))) continue;
+    mkdirSync(join(systemDir, id));
+    symlinkSync(join(bundles, id), join(systemDir, id, "demo"));
+    writeFileSync(join(systemDir, id, "current"), "demo");
+    served.add(id);
+  }
+  setLightApps({ dir: join(systemDir, "state"), systemDir, installed: (id) => served.has(id) });
+  app.handle("appOrigin", (args: unknown[]) => {
+    const id = typeof args[0] === "string" ? args[0] : "";
+    if (!served.has(id) || app.serverOrigin.length === 0) return Promise.resolve("");
+    return Promise.resolve("http://" + id + ".apps.localhost:" + new URL(app.serverOrigin).port + "/");
+  });
 };
 
 /**
@@ -128,6 +159,8 @@ export const installFakeBackend = async (app: ChromiumApp, options: { data?: str
     catalogue: readJson<DemoCatalogue>(join(dataDir, "catalogue.json")),
     locks: [lookPackage("locks", "lock-mustache"), lookPackage("locks", "lock-glance")].filter((entry) => entry !== null),
     homes: [lookPackage("homes", "home-mustache")].filter((entry) => entry !== null),
+    // carlOS's own Light apps, as the page's demo lists them (app/src/lib/backend/demo/data.ts).
+    systemApps: ["terminal", "camera", "photos", "files", "music"].map((id) => packageAt("apps", id)).filter((entry) => entry !== null),
   };
   const profilePath = join(repoRoot, "design", "assets", "profile.jpg");
   const profilePicture = existsSync(profilePath) ? "data:image/jpeg;base64," + readFileSync(profilePath).toString("base64") : null;
@@ -146,6 +179,7 @@ export const installFakeBackend = async (app: ChromiumApp, options: { data?: str
     homeTopics: options.homeTopics,
     freshPerson: options.freshPerson,
   });
-  await serveDemoModels(app, backend.rows());
+  serveSystemApps(app, data.systemApps.map((entry) => entry.id));
+  await serveDemoModels(app, backend.rows(), { onboarded: options.freshPerson !== true });
   return backend;
 };

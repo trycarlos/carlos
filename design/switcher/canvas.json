@@ -1,0 +1,97 @@
+{
+  "v": 3,
+  "title": "carlOS · the switcher",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "List.dc.html": {
+      "x": 0,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "The list: every app as a window, then as a row"
+    },
+    "ListSwipe.dc.html": {
+      "x": 510,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "A row swiped away"
+    },
+    "ListApp.dc.html": {
+      "x": 1020,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Long press: what an app does and costs"
+    },
+    "Shelf.dc.html": {
+      "x": 0,
+      "y": 1832,
+      "w": 390,
+      "h": 844,
+      "title": "The shelf: the next apps under the one in front"
+    }
+  },
+  "order": [
+    "List.dc.html",
+    "ListSwipe.dc.html",
+    "ListApp.dc.html",
+    "Shelf.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "The list · Dec 9",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "A switcher that is also a task manager, with every open app shown twice. Across the top, the windows in a row that scrolls sideways, newest first: for the app you recognise by its picture. Under it, the same apps in the same order as rows: each one's mark, name, what it is doing now (playing, copying, two new), what it holds in memory, and close: for the app you recognise by its name, and for what the phone is doing. Asleep apps say so and cost nothing. The foot is the memory in use, coloured by app. A tap on a window or a row opens the app; the app you came from is marked in both."
+    },
+    "List": {
+      "x": 0,
+      "y": 1151,
+      "w": 390,
+      "text": "Eight windows run across the top, almost three in sight; the list under them holds all eight with no scrolling. The two move together: scrolling the row brings the matching rows into view when there are more apps than fit. Memory is each app's own renderer, which the backend reads; the shell already puts the least recently used app to sleep when memory runs short, and the list is where that becomes visible. A long press on either opens the app's sheet."
+    },
+    "ListSwipe": {
+      "x": 510,
+      "y": 1151,
+      "w": 390,
+      "text": "A swipe to the left uncovers Close, in crimson; let go past it and the app is gone from the row and the list at once. A window swiped up does the same. Files is copying, so closing it asks first (not drawn)."
+    },
+    "ListApp": {
+      "x": 1020,
+      "y": 1151,
+      "w": 390,
+      "text": "The sheet says what Music is doing now and what it costs: its memory, its share of the processor in the last hour. What it uses right now (sound; elsewhere the microphone, the camera, the location) is the same indicator the status bar would show. Never put to sleep keeps an app the person relies on awake; App info opens its page in Settings."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1593,
+      "text": "The shelf · Dec 9",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1673,
+      "w": 900,
+      "text": "Not a switcher of its own but a way in: a short swipe up from the bar sets the app in front back a step and raises a shelf of the next four apps under it, by the thumb. A tap on one goes there; All 8 opens the list. Most switching is between the last two or three apps, and this does it without leaving the app's context."
+    },
+    "Shelf": {
+      "x": 0,
+      "y": 2706,
+      "w": 390,
+      "text": "The app in front shrinks to 300 px wide and stays live; the shelf sits on the bar's surface with the next four windows and All 8. Let go on a card to go there; let go on nothing and the app comes back."
+    }
+  },
+  "designSystems": []
+}

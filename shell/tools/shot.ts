@@ -4,7 +4,8 @@
  * depend on the real Files, Tasks, Phone or Settings, then drives window.__shell over CDP and
  * captures 1920x1200 screenshots.
  * Run from shell/: `node tools/shot.ts`; `node tools/shot.ts --phone` renders the Compact layout
- * at the phone's 360x800 (pixel ratio 3, touch) into /tmp/flat-shots-phone instead. SHOT_OUT names
+ * as the phone runs it (a 540x1200 screen at scale 2, which the page zooms to 360, and touch) into
+ * /tmp/flat-shots-phone instead. SHOT_OUT names
  * another folder (for runs side by side).
  */
 import "../test/desktop-isolation.ts";
@@ -122,7 +123,7 @@ const main = async (): Promise<void> => {
     launcher,
     chromium: "/usr/bin/chromium",
     userDataDir,
-    flags: ["--headless=new", "--no-proxy-server", phone ? "--window-size=360,800" : "--window-size=1920,1200"],
+    flags: ["--headless=new", "--no-proxy-server", ...(phone ? ["--window-size=540,1200", "--force-device-scale-factor=2"] : ["--window-size=1920,1200"])],
     iwa: true,
     // GStreamer's test pattern stands in for the camera in the Camera app's shot.
     camera: new Camera({
@@ -146,7 +147,12 @@ const main = async (): Promise<void> => {
     const sessionId = app.sessionId;
     if (cdp === null || sessionId === null) throw new Error("the page is not attached");
     if (phone) {
-      await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 3, mobile: true }, sessionId);
+      // The screen is the window's, as on the phone: an emulated size or pixel ratio reaches the
+      // page but not the apps' frames, which then laid themselves out for a much larger screen. The
+      // installed app opens its own window, which --window-size doesn't reach, so it is sized here.
+      const { windowId } = (await cdp.send("Browser.getWindowForTarget", {}, sessionId)) as { windowId: number };
+      await cdp.send("Browser.setWindowBounds", { windowId, bounds: { width: 540, height: 1200 } });
+      await waitFor(async () => (await app.evaluate("document.documentElement.dataset.size")) === "compact", 5000);
       await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 10 }, sessionId);
     } else {
       await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1200, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -155,6 +161,8 @@ const main = async (): Promise<void> => {
     const browserUp = await waitFor(async () => (await app.evaluate("typeof window.__browser")) === "object", 30000);
     if (!browserUp) throw new Error("the browser app never came up");
 
+    // The Browser's frames are drawn by its window, so the window opens before the tabs.
+    await app.evaluate("window.__shell.open('browser')");
     for (let i = 0; i < 3; i += 1) {
       await app.evaluate("window.__browser.openTab(" + JSON.stringify(pageUrl + "?tab=" + String(i)) + ")");
     }
