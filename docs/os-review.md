@@ -172,9 +172,11 @@ written review checklist, and updates per app in the Store.
 
 ## Robustness: logs, crashes, recovery, data
 
-1. **Logs are 100 lines** (postmarketOS's logbookd buffer): the session's log of a bad night is gone
-   by morning. carlOS needs a persistent journal with a size cap, and a way to collect it for a bug
-   report.
+1. **Logs are hard to read past 100 lines** (postmarketOS's logbookd keeps an SQLite database,
+   and `logread` shows only its last 100 lines by default): the lines of a bad night are still
+   there, but not in view. carlOS now logs through BusyBox syslogd to a rotated file
+   (`/var/log/messages`, about 5 MB), so the lines survive a crash or a dead battery; what is still
+   missing is one way to collect them for a bug report.
 2. **Crashes**: a backend or Chromium crash ends the session and greetd starts another (about 15 s);
    nothing records why, nothing tells the person, nothing notices a crash loop.
 3. **No safe mode and no factory reset** from the phone: a broken setting or package with no way
@@ -184,7 +186,8 @@ written review checklist, and updates per app in the Store.
 5. **Hang protection**: the IPA hang showed a kernel driver can freeze every network change; the
    backend should time out its system calls and say so rather than wait forever.
 
-**Proposals:** a persistent, capped journal with "Send a report" in Settings › About; a crash
+**Proposals:** a way to send the journal (BusyBox syslogd's rotated file, now) for a bug report in
+Settings › About; a crash
 record and a crash-loop guard (three crashes in a minute: start with every component on its
 fallback and say so); Settings › Reset (keep apps, or everything); export and import of the
 person's data, encrypted; timeouts on every system command.

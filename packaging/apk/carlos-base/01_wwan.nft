@@ -1,0 +1,8 @@
+#!/usr/sbin/nft -f
+# Keep the modem's interface closed to everything coming in, as postmarketOS's base does: its data
+# path is connections the phone makes, never ones made to it.
+table inet filter {
+	chain input {
+		iifname "wwan*" drop comment "drop all incoming connections on wwan"
+	}
+}

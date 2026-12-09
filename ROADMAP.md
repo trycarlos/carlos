@@ -196,6 +196,11 @@ Each step ends with the gates (`pnpm -s typecheck`, `pnpm -s test`), the phone s
 its boards, an install on the phone and a check there. Anything learnt about the hardware goes to
 this repository, as the camera did.
 
+## Recurring chores
+
+- [ ] Check postmarketOS drift (`scripts/pmos-drift`) before every release and after every
+  postmarketOS release, and update `packaging/apk/carlos-base` for what it reports.
+
 ## What needs the person
 
 - A second phone to call and be called from, for the spike. Their numbers are never written

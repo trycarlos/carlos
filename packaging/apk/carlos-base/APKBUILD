@@ -1,0 +1,146 @@
+# Contributor: carlOS <packages@trycarlos.dev>
+# Maintainer: carlOS <packages@trycarlos.dev>
+#
+# carlOS's own base: the OpenRC services and the files a carlOS phone needs, in place of
+# postmarketOS's base layers. It replaces postmarketos-base-openrc (which provides the
+# postmarketos-base-init virtual), postmarketos-base-ui and postmarketos-base-ui-networkmanager,
+# taken from pmaports branch v26.06 (postmarketos-base 62-r0, postmarketos-base-ui 51-r0) at
+# pkgrel 0. It keeps only what carlOS uses: no avahi, haveged, xdg-utils, artwork icons,
+# pipewire-webrtc, pipewire-tools, networkmanager-tui, gojq, busctl, dnsmasq or USB tethering.
+#
+# postmarketOS moves; this copy does not. Run scripts/pmos-drift at each carlOS release and after
+# each postmarketOS release, and bring what it reports into this package. The files copied from
+# postmarketOS are GPL-3.0-or-later, as postmarketOS licenses them.
+#
+# The logs are BusyBox syslogd's, written to a rotated file (not logbookd's SQLite database), so a
+# night's lines survive a crash or a dead battery. SSH is key only and only on a development image
+# (60-carlos.conf, and the firewall rule the setup writes): on carlOS the account's password is the
+# person's PIN, four to six digits, which must never be usable over the network. sshd and its
+# firewall rule stay only when openssh-server is in /etc/apk/world, as scripts/phone-image --ssh
+# makes a development image; a developer must not be locked out of a phone they reach over ssh.
+#
+# The firewall is Alpine's base policy (input drop, established, ICMP, SLAAC, DHCPv6 replies) with
+# carlOS's own drop-ins: the modem stays closed, and SSH and USB networking open only on a
+# development image. It replaces postmarketos-config-nftables, whose SSH, AusweisApp2, mDNS, hotspot
+# and USB-internet rules carlOS does not offer; the conflict keeps an apk upgrade from bringing them
+# back, and scripts/pmos-drift tracks that package too.
+pkgname=carlos-base
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="carlOS's base: the OpenRC services and the files a carlOS phone needs, in place of postmarketOS's base layers"
+url="https://trycarlos.dev"
+arch="noarch"
+license="GPL-3.0-or-later"
+# postmarketos-base-openrc provides postmarketos-base-init at priority 10; carlOS's base wins so
+# apk keeps it and drops the package it replaces. The !name entries make an upgrade swap them out.
+provides="postmarketos-base-init"
+provider_priority=100
+# linux-pam and not openssh's PAM: the lock's PIN is checked by unix_chkpwd. pipewire-spa-libcamera
+# stays for the Browser's camera until it is tested without it (pmaports' v26.06 dummy subpackage
+# provides it). postmarketos-bootsplash brings kill-plymouth, the init script that stops plymouthd
+# before the session and keeps a known OpenRC/Plymouth hang from happening.
+depends="
+	openrc
+	openrc-user-pam
+	busybox
+	busybox-openrc
+	busybox-mdev-openrc
+	eudev
+	eudev-openrc
+	udev-init-scripts-openrc
+	linux-pam
+	postmarketos-zram
+	postmarketos-zram-openrc
+	chrony
+	chrony-openrc
+	dbus
+	dbus-openrc
+	util-linux
+	util-linux-openrc
+	shadow
+	tzdata
+	wireless-regdb
+	pipewire
+	wireplumber
+	pipewire-alsa
+	pipewire-pulse
+	pipewire-spa-bluez
+	pipewire-spa-libcamera
+	nftables
+	nftables-openrc
+	networkmanager
+	networkmanager-cli
+	networkmanager-wifi
+	networkmanager-wwan
+	wpa_supplicant
+	wpa_supplicant-openrc
+	postmarketos-bootsplash
+	!postmarketos-base-openrc
+	!postmarketos-base-ui
+	!postmarketos-base-ui-networkmanager
+	!postmarketos-config-nftables
+	!postmarketos-config-nftables-mdns
+	!postmarketos-config-nftables-openusb
+	!postmarketos-config-nftables-networkmanager
+	"
+# The postmarketOS packages are replaced for the files taken over; busybox-openrc and
+# wpa_supplicant-openrc are listed for /etc/conf.d/syslog and /etc/conf.d/wpa_supplicant, which
+# those packages also ship and carlOS's base now owns (as postmarketOS's own base does).
+# postmarketos-config-nftables' files carlOS ships are 01_wwan.nft and the NetworkManager backend
+# setting. The conflicts above remove the package and its rule subpackages.
+replaces="postmarketos-base-openrc postmarketos-base-ui postmarketos-base-ui-networkmanager postmarketos-config-nftables postmarketos-config-nftables-networkmanager busybox-openrc wpa_supplicant-openrc"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+source="
+	tmpfs
+	deferred-initcalls
+	50-connectivity.conf
+	50-hostname-mode.conf
+	50-random-mac.conf
+	60-carlos.conf
+	wpa_supplicant.confd
+	syslog.confd
+	01_wwan.nft
+	50_carlos_ssh.nft
+	60_carlos_usb.nft
+	50-nftables.conf
+	carlos-base-setup
+	"
+options="!check"
+
+package() {
+	install -Dm755 "$srcdir"/tmpfs "$pkgdir"/etc/init.d/tmpfs
+	install -Dm755 "$srcdir"/deferred-initcalls "$pkgdir"/etc/init.d/deferred-initcalls
+	install -Dm644 "$srcdir"/50-connectivity.conf \
+		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-connectivity.conf
+	install -Dm644 "$srcdir"/50-hostname-mode.conf \
+		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-hostname-mode.conf
+	install -Dm644 "$srcdir"/50-random-mac.conf \
+		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-random-mac.conf
+	install -Dm644 "$srcdir"/50-nftables.conf \
+		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-nftables.conf
+	install -Dm644 "$srcdir"/60-carlos.conf "$pkgdir"/etc/ssh/sshd_config.d/60-carlos.conf
+	install -Dm644 "$srcdir"/wpa_supplicant.confd "$pkgdir"/etc/conf.d/wpa_supplicant
+	install -Dm644 "$srcdir"/syslog.confd "$pkgdir"/etc/conf.d/syslog
+	install -Dm644 "$srcdir"/01_wwan.nft "$pkgdir"/etc/nftables.d/01_wwan.nft
+	install -Dm644 "$srcdir"/50_carlos_ssh.nft \
+		"$pkgdir"/usr/share/carlos/nftables/50_carlos_ssh.nft
+	install -Dm644 "$srcdir"/60_carlos_usb.nft \
+		"$pkgdir"/usr/share/carlos/nftables/60_carlos_usb.nft
+	install -Dm755 "$srcdir"/carlos-base-setup "$pkgdir"/usr/lib/carlos/carlos-base-setup
+}
+
+sha512sums="
+0cd9a0b8490028d854b65d0648aaf84e4703921b8b7797517dd65ffaa1ec9e225487007dcccd42c249a9f2470e5adacf95760536c9508138b14de7252de38473  tmpfs
+3c049c5e6fbe3079ac333f416cbaf5d3890a7941b79d68741bfc861ee94358fba6d8b72614fe99ab84563f9208613037c6702a7d0fc5a6dfa9d0518b5a13b0cb  deferred-initcalls
+53a61899e0e2188e6fc6ee33c151e73078b7f6cb37d98fc820e17c75b4d2d9c0fdd6d782da896f656811f3a7c45c17216cf3fffb406bbdf639903389903f96d9  50-connectivity.conf
+3c9ae7415f4891bee8595166ed6a42cb577a837f741c6b5409d193558626348b41516888a01d0c4895282c5f4e9a1ff838c19712888750b2ef68429bb4b42ee3  50-hostname-mode.conf
+d4b4c4fed2dee7266f6a87ae266691377593014943e2953e4cd87a59f3110f25bfb5f3f866cc843519f628695e4df7602bfdcd3d79f2c2cd6e8256535c33b038  50-random-mac.conf
+ef0c9a1744eefdf12a239e3dcb12610c807616fbacd3a53caf7b911a94ada9ab5e2a71c59f138e060088a029e46492ff46121639b0e9f5b6f1c5ee54ab80e1c1  60-carlos.conf
+e9f6167d8e0af6d2b60dd4b95b7a58af3cb4856ea1650dc9f17d7562c603a578ea51597cd7b82401e74f9ffb66ce306b6478ef0c0d702de9f49c0a12613b8bea  wpa_supplicant.confd
+49c2030561e97eab3bb2f9ca69011853cead1645aa8ca692cf955281e5e8437de2028b32f7bf83a0a6fd919fb8857513b6527ed97f102f953dacc140726fee3f  syslog.confd
+105efb74d61526f64dcbee126f7de2f220edfdfb876e584ab2cdd410c248ba22325d7d638f7132062a1218ceb82448a9bb5d0065839b6b0726374483fc153134  01_wwan.nft
+69c8b6a065c74d8dd0840b251d44578c0947da20a8ccc99db72ca0377d0572f56e2cd1b533923ae596a6b1b3e4c87a443534dbc3dbccbfcff39460cdc3a1f729  50_carlos_ssh.nft
+d6c15c9f4475676cca0228471dc3d36cd288469a3bb433b725f15aa06d0bcc1f5c57f651c29572c8d800a3a6a27a6681e3b54f1f320e5a9e3dd440aa4a286ee5  60_carlos_usb.nft
+ea738469e68b8a8038f301b0cb901cd305445321ee24c4b4025365b4b95d5c61113a5bb24ab4efaa73eda23c2e06984d3e58395584fcb8887cf1595ea99542da  50-nftables.conf
+64b8b72660a02ce254c5ab12328c10e0b579dfd0a107a58aecc8104d9b94a09c8756fd5f3fd16743d3fcc921fc3cfcbc3e6ea770e1e38c466837f428ff7be90c  carlos-base-setup
+"

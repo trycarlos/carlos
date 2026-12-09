@@ -1,0 +1,9 @@
+#!/usr/sbin/nft -f
+# A development image only: carlos-base-setup writes this file when openssh-server is in
+# /etc/apk/world (scripts/phone-image --ssh), and removes it otherwise. SSH is accepted on every
+# interface except the modem's, where 01_wwan.nft drops everything first.
+table inet filter {
+	chain input {
+		iifname != "wwan*" tcp dport 22 accept comment "accept SSH (development image)"
+	}
+}

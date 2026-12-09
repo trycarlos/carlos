@@ -76,6 +76,9 @@ begin "packages/carlos-ui: tests"
 begin "scripts/release: pure parts"
 sh scripts/release.test.sh || fail
 
+begin "scripts/pmos-drift: comparison"
+python3 scripts/pmos-drift.test.py || fail
+
 begin "docs/api: up to date with the host's tables, and every released level frozen"
 node scripts/host-api-reference --check || fail
 node --test scripts/host-api-reference.test.mjs || fail

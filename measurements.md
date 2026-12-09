@@ -377,3 +377,18 @@ touchscreen (a passphrase typed, a wrong one retried); suspend and resume, and a
 phone, with the disk unlocked; and `cryptsetup benchmark` on the SM7125 (aes-xts encrypt and
 decrypt, MiB/s), with `cryptsetup luksDump` for the cipher, key size and KDF iterations. See
 `docs/encryption.md`.
+
+## carlos-base in place of postmarketOS's base layers (to measure on the phone)
+
+Placeholder: with `carlos-base` replacing `postmarketos-base-openrc`, `postmarketos-base-ui` and
+`postmarketos-base-ui-networkmanager`, measure on the Redmi Note 9 Pro Max from a fresh image each
+time (the same carlOS version before and after, 10 minutes after a boot), and fill this in.
+`apk info | wc -l` and `apk info -s` for packages and installed size, `rc-status` for the running
+services, and the memory used at rest as the earlier sections measure it.
+
+| | postmarketOS's base (before) | carlos-base (after) |
+|---|---|---|
+| Installed packages | | |
+| Installed size | | |
+| Running services | | |
+| Memory used after boot | | |

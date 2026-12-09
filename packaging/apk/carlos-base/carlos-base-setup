@@ -1,0 +1,64 @@
+#!/bin/sh
+# /usr/lib/carlos/carlos-base-setup: puts the runlevels the way carlOS's base needs them, at install
+# and at upgrade (apk runs post-install only on a first install, so both call this and it is safe to
+# run again). Each service is enabled here and nowhere else: postmarketos-ui-carlos's enable-services
+# no longer adds NetworkManager, which is this package's.
+#
+# carlOS logs through BusyBox syslogd to a rotated file (not postmarketOS's logbookd, an SQLite
+# database whose logread shows 100 lines by default), and swaps on zram (not postmarketOS's
+# swapfile), so logbookd and swapfile leave every runlevel.
+#
+# sshd stays in its runlevels when openssh-server is in /etc/apk/world: a development image put it
+# there (scripts/phone-image --ssh) and a developer must not lose the way in to a phone they reach
+# over ssh. The firewall's SSH rule and its USB-networking rule follow the same test, so a normal
+# phone accepts neither. On an image without openssh-server, sshd leaves every runlevel. The package
+# also ships /etc/ssh/sshd_config.d/60-carlos.conf, which makes SSH key only: the account's
+# password is the person's PIN.
+enable() {
+	[ -e "/etc/init.d/$1" ] || return 0
+	rc-update add "$1" "$2" >/dev/null 2>&1 || true
+}
+
+disable() {
+	for runlevel in /etc/runlevels/*; do
+		[ -d "$runlevel" ] || continue
+		rc-update del "$1" "${runlevel##*/}" >/dev/null 2>&1 || true
+		# Also drop a symlink whose init script went with the package it came from.
+		rm -f "$runlevel/$1"
+	done
+}
+
+# The logs and the kernel's messages, and the init scripts carlOS keeps from postmarketOS's base.
+for service in syslog klogd tmpfs deferred-initcalls; do
+	enable "$service" boot
+done
+
+# The system's services, in the runlevel postmarketOS's own packages used.
+for service in dbus chronyd nftables networkmanager wpa_supplicant postmarketos-zram-swap; do
+	enable "$service" default
+done
+
+disable logbookd
+disable swapfile
+
+if grep -Eq '^openssh-server([=<>~].*)?$' /etc/apk/world 2>/dev/null; then
+	development=yes
+else
+	development=no
+	disable sshd
+fi
+
+# The firewall rules carlOS adds to Alpine's base policy (input drop, established, ICMP, SLAAC,
+# DHCPv6 replies): the modem is closed (01_wwan.nft, shipped by the package), and SSH and USB
+# networking are opened only on a development image, by writing or removing these two files.
+if [ "$development" = yes ]; then
+	install -Dm644 /usr/share/carlos/nftables/50_carlos_ssh.nft \
+		/etc/nftables.d/50_carlos_ssh.nft
+	install -Dm644 /usr/share/carlos/nftables/60_carlos_usb.nft \
+		/etc/nftables.d/60_carlos_usb.nft
+else
+	rm -f /etc/nftables.d/50_carlos_ssh.nft /etc/nftables.d/60_carlos_usb.nft
+fi
+# A running system takes the new rules now; in an image being built the service is not up yet.
+rc-service nftables reload >/dev/null 2>&1 || true
+exit 0

@@ -99,6 +99,12 @@ scripts/release 0.3.0 --channel testing --publish
 Every step prints what it does. A failure stops and names the step it was in. Dry run is the
 default; nothing is committed, tagged, built or published without `--publish`.
 
+**postmarketOS drift, before every release.** Run `scripts/pmos-drift` and bring what it reports
+into `packaging/apk/carlos-base`: it compares postmarketOS's base packages with the snapshot
+carlos-base took (`packaging/apk/carlos-base/upstream.txt`) and exits non-zero when a version, a
+dependency, a file or an enabled service changed. Run it again after every postmarketOS release, so
+a new postmarketOS branch does not silently change what a carlOS phone's base is.
+
 The pure parts run on their own and never touch the tree:
 
 ```sh

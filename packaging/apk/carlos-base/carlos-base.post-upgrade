@@ -1,0 +1,6 @@
+#!/bin/sh
+# An upgrade does what an install does, and the helper is safe to run again: apk runs post-install
+# only on a first install, and a phone that already had postmarketOS's base packages needs their
+# services put right (logbookd and swapfile out, sshd kept only for a development image).
+/usr/lib/carlos/carlos-base-setup
+exit 0

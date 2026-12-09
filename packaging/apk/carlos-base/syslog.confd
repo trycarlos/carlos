@@ -1,0 +1,5 @@
+# BusyBox syslogd writes the system log to a file with rotation, so a night's lines survive a
+# crash or a dead battery: -O is the file, -s the size before rotation (KiB), -b how many rotated
+# files to keep (about 5 MB in all), and -t adds syslogd's own timestamp to lines from clients that
+# send none. klogd feeds the kernel's messages into it.
+SYSLOGD_OPTS="-O /var/log/messages -s 1024 -b 4 -t"

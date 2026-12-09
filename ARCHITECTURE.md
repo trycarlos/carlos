@@ -51,6 +51,8 @@ tag `nixos-final`.
   backend, the page, `chromium-launch`, the session script and its desktop entry, with elogind,
   polkit, D-Bus, greetd and udev), `carlos-autologin` (no login screen), `carlos-phone-screen`,
   `carlos-release` (names the system carlOS in `os-release`), `carlos-bootsplash`,
+  `carlos-base` (the OpenRC services and files a phone's base needs, in place of postmarketOS's
+  base layers, with BusyBox syslogd's rotated log instead of logbookd and carlOS's own firewall),
   `carlos-sample-music` (three free albums in `/usr/share/carlos/music`, to try Music), the device package
   `carlos-xiaomi-excalibur`, `postmarketos-ui-carlos`, and `tqftpserv` (a newer one for Qualcomm
   modems). They are built and signed in an Alpine VM on the Mac (`scripts/pmb-vm`,

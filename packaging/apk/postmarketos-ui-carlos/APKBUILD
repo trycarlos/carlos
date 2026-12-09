@@ -13,7 +13,7 @@
 # It also trusts carlOS's package repository (its public key and its line in /etc/apk/repositories), so `apk upgrade` keeps carlOS current.
 pkgname=postmarketos-ui-carlos
 pkgver=0.1.0
-pkgrel=22
+pkgrel=23
 pkgdesc="carlOS, a Linux distribution for phones and PCs: what its images are built from (experimental)"
 url="https://trycarlos.dev"
 arch="noarch"
@@ -25,7 +25,9 @@ license="MIT"
 # first command still times out and it crashes; carlos-sleep keeps that from blocking suspend).
 # carlos-sleep-inhibitor and carlos-xfs-growfs: stand-ins for the two postmarketOS dependencies that
 # brought Python (sleep-inhibitor, and xfsprogs-extra for the initramfs's xfs_growfs).
-depends="bluez bluez-openrc carlos carlos-autologin carlos-bootsplash carlos-sleep-inhibitor carlos-xfs-growfs chrony modemmanager pipewire-spa-bluez polkit-elogind postmarketos-base-ui postmarketos-base-ui-networkmanager upower"
+# carlos-base in place of postmarketos-base-ui and postmarketos-base-ui-networkmanager: carlOS's own
+# base, with only the services and files a phone uses (packaging/README.md).
+depends="bluez bluez-openrc carlos carlos-autologin carlos-base carlos-bootsplash carlos-sleep-inhibitor carlos-xfs-growfs chrony modemmanager pipewire-spa-bluez polkit-elogind upower"
 install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
 triggers="$pkgname.trigger=/etc/init.d"
 source="carlos-packages.rsa.pub enable-services mobile-data.nmconnection 50-carlos-chrony carlos-clock.initd carlos-upower.initd carlos-gnss.initd carlos-sleep

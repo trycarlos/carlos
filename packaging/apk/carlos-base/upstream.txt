@@ -1,0 +1,51 @@
+# postmarketOS drift snapshot for carlos-base.
+# Written by scripts/pmos-drift --record --ref v26.06 on 2026-12-09.
+# Do not edit by hand: run scripts/pmos-drift --record --ref REF.
+[postmarketos-base]
+pkgver=62
+pkgrel=0
+depends=busybox devicepkg-utils>=0.2.0 eudev merge-usr mount musl-utils openssh-server-pam postmarketos-base-init postmarketos-baselayout postmarketos-keys postmarketos-ramdisk postmarketos-release postmarketos-zram sudo-virt umount util-linux-login
+files=etc/conf.d/swapfile etc/conf.d/syslog etc/doas.d/10-postmarketos.conf etc/fstab etc/init.d/deferred-initcalls etc/init.d/swapfile etc/init.d/tmpfs etc/issue etc/motd etc/ssh/sshd_config.d/50-postmarketos-ui-policy.conf etc/sudoers etc/update-grub.conf usr/bin/swapfile usr/lib/apk/config usr/lib/kernel-cmdline.d/00-base.conf usr/lib/os-release usr/lib/sysctl.d/90-disable-rp-filter.conf usr/lib/sysctl.d/90-steam.conf usr/lib/udev/rules.d/20-imagis-input.rules usr/lib/udev/rules.d/20-tm2-touchkey-input.rules usr/lib/udev/rules.d/20-tm2-touchkey-leds.rules usr/lib/udev/rules.d/20-zinitix-input.rules usr/lib/udev/udev.conf usr/share/mkinitfs/files/postmarketos-base.files
+services=
+[postmarketos-base-openrc]
+pkgver=62
+pkgrel=0
+depends=!systemd alpine-conf busybox-mdev-openrc busybox-openrc eudev-openrc logbookd logbookd-openrc openrc openrc-user-pam openssh-server-common-openrc postmarketos-zram-openrc udev-init-scripts-openrc
+files=etc/conf.d/swapfile etc/conf.d/syslog etc/init.d/deferred-initcalls etc/init.d/swapfile etc/init.d/tmpfs
+services=bootmisc:boot devfs:sysinit dmesg:sysinit hostname:boot hwclock:boot killprocs:shutdown local:default logbookd:boot modules:boot mount-ro:shutdown postmarketos-zram-swap:default savecache:shutdown sshd:default swapfile:default sysctl:boot tmpfs:boot udev-postmount:default udev-settle:sysinit udev-trigger:sysinit udev:sysinit
+[postmarketos-base-ui]
+pkgver=51
+pkgrel=0
+depends=avahi chrony dbus haveged nftables pipewire pipewire-spa-libcamera pipewire-webrtc postmarketos-artwork-icons postmarketos-base postmarketos-base-ui-wifi postmarketos-bootsplash-virtual shadow sleep-inhibitor tzdata util-linux wireless-regdb wireplumber xdg-utils
+files=etc/X11/Xwrapper.config etc/chrony/chrony.conf etc/conf.d/bluetooth etc/conf.d/modemmanager etc/conf.d/openrc-settingsd etc/conf.d/tinydm etc/conf.d/wpa_supplicant etc/elogind/logind.conf etc/profile.d/qt-mobile-controls.sh etc/profile.d/qt-wayland.sh etc/pulse/default.pa.d/postmarketos.pa etc/skel/.profile etc/sleep-inhibitor.conf usr/lib/NetworkManager/conf.d/50-connectivity.conf usr/lib/NetworkManager/conf.d/50-hostname-mode.conf usr/lib/NetworkManager/conf.d/50-iwd.conf usr/lib/NetworkManager/conf.d/50-random-mac.conf usr/lib/NetworkManager/conf.d/50-tethering.conf usr/lib/NetworkManager/conf.d/50-use-dnsmasq.conf usr/lib/NetworkManager/dispatcher.d/50-dns-filter.sh usr/lib/NetworkManager/dispatcher.d/50-tethering.sh usr/lib/NetworkManager/system-connections/USB_Networking.nmconnection usr/lib/systemd/system/ModemManager.service.d/quick-suspend-resume.conf usr/lib/systemd/system/flatpak-system-helper.service.d/wait-for-ntp.conf usr/lib/systemd/system/iio-sensor-proxy.service.d/shutdown.conf usr/lib/udev/rules.d/50-udmabuf.rules usr/lib/udev/rules.d/90-iio-sensor-proxy-proximity-sensor-enable.rules usr/share/flatpak/remotes.d/flathub.flatpakrepo usr/share/mkinitfs/files/10-wireless-regdb.files usr/share/tinydm/env-wayland.d/50-sdl-wayland.sh usr/share/wireplumber/wireplumber.conf.d/50-bluetooth.conf
+services=
+[postmarketos-base-ui-audio-backend-pipewire]
+pkgver=51
+pkgrel=0
+depends=pipewire-alsa pipewire-pulse pipewire-spa-bluez pipewire-tools
+files=usr/share/wireplumber/wireplumber.conf.d/50-bluetooth.conf
+services=
+[postmarketos-base-ui-networkmanager]
+pkgver=51
+pkgrel=0
+depends=busctl dnsmasq-dnssec-dbus>=2.90-r1 gojq networkmanager networkmanager-cli networkmanager-dnsmasq networkmanager-tui networkmanager-wifi networkmanager-wwan
+files=usr/lib/NetworkManager/conf.d/50-hostname-mode.conf usr/lib/NetworkManager/conf.d/50-random-mac.conf usr/lib/NetworkManager/conf.d/50-use-dnsmasq.conf usr/lib/NetworkManager/dispatcher.d/50-dns-filter.sh
+services=
+[postmarketos-base-ui-openrc]
+pkgver=51
+pkgrel=0
+depends=chrony-openrc dbus-openrc haveged-openrc openrc util-linux-openrc
+files=
+services=cgroups:default chronyd:default dbus:default haveged:default rfkill:default
+[postmarketos-config-nftables]
+pkgver=1
+pkgrel=2
+depends=openssh-nftrules
+files=networkmanager.conf rules/00_log_all.nft rules/01_wwan.nft rules/10_dhcp.nft rules/50_ausweisapp2.nft rules/50_mdns.nft rules/50_rdpserver.nft rules/50_upnp_client.nft rules/50_vlc_chromecast.nft rules/50_vncserver.nft rules/51_docker.nft rules/51_hotspot.nft rules/51_usb_inet.nft rules/51_wifi_display.nft rules/60_usb.nft rules/99_drop_log.nft
+services=
+[postmarketos-config-nftables-networkmanager]
+pkgver=1
+pkgrel=2
+depends=postmarketos-config-nftables
+files=networkmanager.conf
+services=

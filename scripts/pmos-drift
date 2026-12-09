@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+# scripts/pmos-drift [--ref REF] [--record]: checks what postmarketOS's base packages have changed
+# since carlos-base took its files, and writes the snapshot carlos-base is compared with.
+#
+# carlos-base (packaging/apk/carlos-base) copies the OpenRC services and some files of
+# postmarketos-base and postmarketos-base-ui, with their subpackages -openrc, -networkmanager and
+# -audio-backend-pipewire. postmarketOS moves while this copy does not, so run this before every
+# carlOS release and after every postmarketOS release:
+#
+#   scripts/pmos-drift                    # compared with the snapshot (v26.06 by default)
+#   scripts/pmos-drift --ref main         # the development branch (pmaports calls it main; master
+#                                         # is accepted as the same)
+#   scripts/pmos-drift --record --ref v26.06
+#
+# It fetches the APKBUILDs and install scripts from pmaports at REF, records each package's pkgver,
+# pkgrel, depends, files and the services its install scripts enable, and prints what differs from
+# packaging/apk/carlos-base/upstream.txt: added or removed dependencies, files and enabled services.
+# It exits non-zero when anything differs. --record writes the snapshot instead (it does not
+# compare). The comparison is a pure function over the snapshot text, tested by
+# scripts/pmos-drift.test.py.
+import argparse
+import datetime
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+
+DEFAULT_REF = "v26.06"
+SNAPSHOT = os.path.join("packaging", "apk", "carlos-base", "upstream.txt")
+RAW = "https://gitlab.postmarketos.org/postMarketOS/pmaports/-/raw/{ref}/{path}"
+
+# (package name, directory in pmaports, function in the APKBUILD; None for the main package)
+PACKAGES = [
+    ("postmarketos-base", "main/postmarketos-base", None),
+    ("postmarketos-base-openrc", "main/postmarketos-base", "openrc"),
+    ("postmarketos-base-ui", "main/postmarketos-base-ui", None),
+    ("postmarketos-base-ui-openrc", "main/postmarketos-base-ui", "openrc"),
+    ("postmarketos-base-ui-networkmanager", "main/postmarketos-base-ui", "networkmanager"),
+    ("postmarketos-base-ui-audio-backend-pipewire", "main/postmarketos-base-ui", "audio_pipewire"),
+    ("postmarketos-config-nftables", "main/postmarketos-config-nftables", None),
+    ("postmarketos-config-nftables-networkmanager", "main/postmarketos-config-nftables", "networkmanager"),
+]
+
+
+def normalize_ref(ref):
+    # pmaports' development branch is main; master is accepted for it.
+    return "main" if ref in ("master", "main") else ref
+
+
+def fetch(ref, path):
+    url = RAW.format(ref=ref, path=path)
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return response.read().decode()
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def split_apkbuild(text):
+    """Return (top-level lines, {function name: body})."""
+    top, funcs = [], {}
+    name, body = None, []
+    for line in text.splitlines():
+        match = re.match(r"^([A-Za-z0-9_]+)\(\)\s*\{\s*$", line)
+        if name is None and match:
+            name, body = match.group(1), []
+            continue
+        if name is not None:
+            if line == "}":
+                funcs[name] = "\n".join(body)
+                name = None
+            else:
+                body.append(line)
+            continue
+        top.append(line)
+    return "\n".join(top), funcs
+
+
+def variable(block, name):
+    quoted = re.search(r'(?ms)^[ \t]*' + re.escape(name) + r'="(.*?)"', block)
+    if quoted:
+        return quoted.group(1)
+    bare = re.search(r"(?m)^[ \t]*" + re.escape(name) + r"=(\S*)", block)
+    return bare.group(1) if bare else ""
+
+
+def words(text):
+    return [word for word in text.split() if word]
+
+
+def expand(text, main_name, sub_name):
+    return text.replace("${subpkgname}", sub_name).replace("$subpkgname", sub_name) \
+        .replace("${pkgname}", main_name).replace("$pkgname", main_name)
+
+
+def collect_files(block, top, main):
+    """Logical file paths: _source* blocks for a main package, amove lines for a subpackage."""
+    files = []
+    if main:
+        for match in re.finditer(r'(?ms)^[ \t]*(_source\d+)="(.*?)"', top):
+            files.extend(words(match.group(2)))
+        for token in words(variable(top, "source")):
+            if "$" in token or "::" in token:
+                continue
+            files.append(token)
+    for match in re.finditer(r"(?m)^[ \t]*amove\s+(.+)$", block):
+        files.extend(words(match.group(1)))
+    for match in re.finditer(r'(?m)^[ \t]*install\s+-D\S+\s+"\$srcdir"/([^\s]+)', block):
+        files.append(match.group(1).strip('"'))
+    return files
+
+
+def collect_services(scripts, package):
+    """service:runlevel pairs enabled by rc-update in the package's install scripts."""
+    services = set()
+    for script in scripts:
+        # Expand the for-loops abuild's scripts use, so a loop's services are recorded by name.
+        text = script
+        for match in re.finditer(
+                r"for\s+(\w+)\s+in\s+([^;\n]+);\s*do(.*?)done", text, re.S):
+            var, items, body = match.group(1), match.group(2), match.group(3)
+            for item in words(items):
+                expanded = body.replace("${%s}" % var, item).replace("$" + var, item)
+                services.update(rc_adds(expanded))
+        text = re.sub(r"for\s+\w+\s+in\s+[^;\n]+;\s*do.*?done", "", text, flags=re.S)
+        services.update(rc_adds(text))
+    return sorted(services)
+
+
+def rc_adds(text):
+    found = []
+    for match in re.finditer(
+            r"rc-update\s+(?:-\S+\s+)*add\s+([A-Za-z0-9_.@-]+)\s+([A-Za-z0-9_.@-]+)", text):
+        found.append("%s:%s" % (match.group(1), match.group(2)))
+    return found
+
+
+def describe(ref):
+    apkbuilds = {}
+    for package, directory, function in PACKAGES:
+        if directory in apkbuilds:
+            continue
+        text = fetch(ref, directory + "/APKBUILD")
+        if text is None:
+            raise SystemExit("pmos-drift: no %s/APKBUILD at %s" % (directory, ref))
+        apkbuilds[directory] = text
+
+    snapshot = {}
+    for package, directory, function in PACKAGES:
+        text = apkbuilds[directory]
+        top, funcs = split_apkbuild(text)
+        main_name = variable(top, "pkgname")
+        if function is None:
+            block = top
+            depends = words(variable(top, "depends"))
+            # A main package often adds the packages that only its subpackages build, in package().
+            package_func = funcs.get("package", "")
+            for token in words(variable(package_func, "depends")):
+                if token in ("$depends", "${depends}"):
+                    continue
+                depends.append(expand(token, main_name, package))
+            install = variable(top, "install")
+            files = collect_files(top, top, True)
+        else:
+            if function not in funcs:
+                raise SystemExit("pmos-drift: %s has no %s() in %s" % (package, function, directory))
+            block = funcs[function]
+            depends = []
+            for token in words(variable(block, "depends")):
+                if token == "$depends" or token == "${depends}":
+                    depends.extend(words(variable(top, "depends")))
+                else:
+                    depends.append(expand(token, main_name, package))
+            install = variable(block, "install")
+            files = collect_files(block, top, False)
+
+        scripts = []
+        wanted = words(expand(install, main_name, package)) if install else []
+        for name in wanted:
+            script = fetch(ref, directory + "/" + name)
+            if script is not None:
+                scripts.append(script)
+        snapshot[package] = {
+            "pkgver": variable(top, "pkgver"),
+            "pkgrel": variable(top, "pkgrel"),
+            "depends": sorted(set(depends)),
+            "files": sorted(set(files)),
+            "services": collect_services(scripts, package),
+        }
+    return snapshot
+
+
+def render(snapshot, ref):
+    lines = [
+        "# postmarketOS drift snapshot for carlos-base.",
+        "# Written by scripts/pmos-drift --record --ref %s on %s." % (
+            ref, datetime.date.today().isoformat()),
+        "# Do not edit by hand: run scripts/pmos-drift --record --ref REF.",
+    ]
+    for package in sorted(snapshot):
+        entry = snapshot[package]
+        lines.append("[%s]" % package)
+        for key in ("pkgver", "pkgrel"):
+            lines.append("%s=%s" % (key, entry[key]))
+        for key in ("depends", "files", "services"):
+            lines.append("%s=%s" % (key, " ".join(entry[key])))
+    return "\n".join(lines) + "\n"
+
+
+def parse(text):
+    snapshot, current = {}, None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        header = re.match(r"^\[(.+)\]$", line)
+        if header:
+            current = header.group(1)
+            snapshot[current] = {}
+            continue
+        key, _, value = line.partition("=")
+        if current is not None:
+            snapshot[current][key] = words(value) if key in ("depends", "files", "services") else value
+    return snapshot
+
+
+def compare(old, new):
+    """Return a list of human-readable changes; empty means no drift."""
+    changes = []
+    for package in sorted(set(old) | set(new)):
+        if package not in old:
+            changes.append("%s: new package" % package)
+            continue
+        if package not in new:
+            changes.append("%s: package gone" % package)
+            continue
+        before, after = old[package], new[package]
+        if before.get("pkgver") != after.get("pkgver"):
+            changes.append("%s: pkgver %s -> %s" % (
+                package, before.get("pkgver"), after.get("pkgver")))
+        if before.get("pkgrel") != after.get("pkgrel"):
+            changes.append("%s: pkgrel %s -> %s" % (
+                package, before.get("pkgrel"), after.get("pkgrel")))
+        for key in ("depends", "files", "services"):
+            a, b = set(before.get(key, [])), set(after.get(key, []))
+            if b - a:
+                changes.append("%s: %s added: %s" % (package, key, " ".join(sorted(b - a))))
+            if a - b:
+                changes.append("%s: %s removed: %s" % (package, key, " ".join(sorted(a - b))))
+    return changes
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Check postmarketOS's base packages for drift from carlos-base's snapshot.")
+    parser.add_argument("--ref", default=DEFAULT_REF,
+                        help="pmaports branch (default %s; master means main)" % DEFAULT_REF)
+    parser.add_argument("--record", action="store_true",
+                        help="write the snapshot instead of comparing")
+    parser.add_argument("--snapshot", default=SNAPSHOT, help="snapshot file")
+    args = parser.parse_args()
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = args.snapshot
+    if not os.path.isabs(path):
+        path = os.path.join(root, path)
+    ref = normalize_ref(args.ref)
+    snapshot = describe(ref)
+
+    if args.record:
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(render(snapshot, ref))
+        print("pmos-drift: recorded %s at %s" % (ref, path))
+        return 0
+
+    try:
+        with open(path, encoding="utf-8") as handle:
+            old = parse(handle.read())
+    except FileNotFoundError:
+        print("pmos-drift: no snapshot at %s (run with --record)" % path, file=sys.stderr)
+        return 2
+
+    changes = compare(old, snapshot)
+    if not changes:
+        print("pmos-drift: no drift from %s" % ref)
+        return 0
+    print("pmos-drift: postmarketOS drifted from the snapshot at %s:" % ref)
+    for change in changes:
+        print("  " + change)
+    print("Update packaging/apk/carlos-base for what changed above.")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

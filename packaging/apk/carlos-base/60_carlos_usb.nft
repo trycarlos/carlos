@@ -1,0 +1,9 @@
+#!/usr/sbin/nft -f
+# A development image only (the same openssh-server-in-world rule as SSH): all traffic from usb* is
+# accepted, so a laptop can reach the phone over USB networking. Without it nothing is accepted
+# from usb*, and carlOS offers no USB internet, DHCP or DNS to a laptop.
+table inet filter {
+	chain input {
+		iifname "usb*" accept comment "accept USB networking (development image)"
+	}
+}

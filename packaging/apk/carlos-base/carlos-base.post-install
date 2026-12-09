@@ -1,0 +1,4 @@
+#!/bin/sh
+# The runlevels carlOS's base needs (the helper's comments say which and why).
+/usr/lib/carlos/carlos-base-setup
+exit 0
