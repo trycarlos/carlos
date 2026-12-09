@@ -11,6 +11,7 @@ const DICTIONARIES = Object.freeze({
   en: Object.freeze({
     unlock: "Unlock",
     slide: "Slide to unlock",
+    press: "Click or press a key to unlock",
     playing: "Playing",
     paused: "Paused",
     previous: "Previous",
@@ -21,6 +22,7 @@ const DICTIONARIES = Object.freeze({
   pt: Object.freeze({
     unlock: "Desbloquear",
     slide: "Deslize para desbloquear",
+    press: "Clique ou aperte uma tecla para desbloquear",
     playing: "Tocando",
     paused: "Pausado",
     previous: "Anterior",
