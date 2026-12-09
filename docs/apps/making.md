@@ -32,6 +32,7 @@ carlOS opens the app from it. The required fields are `id`, `kind`, `name`, `ent
   "window": null,
   "adapter": null,
   "uses": ["notifications"],
+  "needs": [],
   "version": "0.1.0",
   "tested": []
 }
@@ -46,13 +47,19 @@ carlOS opens the app from it. The required fields are `id`, `kind`, `name`, `ent
   each one empty when it is not used.
 - `color`: `#rrggbb`, the tile's and the bars' colour; `""` when there is none.
 - `categories`: at most 10 short strings.
-- `layouts`: `phone` and/or `desktop`.
+- `layouts`: `phone` and/or `desktop`. On a desktop an app that lacks `desktop` opens in a
+  phone-shaped window (412 × 860) that does not resize and has no maximise.
 - `entry`: for a `site` or a `pwa`, its https address; for a `light`, `lockscreen`, `home` or
   `keyboard`, the bundle's folder relative to the record, ending in `/` (`"bundle/"`).
-- `window`: a desktop window's `{ "width", "height", "bare" }`, or `null`.
+- `window`: a desktop window's `{ "width", "height", "bare" }`, or `null`. It may also name
+  `minWidth` and `minHeight` (whole numbers of pixels; the shell's minimum by default) and
+  `resizable` (`true` by default; `false` hides the resize handles and the maximise button). Each
+  new field is written only when it is named.
 - `adapter`: a site's phone layout, `{ "css", "js", "runAt" }`, or `null` (see
   [publishing.md](publishing.md)).
 - `uses`: the permissions the app may ask for. The next section.
+- `needs`: optional hardware without which the app is not offered: `camera`, `modem`, `touch` or
+  `keyboard`. Written only when it is named.
 - `version`: the app's version. A bundle's version must match its `files.json`. Raise it on every
   change.
 - `tested`: at most 10 entries of `date`, `device` and `os`, newest first.

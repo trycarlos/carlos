@@ -1,6 +1,10 @@
 export default {
   music: {
     eyebrow: "Música",
+    home: {
+      nowPlaying: "Tocando agora",
+      recentlyAdded: "adicionados recentemente",
+    },
     back: "Voltar",
     empty: {
       loading: "Procurando em Música…",

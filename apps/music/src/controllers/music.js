@@ -9,6 +9,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
+import { env } from "@lightstart/light/env";
 import { follow, whenCarlos } from "@carlos/host";
 import { navigate } from "@lightstart/app/web";
 import albumModel from "../models/album.js";
@@ -52,6 +53,10 @@ class Music extends Controller {
   now = signal(/** @type {MediaNow | null} */ (null));
   clock = signal(Date.now());
   loading = signal(true);
+  /** @type {import("@lightstart/light/signals").Signal<number>} */
+  width = signal(env.width);
+  /** @type {import("@lightstart/light/signals").Computed<boolean>} */
+  compact = computed(() => this.width.value < 600);
 
   /** @type {import("@lightstart/light/signals").Computed<boolean>} */
   hasTrack = computed(() => this.now.value !== null);
@@ -76,6 +81,9 @@ class Music extends Controller {
 
   connected() {
     if (typeof window === "undefined") return null;
+    this.$own(env.subscribe((snapshot) => {
+      this.width.value = snapshot.width;
+    }));
     const tick = setInterval(() => {
       if (this.now.value?.playing === true) this.clock.value = Date.now();
     }, 1000);

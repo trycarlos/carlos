@@ -47,6 +47,28 @@ class PhotosViewer extends ViewerBase {
     return photosState.sheet === "";
   }
 
+  connected() {
+    /** @param {KeyboardEvent} event */
+    const onKey = (event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"))) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        this._go("previous");
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        this._go("next");
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        this._close();
+      }
+    };
+    globalThis.addEventListener("keydown", onKey);
+    this.$own(() => globalThis.removeEventListener("keydown", onKey));
+    return null;
+  }
+
   firstUpdated() {
     this._shownName = this.name;
     this._previousName = this._shownName;
@@ -261,6 +283,7 @@ class PhotosViewer extends ViewerBase {
     const src = photos.sourceFor(name);
     const when = photo === null ? "" : dayLabel(photo.takenAt) + ", " + timeLabel(photo.takenAt);
     const caption = photo === null ? "" : photoCaption(photo);
+    const compact = photos.compact.value;
     return html`<div class="photos-viewer-view">
       <div class="photos-underlay"><photos-grid></photos-grid></div>
       <div class=${"photos-viewer" + (this.barsHidden.value ? " bars-hidden" : "")}>
@@ -273,7 +296,7 @@ class PhotosViewer extends ViewerBase {
               <div class="pv-when">${when}</div>
               <div class="pv-caption">${caption}</div>
             </div>
-            <carlos-command-bar variant="band" .items=${this.commandItems()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => this._command(event.detail.id)}></carlos-command-bar>`}
+            <carlos-command-bar variant=${compact ? "band" : "bar"} .items=${this.commandItems()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => this._command(event.detail.id)}></carlos-command-bar>`}
         ${this.renderSheet()}
       </div>
     </div>`;

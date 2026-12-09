@@ -20,6 +20,7 @@
     "@lightstart/markdown": "link:../../../light/packages/markdown",
     "@lightstart/router": "link:../../../light/packages/router",
     "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@carlos/host": "link:../../packages/carlos-host",
     "@carlos/ui": "link:../../packages/carlos-ui"
   },
   "devDependencies": {

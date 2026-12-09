@@ -7,7 +7,8 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
-import { signal } from "@lightstart/light/signals";
+import { computed, signal } from "@lightstart/light/signals";
+import { env } from "@lightstart/light/env";
 import { whenCarlos } from "@carlos/host";
 import photo from "../models/photo.js";
 import { batchNames, THUMB_BATCH } from "../lib/photos.js";
@@ -23,6 +24,10 @@ class Photos extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<Map<string, string>>} */
   views = signal(/** @type {Map<string, string>} */ (new Map()));
   ready = signal(false);
+  /** @type {import("@lightstart/light/signals").Signal<number>} */
+  width = signal(env.width);
+  /** @type {import("@lightstart/light/signals").Computed<boolean>} */
+  compact = computed(() => this.width.value < 600);
 
   /** @type {Carlos | null} */
   _carlos = null;
@@ -42,6 +47,9 @@ class Photos extends Controller {
   }
 
   connected() {
+    this.$own(env.subscribe((snapshot) => {
+      this.width.value = snapshot.width;
+    }));
     this.$own(() => {
       if (this._flushTimer !== null) clearTimeout(this._flushTimer);
       this._flushTimer = null;

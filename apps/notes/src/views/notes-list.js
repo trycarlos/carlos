@@ -1,8 +1,11 @@
 import View from "@lightstart/light";
+import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
 import notes from "../controllers/notes.js";
 
-class NotesList extends View {
+class NotesList extends View.props({
+  selected: T.string({ defaultValue: "" }),
+}) {
   /**
    * When a note last changed: today's time, else its date.
    * @param {number} updated
@@ -28,6 +31,8 @@ class NotesList extends View {
                   href=${`/note/${row.id}`}
                   label=${notes.titleOf(row)}
                   hint=${this.when(row.updated)}
+                  ?flat=${!notes.compact.value}
+                  ?selected=${row.id === this.selected}
                 ></lc-list-row>
               `,
             )}

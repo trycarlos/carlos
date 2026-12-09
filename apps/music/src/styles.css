@@ -95,7 +95,7 @@ body {
 /* The collection: covers in a grid, name and artist under each. */
 .music-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 22px 18px;
   padding: 12px var(--layout-margin, 16px) 20px;
 }
@@ -436,4 +436,183 @@ body {
 :where(html)[data-size="compact"] .music-control.primary {
   width: 72px;
   height: 72px;
+}
+
+/* Pointer niceties: tiles, rows and controls lift under a pointer and ring for the keyboard. */
+.music-album:focus-visible,
+.music-track:focus-visible,
+.music-mini:focus-visible,
+.music-hero:focus-visible,
+.music-player-now:focus-visible,
+.music-control:focus-visible,
+.music-back:focus-visible {
+  outline: 2px solid var(--color-primary, #d80073);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .music-album:hover .music-album-cover {
+    filter: brightness(1.12);
+  }
+
+  .music-track:hover {
+    background: var(--color-hover, #2b2f39);
+  }
+
+  .music-mini:hover {
+    background: var(--color-hover, #2b2f39);
+  }
+
+  .music-hero:hover {
+    background: var(--color-hover, #2b2f39);
+  }
+
+  .music-player-now:hover {
+    background: var(--color-hover, #2b2f39);
+  }
+
+  .music-control:hover {
+    color: var(--text-color, #eef0f4);
+  }
+}
+
+/* The desktop home: the album playing at the top, recently added under it, the player at the foot. */
+.music-section-title {
+  margin: 22px 0 0;
+  padding: 0 var(--layout-margin, 16px);
+  font: var(--font-title, 350 22px/1.25 inherit);
+}
+
+.music-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  width: 100%;
+  padding: 28px var(--layout-margin, 16px) 24px;
+  border: 0;
+  background: var(--color-raised, #262a35);
+  color: var(--text-color, #eef0f4);
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-hero-cover {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 200px;
+  background-color: var(--color-surface, #20242c);
+  background-position: center;
+  background-size: cover;
+  color: var(--text-muted, #6d7480);
+  box-shadow: var(--shadow-3, 0 12px 32px rgba(0, 0, 0, 0.4));
+}
+
+.music-hero-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.music-hero-title {
+  font: 200 46px/1.05 var(--font-family-base, inherit);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.music-hero-by {
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.35 inherit);
+}
+
+.music-hero-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-app-music, #d80073);
+  color: var(--color-on-primary, #fff);
+}
+
+.music-player {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex: none;
+  height: 86px;
+  padding: 0 20px;
+  background: var(--color-bar, #121419);
+}
+
+.music-player-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-player-cover {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  background-color: var(--color-surface, #20242c);
+  background-position: center;
+  background-size: cover;
+  color: var(--text-muted, #6d7480);
+}
+
+.music-player-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.music-player-title {
+  font: var(--font-label, 600 14px/1.2 inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-player-artist {
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.3 inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-player-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+}
+
+.music-player-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 160px;
+  max-width: 480px;
+}
+
+.music-player-progress .music-progress {
+  display: block;
+  flex: 1;
 }

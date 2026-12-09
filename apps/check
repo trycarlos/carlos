@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Checks one app folder against carlOS's app rules, one OK or problem line each.
 
-Usage: apps/check [--sleep] apps/notes
+Usage: apps/check [--sleep] [--sizes] apps/notes
 
 The checks are the catalogue's record validation (reusing app_of) and, for a bundle, the same
 files.json check and a budget for its JavaScript; one app's api level and uses; and, for a Light
 app, the English and Portuguese locale folders when it has any. With --sleep it also opens the
 bundle in headless Chromium, leaves it mid-task, starts it again at the same address and compares
-the screen (apps/check-sleep.mjs), reading apps/notes/check/sleep.json as steps when present. It
-writes nothing: no files.json, no catalogue.json, no README.md. A failure exits non-zero; a warning
-does not.
+the screen (apps/check-sleep.mjs), reading apps/notes/check/sleep.json as steps when present. With
+--sizes it opens the bundle at 360, 800 and 1280 px wide (apps/check-sizes.mjs) and fails when the
+page scrolls sideways. It writes nothing: no files.json, no catalogue.json, no README.md. A failure
+exits non-zero; a warning does not.
 """
 import contextlib
 import io
@@ -73,11 +74,40 @@ def sleep_check(folder, entry):
     report(False, "sleep: " + summary)
 
 
+def sizes_check(folder, entry, phone_only):
+    """Run check-sizes over the app's bundle, one OK or FAIL line per checked size."""
+    bundle = folder / (entry or "bundle/")
+    if not bundle.is_dir():
+        report(False, "sizes: no bundle at " + str(bundle.relative_to(folder)))
+        return
+    script = pathlib.Path(__file__).resolve().parent / "check-sizes.mjs"
+    command = ["node", str(script), str(bundle)]
+    if phone_only:
+        command.append("--phone-only")
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        report(False, "sizes: " + str(error))
+        return
+    lines = [line.strip() for line in (result.stdout or "").splitlines() if line.strip()]
+    for line in lines:
+        print(line)
+    if result.returncode == 0:
+        report(True, "sizes: fits every window")
+        return
+    if not lines:
+        lines = [line.strip() for line in (result.stderr or "").splitlines() if line.strip()]
+    summary = "; ".join(lines[:3]) if lines else "check-sizes exited " + str(result.returncode)
+    report(False, "sizes: " + summary)
+
+
 def main():
-    arguments = [argument for argument in sys.argv[1:] if argument != "--sleep"]
-    wants_sleep = len(arguments) != len(sys.argv) - 1
+    args = sys.argv[1:]
+    wants_sleep = "--sleep" in args
+    wants_sizes = "--sizes" in args
+    arguments = [argument for argument in args if argument not in ("--sleep", "--sizes")]
     if len(arguments) != 1:
-        print("usage: apps/check [--sleep] <app folder>", file=sys.stderr)
+        print("usage: apps/check [--sleep] [--sizes] <app folder>", file=sys.stderr)
         return 2
     folder = pathlib.Path(arguments[0]).resolve()
     manifest = folder / "app.json"
@@ -115,6 +145,15 @@ def main():
             problems.append(f"uses {use} (only a system app may)")
     report(not problems, "uses (" + (", ".join(problems) if problems else (", ".join(uses) if uses else "none")) + ")")
 
+    needs = item.get("needs")
+    if needs is None:
+        report(True, "needs (none)")
+    else:
+        listed = needs if isinstance(needs, list) else [needs]
+        problems = [f"needs {need}" for need in listed if not isinstance(need, str) or need not in catalogue.NEEDS]
+        shown = [need for need in listed if isinstance(need, str)]
+        report(not problems, "needs (" + (", ".join(problems) if problems else (", ".join(shown) if shown else "none")) + ")")
+
     if kind in BUNDLE_KINDS:
         version = catalogue.text_of(item.get("version"))[:40]
         entry = catalogue.relative_of(item.get("entry"))
@@ -140,6 +179,10 @@ def main():
 
     if wants_sleep and kind in BUNDLE_KINDS:
         sleep_check(folder, entry)
+
+    if wants_sizes and kind in BUNDLE_KINDS:
+        layouts = catalogue.layouts_of(item.get("layouts"))
+        sizes_check(folder, entry, "desktop" not in layouts)
 
     return 1 if failures else 0
 

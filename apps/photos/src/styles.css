@@ -81,7 +81,7 @@ body {
 
 :where(photos-grid, photos-grid *).photos-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   gap: 2px;
 }
 
@@ -259,4 +259,65 @@ body {
   background: var(--color-primary, #008a00);
   color: var(--color-on-primary, #fff);
   font-weight: 600;
+}
+
+/* Pointer niceties: the cells lift under a pointer and always show a keyboard ring. */
+:where(photos-grid, photos-grid *) .photos-cell:focus-visible {
+  outline: 2px solid var(--color-primary, #008a00);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  :where(photos-grid, photos-grid *) .photos-cell:hover {
+    filter: brightness(1.12);
+  }
+}
+
+/* A wide window: the photo centred under its title and a flat row of commands, not a phone band. */
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) .photos-viewer {
+  display: flex;
+  flex-direction: column;
+}
+
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) .pv-top {
+  position: static;
+  order: 0;
+  padding: 20px 24px 8px;
+  background: none;
+  pointer-events: auto;
+}
+
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) .pv-when {
+  font-size: 22px;
+}
+
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) carlos-command-bar {
+  position: static;
+  order: 1;
+  background: transparent;
+}
+
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) carlos-command-bar [part~="carlos-command-bar-bar"] {
+  height: auto;
+  padding: 0 20px 12px;
+  background: transparent;
+  justify-content: flex-start;
+}
+
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) carlos-command-bar [part~="carlos-command-bar-item"] {
+  color: var(--photos-on-ground);
+}
+
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) .pv-stage {
+  position: relative;
+  inset: auto;
+  order: 2;
+  flex: 1;
+  min-height: 0;
+}
+
+:root:not([data-size="compact"]) :where(photos-viewer, photos-viewer *) .pv-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

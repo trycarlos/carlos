@@ -221,3 +221,108 @@ body {
     padding-bottom: 76px;
   }
 }
+
+/* The list-detail frame at Medium and Expanded: the notes as a column, the open note beside it. */
+:where(app-root, app-root *).app.wide {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:where(app-root, app-root *).list-pane {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 320px;
+  min-height: 0;
+  background: var(--color-surface);
+}
+
+:where(app-root, app-root *).list-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 56px;
+  padding: 0 8px 0 20px;
+}
+
+:where(app-root, app-root *).list-title {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(app-root, app-root *).list-title h1 {
+  margin: 0;
+  font: var(--font-title);
+  font-weight: 350;
+}
+
+:where(app-root, app-root *).list-title:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+:where(app-root, app-root *).new-note {
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(app-root, app-root *).new-note:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  :where(app-root, app-root *).new-note:hover {
+    filter: brightness(1.08);
+  }
+}
+
+:where(app-root, app-root *).list-pane notes-list {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+:where(app-root, app-root *).list-pane .list {
+  max-width: none;
+  margin: 0;
+  padding: 0 8px 8px;
+}
+
+:where(app-root, app-root *).detail-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--canvas-background);
+}
+
+:where(app-root, app-root *).detail-pane app-container {
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+
+:where(app-root, app-root *).detail-pane lc-empty-state {
+  --lc-empty-state-align: center;
+  --lc-empty-state-text-align: center;
+  --lc-empty-state-padding: 48px 24px;
+  --lc-empty-state-color: var(--text-muted);
+}

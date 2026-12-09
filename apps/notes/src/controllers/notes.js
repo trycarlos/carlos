@@ -1,6 +1,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
-import { signal } from "@lightstart/light/signals";
+import { computed, signal } from "@lightstart/light/signals";
+import { env } from "@lightstart/light/env";
 import note from "../models/note.js";
 
 /** @import { Note } from "../models/note.js" */
@@ -11,11 +12,19 @@ class Notes extends Controller {
 
   ready = signal(false);
 
+  /** @type {import("@lightstart/light/signals").Signal<number>} */
+  width = signal(env.width);
+  /** @type {import("@lightstart/light/signals").Computed<boolean>} */
+  compact = computed(() => this.width.value < 600);
+
   constructor() {
     super("notes");
   }
 
   connected() {
+    this.$own(env.subscribe((snapshot) => {
+      this.width.value = snapshot.width;
+    }));
     return this.rows.loaded().then(() => {
       this.ready.value = true;
     });

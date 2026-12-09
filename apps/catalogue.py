@@ -22,13 +22,14 @@ USE = re.compile(r'^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$')
 KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
 # The app API levels, copied from shell/app/src/lib/host-api.js (API_LEVEL, API_FLOOR): the catalogue
 # refuses an app that needs a newer level than carlOS serves or an older one than its floor.
-API_LEVEL = 2
+API_LEVEL = 3
 API_FLOOR = 1
 # carlOS's own apps join this tuple as they move out of the shell; only these ids may set `system`.
 SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music")
 # The capabilities only a system app may use; `calls` and `store` join this tuple as their
 # namespaces come (the same names as shell/app/src/lib/permissions.js PRIVILEGED).
 PRIVILEGED = ("terminal", "files:all")
+NEEDS = ("camera", "modem", "touch", "keyboard")
 KNOWN_USES = (
     "camera",
     "microphone",
@@ -113,6 +114,19 @@ def uses_of(value):
     return [item for item in value if isinstance(item, str) and USE.fullmatch(item)][:20]
 
 
+def needs_of(value):
+    """The hardware an app needs: a list from NEEDS, without repeats; None when it is not one."""
+    if not isinstance(value, list):
+        return None
+    result = []
+    for item in value:
+        if not isinstance(item, str) or item not in NEEDS:
+            return None
+        if item not in result:
+            result.append(item)
+    return result
+
+
 def positive_int_of(value):
     if isinstance(value, bool) or not isinstance(value, int):
         return None
@@ -135,7 +149,18 @@ def window_of(value):
     height = positive_int_of(value.get("height"))
     if width is None or height is None:
         return None
-    return {"width": width, "height": height, "bare": value.get("bare") is True}
+    result = {"width": width, "height": height, "bare": value.get("bare") is True}
+    for field in ("minWidth", "minHeight"):
+        if field in value:
+            size = positive_int_of(value.get(field))
+            if size is None:
+                return None
+            result[field] = size
+    if "resizable" in value:
+        if not isinstance(value.get("resizable"), bool):
+            return None
+        result["resizable"] = value.get("resizable")
+    return result
 
 
 def adapter_of(value):
@@ -418,6 +443,11 @@ def app_of(raw, where, write=True):
         keyboard = keyboard_of(item.get("keyboard"))
         if keyboard is None:
             refuse("keyboard")
+    needs = None
+    if "needs" in item:
+        needs = needs_of(item.get("needs"))
+        if needs is None:
+            refuse("needs")
     uses = uses_of(item.get("uses"))
     for use in uses:
         if use not in KNOWN_USES:
@@ -444,6 +474,8 @@ def app_of(raw, where, write=True):
         "source": "catalogue",
         "tested": tested_of(item.get("tested")),
     }
+    if needs is not None:
+        record["needs"] = needs
     if keyboard is not None:
         record["keyboard"] = keyboard
     if api is not None and "api" in item:
