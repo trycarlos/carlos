@@ -205,3 +205,64 @@ export const matchApps = (query, apps) => {
     return haystack.includes(value);
   });
 };
+
+/**
+ * The numeric parts of a version such as "1.0.1", in order.
+ * @param {string} value
+ * @returns {number[]}
+ */
+const versionParts = (value) =>
+  value
+    .split(/[^0-9]+/)
+    .filter((part) => part.length > 0)
+    .map((part) => Number(part));
+
+/**
+ * Compare two versions ("1.0.1") part by part: positive when `a` is newer than `b`, 0 when they
+ * are the same.
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+export const compareVersions = (a, b) => {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i += 1) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+};
+
+/**
+ * The catalogue's app that is newer than the installed one, or null. A system app updates with
+ * carlOS and a developer's with its address, so neither is updated from the catalogue.
+ * @param {Installed} installed
+ * @param {ReadonlyArray<App>} apps
+ * @returns {App | null}
+ */
+export const updateOf = (installed, apps) => {
+  if (installed.system === true || installed.source === "developer" || installed.source === "shell") return null;
+  const candidate = apps.find((app) => app.id === installed.id);
+  if (candidate === undefined || candidate.version.length === 0) return null;
+  return compareVersions(candidate.version, installed.version) > 0 ? candidate : null;
+};
+
+/** @typedef {{ entry: Installed, app: App }} AppUpdate */
+
+/**
+ * Every installed app the catalogue has a newer version of, with that version.
+ * @param {ReadonlyArray<Installed>} installed
+ * @param {ReadonlyArray<App>} apps
+ * @returns {AppUpdate[]}
+ */
+export const updatesFor = (installed, apps) => {
+  /** @type {AppUpdate[]} */
+  const updates = [];
+  for (const entry of installed) {
+    const app = updateOf(entry, apps);
+    if (app !== null) updates.push({ entry, app });
+  }
+  return updates;
+};

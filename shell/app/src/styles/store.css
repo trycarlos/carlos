@@ -377,6 +377,46 @@ carlos-store-tile .store-tile {
   color: var(--text-secondary);
   cursor: pointer;
 }
+:where(carlos-store-installed, carlos-store-installed *).store-rowtrail {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+:where(carlos-store-installed, carlos-store-installed *).store-versions {
+  color: var(--text-secondary);
+  font: var(--font-caption);
+  white-space: nowrap;
+}
+:where(carlos-store-installed, carlos-store-installed *).store-update,
+:where(carlos-store-installed, carlos-store-installed *).store-update-all {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--font-label);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:where(carlos-store-installed, carlos-store-installed *).store-update:disabled,
+:where(carlos-store-installed, carlos-store-installed *).store-update-all:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:where(carlos-store-installed, carlos-store-installed *).store-updatebar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px var(--layout-margin);
+}
+:where(carlos-store-installed, carlos-store-installed *).store-updatebar-text {
+  color: var(--text-color);
+  font: var(--font-label);
+}
  /* The commands: circles at the bottom on a phone, plain rows on the desktop. */
 :where(html)[data-size="compact"] :where(carlos-store-installed, carlos-store-installed *) carlos-command-bar {
   --carlos-command-bar-height-compact: 84px;

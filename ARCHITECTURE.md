@@ -307,7 +307,12 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   lists them.
 - **Installing** (the Store's backend, `shell/src/store.ts`) writes the record to the installed list
   and fetches the app's adapter from the catalogue into the state folder; uninstalling removes both
-  and erases the app's own partition and the site's data by origin.
+  and erases the app's own partition and the site's data by origin. **Updating** (`apps.upgrade`)
+  installs the catalogue's newer version the same way: a bundle is fetched and checked into
+  `apps/<id>/<version>/` before `current` moves to it, the previous version is kept, and the
+  person's grants, tile and notifications stay; a use the new version adds stays asked. A site or
+  PWA has no bundle, so its adapter is fetched again. A system app updates with carlOS, never from
+  the catalogue, and a developer's app updates from its own address.
 - **carlOS's own Light apps** (Terminal, Camera, Photos, Files, Music) are system packages like the looks: at
   open the backend lists each as an installed row (`source: "shell"`, `system: true`), grants every
   use it declares since it is the system's, and puts it on Start; it refreshes the row when the
@@ -397,8 +402,9 @@ model, proposed in [`docs/components.md`](docs/components.md), with its own orde
    frames (the GPS through ModemManager or GeoClue).
 3. **Versions and updates.** The catalogue's first signature committed (`apps/catalogue.json.sig`,
    made on the Mac by `scripts/sign-catalogue`; until it is, a phone keeps the last catalogue it
-   could check); Update per app in the Store when the catalogue has a newer version; a rollback to
-   an app's previous version, which is already kept.
+   could check); Update per app in the Store when the catalogue has a newer version (done: the
+   installed list's Update and Update all and the app's page update an app, keeping the person's
+   choices); a rollback to an app's previous version, which is already kept, still to do.
 4. **The system's gaps.** The testing channel's first publish (`scripts/publish-packages
    --channel testing`); the Security page out until Alpine has an
    encryption story; Chromium's

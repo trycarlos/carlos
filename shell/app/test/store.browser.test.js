@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
+import installed from "../src/models/installed.js";
 import search from "../src/controllers/search.js";
 import store from "../src/controllers/store.js";
 import system from "../src/controllers/system.js";
@@ -68,6 +69,29 @@ describe("the Store on the demo backend", () => {
     await opened().find("carlos-store-installed");
     await opened().shows("Phone layout · notifications", { timeout: 5000 });
     assert.equal(store.sheet.value, null);
+  });
+
+  it("shows Update and Update all for an installed app behind the catalogue", async () => {
+    windows.open("store");
+    await waitFor(() => store.catalogue.value !== null);
+    await opened().settle();
+    const notes = store.catalogue.value?.apps.find((app) => app.id === "notes");
+    assert.ok(notes !== undefined, "the catalogue lists Notes");
+    if (notes === undefined) return;
+    await act("apps.install", {
+      app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (notes)),
+      choice: { granted: [], refused: [], start: true, notifications: false },
+    });
+    await installed.edit("notes", { version: "0.9.0" });
+    await waitFor(() => apps.installed.value.some((entry) => entry.id === "notes" && entry.version === "0.9.0"));
+
+    store.setPlace("installed");
+    await opened().settle();
+    await opened().find("carlos-store-installed");
+    await opened().shows("Updates available", { timeout: 5000 });
+    await opened().find('carlos-store-installed .store-update[data-action="update"]', { timeout: 5000 });
+    await opened().find("carlos-store-installed .store-update-all", { timeout: 5000 });
+    await opened().shows("0.9.0 → 1.0.1", { timeout: 5000 });
   });
 
   it("finds Excalidraw in the store from search", async () => {

@@ -509,6 +509,25 @@ const servedRefusal = (app: App): string => {
   return level > API_LEVEL ? app.name + " needs api " + String(level) + ", but this carlOS serves api " + String(API_LEVEL) : "";
 };
 
+/** The numeric parts of a version such as "1.0.1", in order. */
+const versionParts = (value: string): number[] =>
+  value
+    .split(/[^0-9]+/)
+    .filter((part) => part.length > 0)
+    .map((part) => Number(part));
+
+/** Compare two versions ("1.0.1") part by part: a positive number when `a` is newer than `b`, 0 when they are the same. */
+export const compareVersions = (a: string, b: string): number => {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+};
+
 /** One installed app as the store may keep it; anything invalid is refused. */
 const installedOf = (value: unknown, fallbackAddedAt: number): Installed | null => {
   const item = recordOf(value);
@@ -1280,6 +1299,57 @@ export class Store {
     }
     if (existing !== undefined) await installedModel.edit(installed.id, rowOf(installed));
     else await installedModel.add(rowOf(installed));
+    await this.reload();
+    return this.announce();
+  }
+
+  /**
+   * Install the catalogue's newer version of an installed app, keeping the person's grants, tile
+   * and notifications. A newer use the person has not answered yet stays asked rather than granted.
+   * A system app and a developer's app are not updated from the catalogue; a bundle is checked and
+   * written like an install, so a failure keeps the old version. A site's adapter is fetched again.
+   */
+  async upgradeApp(id: string): Promise<Installed[]> {
+    const existing = this.apps.find((entry) => entry.id === id);
+    if (existing === undefined) return this.list();
+    const system = this.systemApp(id);
+    if (system !== undefined) throw new Error(system.name + " is part of the system");
+    if (existing.source === "developer") {
+      throw new Error(existing.name + " was installed from an address and is not updated from the catalogue");
+    }
+    const catalogue = await this.catalogue(false);
+    const listed = catalogue.apps.find((entry) => entry.id === id);
+    if (listed === undefined) return this.list();
+    if (compareVersions(listed.version, existing.version) <= 0) return this.list();
+    const newer = servedRefusal(listed);
+    if (newer.length > 0) throw new Error(newer);
+    if (bundled(listed.kind) && listed.source === "catalogue") {
+      if (bundlePathOf(listed.version) === null) return this.list();
+      await this.installLight(listed);
+    }
+
+    let adapter: { css: string; js: string } | null = null;
+    if (listed.adapter !== null && listed.source === "catalogue") {
+      adapter = await this.fetchAdapter(listed, catalogue.base);
+    }
+
+    const notifications = listed.uses.includes("notifications") && existing.notifications;
+    const kept = keptOf(existing.granted, existing.refused, listed.uses, notifications);
+    const installed: Installed = {
+      ...listed,
+      granted: kept.granted,
+      refused: kept.refused,
+      start: existing.start,
+      notifications,
+      addedAt: existing.addedAt,
+      updatedAt: this.clock(),
+    };
+    if (adapter !== null) {
+      const folder = join(this.dir, "apps", listed.id);
+      writeText(join(folder, "adapter.css"), adapter.css);
+      writeText(join(folder, "adapter.js"), adapter.js);
+    }
+    await installedModel.edit(id, rowOf(installed));
     await this.reload();
     return this.announce();
   }

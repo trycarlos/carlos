@@ -10,7 +10,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { CATALOGUE_URL, Store, storeService } from "../src/store.ts";
+import { CATALOGUE_URL, Store, compareVersions, storeService } from "../src/store.ts";
 import type { FetchBytes, FetchText, StoreOptions } from "../src/store.ts";
 import { Args } from "../host/service.ts";
 import type { App, Catalogue, Installed } from "../contract.ts";
@@ -1114,6 +1114,112 @@ describe("store Light apps", () => {
       assert.equal(store.isLightApp("notes"), true);
       assert.equal(store.isLightApp("site"), false);
     });
+  });
+});
+
+describe("store upgrades", () => {
+  const installOld = async (harness: Harness): Promise<Store> => {
+    const hash = setBundle(harness, "notes", "1.0.0", [{ path: "index.html", body: "one" }]);
+    harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.0.0", filesHash: hash })]));
+    const store = await harness.store();
+    await store.catalogue(true);
+    await store.installApp(lightRecord({ version: "1.0.0" }), choiceOf({ granted: ["notifications", "location"] }));
+    return store;
+  };
+
+  it("installs the catalogue's newer version, moving current, keeping the previous, and keeping the grants", async () => {
+    await withStore(async (harness) => {
+      const store = await installOld(harness);
+      harness.clock.advance(1000);
+
+      const hash = setBundle(harness, "notes", "1.1.0", [{ path: "index.html", body: "two" }]);
+      harness.bodies.set(
+        CATALOGUE_URL,
+        catalogueBody([lightRecord({ version: "1.1.0", filesHash: hash, uses: ["notifications", "location", "contacts:read"] })]),
+      );
+      await store.catalogue(true);
+
+      const answer = await store.upgradeApp("notes");
+      const entry = answer.find((app) => app.id === "notes");
+      assert.equal(entry?.version, "1.1.0");
+      assert.deepEqual(entry?.granted, ["location", "notifications"], "the person's grants are kept");
+      assert.equal(entry?.granted.includes("contacts:read"), false, "a new use is not granted silently");
+      assert.equal(entry?.refused.includes("contacts:read"), false);
+      assert.equal(entry?.start, true);
+      assert.equal(entry?.notifications, true);
+      assert.ok((entry?.updatedAt ?? 0) > (entry?.addedAt ?? 0));
+
+      const root = join(harness.share, "apps", "notes");
+      assert.equal(readFileSync(join(root, "current"), "utf8"), "1.1.0");
+      assert.equal(readFileSync(join(root, "1.1.0", "index.html"), "utf8"), "two");
+      assert.deepEqual(readdirSync(root).sort(), ["1.0.0", "1.1.0", "current"]);
+    });
+  });
+
+  it("refuses a newer version that needs an api this carlOS does not serve, keeping the old one", async () => {
+    await withStore(async (harness) => {
+      const store = await installOld(harness);
+      const hash = setBundle(harness, "notes", "1.1.0", [{ path: "index.html", body: "two" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", api: 3, filesHash: hash })]));
+      await store.catalogue(true);
+
+      await assert.rejects(store.upgradeApp("notes"), /Notes needs api 3, but this carlOS serves api 2/);
+      assert.equal(store.list()[0]?.version, "1.0.0");
+      assert.equal(readFileSync(join(harness.share, "apps", "notes", "current"), "utf8"), "1.0.0");
+    });
+  });
+
+  it("refuses to update a system app from the catalogue", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, lightRecord({ id: "terminal", name: "Terminal", system: true }), "1.0.0", "system");
+      const store = await harness.store({ systemDir: harness.system });
+      await assert.rejects(store.upgradeApp("terminal"), /Terminal is part of the system/);
+    });
+  });
+
+  it("refuses to update a developer's app from the catalogue", async () => {
+    await withStore(async (harness) => {
+      const routes = new Map<string, string>();
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "dev-notes", name: "Dev Notes", version: "1.0.0" })));
+      routes.set(
+        "/files.json",
+        JSON.stringify({ version: "1.0.0", files: [{ path: "index.html", size: 3, sha256: createHash("sha256").update(Buffer.from("one")).digest("hex") }] }),
+      );
+      routes.set("/index.html", "one");
+      const server = await serveRoutes(routes);
+      try {
+        const store = await harness.store();
+        await store.installDeveloper(server.url);
+        await assert.rejects(store.upgradeApp("dev-notes"), /installed from an address/);
+        assert.equal(store.list()[0]?.version, "1.0.0");
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
+  it("keeps the old version when the newer bundle does not check", async () => {
+    await withStore(async (harness) => {
+      const store = await installOld(harness);
+      const hash = setBundle(harness, "notes", "1.1.0", [{ path: "index.html", body: "two" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", filesHash: hash })]));
+      await store.catalogue(true);
+      harness.bytes.set(bundleUrl("notes", "index.html"), Buffer.from("tw0"));
+
+      await assert.rejects(store.upgradeApp("notes"), /does not match its sha256/);
+      assert.equal(store.list()[0]?.version, "1.0.0");
+      const root = join(harness.share, "apps", "notes");
+      assert.equal(readFileSync(join(root, "current"), "utf8"), "1.0.0");
+      assert.equal(existsSync(join(root, "1.1.0")), false);
+    });
+  });
+
+  it("compares versions by number, part by part", () => {
+    assert.ok(compareVersions("1.0.1", "1.0") > 0);
+    assert.ok(compareVersions("1.0", "1.0.1") < 0);
+    assert.equal(compareVersions("1.0.0", "1.0"), 0);
+    assert.ok(compareVersions("10.0", "9.9") > 0);
+    assert.equal(compareVersions("2.0.0-beta", "2.0.0"), 0);
   });
 });
 

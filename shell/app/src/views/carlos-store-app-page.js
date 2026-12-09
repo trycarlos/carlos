@@ -6,7 +6,7 @@ import { hostOf } from "../lib/catalog.js";
 import { categoryOf, testedLine } from "../lib/store.js";
 import { markOf } from "../lib/mark.js";
 
-/** @import { App } from "../../../contract.ts" */
+/** @import { App, Installed } from "../../../contract.ts" */
 
 /** @typedef {ReturnType<typeof html>} Template */
 
@@ -34,20 +34,26 @@ const sourceLine = (app) => {
 };
 
 class StoreAppPage extends View {
-  /** @param {App} app @param {boolean} installed @returns {Template} */
-  _action(app, installed) {
+  /** @param {App} app @param {Installed | null} entry @returns {Template} */
+  _action(app, entry) {
+    if (entry !== null && store.updateFor(app.id) !== null) {
+      const busy = store.isUpdating(app.id);
+      return html`<div class="store-appaction">
+        <button type="button" class="store-btn primary wide" data-action="update" ?disabled=${busy} @click=${() => void store.upgrade(app.id)}>${busy ? t("store.installed.updating") : t("store.app.update")}</button>
+      </div>`;
+    }
     return html`<div class="store-appaction">
       <button type="button" class="store-btn primary wide" data-action="primary" @click=${() => {
-        if (installed) store.openInstalled(app.id);
+        if (entry !== null) store.openInstalled(app.id);
         else store.openSheet(app, null);
-      }}>${installed ? t("store.app.open") : t("store.app.install")}</button>
+      }}>${entry !== null ? t("store.app.open") : t("store.app.install")}</button>
     </div>`;
   }
 
   render() {
     const app = store.app.value;
     if (app === null) return nothing;
-    const installed = store.installedFor(app.id) !== null;
+    const entry = store.installedFor(app.id);
     const icon = markOf(app);
     const host = hostOf(app.entry);
     const tested = testedLine(app);
@@ -57,10 +63,10 @@ class StoreAppPage extends View {
         <span class="store-apphead-glyph"><carlos-app-mark bare .app=${app}></carlos-app-mark></span>
         <div class="store-apphead-name">${app.name}</div>
         <div class="store-apphead-cap">${[host, category].filter((part) => part.length > 0).join(" · ")}</div>
-        ${this._action(app, installed)}
+        ${this._action(app, entry)}
       </div>
       <div class="store-appbody">
-        ${this._action(app, installed)}
+        ${this._action(app, entry)}
         ${app.source === "developer"
           ? html`<div class="store-appdesc" style="color:var(--color-warning)">${t("store.app.developerBuild")}</div>`
           : nothing}

@@ -80,6 +80,10 @@ export default {
     notificationsOff: "Notificações desligadas",
     permissions: "Permissões",
     remove: "Remover",
+    updates: "Atualizações disponíveis",
+    updateAll: "Atualizar tudo",
+    update: "Atualizar",
+    updating: "Atualizando…",
   },
   got: {
     phoneLayout: "Layout de telefone",

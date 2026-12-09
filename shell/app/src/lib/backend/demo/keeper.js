@@ -102,6 +102,8 @@ const summarize = async (number) => {
  */
 export const demoKeeper = (load) => {
   const device = demoDeviceParts();
+  /** @type {Map<string, Record<string, unknown>>} */
+  const catalogueApps = new Map();
   /** @type {Record<string, Emitter<unknown>>} */
   const relay = {};
   for (const name of BACKEND_EVENTS) relay[name] = event();
@@ -111,6 +113,15 @@ export const demoKeeper = (load) => {
       const offset = typeof pageNow === "number" ? pageNow - Date.now() : 0;
       const demo = await load((name, value) => relay[name]?.emit(value), () => Date.now() + offset);
       await seed(store, demo.rows);
+      const readCatalogue = demo.handlers.get("storeCatalogue");
+      if (readCatalogue !== undefined) {
+        const value = await readCatalogue([false]);
+        const apps = value !== null && typeof value === "object" ? /** @type {{ apps?: unknown }} */ (value).apps : undefined;
+        for (const app of Array.isArray(apps) ? apps : []) {
+          const record = app !== null && typeof app === "object" ? /** @type {Record<string, unknown>} */ (app) : null;
+          if (record !== null && typeof record["id"] === "string") catalogueApps.set(record["id"], record);
+        }
+      }
       /** @type {Record<string, (payload: unknown) => unknown>} */
       const calls = {};
       for (const [name, handler] of demo.handlers) calls[name] = (payload) => handler(Array.isArray(payload) ? payload : []);
@@ -178,6 +189,22 @@ export const demoKeeper = (load) => {
       "apps.update": async (payload) => {
         const id = textField(payload, "id");
         if (await installed.exists({ id })) await installed.edit(id, { ...recordField(payload, "choice"), updatedAt: Date.now() });
+        return null;
+      },
+      "apps.upgrade": async (payload) => {
+        const id = textField(payload, "id");
+        const row = await installed.get(id);
+        const app = catalogueApps.get(id);
+        if (row === null || app === undefined) return null;
+        await installed.edit(id, {
+          ...app,
+          granted: row.granted,
+          refused: row.refused,
+          start: row.start,
+          notifications: row.notifications,
+          addedAt: row.addedAt,
+          updatedAt: Date.now(),
+        });
         return null;
       },
       "apps.uninstall": async (payload) => {

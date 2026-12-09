@@ -12,6 +12,7 @@ import apps from "./apps.js";
 import { act } from "../lib/actions.js";
 import { installGrants } from "../lib/permissions.js";
 import { backend } from "../lib/backend/index.js";
+import { updateOf, updatesFor } from "../lib/store.js";
 
 /** @import { App, Catalogue, InstallChoice, Installed } from "../../../contract.ts" */
 
@@ -52,8 +53,13 @@ class Store extends Controller {
   addSiteText = signal("");
   error = signal("");
   loading = signal(false);
+  /** The apps being updated right now, for each row's busy state. @type {import("@lightstart/light/signals").Signal<string[]>} */
+  updating = signal(/** @type {string[]} */ ([]));
 
   _loading = false;
+  /** @type {Set<string>} */
+  _updating = new Set();
+  _updatingAll = false;
 
   constructor() {
     super("store");
@@ -181,6 +187,54 @@ class Store extends Controller {
   /** @param {string} id @returns {Installed | null} */
   installedFor(id) {
     return apps.installed.value.find((entry) => entry.id === id) ?? null;
+  }
+
+  /** Every installed app the catalogue has a newer version of. @returns {{ entry: Installed, app: App }[]} */
+  updates() {
+    const catalogue = this.catalogue.value;
+    return catalogue === null ? [] : updatesFor(apps.installed.value, catalogue.apps);
+  }
+
+  /** @param {string} id @returns {App | null} */
+  updateFor(id) {
+    const entry = this.installedFor(id);
+    const catalogue = this.catalogue.value;
+    if (entry === null || catalogue === null) return null;
+    return updateOf(entry, catalogue.apps);
+  }
+
+  /** @param {string} id @returns {boolean} */
+  isUpdating(id) {
+    return this.updating.value.includes(id);
+  }
+
+  /** @param {string} id */
+  async upgrade(id) {
+    if (this._updating.has(id)) return;
+    this._updating.add(id);
+    this.updating.value = [...this._updating];
+    this.error.value = "";
+    try {
+      await act("apps.upgrade", { id });
+    } catch (error) {
+      const message = messageOf(error);
+      this.error.value = message;
+      void backend().log("warn", "store: " + message);
+    } finally {
+      this._updating.delete(id);
+      this.updating.value = [...this._updating];
+    }
+  }
+
+  /** Update every app with a newer version, one after another. */
+  async upgradeAll() {
+    if (this._updatingAll) return;
+    this._updatingAll = true;
+    try {
+      for (const update of this.updates()) await this.upgrade(update.entry.id);
+    } finally {
+      this._updatingAll = false;
+    }
   }
 
   /**

@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import {
   categoryLabel,
   categoryOf,
+  compareVersions,
   gotText,
   matchApps,
   shelves,
   testedLine,
+  updateOf,
+  updatesFor,
   useSwitches,
   weekPick,
 } from "../src/lib/store.js";
@@ -103,4 +106,45 @@ test("matching searches names, ids and categories without case", () => {
 test("the tested line names the device, the day and that it works", () => {
   assert.equal(testedLine(lichess), "Redmi Note 9 Pro Max · 21 November · works");
   assert.equal(testedLine(app({ tested: [] })), "");
+});
+
+test("versions compare by number, part by part", () => {
+  assert.ok(compareVersions("1.0.1", "1.0") > 0);
+  assert.ok(compareVersions("1.0", "1.0.1") < 0);
+  assert.equal(compareVersions("1.0.0", "1.0"), 0);
+  assert.ok(compareVersions("10.0", "9.9") > 0);
+});
+
+/** @param {Partial<App>} changes @returns {import("../../contract.ts").Installed} */
+const installedApp = (changes) => ({
+  ...app(changes),
+  granted: [],
+  refused: [],
+  start: true,
+  notifications: false,
+  addedAt: 0,
+  updatedAt: 0,
+  ...changes,
+});
+
+test("the update list names each app the catalogue has a newer version of", () => {
+  const current = installedApp({ id: "notes", name: "Notes", version: "1.0.0" });
+  const newer = app({ id: "notes", name: "Notes", version: "1.0.1" });
+  const same = app({ id: "lichess", name: "Lichess", version: "1.0.0" });
+  const other = installedApp({ id: "lichess", name: "Lichess", version: "1.0.0" });
+
+  const updates = updatesFor([current, other], [newer, same]);
+  assert.deepEqual(updates.map((entry) => entry.entry.id), ["notes"]);
+  assert.equal(updates[0]?.app.version, "1.0.1");
+  assert.equal(updateOf(other, [newer, same]), null);
+  assert.equal(updateOf(current, [newer])?.version, "1.0.1");
+});
+
+test("a system app and a developer's app are never updated from the catalogue", () => {
+  const newer = app({ id: "notes", name: "Notes", version: "2.0.0" });
+  const system = installedApp({ id: "notes", name: "Notes", version: "1.0.0", system: true });
+  const developer = installedApp({ id: "notes", name: "Notes", version: "1.0.0", source: "developer" });
+  assert.equal(updateOf(system, [newer]), null);
+  assert.equal(updateOf(developer, [newer]), null);
+  assert.deepEqual(updatesFor([system, developer], [newer]), []);
 });

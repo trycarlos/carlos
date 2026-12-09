@@ -45,5 +45,6 @@ export const carlosActions = (keepers: Keepers): Record<string, (payload: unknow
   "contacts.import": (payload: unknown): unknown => keepers.contacts.import(textField(payload, "path")).then((answer) => ({ added: answer.added })),
   "apps.install": (payload: unknown): unknown => done(keepers.store.installApp(recordField(payload, "app"), recordField(payload, "choice"))),
   "apps.update": (payload: unknown): unknown => done(keepers.store.updateInstalled(textField(payload, "id"), recordField(payload, "choice"))),
+  "apps.upgrade": (payload: unknown): unknown => done(keepers.store.upgradeApp(textField(payload, "id"))),
   "apps.uninstall": (payload: unknown): unknown => done(keepers.store.uninstallApp(textField(payload, "id"))),
 });

@@ -15,6 +15,8 @@ class StoreInstalled extends View {
   /** @param {Installed} entry */
   _row(entry) {
     const hint = entry.source === "developer" ? t("store.source.developer") : gotText(entry);
+    const update = store.updateFor(entry.id);
+    const busy = store.isUpdating(entry.id);
     return html`<lc-list-row static class="store-rowitem" data-app-id=${entry.id} label=${entry.name} hint=${hint}
       style=${entry.source === "developer" ? "color:var(--color-warning)" : nothing} role="button" tabindex="0"
       @click=${() => apps.open(entry.id)}
@@ -28,10 +30,19 @@ class StoreInstalled extends View {
         store.openMenu(entry.id);
       }}>
       <carlos-app-mark slot="leading" class="store-kind" .app=${entry}></carlos-app-mark>
-      <button slot="trailing" type="button" class="store-more" aria-label=${t("store.installed.more", { name: entry.name })} @click=${(/** @type {Event} */ event) => {
-        event.stopPropagation();
-        store.openMenu(entry.id);
-      }}><lc-icon name="os-more" size="20"></lc-icon></button>
+      <div slot="trailing" class="store-rowtrail">
+        ${update === null
+          ? nothing
+          : html`<span class="store-versions">${entry.version} → ${update.version}</span>
+            <button type="button" class="store-update" data-action="update" ?disabled=${busy} @click=${(/** @type {Event} */ event) => {
+              event.stopPropagation();
+              void store.upgrade(entry.id);
+            }}>${busy ? t("store.installed.updating") : t("store.installed.update")}</button>`}
+        <button type="button" class="store-more" aria-label=${t("store.installed.more", { name: entry.name })} @click=${(/** @type {Event} */ event) => {
+          event.stopPropagation();
+          store.openMenu(entry.id);
+        }}><lc-icon name="os-more" size="20"></lc-icon></button>
+      </div>
     </lc-list-row>`;
   }
 
@@ -90,7 +101,16 @@ class StoreInstalled extends View {
   render() {
     const installed = apps.installed.value;
     const menu = store.menu.value;
+    const updates = store.updates();
+    const busy = store.updating.value.length > 0;
     return html`<div class="store-page store-installed">
+      ${updates.length === 0
+        ? nothing
+        : html`<div class="store-updatebar">
+          <span class="store-updatebar-text">${t("store.installed.updates")}</span>
+          <button type="button" class="store-update-all" ?disabled=${busy} @click=${() => void store.upgradeAll()}>${busy ? t("store.installed.updating") : t("store.installed.updateAll")}</button>
+        </div>`}
+      ${store.error.value.length === 0 ? nothing : html`<div class="store-error">${store.error.value}</div>`}
       ${installed.length === 0
         ? html`<lc-empty-state description=${t("store.installed.empty")}></lc-empty-state>`
         : html`<div class="store-rows">${installed.map((entry) => this._row(entry))}</div>`}

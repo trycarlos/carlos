@@ -35,6 +35,8 @@ export interface CarlosActions {
   "apps.install": { payload: { app: Record<string, unknown>; choice: Record<string, unknown> }; result: null };
   /** What an installed app may do changed. */
   "apps.update": { payload: { id: string; choice: Record<string, unknown> }; result: null };
+  /** An installed app updated to the catalogue's newer version, keeping what the person chose. */
+  "apps.upgrade": { payload: { id: string }; result: null };
   /** An app uninstalled: its files and its site's stored data with it. */
   "apps.uninstall": { payload: { id: string }; result: null };
 }
@@ -68,6 +70,7 @@ export const ACTION_NAMES: ActionName[] = [
   "contacts.import",
   "apps.install",
   "apps.update",
+  "apps.upgrade",
   "apps.uninstall",
 ];
 
