@@ -1,0 +1,5 @@
+[
+  { "scroll": [".rows", 220] },
+  { "click": "button[aria-label=\"New folder\"]" },
+  { "type": ["lc-input.prompt-input", "Holiday"] }
+]

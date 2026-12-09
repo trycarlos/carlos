@@ -1,0 +1,31 @@
+{
+  "kind": "light",
+  "id": "files",
+  "name": "Files",
+  "description": "Browse the files on this machine.",
+  "icon": {
+    "name": "app-files"
+  },
+  "color": "#f0a30a",
+  "categories": [
+    "Utility"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1500,
+    "height": 900,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "files:all"
+  ],
+  "api": 2,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}
