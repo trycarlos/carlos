@@ -1,10 +1,12 @@
 /**
  * @file Files: the places, the folder on screen, the entries and the actions the head, the address
  * row, the places, the list and the sheets take. It reaches carlOS through the host API's `files.*`
- * calls (`places`, `list`, `makeDir`, `rename`, `remove`, `storage`) and opens a picture in Photos
+ * calls (`places`, `list`, `createFolder`, `rename`, `remove`, `storage`) and opens a picture in Photos
  * with `apps.open`. A tab opened by hand has the host API's stand-in, which answers none of them:
  * the app then says its home cannot be read. The sleep check sets `window.__carlosDev`, and
- * `seed.js` answers demo places and listings so it can scroll and open a sheet.
+ * `seed.js` answers demo places and listings so it can scroll and open a sheet. On a phone a tap
+ * opens an entry (a finger's double tap makes no dblclick) and a long press selects; on a desktop a
+ * click selects and a double click opens.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
@@ -108,7 +110,8 @@ class Files extends Controller {
    */
   async host() {
     if (this._carlos !== null) return this._carlos;
-    this._carlos = await whenCarlos();
+    const carlos = await whenCarlos();
+    this._carlos = carlos === null ? null : /** @type {Carlos} */ (/** @type {unknown} */ (carlos));
     return this._carlos;
   }
 
@@ -290,7 +293,11 @@ class Files extends Controller {
   /** @param {Entry} entry */
   clickEntry(entry) {
     if (filesState.selectMode) filesState.toggleSelection(entry.name);
-    else filesState.select(entry.name);
+    else if (this.compact.value) {
+      this.clearError();
+      void this.openEntry(entry);
+      return;
+    } else filesState.select(entry.name);
     this.clearError();
   }
 
@@ -355,11 +362,11 @@ class Files extends Controller {
       confirm: text("files.prompt.create", "Create"),
     });
     if (typeof name !== "string" || name.trim().length === 0) return;
-    await this._edit("makeDir", [joinPath(this.path.value, name)]);
+    await this._edit("createFolder", [joinPath(this.path.value, name)]);
   }
 
   /**
-   * @param {"makeDir" | "rename" | "remove"} method
+   * @param {"createFolder" | "rename" | "remove"} method
    * @param {unknown[]} args
    * @returns {Promise<void>}
    */

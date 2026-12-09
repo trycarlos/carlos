@@ -46,7 +46,7 @@ class HostFiles extends Controller {
   }
 
   /** @param {string} path @returns {Listing | Promise<Listing>} */
-  makeDir(path) {
+  createFolder(path) {
     return this.api.makeDir(path);
   }
 

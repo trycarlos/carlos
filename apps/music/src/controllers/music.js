@@ -152,10 +152,9 @@ class Music extends Controller {
       const next = new Map(this.covers.value);
       for (const entry of answer) {
         if (entry === null || typeof entry !== "object") continue;
-        const record = /** @type {{ id?: unknown, albumId?: unknown, data?: unknown }} */ (entry);
-        const id = typeof record.albumId === "string" ? record.albumId : typeof record.id === "string" ? record.id : "";
-        if (id.length === 0 || typeof record.data !== "string") continue;
-        next.set(id, record.data);
+        const record = /** @type {{ id?: unknown, data?: unknown }} */ (entry);
+        if (typeof record.id !== "string" || record.id.length === 0 || typeof record.data !== "string") continue;
+        next.set(record.id, record.data);
       }
       this.covers.value = next;
     }

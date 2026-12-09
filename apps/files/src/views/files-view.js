@@ -2,8 +2,9 @@
  * @file Files: the route's view, composing the head, address row, places, listing, command bars,
  * status and sheets, and wiring each to the files controller. The route is the state: "/" is the
  * home and "/folder/<encoded path>" a folder, so Back follows the way the person came and a woken
- * app reopens the folder it was in. The list's scroll, selection and open sheet live in the props
- * bound to `resume`.
+ * app reopens the folder it was in. The folder is read from the address, on every change of it and on
+ * Back, since the route "/" carries no parameter and the view would keep the folder it left. The
+ * list's scroll, selection and open sheet live in the props bound to `resume`.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -11,7 +12,7 @@ import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import files from "../controllers/files.js";
 import { filesState } from "../controllers/files-state.js";
-import { pathFromParam } from "../lib/files.js";
+import { pathFromLocation } from "../lib/files.js";
 
 /** @import { HeadEvent } from "./files-head.js" */
 /** @import { AddressEvent } from "./files-address.js" */
@@ -27,10 +28,18 @@ class FilesView extends View.props({
   _shown = null;
 
   connected() {
-    const target = pathFromParam(this.path);
+    this._follow();
+    const back = () => this._follow();
+    globalThis.addEventListener("popstate", back);
+    this.$own(() => globalThis.removeEventListener("popstate", back));
+    return null;
+  }
+
+  _follow() {
+    const target = pathFromLocation(globalThis.location?.pathname ?? "/");
+    if (this._shown === target) return;
     this._shown = target;
     void files.show(target);
-    return null;
   }
 
   firstUpdated() {
@@ -40,11 +49,7 @@ class FilesView extends View.props({
 
   updated() {
     this._syncSize();
-    const target = pathFromParam(this.path);
-    if (this._shown !== target) {
-      this._shown = target;
-      void files.show(target);
-    }
+    this._follow();
     this._restore();
   }
 

@@ -175,7 +175,7 @@
       ],
       "level": 2
     },
-    "files.list": {
+    "files.createFolder": {
       "capability": "files:all",
       "kinds": [
         "shell",
@@ -185,7 +185,7 @@
       ],
       "level": 2
     },
-    "files.makeDir": {
+    "files.list": {
       "capability": "files:all",
       "kinds": [
         "shell",

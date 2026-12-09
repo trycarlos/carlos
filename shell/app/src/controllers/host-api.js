@@ -617,7 +617,7 @@ class HostApi extends Controller {
     else if (method === "photos.delete") value = await hostMedia.remove(/** @type {string} */ (args[0]));
     else if (method === "files.places") value = await hostFiles.places();
     else if (method === "files.list") value = await hostFiles.list(/** @type {string} */ (args[0]));
-    else if (method === "files.makeDir") value = await hostFiles.makeDir(/** @type {string} */ (args[0]));
+    else if (method === "files.createFolder") value = await hostFiles.createFolder(/** @type {string} */ (args[0]));
     else if (method === "files.rename") value = await hostFiles.rename(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
     else if (method === "files.remove") value = await hostFiles.remove(/** @type {string} */ (args[0]));
     else if (method === "files.storage") value = await hostFiles.storage();

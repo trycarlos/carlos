@@ -155,7 +155,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("photos.delete"), true);
     assert.equal(isMethod("files.places"), true);
     assert.equal(isMethod("files.list"), true);
-    assert.equal(isMethod("files.makeDir"), true);
+    assert.equal(isMethod("files.createFolder"), true);
     assert.equal(isMethod("files.rename"), true);
     assert.equal(isMethod("files.remove"), true);
     assert.equal(isMethod("files.storage"), true);
@@ -182,7 +182,7 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["camera.list", "camera.select", "camera.viewfinder", "camera.take"]) assert.equal(capabilityOf(method), "camera", method);
     for (const method of ["photos.scan", "photos.thumbs", "photos.view"]) assert.equal(capabilityOf(method), "photos:read", method);
     assert.equal(capabilityOf("photos.delete"), "photos:write");
-    for (const method of ["files.places", "files.list", "files.makeDir", "files.rename", "files.remove", "files.storage"])
+    for (const method of ["files.places", "files.list", "files.createFolder", "files.rename", "files.remove", "files.storage"])
       assert.equal(capabilityOf(method), "files:all", method);
     for (const method of ["media.play", "media.toggle", "media.next", "media.previous", "media.seek", "media.shuffle", "media.repeat"])
       assert.equal(capabilityOf(method), "media", method);
@@ -209,7 +209,7 @@ describe("the host API's methods and capabilities", () => {
       "photos.delete",
       "files.places",
       "files.list",
-      "files.makeDir",
+      "files.createFolder",
       "files.rename",
       "files.remove",
       "files.storage",
@@ -416,7 +416,7 @@ describe("the host API's methods and capabilities", () => {
     const renameError = "files.rename takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and " + namePart;
     assert.equal(argumentError("files.places", []), null);
     assert.equal(argumentError("files.storage", []), null);
-    for (const method of ["files.list", "files.makeDir", "files.remove"]) {
+    for (const method of ["files.list", "files.createFolder", "files.remove"]) {
       assert.equal(argumentError(method, [""]), null, method);
       assert.equal(argumentError(method, ["Downloads/report.pdf"]), null, method);
       assert.equal(argumentError(method, ["x".repeat(MAX_PATH)]), null, method);

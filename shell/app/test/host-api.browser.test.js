@@ -243,6 +243,7 @@ describe("a Light app's window", () => {
     const sent = [];
     const cameras = { current: "ultrawide", cameras: [{ id: "ultrawide", label: "Ultrawide · 8 MP" }, { id: "macro", label: "Macro · 5 MP" }] };
     const thumbs = [{ name: "a.jpg", data: "data:image/jpeg;base64,AAA" }];
+    const answered = [{ id: "a.jpg", data: "data:image/jpeg;base64,AAA" }];
     const previous = hostMedia.api;
     hostMedia.api = {
       cameras: () => cameras,
@@ -261,7 +262,7 @@ describe("a Light app's window", () => {
       assert.deepEqual(sent.find((message) => message.id === "r1")?.value, cameras);
       ask("r2", "photos.thumbs", [["a.jpg"]]);
       await until(() => sent.some((message) => message.id === "r2" && message.kind === "response"));
-      assert.deepEqual(sent.find((message) => message.id === "r2")?.value, thumbs);
+      assert.deepEqual(sent.find((message) => message.id === "r2")?.value, answered);
     } finally {
       hostMedia.api = previous;
       host.forget(record.id);

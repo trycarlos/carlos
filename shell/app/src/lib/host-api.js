@@ -100,7 +100,7 @@ export const CAPABILITIES = Object.freeze({
   "photos.delete": "photos:write",
   "files.places": "files:all",
   "files.list": "files:all",
-  "files.makeDir": "files:all",
+  "files.createFolder": "files:all",
   "files.rename": "files:all",
   "files.remove": "files:all",
   "files.storage": "files:all",
@@ -141,7 +141,7 @@ export const METHOD_LEVELS = Object.freeze({
   "photos.delete": 2,
   "files.places": 2,
   "files.list": 2,
-  "files.makeDir": 2,
+  "files.createFolder": 2,
   "files.rename": 2,
   "files.remove": 2,
   "files.storage": 2,
@@ -408,7 +408,7 @@ export const argumentError = (method, args) => {
     return args.length === 1 && isPhotoNames(args[0]) ? null : "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..";
   if (method === "photos.view" || method === "photos.delete")
     return args.length === 1 && isPhotoName(args[0]) ? null : method + " takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters, without / or ..";
-  if (method === "files.list" || method === "files.makeDir" || method === "files.remove")
+  if (method === "files.list" || method === "files.createFolder" || method === "files.remove")
     return args.length === 1 && isPath(args[0]) ? null : method + " takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
   if (method === "files.rename")
     return args.length === 2 && isPath(args[0]) && isFileName(args[1])

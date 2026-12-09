@@ -134,12 +134,12 @@ export interface CarlosRequest {
   "camera.viewfinder": { args: []; answer: string };
   "camera.take": { args: []; answer: { path: string; preview: string } };
   "photos.scan": { args: []; answer: null };
-  "photos.thumbs": { args: [names: string[]]; answer: Array<{ name: string; data: string }> };
+  "photos.thumbs": { args: [names: string[]]; answer: Array<{ id: string; data: string }> };
   "photos.view": { args: [name: string]; answer: string };
   "photos.delete": { args: [name: string]; answer: null };
   "files.places": { args: []; answer: Place[] };
   "files.list": { args: [path: string]; answer: Listing };
-  "files.makeDir": { args: [path: string]; answer: Listing };
+  "files.createFolder": { args: [path: string]; answer: Listing };
   "files.rename": { args: [path: string, name: string]; answer: Listing };
   "files.remove": { args: [path: string]; answer: Listing };
   "files.storage": { args: []; answer: Storage };
@@ -150,7 +150,7 @@ export interface CarlosRequest {
   "media.seek": { args: [ratio: number]; answer: null };
   "media.shuffle": { args: [on: boolean]; answer: null };
   "media.repeat": { args: [on: boolean]; answer: null };
-  "music.covers": { args: [albumIds: string[]]; answer: Array<{ albumId: string; data: string }> };
+  "music.covers": { args: [albumIds: string[]]; answer: Array<{ id: string; data: string }> };
   "music.scan": { args: []; answer: null };
   "stores.request": { args: [frame: unknown]; answer: StoreAnswer };
 }

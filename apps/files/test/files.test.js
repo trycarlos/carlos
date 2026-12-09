@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { dateText, folderRoute, formatBytes, gigabytes, isPictureName, joinPath, kindOf, parentOf, pathFromParam, pictureRoute, visibleEntries } from "../src/lib/files.js";
+import { dateText, folderRoute, formatBytes, gigabytes, isPictureName, joinPath, kindOf, parentOf, pathFromLocation, pathFromParam, pictureRoute, visibleEntries } from "../src/lib/files.js";
 
 /** @typedef {{ name: string, kind: "file" | "folder", size: number, modified: number, type: string }} Entry */
 /**
@@ -52,6 +52,9 @@ describe("the route of a folder", () => {
   it("decodes the path its route carries, even when the text is not well-formed", () => {
     assert.equal(pathFromParam("Downloads"), "Downloads");
     assert.equal(pathFromParam("Downloads%2FInvoices"), "Downloads/Invoices");
+    assert.equal(pathFromLocation("/"), "", "the home, which carries no parameter");
+    assert.equal(pathFromLocation("/folder/Downloads%2FInvoices"), "Downloads/Invoices");
+    assert.equal(pathFromLocation("/something-else"), "");
     assert.equal(pathFromParam("a%20b%20%26%20c"), "a b & c");
     assert.equal(pathFromParam("a%ZZ"), "a%ZZ");
   });

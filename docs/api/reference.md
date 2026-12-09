@@ -126,7 +126,7 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 |---|---|---|---|---|
 | `photos.delete` | 2 | `photos:write` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | `null`: the photo is deleted from Pictures. |
 | `photos.scan` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | Takes no arguments. | `null`: Pictures is scanned into the photos' model. |
-| `photos.thumbs` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One array: 1 to 60 photo names, each 1 to 255 characters, with no `/` and no `..`. | An array of `{ name, data }`: each photo's thumbnail as a JPEG data URL (never logged). |
+| `photos.thumbs` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One array: 1 to 60 photo names, each 1 to 255 characters, with no `/` and no `..`. | An array of `{ id, data }`: each photo's thumbnail as a JPEG data URL (never logged). |
 | `photos.view` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | A string: the photo at screen size as a JPEG data URL (never logged). |
 
 ## media.*
@@ -149,7 +149,7 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
-| `music.covers` | 2 | `music:read` — Your music (asked; prompted the first time it is needed) | One array: 1 to 60 album ids, each 1 to 200 characters. | An array of `{ albumId, data }`: each album's cover as a JPEG data URL. |
+| `music.covers` | 2 | `music:read` — Your music (asked; prompted the first time it is needed) | One array: 1 to 60 album ids, each 1 to 200 characters. | An array of `{ id, data }`: each album's cover as a JPEG data URL. |
 | `music.scan` | 2 | `music:read` — Your music (asked; prompted the first time it is needed) | Takes no arguments. | `null`: the Music folder is scanned into the album and track rows. |
 
 ## files.*
@@ -158,8 +158,8 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
+| `files.createFolder` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | One string: a path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL. | `Listing`: the parent folder after the new folder is made. |
 | `files.list` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | One string: a path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL. | `Listing`: the folder's path and its entries `{ name, kind, size, modified, type }`, folders first, hidden entries left out. |
-| `files.makeDir` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | One string: a path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL. | `Listing`: the parent folder after the new folder is made. |
 | `files.places` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | Takes no arguments. | `Place[]`: the home and the named folders that exist, each `{ id, name, path }`, the path relative to the home. |
 | `files.remove` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | One string: a path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL. | `Listing`: the parent folder after the remove. |
 | `files.rename` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | A path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to 255 characters, with no `/` or NUL and not `.` or `..`. | `Listing`: the parent folder after the rename. |

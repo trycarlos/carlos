@@ -130,6 +130,15 @@ export const pathFromParam = (param) => {
 };
 
 /**
+ * The folder an address names: "/folder/<encoded path>" its path, anything else the home. The
+ * address is the truth: the route "/" carries no parameter, so a view kept across a Back to it would
+ * still hold the folder it left.
+ * @param {string} pathname
+ * @returns {string}
+ */
+export const pathFromLocation = (pathname) => (pathname.startsWith("/folder/") ? pathFromParam(pathname.slice("/folder/".length)) : "");
+
+/**
  * Where Files asks Photos to open a picture.
  * @param {string} name
  * @returns {string}

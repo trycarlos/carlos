@@ -12,7 +12,7 @@ Opening apps, terminal, camera, photos and files, the person's data as rows, sle
 
 Added:
 
-- Methods: `apps.open`, `camera.list`, `camera.select`, `camera.take`, `camera.viewfinder`, `files.list`, `files.makeDir`, `files.places`, `files.remove`, `files.rename`, `files.storage`, `media.next`, `media.play`, `media.previous`, `media.repeat`, `media.seek`, `media.shuffle`, `media.toggle`, `music.covers`, `music.scan`, `photos.delete`, `photos.scan`, `photos.thumbs`, `photos.view`, `stores.request`, `terminal.attach`, `terminal.close`, `terminal.open`, `terminal.resize`, `terminal.status`, `terminal.write`.
+- Methods: `apps.open`, `camera.list`, `camera.select`, `camera.take`, `camera.viewfinder`, `files.createFolder`, `files.list`, `files.places`, `files.remove`, `files.rename`, `files.storage`, `media.next`, `media.play`, `media.previous`, `media.repeat`, `media.seek`, `media.shuffle`, `media.toggle`, `music.covers`, `music.scan`, `photos.delete`, `photos.scan`, `photos.thumbs`, `photos.view`, `stores.request`, `terminal.attach`, `terminal.close`, `terminal.open`, `terminal.resize`, `terminal.status`, `terminal.write`.
 - Events: `stores.event`, `terminal.data`, `terminal.exit`.
 - Mirrored values: `media.now`.
 - Models: `album`, `photo`, `track`.

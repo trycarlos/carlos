@@ -138,9 +138,10 @@ class Player extends Controller {
     return null;
   }
 
-  /** The backend's covers for an app's `music.covers`. @param {string[]} albumIds @returns {Promise<unknown>} */
-  coverList(albumIds) {
-    return backend().call.musicCovers(albumIds);
+  /** The backend's covers for an app's `music.covers`, each keyed by its album's id. @param {string[]} albumIds @returns {Promise<Array<{ id: string, data: string }>>} */
+  async coverList(albumIds) {
+    const list = await backend().call.musicCovers(albumIds);
+    return list.map((entry) => ({ id: entry.albumId, data: entry.data }));
   }
 
   /** @param {{ id: string }} album @returns {string} */

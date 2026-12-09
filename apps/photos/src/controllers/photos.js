@@ -68,8 +68,8 @@ class Photos extends Controller {
   async host() {
     if (this._carlos !== null) return this._carlos;
     const carlos = await whenCarlos();
-    this._carlos = carlos;
-    return carlos;
+    this._carlos = carlos === null ? null : /** @type {Carlos} */ (/** @type {unknown} */ (carlos));
+    return this._carlos;
   }
 
   /**
@@ -199,9 +199,9 @@ class Photos extends Controller {
             const next = new Map(this.thumbs.value);
             for (const entry of list) {
               if (entry === null || typeof entry !== "object") continue;
-              const record = /** @type {{ name?: unknown, data?: unknown }} */ (entry);
-              if (typeof record.name !== "string" || typeof record.data !== "string") continue;
-              next.set(record.name, record.data);
+              const record = /** @type {{ id?: unknown, data?: unknown }} */ (entry);
+              if (typeof record.id !== "string" || typeof record.data !== "string") continue;
+              next.set(record.id, record.data);
             }
             this.thumbs.value = next;
           }

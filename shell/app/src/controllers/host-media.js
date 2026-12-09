@@ -62,9 +62,10 @@ class HostMedia extends Controller {
     return null;
   }
 
-  /** @param {string[]} names @returns {PhotoThumb[] | Promise<PhotoThumb[]>} */
-  thumbs(names) {
-    return this.api.photoThumbs(names);
+  /** @param {string[]} names @returns {Promise<Array<{ id: string, data: string }>>} */
+  async thumbs(names) {
+    const list = await this.api.photoThumbs(names);
+    return list.map((entry) => ({ id: entry.name, data: entry.data }));
   }
 
   /** @param {string} name @returns {string | Promise<string>} */
