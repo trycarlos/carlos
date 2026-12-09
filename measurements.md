@@ -378,17 +378,22 @@ phone, with the disk unlocked; and `cryptsetup benchmark` on the SM7125 (aes-xts
 decrypt, MiB/s), with `cryptsetup luksDump` for the cipher, key size and KDF iterations. See
 `docs/encryption.md`.
 
-## carlos-base in place of postmarketOS's base layers (to measure on the phone)
+## carlos-base in place of postmarketOS's base layers (2026-12-09)
 
-Placeholder: with `carlos-base` replacing `postmarketos-base-openrc`, `postmarketos-base-ui` and
-`postmarketos-base-ui-networkmanager`, measure on the Redmi Note 9 Pro Max from a fresh image each
-time (the same carlOS version before and after, 10 minutes after a boot), and fill this in.
-`apk info | wc -l` and `apk info -s` for packages and installed size, `rc-status` for the running
-services, and the memory used at rest as the earlier sections measure it.
+On the Redmi Note 9 Pro Max, upgraded in place from carlOS 0.3.5 on postmarketOS's base to 0.4.0
+with `carlos-base` 0.1.0-r1 (replacing `postmarketos-base-openrc`, `postmarketos-base-ui`,
+`postmarketos-base-ui-networkmanager` and `postmarketos-config-nftables`), not from fresh images.
+`apk info | wc -l` and the sum of `apk info -s` for packages and installed size (the after's size is
+apk's own total), `rc-status -a` for the services started, `free -m`'s used.
 
 | | postmarketOS's base (before) | carlos-base (after) |
 |---|---|---|
-| Installed packages | | |
-| Installed size | | |
-| Running services | | |
-| Memory used after boot | | |
+| Installed packages | 582 | 549 |
+| Installed size | 1648 MiB | 1466 MiB |
+| Services started | 48 | 49 |
+| Memory used | 681 MB, 36 h after a boot | 588 MB, 1 minute after a boot |
+
+33 packages and 182 MiB fewer. The services are as many: logbookd, the swapfile service (a no-op on
+this phone, which sets no swap size) and the hotspot's and mDNS's helpers went, BusyBox's syslogd and
+klogd came, and the rest are the same. The two memory figures are not comparable (one after a day and
+a half, one at boot); a like-for-like measure is still to take.
