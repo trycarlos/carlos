@@ -161,6 +161,8 @@ export interface CarlosRequest {
   "files.createFolder": { args: [path: string]; answer: Listing };
   "files.rename": { args: [path: string, name: string]; answer: Listing };
   "files.remove": { args: [path: string]; answer: Listing };
+  "files.move": { args: [paths: string[], folder: string]; answer: Listing };
+  "files.copy": { args: [paths: string[], folder: string]; answer: Listing };
   "files.storage": { args: []; answer: Storage };
   "media.play": { args: [trackIds: string[], index: number]; answer: null };
   "media.toggle": { args: []; answer: null };

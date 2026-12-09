@@ -15,6 +15,7 @@ import {
   MAX_PHOTO_NAMES,
   MAX_PATH,
   MAX_FILE_NAME,
+  MAX_FILE_BATCH,
   MAX_MEDIA_TRACKS,
   MAX_MEDIA_TRACK_ID,
   MAX_ALBUM_IDS,
@@ -159,6 +160,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("files.createFolder"), true);
     assert.equal(isMethod("files.rename"), true);
     assert.equal(isMethod("files.remove"), true);
+    assert.equal(isMethod("files.move"), true);
+    assert.equal(isMethod("files.copy"), true);
     assert.equal(isMethod("files.storage"), true);
     assert.equal(isMethod("media.play"), true);
     assert.equal(isMethod("media.toggle"), true);
@@ -183,14 +186,14 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["camera.list", "camera.select", "camera.viewfinder", "camera.take"]) assert.equal(capabilityOf(method), "camera", method);
     for (const method of ["photos.scan", "photos.thumbs", "photos.view"]) assert.equal(capabilityOf(method), "photos:read", method);
     assert.equal(capabilityOf("photos.delete"), "photos:write");
-    for (const method of ["files.places", "files.list", "files.createFolder", "files.rename", "files.remove", "files.storage"])
+    for (const method of ["files.places", "files.list", "files.createFolder", "files.rename", "files.remove", "files.move", "files.copy", "files.storage"])
       assert.equal(capabilityOf(method), "files:all", method);
     for (const method of ["media.play", "media.toggle", "media.next", "media.previous", "media.seek", "media.shuffle", "media.repeat"])
       assert.equal(capabilityOf(method), "media", method);
     for (const method of ["music.covers", "music.scan"]) assert.equal(capabilityOf(method), "music:read", method);
   });
 
-  it("gives every current method level 1 except the level 2 methods, and window.setTitle at 3, and refuses a newer level unless the app names it", () => {
+  it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {
     const level2 = new Set([
       "apps.open",
       "stores.request",
@@ -224,7 +227,7 @@ describe("the host API's methods and capabilities", () => {
       "music.covers",
       "music.scan",
     ]);
-    const level3 = new Set(["window.setTitle"]);
+    const level3 = new Set(["window.setTitle", "files.move", "files.copy"]);
     assert.equal(API_LEVEL, 3);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
@@ -442,6 +445,26 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "a\u0000b"]), renameError);
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf"]), renameError);
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "renamed.pdf", "again"]), renameError);
+
+    /** @param {string} method @returns {string} */
+    const batchError = (method) =>
+      method + " takes 1 to " + String(MAX_FILE_BATCH) + " paths, each 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and a folder path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
+    for (const method of ["files.move", "files.copy"]) {
+      assert.equal(argumentError(method, [["Downloads/report.pdf"], ""]), null, method);
+      assert.equal(argumentError(method, [["Downloads/report.pdf", "Photos"], "Photos"]), null, method);
+      assert.equal(argumentError(method, [["x".repeat(MAX_PATH)], "Downloads"]), null, method);
+      assert.equal(argumentError(method, [Array.from({ length: MAX_FILE_BATCH }, (_, i) => "f" + i), "Downloads"]), null, method);
+      assert.equal(argumentError(method, [["Downloads/report.pdf"]]), batchError(method), method);
+      assert.equal(argumentError(method, [[], "Downloads"]), batchError(method), method);
+      assert.equal(argumentError(method, [[""], "Downloads"]), batchError(method), method);
+      assert.equal(argumentError(method, [["/etc/passwd"], "Downloads"]), batchError(method), method);
+      assert.equal(argumentError(method, [["a\u0000b"], "Downloads"]), batchError(method), method);
+      assert.equal(argumentError(method, [Array.from({ length: MAX_FILE_BATCH + 1 }, (_, i) => "f" + i), "Downloads"]), batchError(method), method);
+      assert.equal(argumentError(method, ["Downloads/report.pdf", "Downloads"]), batchError(method), method);
+      assert.equal(argumentError(method, [["Downloads/report.pdf"], "/etc"]), batchError(method), method);
+      assert.equal(argumentError(method, [["Downloads/report.pdf"], "x".repeat(MAX_PATH + 1)]), batchError(method), method);
+      assert.equal(argumentError(method, [["Downloads/report.pdf"], "Downloads", "again"]), batchError(method), method);
+    }
   });
 
   it("checks the player's queue, index, seek and switches", () => {

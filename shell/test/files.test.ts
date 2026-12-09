@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -120,6 +120,106 @@ describe("files", () => {
     });
   });
 
+  it("moves files and folders into a folder, answering that folder", () => {
+    withHome((home, files) => {
+      mkdirSync(join(home, "Src", "Photos", "2026"), { recursive: true });
+      mkdirSync(join(home, "Dest"));
+      writeFileSync(join(home, "Src", "a.txt"), "a");
+      writeFileSync(join(home, "Src", "Photos", "2026", "b.txt"), "b");
+
+      const movedFile = files.move(["Src/a.txt"], "Dest");
+      assert.equal(movedFile.path, "Dest");
+      assert.deepEqual(movedFile.entries.map((entry) => entry.name), ["a.txt"]);
+      assert.ok(!existsSync(join(home, "Src", "a.txt")));
+
+      const movedFolder = files.move(["Src/Photos"], "Dest");
+      assert.deepEqual(movedFolder.entries.map((entry) => entry.name), ["Photos", "a.txt"]);
+      assert.equal(movedFolder.entries[0]?.kind, "folder");
+      assert.ok(existsSync(join(home, "Dest", "Photos", "2026", "b.txt")));
+    });
+  });
+
+  it("copies files and folders, leaving the source in place", () => {
+    withHome((home, files) => {
+      mkdirSync(join(home, "Src", "Photos"), { recursive: true });
+      mkdirSync(join(home, "Dest"));
+      writeFileSync(join(home, "Src", "a.txt"), "a");
+      writeFileSync(join(home, "Src", "Photos", "b.txt"), "b");
+
+      const copiedFile = files.copy(["Src/a.txt"], "Dest");
+      assert.equal(copiedFile.path, "Dest");
+      assert.deepEqual(copiedFile.entries.map((entry) => entry.name), ["a.txt"]);
+      assert.ok(existsSync(join(home, "Src", "a.txt")));
+
+      const copiedFolder = files.copy(["Src/Photos"], "Dest");
+      assert.deepEqual(copiedFolder.entries.map((entry) => entry.name), ["Photos", "a.txt"]);
+      assert.ok(existsSync(join(home, "Src", "Photos", "b.txt")));
+      assert.ok(existsSync(join(home, "Dest", "Photos", "b.txt")));
+    });
+  });
+
+  it("gives an item whose name is taken the next free name", () => {
+    withHome((home, files) => {
+      mkdirSync(join(home, "Src"));
+      mkdirSync(join(home, "Dest"));
+      writeFileSync(join(home, "Src", "report.pdf"), "new");
+      writeFileSync(join(home, "Dest", "report.pdf"), "old");
+      writeFileSync(join(home, "Dest", "report (2).pdf"), "older");
+      mkdirSync(join(home, "Src", "Photos"));
+      mkdirSync(join(home, "Dest", "Photos"));
+
+      const listing = files.copy(["Src/report.pdf"], "Dest");
+      assert.deepEqual(listing.entries.map((entry) => entry.name), ["Photos", "report (2).pdf", "report (3).pdf", "report.pdf"]);
+
+      const folders = files.move(["Src/Photos"], "Dest");
+      assert.ok(folders.entries.some((entry) => entry.name === "Photos (2)" && entry.kind === "folder"));
+      assert.ok(!existsSync(join(home, "Src", "Photos")));
+    });
+  });
+
+  it("leaves an item moved into the folder it is already in", () => {
+    withHome((home, files) => {
+      mkdirSync(join(home, "Photos"));
+      writeFileSync(join(home, "Photos", "a.txt"), "a");
+      writeFileSync(join(home, "note.txt"), "n");
+
+      const homeListing = files.move(["note.txt"], "");
+      assert.deepEqual(homeListing.entries.map((entry) => entry.name), ["Photos", "note.txt"]);
+      const folderListing = files.move(["Photos/a.txt"], "Photos");
+      assert.deepEqual(folderListing.entries.map((entry) => entry.name), ["a.txt"]);
+    });
+  });
+
+  it("refuses to move or copy a folder into itself or its own subfolder", () => {
+    withHome((home, files) => {
+      mkdirSync(join(home, "A", "B"), { recursive: true });
+      assert.throws(() => files.move(["A"], "A"), /cannot move a folder into itself/);
+      assert.throws(() => files.move(["A"], "A/B"), /cannot move a folder into itself/);
+      assert.throws(() => files.copy(["A"], "A"), /cannot move a folder into itself/);
+      assert.throws(() => files.copy(["A"], "A/B"), /cannot move a folder into itself/);
+      assert.ok(existsSync(join(home, "A", "B")));
+    });
+  });
+
+  it("refuses move and copy paths outside the home", () => {
+    const outside = mkdtempSync(join(tmpdir(), "os-files-outside-"));
+    try {
+      writeFileSync(join(outside, "secret.txt"), "secret");
+      withHome((home, files) => {
+        mkdirSync(join(home, "Dest"));
+        symlinkSync(outside, join(home, "escape"), "dir");
+        assert.throws(() => files.move(["escape"], "Dest"), /outside the home/);
+        assert.throws(() => files.copy(["escape"], "Dest"), /outside the home/);
+        assert.throws(() => files.move([""], "Dest"), /invalid path/);
+        assert.throws(() => files.copy(["missing.txt"], "Dest"), /no such file or folder/);
+        assert.throws(() => files.move(["missing.txt"], "Dest"), /no such file or folder/);
+        assert.throws(() => files.move(["a"], "missing"), /no such folder/);
+      });
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   it("refuses unsafe paths and names", () => {
     withHome((home, files) => {
       writeFileSync(join(home, "a.txt"), "a");
@@ -185,7 +285,7 @@ describe("files", () => {
       assert.equal(service.name, "files");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["places", "listDir", "makeDir", "rename", "remove", "storage"],
+        ["places", "listDir", "makeDir", "rename", "remove", "move", "copy", "storage"],
       );
       const listing = (await service.methods[1]?.invoke(new Args([""]))) as { entries: { name: string }[] };
       assert.ok(listing.entries.some((entry) => entry.name === "a.txt"));

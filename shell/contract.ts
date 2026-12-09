@@ -51,6 +51,10 @@ export interface Api {
   rename(path: string, name: string): Listing;
   /** Delete the file or folder (with what it holds) at `path`; answers the parent's listing. */
   remove(path: string): Listing;
+  /** Move each path into `folder`, naming one that is taken with the next free name; answers the folder's listing. */
+  move(paths: string[], folder: string): Listing;
+  /** Copy each path (a folder with what it holds) into `folder`, naming one that is taken with the next free name; answers the folder's listing. */
+  copy(paths: string[], folder: string): Listing;
   /** The space of the filesystem the home is on. */
   storage(): Storage;
   /** The Camera app's viewfinder page, served by the shell's own loopback server. */

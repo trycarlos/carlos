@@ -99,6 +99,7 @@
     "MAX_ALBUM_IDS": 60,
     "MAX_BODY": 300,
     "MAX_CAMERA_ID": 100,
+    "MAX_FILE_BATCH": 500,
     "MAX_FILE_NAME": 255,
     "MAX_MEDIA_TRACKS": 1000,
     "MAX_MEDIA_TRACK_ID": 200,
@@ -176,6 +177,16 @@
       ],
       "level": 2
     },
+    "files.copy": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
+    },
     "files.createFolder": {
       "capability": "files:all",
       "kinds": [
@@ -195,6 +206,16 @@
         "light"
       ],
       "level": 2
+    },
+    "files.move": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
     },
     "files.places": {
       "capability": "files:all",

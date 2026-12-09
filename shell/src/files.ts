@@ -3,6 +3,7 @@
  * API. Paths are relative to the home, and nothing outside it, after symlinks, is ever reached.
  */
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -130,9 +131,97 @@ export class Files {
     return this.listDir(parentOf(path));
   }
 
+  move(paths: string[], folder: string): Listing {
+    const destination = this.folder(folder);
+    for (const path of paths) {
+      const source = this.source(path);
+      if (parentOf(path) === folder || realpathSync(dirname(source)) === destination.real) continue;
+      this.refuseInside(source, destination);
+      const target = join(destination.absolute, this.freeName(destination.absolute, basename(path)));
+      try {
+        renameSync(source, target);
+      } catch (error) {
+        if (!this.crossDevice(error)) throw new Error("could not move");
+        try {
+          cpSync(source, target, { recursive: true, errorOnExist: true, force: false });
+          rmSync(source, { recursive: true, force: true });
+        } catch {
+          throw new Error("could not move");
+        }
+      }
+    }
+    return this.listDir(folder);
+  }
+
+  copy(paths: string[], folder: string): Listing {
+    const destination = this.folder(folder);
+    for (const path of paths) {
+      const source = this.source(path);
+      this.refuseInside(source, destination);
+      const target = join(destination.absolute, this.freeName(destination.absolute, basename(path)));
+      try {
+        cpSync(source, target, { recursive: true, errorOnExist: true, force: false });
+      } catch {
+        throw new Error("could not copy");
+      }
+    }
+    return this.listDir(folder);
+  }
+
   storage(): Storage {
     const info = statfsSync(this.home);
     return { total: info.bsize * info.blocks, free: info.bsize * info.bavail };
+  }
+
+  private folder(path: string): { absolute: string; real: string } {
+    const absolute = this.locate(path);
+    let info: Stats;
+    try {
+      info = statSync(absolute);
+    } catch {
+      throw new Error("no such folder");
+    }
+    if (!info.isDirectory()) throw new Error("no such folder");
+    return { absolute, real: realpathSync(absolute) };
+  }
+
+  private source(path: string): string {
+    if (path.length === 0) throw invalid();
+    const absolute = this.locate(path);
+    if (!existsSync(absolute)) throw new Error("no such file or folder");
+    return absolute;
+  }
+
+  private refuseInside(source: string, destination: { real: string }): void {
+    let info: Stats;
+    try {
+      info = statSync(source);
+    } catch {
+      throw new Error("no such file or folder");
+    }
+    if (!info.isDirectory()) return;
+    if (this.isWithin(realpathSync(source), destination.real)) throw new Error("cannot move a folder into itself");
+  }
+
+  private isWithin(parent: string, child: string): boolean {
+    const inside = relative(parent, child);
+    if (inside.length === 0) return true;
+    if (inside === ".." || inside.startsWith(".." + sep)) return false;
+    return !isAbsolute(inside);
+  }
+
+  private freeName(directory: string, name: string): string {
+    if (!existsSync(join(directory, name))) return name;
+    const extension = extname(name);
+    const base = extension.length === 0 ? name : name.slice(0, -extension.length);
+    for (let count = 2; ; count += 1) {
+      const candidate = base + " (" + String(count) + ")" + extension;
+      if (!existsSync(join(directory, candidate))) return candidate;
+    }
+  }
+
+  private crossDevice(error: unknown): boolean {
+    return typeof error === "object" && error !== null && (error as NodeJS.ErrnoException).code === "EXDEV";
   }
 
   private checkName(name: string): string {
@@ -244,6 +333,8 @@ export const filesService = (files: Files): Service =>
       method("makeDir", ["string"], (args) => files.makeDir(args.str(0))),
       method("rename", ["string", "string"], (args) => files.rename(args.str(0), args.str(1))),
       method("remove", ["string"], (args) => files.remove(args.str(0))),
+      method("move", ["strings", "string"], (args) => files.move(args.strings(0), args.str(1))),
+      method("copy", ["strings", "string"], (args) => files.copy(args.strings(0), args.str(1))),
       method("storage", [], () => files.storage()),
     ],
     events: [],

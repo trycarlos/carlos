@@ -8,11 +8,11 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 3 — not released yet
 
-The window: its mode, size class, size and input; its title.
+The window: its mode, size class, size and input; its title. Moving and copying files and folders.
 
 Added:
 
-- Methods: `window.setTitle`.
+- Methods: `files.copy`, `files.move`, `window.setTitle`.
 - Events: none.
 - Mirrored values: `system.window`.
 - Models: none.

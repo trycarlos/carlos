@@ -16,6 +16,8 @@ import { backend } from "../lib/backend/index.js";
  *   makeDir: (path: string) => Listing | Promise<Listing>,
  *   rename: (path: string, name: string) => Listing | Promise<Listing>,
  *   remove: (path: string) => Listing | Promise<Listing>,
+ *   move: (paths: string[], folder: string) => Listing | Promise<Listing>,
+ *   copy: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   storage: () => Storage | Promise<Storage>,
  * }} FilesBackend
  */
@@ -28,6 +30,8 @@ class HostFiles extends Controller {
     makeDir: (path) => backend().call.makeDir(path),
     rename: (path, name) => backend().call.rename(path, name),
     remove: (path) => backend().call.remove(path),
+    move: (paths, folder) => backend().call.move(paths, folder),
+    copy: (paths, folder) => backend().call.copy(paths, folder),
     storage: () => backend().call.storage(),
   };
 
@@ -58,6 +62,16 @@ class HostFiles extends Controller {
   /** @param {string} path @returns {Listing | Promise<Listing>} */
   remove(path) {
     return this.api.remove(path);
+  }
+
+  /** @param {string[]} paths @param {string} folder @returns {Listing | Promise<Listing>} */
+  move(paths, folder) {
+    return this.api.move(paths, folder);
+  }
+
+  /** @param {string[]} paths @param {string} folder @returns {Listing | Promise<Listing>} */
+  copy(paths, folder) {
+    return this.api.copy(paths, folder);
   }
 
   /** @returns {Storage | Promise<Storage>} */

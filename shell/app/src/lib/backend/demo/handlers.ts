@@ -660,6 +660,58 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }
   });
+  const freeName = (listing: Listing, name: string): string => {
+    if (!listing.entries.some((entry) => entry.name === name)) return name;
+    const dot = name.lastIndexOf(".");
+    const stem = dot > 0 ? name.slice(0, dot) : name;
+    const extension = dot > 0 ? name.slice(dot) : "";
+    for (let count = 2; ; count++) {
+      const candidate = stem + " (" + String(count) + ")" + extension;
+      if (!listing.entries.some((entry) => entry.name === candidate)) return candidate;
+    }
+  };
+  // A folder's listings below it go with it under its new path, each a copy when copied.
+  const carry = (from: string, to: string, copy: boolean): void => {
+    for (const [path, listing] of [...listings]) {
+      if (path !== from && !path.startsWith(from + "/")) continue;
+      const moved = to + path.slice(from.length);
+      listings.set(moved, copy ? { path: moved, entries: listing.entries.map((entry) => ({ ...entry })) } : { ...listing, path: moved });
+      if (!copy) listings.delete(path);
+    }
+  };
+  const transfer = (paths: string[], folder: string, copy: boolean): Listing => {
+    const target = listingOf(folder);
+    for (const path of paths) {
+      if (folder === path || folder.startsWith(path + "/")) throw new Error("cannot " + (copy ? "copy" : "move") + " a folder into itself");
+      if (!copy && parentOf(path) === folder) continue;
+      const source = listingOf(parentOf(path));
+      const entry = source.entries.find((item) => item.name === childOf(path));
+      if (entry === undefined) throw new Error("no such file");
+      const name = freeName(target, entry.name);
+      target.entries.push({ ...entry, name });
+      if (!copy) source.entries = source.entries.filter((item) => item !== entry);
+      if (entry.kind === "folder") carry(path, folder === "" ? name : folder + "/" + name, copy);
+    }
+    return target;
+  };
+  const strings = (args: unknown[], index: number): string[] => {
+    const value = args[index];
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  };
+  app.handle("move", (args: unknown[]) => {
+    try {
+      return Promise.resolve(transfer(strings(args, 0), str(args, 1), false));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+  app.handle("copy", (args: unknown[]) => {
+    try {
+      return Promise.resolve(transfer(strings(args, 0), str(args, 1), true));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
   app.handle("storage", () => Promise.resolve({ ...filesFile.storage }));
 
   // Two cameras, as on the phone: the switch is live and the chip names the one in use.

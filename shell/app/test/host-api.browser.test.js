@@ -277,7 +277,7 @@ describe("a Light app's window", () => {
       ...hosted("files-demo", ["files:all"]),
       uses: ["files:all"],
       system: true,
-      api: 2,
+      api: 3,
     }));
     await act("apps.install", {
       app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record)),
@@ -297,6 +297,8 @@ describe("a Light app's window", () => {
       makeDir: () => listing,
       rename: () => listing,
       remove: () => listing,
+      move: () => listing,
+      copy: () => listing,
       storage: () => storage,
     };
     const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
@@ -312,6 +314,12 @@ describe("a Light app's window", () => {
       ask("r3", "files.storage", []);
       await until(() => sent.some((message) => message.id === "r3" && message.kind === "response"));
       assert.deepEqual(sent.find((message) => message.id === "r3")?.value, storage);
+      ask("r4", "files.move", [["Downloads/report.pdf"], "Documents"]);
+      await until(() => sent.some((message) => message.id === "r4" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "r4")?.value, listing);
+      ask("r5", "files.copy", [["Downloads/report.pdf"], "Documents"]);
+      await until(() => sent.some((message) => message.id === "r5" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "r5")?.value, listing);
     } finally {
       hostFiles.api = previous;
       host.forget(record.id);

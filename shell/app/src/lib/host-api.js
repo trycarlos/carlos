@@ -21,6 +21,7 @@ export const MAX_PHOTO_NAME = 255;
 export const MAX_PHOTO_NAMES = 60;
 export const MAX_PATH = 4096;
 export const MAX_FILE_NAME = 255;
+export const MAX_FILE_BATCH = 500;
 export const MAX_MEDIA_TRACKS = 1000;
 export const MAX_MEDIA_TRACK_ID = 200;
 export const MAX_ALBUM_IDS = 60;
@@ -48,7 +49,7 @@ export const LEVELS = Object.freeze({
   }),
   3: Object.freeze({
     released: null,
-    summary: "The window: its mode, size class, size and input; its title.",
+    summary: "The window: its mode, size class, size and input; its title. Moving and copying files and folders.",
   }),
 });
 
@@ -108,6 +109,8 @@ export const CAPABILITIES = Object.freeze({
   "files.createFolder": "files:all",
   "files.rename": "files:all",
   "files.remove": "files:all",
+  "files.move": "files:all",
+  "files.copy": "files:all",
   "files.storage": "files:all",
   "media.play": "media",
   "media.toggle": "media",
@@ -125,7 +128,8 @@ export const CAPABILITIES = Object.freeze({
 /**
  * The level each method belongs to: a method is added at a level and never changed in place.
  * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*`,
- * `photos.*`, `files.*`, `media.*`, `music.*` and `stores.request`, added at level 2.
+ * `photos.*`, the files' level 2 methods, `media.*`, `music.*` and `stores.request`, added at
+ * level 2, and `window.setTitle`, `files.move` and `files.copy`, added at level 3.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -150,6 +154,8 @@ export const METHOD_LEVELS = Object.freeze({
   "files.createFolder": 2,
   "files.rename": 2,
   "files.remove": 2,
+  "files.move": 3,
+  "files.copy": 3,
   "files.storage": 2,
   "media.play": 2,
   "media.toggle": 2,
@@ -371,6 +377,14 @@ const isFileName = (value) =>
   !value.includes("/") &&
   !value.includes("\u0000");
 
+/** Whether a value is a path relative to the home that is not the home itself. */
+/** @param {unknown} value @returns {boolean} */
+const isFilePath = (value) => typeof value === "string" && value.length >= 1 && isPath(value);
+
+/** Whether a value is a list of 1 to `MAX_FILE_BATCH` paths, none the home itself. */
+/** @param {unknown} value @returns {boolean} */
+const isFilePaths = (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_FILE_BATCH && value.every(isFilePath);
+
 /**
  * Why the method's arguments are wrong, or null when they are right. Methods other than notify,
  * home.open, apps.open, the keyboard's, the terminal's, the camera's, the photos', the files', the
@@ -421,6 +435,10 @@ export const argumentError = (method, args) => {
     return args.length === 2 && isPath(args[0]) && isFileName(args[1])
       ? null
       : "files.rename takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and a name of 1 to " + String(MAX_FILE_NAME) + " characters, without / or NUL, not . or ..";
+  if (method === "files.move" || method === "files.copy")
+    return args.length === 2 && isFilePaths(args[0]) && isPath(args[1])
+      ? null
+      : method + " takes 1 to " + String(MAX_FILE_BATCH) + " paths, each 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and a folder path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
   if (method === "media.play") {
     if (args.length !== 2 || !isTrackIds(args[0]))
       return "media.play takes 1 to " + String(MAX_MEDIA_TRACKS) + " track ids, each 1 to " + String(MAX_MEDIA_TRACK_ID) + " characters, and an index";
