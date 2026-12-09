@@ -246,18 +246,13 @@ lock-face-desktop {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   box-sizing: border-box;
   height: 100%;
   padding: 64px;
   background: var(--canvas-background);
   color: var(--text-color);
-  transition: transform 250ms ease-in, opacity 250ms ease-in;
-}
-:where(lock-face-desktop, lock-face-desktop *).fd.raised {
-  transform: translateY(-100%);
-  opacity: 0;
 }
 :where(lock-face-desktop, lock-face-desktop *).fd-brand {
   position: absolute;
@@ -275,8 +270,15 @@ lock-face-desktop {
   flex-direction: column;
   align-items: center;
   max-width: 720px;
-  margin-top: -4vh;
+  margin-top: 9vh;
   text-align: center;
+}
+/* What waits and the song, at the bottom left, out of the middle where the sign-in is. */
+:where(lock-face-desktop, lock-face-desktop *).fd-aside {
+  position: absolute;
+  left: 64px;
+  bottom: 48px;
+  max-width: 420px;
 }
 /* The hour is the page: very large and thin, its figures of one width so it does not shift as the
    minutes turn, the colon lighter and raised to the figures' middle. The day sits under it small,
@@ -284,7 +286,7 @@ lock-face-desktop {
 :where(lock-face-desktop, lock-face-desktop *).fd-time {
   display: flex;
   align-items: baseline;
-  font: 200 clamp(120px, 17vw, 240px)/0.9 var(--font-family-base);
+  font: 200 clamp(104px, 13vw, 200px)/0.9 var(--font-family-base);
   letter-spacing: -0.04em;
   font-feature-settings: "tnum", "lnum";
 }
@@ -304,7 +306,7 @@ lock-face-desktop {
   display: grid;
   grid-template-columns: auto auto;
   gap: 10px 16px;
-  margin: 56px 0 0;
+  margin: 0;
   align-items: baseline;
   text-align: left;
 }
@@ -386,21 +388,4 @@ lock-face-desktop {
   outline: 2px solid var(--text-color);
   outline-offset: 2px;
 }
-:where(lock-face-desktop, lock-face-desktop *).fd-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 32px;
-  transform: translateX(-50%);
-  font: 400 14px/1 var(--font-family-base);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
 
-@media (prefers-reduced-motion: reduce) {
-  :where(lock-face-desktop, lock-face-desktop *).fd {
-    transition: opacity 250ms ease;
-  }
-  :where(lock-face-desktop, lock-face-desktop *).fd.raised {
-    transform: none;
-  }
-}
