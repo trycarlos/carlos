@@ -88,7 +88,7 @@ depends="
 # those packages also ship and carlOS's base now owns (as postmarketOS's own base does).
 # postmarketos-config-nftables' files carlOS ships are 01_wwan.nft and the NetworkManager backend
 # setting. The conflicts above remove the package and its rule subpackages.
-replaces="postmarketos-base-openrc postmarketos-base-ui postmarketos-base-ui-networkmanager postmarketos-config-nftables postmarketos-config-nftables-networkmanager busybox-openrc wpa_supplicant-openrc"
+replaces="postmarketos-base-openrc postmarketos-base-ui postmarketos-base-ui-networkmanager postmarketos-base-ui-modemmanager-openrc postmarketos-base-ui-bluez-openrc postmarketos-config-nftables postmarketos-config-nftables-networkmanager busybox-openrc wpa_supplicant-openrc chrony modemmanager-openrc bluez-openrc"
 install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
 source="
 	tmpfs
@@ -104,6 +104,12 @@ source="
 	60_carlos_usb.nft
 	50-nftables.conf
 	carlos-base-setup
+	chrony.conf
+	modemmanager.confd
+	bluetooth.confd
+	50-udmabuf.rules
+	90-iio-sensor-proxy-proximity-sensor-enable.rules
+	10-wireless-regdb.files
 	"
 options="!check"
 
@@ -127,6 +133,18 @@ package() {
 	install -Dm644 "$srcdir"/60_carlos_usb.nft \
 		"$pkgdir"/usr/share/carlos/nftables/60_carlos_usb.nft
 	install -Dm755 "$srcdir"/carlos-base-setup "$pkgdir"/usr/lib/carlos/carlos-base-setup
+	# What postmarketOS's base-ui carried that carlOS needs: the clock's sync, ModemManager's quick
+	# suspend (the modem stays registered over sleep), bluetoothd supervised, the udmabuf device for
+	# the camera's buffers, the proximity and accelerometer sensors, and the Wi-Fi regulatory
+	# database in the initramfs.
+	install -Dm644 "$srcdir"/chrony.conf "$pkgdir"/etc/chrony/chrony.conf
+	install -Dm644 "$srcdir"/modemmanager.confd "$pkgdir"/etc/conf.d/modemmanager
+	install -Dm644 "$srcdir"/bluetooth.confd "$pkgdir"/etc/conf.d/bluetooth
+	install -Dm644 "$srcdir"/50-udmabuf.rules "$pkgdir"/usr/lib/udev/rules.d/50-udmabuf.rules
+	install -Dm644 "$srcdir"/90-iio-sensor-proxy-proximity-sensor-enable.rules \
+		"$pkgdir"/usr/lib/udev/rules.d/90-iio-sensor-proxy-proximity-sensor-enable.rules
+	install -Dm644 "$srcdir"/10-wireless-regdb.files \
+		"$pkgdir"/usr/share/mkinitfs/files/10-wireless-regdb.files
 }
 
 sha512sums="
@@ -143,4 +161,10 @@ e9f6167d8e0af6d2b60dd4b95b7a58af3cb4856ea1650dc9f17d7562c603a578ea51597cd7b82401
 d6c15c9f4475676cca0228471dc3d36cd288469a3bb433b725f15aa06d0bcc1f5c57f651c29572c8d800a3a6a27a6681e3b54f1f320e5a9e3dd440aa4a286ee5  60_carlos_usb.nft
 ea738469e68b8a8038f301b0cb901cd305445321ee24c4b4025365b4b95d5c61113a5bb24ab4efaa73eda23c2e06984d3e58395584fcb8887cf1595ea99542da  50-nftables.conf
 64b8b72660a02ce254c5ab12328c10e0b579dfd0a107a58aecc8104d9b94a09c8756fd5f3fd16743d3fcc921fc3cfcbc3e6ea770e1e38c466837f428ff7be90c  carlos-base-setup
+057f59eaec9601a7cce083f86de8a96d76bb0f5b77e9268eec8b1a76e5feabfd7dfc785ea1e05214d41d19306e8798deef0558a69c6e9f22d60701f3e9c91576  chrony.conf
+ce24cbbf1ca2eec56a796a2a6194f3b574160cd24af6e0b8ef7251bd8c94fc58874e7d00acce8d73b87b7d948c1efc5cabe6c4b2f7b6981d3bb62674f0cd607f  modemmanager.confd
+a4927c398cca64a2c07ebe0faaf3b2d78b4561797ed4fae4eaae53f017bcffb8d5282cacdf2d4c216972ebada1a037f79c4495a55269af13c3a1a62fb0c8cc28  bluetooth.confd
+9431dd37801261002f2ac8a0c30483994897adaf7cb31e80fcb99b7354dbe3e10d79162a2f2baefc5d091bb192ff680f274d6481bb198958d08918529c64e26f  50-udmabuf.rules
+178a8b584eb4d60eff084328713924f20414892e558559002fc753011ef4b0aa73c8abceb943f842c702ce31525a28c3e1cbdaac0392da557e9a034a6e7be7ae  90-iio-sensor-proxy-proximity-sensor-enable.rules
+66a7a72746e822676d0ec76160e39b65c711e574a6334f3aad38c563d3104b33d0619d50b92c9201546fd81bfd10cfe0e4a59278cbcbddf20a238f6ad71c050c  10-wireless-regdb.files
 "

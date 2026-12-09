@@ -1,0 +1,3 @@
+# /etc/conf.d/bluetooth, carlOS's base (carlos-base), as postmarketOS's base-ui had it: bluetoothd
+# is supervised, so a crash of the phone's Bluetooth stack starts it again.
+supervisor=supervise-daemon
