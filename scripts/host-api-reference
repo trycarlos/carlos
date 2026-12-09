@@ -32,7 +32,7 @@ const namespaceOf = (method) => {
 };
 
 const build = (api, permissions) => {
-  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS, MAX_TERMINAL_DATA, MAX_TERMINAL_SIZE, MAX_CAMERA_ID, MAX_PHOTO_NAME, MAX_PHOTO_NAMES } = api;
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, MAX_TITLE, MAX_BODY, MAX_TYPED, MAX_ROUTE, KEYBOARD_KEYS, MAX_TERMINAL_DATA, MAX_TERMINAL_SIZE, MAX_CAMERA_ID, MAX_PHOTO_NAME, MAX_PHOTO_NAMES, MAX_PATH, MAX_FILE_NAME } = api;
   const { PERMISSIONS } = permissions;
 
   const ARGUMENTS = {
@@ -69,6 +69,10 @@ const build = (api, permissions) => {
       " characters, with no `/` and no `..`.",
     "photos.view": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
     "photos.delete": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
+    "files.list": "One string: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
+    "files.makeDir": "One string: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
+    "files.remove": "One string: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
+    "files.rename": "A path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to " + MAX_FILE_NAME + " characters, with no `/` or NUL and not `.` or `..`.",
     "stores.request": "One object: a [`@lightstart/rpc`](https://github.com/alantriesagain/lightstart) frame of Light's store protocol (`open`, `model`, `store.count`, `store.addMany` or `store.close`).",
   };
 
@@ -119,6 +123,12 @@ const build = (api, permissions) => {
     "photos.thumbs": "An array of `{ name, data }`: each photo's thumbnail as a JPEG data URL (never logged).",
     "photos.view": "A string: the photo at screen size as a JPEG data URL (never logged).",
     "photos.delete": "`null`: the photo is deleted from Pictures.",
+    "files.places": "`Place[]`: the home and the named folders that exist, each `{ id, name, path }`, the path relative to the home.",
+    "files.list": "`Listing`: the folder's path and its entries `{ name, kind, size, modified, type }`, folders first, hidden entries left out.",
+    "files.makeDir": "`Listing`: the parent folder after the new folder is made.",
+    "files.rename": "`Listing`: the parent folder after the rename.",
+    "files.remove": "`Listing`: the parent folder after the remove.",
+    "files.storage": "`Storage`: `{ total, free }`, in bytes, of the filesystem holding the home.",
     "stores.request": "The store frame's answer (`{ kind: \"response\", id, ok, value }` or `{ kind: \"response\", id, ok: false, error }`). Only the models the app's capabilities name are served; a write needs the model's write capability. A model's changes arrive as the relayed event `stores.event` (`{ model, action, row }`), for the models the app may read.",
   };
 
@@ -198,6 +208,13 @@ const build = (api, permissions) => {
       kinds:
         "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
       methods: methods.filter((method) => namespaceOf(method) === "photos"),
+    },
+    {
+      namespace: "files.*",
+      title: "files.*",
+      kinds:
+        "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
+      methods: methods.filter((method) => namespaceOf(method) === "files"),
     },
     {
       namespace: "stores",
@@ -283,6 +300,8 @@ const build = (api, permissions) => {
     "- The arguments are not an array: `<method> takes its arguments as an array`.",
     "- The arguments are wrong: the sentence in the Arguments column, such as `notify needs a title`",
     "  or `keyboard.height takes its height in pixels, 0 to 1000`.",
+    "- A file path or name is not what the method takes: the sentence in the Arguments column. The",
+    "  backend checks containment too and refuses anything outside the home, symlinks included.",
     "- The capability is not granted: `<name> may not use <capability>`. The broker may have asked",
     "  and the person refused, or the app did not declare it in its record's `uses`.",
     "- `home.open` names no app: `carlOS has no app <id>`.",

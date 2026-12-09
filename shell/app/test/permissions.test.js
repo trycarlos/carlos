@@ -54,7 +54,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 14);
+    assert.equal(Object.keys(PERMISSIONS).length, 15);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
@@ -65,6 +65,7 @@ describe("the permissions table", () => {
     assert.equal(PERMISSIONS.notifications.kind, "install");
     assert.equal(PERMISSIONS["clipboard-read"].sign, false);
     assert.deepEqual(PERMISSIONS.terminal, { id: "terminal", name: "Terminal", sentence: "open a shell", kind: "install", sign: false });
+    assert.deepEqual(PERMISSIONS["files:all"], { id: "files:all", name: "All your files", sentence: "read and change every file in your home", kind: "install", sign: false });
     assert.equal(isPermission("camera"), true);
     assert.equal(isPermission("midi"), false);
     assert.deepEqual(permissionOf("location"), PERMISSIONS.location);
@@ -140,6 +141,16 @@ describe("deciding a request", () => {
       reason: "WhatsApp may not use terminal: only a system app may",
     });
     assert.equal(decide(app({ uses: ["terminal"], system: true, granted: ["terminal"] }), "terminal").verdict, "allow");
+  });
+
+  it("keeps every file in the home a privileged capability", () => {
+    assert.equal(PRIVILEGED.has("files:all"), true);
+    assert.equal(PERMISSIONS["files:all"].kind, "install");
+    assert.deepEqual(decide(app({ uses: ["files:all"] }), "files:all"), {
+      verdict: "refuse",
+      reason: "WhatsApp may not use files:all: only a system app may",
+    });
+    assert.equal(decide(app({ uses: ["files:all"], system: true, granted: ["files:all"] }), "files:all").verdict, "allow");
   });
 
   it("refuses a request from another origin inside the app's frame", () => {

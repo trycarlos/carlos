@@ -6,6 +6,7 @@ import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import device from "../src/controllers/device.js";
 import host from "../src/controllers/host-api.js";
+import hostFiles from "../src/controllers/host-files.js";
 import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
 import photoModel from "../src/models/photo.js";
@@ -265,6 +266,53 @@ describe("a Light app's window", () => {
       hostMedia.api = previous;
       host.forget(record.id);
       await act("apps.uninstall", { id: "media-demo" });
+    }
+  });
+
+  it("answers the person's files through the host API", async () => {
+    const record = /** @type {import("../../contract.ts").Installed} */ (/** @type {unknown} */ ({
+      ...hosted("files-demo", ["files:all"]),
+      uses: ["files:all"],
+      system: true,
+      api: 2,
+    }));
+    await act("apps.install", {
+      app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record)),
+      choice: { granted: ["files:all"], refused: [], start: false, notifications: false },
+    });
+    await until(() => apps.byId("files-demo") !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    /** @type {import("../../contract.ts").Place[]} */
+    const places = [{ id: "home", name: "Home", path: "" }];
+    const listing = { path: "Downloads", entries: [] };
+    const storage = { total: 1000, free: 400 };
+    const previous = hostFiles.api;
+    hostFiles.api = {
+      places: () => places,
+      listDir: () => listing,
+      makeDir: () => listing,
+      rename: () => listing,
+      remove: () => listing,
+      storage: () => storage,
+    };
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (id, name, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    try {
+      ask("r1", "files.places", []);
+      await until(() => sent.some((message) => message.id === "r1" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "r1")?.value, places);
+      ask("r2", "files.list", ["Downloads"]);
+      await until(() => sent.some((message) => message.id === "r2" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "r2")?.value, listing);
+      ask("r3", "files.storage", []);
+      await until(() => sent.some((message) => message.id === "r3" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "r3")?.value, storage);
+    } finally {
+      hostFiles.api = previous;
+      host.forget(record.id);
+      await act("apps.uninstall", { id: "files-demo" });
     }
   });
 

@@ -19,6 +19,8 @@ export const MAX_TERMINAL_SIZE = 1000;
 export const MAX_CAMERA_ID = 100;
 export const MAX_PHOTO_NAME = 255;
 export const MAX_PHOTO_NAMES = 60;
+export const MAX_PATH = 4096;
+export const MAX_FILE_NAME = 255;
 
 /** The highest app API level carlOS serves. */
 export const API_LEVEL = 2;
@@ -76,13 +78,19 @@ export const CAPABILITIES = Object.freeze({
   "photos.thumbs": "photos:read",
   "photos.view": "photos:read",
   "photos.delete": "photos:write",
+  "files.places": "files:all",
+  "files.list": "files:all",
+  "files.makeDir": "files:all",
+  "files.rename": "files:all",
+  "files.remove": "files:all",
+  "files.storage": "files:all",
   "stores.request": null,
 });
 
 /**
  * The level each method belongs to: a method is added at a level and never changed in place.
- * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*` and
- * `photos.*`, added at level 2.
+ * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*`,
+ * `photos.*` and `files.*`, added at level 2.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -102,6 +110,12 @@ export const METHOD_LEVELS = Object.freeze({
   "photos.thumbs": 2,
   "photos.view": 2,
   "photos.delete": 2,
+  "files.places": 2,
+  "files.list": 2,
+  "files.makeDir": 2,
+  "files.rename": 2,
+  "files.remove": 2,
+  "files.storage": 2,
   "stores.request": 2,
 });
 
@@ -280,9 +294,26 @@ const isPhotoName = (value) =>
 /** @param {unknown} value @returns {boolean} */
 const isPhotoNames = (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_PHOTO_NAMES && value.every(isPhotoName);
 
+/** Whether a value is a path relative to the home: 0 to `MAX_PATH` characters, with no NUL and no leading `/`. */
+/** @param {unknown} value @returns {boolean} */
+const isPath = (value) =>
+  typeof value === "string" && value.length <= MAX_PATH && !value.includes("\u0000") && !value.startsWith("/");
+
+/** Whether a value is a file's name: 1 to `MAX_FILE_NAME` characters, with no `/` or NUL, not `.` or `..`. */
+/** @param {unknown} value @returns {boolean} */
+const isFileName = (value) =>
+  typeof value === "string" &&
+  value.length >= 1 &&
+  value.length <= MAX_FILE_NAME &&
+  value !== "." &&
+  value !== ".." &&
+  !value.includes("/") &&
+  !value.includes("\u0000");
+
 /**
  * Why the method's arguments are wrong, or null when they are right. Methods other than notify,
- * home.open, apps.open, the keyboard's, the terminal's and the camera's and photos' take none.
+ * home.open, apps.open, the keyboard's, the terminal's, the camera's, the photos' and the files'
+ * take none.
  * @param {string} method
  * @param {unknown[]} args
  * @returns {string | null}
@@ -323,6 +354,12 @@ export const argumentError = (method, args) => {
     return args.length === 1 && isPhotoNames(args[0]) ? null : "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..";
   if (method === "photos.view" || method === "photos.delete")
     return args.length === 1 && isPhotoName(args[0]) ? null : method + " takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters, without / or ..";
+  if (method === "files.list" || method === "files.makeDir" || method === "files.remove")
+    return args.length === 1 && isPath(args[0]) ? null : method + " takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
+  if (method === "files.rename")
+    return args.length === 2 && isPath(args[0]) && isFileName(args[1])
+      ? null
+      : "files.rename takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and a name of 1 to " + String(MAX_FILE_NAME) + " characters, without / or NUL, not . or ..";
   return args.length === 0 ? null : method + " takes no arguments";
 };
 

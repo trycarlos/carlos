@@ -13,6 +13,8 @@ import {
   MAX_CAMERA_ID,
   MAX_PHOTO_NAME,
   MAX_PHOTO_NAMES,
+  MAX_PATH,
+  MAX_FILE_NAME,
   METHOD_LEVELS,
   argumentError,
   capabilityOf,
@@ -146,6 +148,12 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("photos.thumbs"), true);
     assert.equal(isMethod("photos.view"), true);
     assert.equal(isMethod("photos.delete"), true);
+    assert.equal(isMethod("files.places"), true);
+    assert.equal(isMethod("files.list"), true);
+    assert.equal(isMethod("files.makeDir"), true);
+    assert.equal(isMethod("files.rename"), true);
+    assert.equal(isMethod("files.remove"), true);
+    assert.equal(isMethod("files.storage"), true);
     assert.equal(isMethod("stores.request"), true);
     assert.equal(isMethod("files.read"), false);
     assert.equal(capabilityOf("app.info"), null);
@@ -160,9 +168,11 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["camera.list", "camera.select", "camera.viewfinder", "camera.take"]) assert.equal(capabilityOf(method), "camera", method);
     for (const method of ["photos.scan", "photos.thumbs", "photos.view"]) assert.equal(capabilityOf(method), "photos:read", method);
     assert.equal(capabilityOf("photos.delete"), "photos:write");
+    for (const method of ["files.places", "files.list", "files.makeDir", "files.rename", "files.remove", "files.storage"])
+      assert.equal(capabilityOf(method), "files:all", method);
   });
 
-  it("gives every current method level 1 except apps.open's, the terminal's, the camera's, the photos' and stores.request's 2, and refuses a newer level unless the app names it", () => {
+  it("gives every current method level 1 except apps.open's, the terminal's, the camera's, the photos', the files' and stores.request's 2, and refuses a newer level unless the app names it", () => {
     const newer = new Set([
       "apps.open",
       "stores.request",
@@ -180,6 +190,12 @@ describe("the host API's methods and capabilities", () => {
       "photos.thumbs",
       "photos.view",
       "photos.delete",
+      "files.places",
+      "files.list",
+      "files.makeDir",
+      "files.rename",
+      "files.remove",
+      "files.storage",
     ]);
     assert.equal(API_LEVEL, 2);
     assert.equal(API_FLOOR, 1);
@@ -354,6 +370,36 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("photos.thumbs", [["folder/b.jpg"]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
     assert.equal(argumentError("photos.thumbs", [Array.from({ length: MAX_PHOTO_NAMES + 1 }, (_, i) => i + ".jpg")]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
     assert.equal(argumentError("photos.thumbs", ["a.jpg"]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
+  });
+
+  it("checks the files' paths and names", () => {
+    /** @param {string} method @returns {string} */
+    const pathError = (method) => method + " takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
+    const namePart = "a name of 1 to " + String(MAX_FILE_NAME) + " characters, without / or NUL, not . or ..";
+    const renameError = "files.rename takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and " + namePart;
+    assert.equal(argumentError("files.places", []), null);
+    assert.equal(argumentError("files.storage", []), null);
+    for (const method of ["files.list", "files.makeDir", "files.remove"]) {
+      assert.equal(argumentError(method, [""]), null, method);
+      assert.equal(argumentError(method, ["Downloads/report.pdf"]), null, method);
+      assert.equal(argumentError(method, ["x".repeat(MAX_PATH)]), null, method);
+      assert.equal(argumentError(method, ["/etc/passwd"]), pathError(method), method);
+      assert.equal(argumentError(method, ["x".repeat(MAX_PATH + 1)]), pathError(method), method);
+      assert.equal(argumentError(method, ["a\u0000b"]), pathError(method), method);
+      assert.equal(argumentError(method, [7]), pathError(method), method);
+      assert.equal(argumentError(method, []), pathError(method), method);
+    }
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "renamed.pdf"]), null);
+    assert.equal(argumentError("files.rename", ["", "x".repeat(MAX_FILE_NAME)]), null);
+    assert.equal(argumentError("files.rename", ["/etc/passwd", "renamed.pdf"]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", ""]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "."]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", ".."]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "a/b"]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "x".repeat(MAX_FILE_NAME + 1)]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "a\u0000b"]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf"]), renameError);
+    assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "renamed.pdf", "again"]), renameError);
   });
 
   it("lets every other method take no arguments", () => {

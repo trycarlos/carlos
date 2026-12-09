@@ -124,6 +124,19 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `photos.view` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | A string: the photo at screen size as a JPEG data URL (never logged). |
 | `photos.delete` | 2 | `photos:write` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | `null`: the photo is deleted from Pictures. |
 
+## files.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
+
+| Method | Level | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `files.places` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | Takes no arguments. | `Place[]`: the home and the named folders that exist, each `{ id, name, path }`, the path relative to the home. |
+| `files.list` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | One string: a path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL. | `Listing`: the folder's path and its entries `{ name, kind, size, modified, type }`, folders first, hidden entries left out. |
+| `files.makeDir` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | One string: a path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL. | `Listing`: the parent folder after the new folder is made. |
+| `files.rename` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | A path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to 255 characters, with no `/` or NUL and not `.` or `..`. | `Listing`: the parent folder after the rename. |
+| `files.remove` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | One string: a path of 0 to 4096 characters, relative to the home, with no leading `/` and no NUL. | `Listing`: the parent folder after the remove. |
+| `files.storage` | 2 | `files:all` — All your files (install; allowed at install, not prompted) | Takes no arguments. | `Storage`: `{ total, free }`, in bytes, of the filesystem holding the home. |
+
 ## stores
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities (today `photo` with `photos:read` and `photos:write`).
@@ -159,6 +172,8 @@ Every method fails with a plain `Error` whose message says why, and a refusal do
 - The arguments are not an array: `<method> takes its arguments as an array`.
 - The arguments are wrong: the sentence in the Arguments column, such as `notify needs a title`
   or `keyboard.height takes its height in pixels, 0 to 1000`.
+- A file path or name is not what the method takes: the sentence in the Arguments column. The
+  backend checks containment too and refuses anything outside the home, symlinks included.
 - The capability is not granted: `<name> may not use <capability>`. The broker may have asked
   and the person refused, or the app did not declare it in its record's `uses`.
 - `home.open` names no app: `carlOS has no app <id>`.
@@ -188,6 +203,7 @@ never use what it does not declare.
 | `system:network` | Network | install | No, on at install | No | see which network you are on |
 | `files:pictures` | Your pictures | asked | Yes, at first use | No | open your pictures |
 | `files:downloads` | Your downloads | asked | Yes, at first use | No | open your downloads |
+| `files:all` | All your files | install | No, on at install | No | read and change every file in your home |
 | `contacts:read` | Your contacts | asked | Yes, at first use | No | read your contacts |
 | `contacts:write` | Your contacts | asked | Yes, at first use | No | change your contacts |
 | `photos:read` | Your photos | asked | Yes, at first use | No | read your photos |

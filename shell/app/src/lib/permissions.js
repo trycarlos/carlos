@@ -39,6 +39,7 @@ export const PERMISSIONS = Object.freeze({
   "system:network": Object.freeze({ id: "system:network", name: "Network", sentence: "see which network you are on", kind: "install", sign: false }),
   "files:pictures": Object.freeze({ id: "files:pictures", name: "Your pictures", sentence: "open your pictures", kind: "asked", sign: false }),
   "files:downloads": Object.freeze({ id: "files:downloads", name: "Your downloads", sentence: "open your downloads", kind: "asked", sign: false }),
+  "files:all": Object.freeze({ id: "files:all", name: "All your files", sentence: "read and change every file in your home", kind: "install", sign: false }),
   "contacts:read": Object.freeze({ id: "contacts:read", name: "Your contacts", sentence: "read your contacts", kind: "asked", sign: false }),
   "contacts:write": Object.freeze({ id: "contacts:write", name: "Your contacts", sentence: "change your contacts", kind: "asked", sign: false }),
   "photos:read": Object.freeze({ id: "photos:read", name: "Your photos", sentence: "read your photos", kind: "asked", sign: false }),
@@ -66,11 +67,11 @@ export const ALWAYS_ALLOWED = Object.freeze(["download", "fullscreen", "clipboar
 
 /**
  * The capabilities only a system app may use: carlOS's own apps join this set as their namespaces
- * come (`terminal`, `files:all`, `calls`, `store`). A developer's or an installed third-party app
- * never gets one, and asking is refused without showing a prompt.
+ * come (`calls`, `store`). A developer's or an installed third-party app never gets one, and
+ * asking is refused without showing a prompt.
  * @type {ReadonlySet<string>}
  */
-export const PRIVILEGED = Object.freeze(new Set(/** @type {string[]} */ (["terminal"])));
+export const PRIVILEGED = Object.freeze(new Set(/** @type {string[]} */ (["terminal", "files:all"])));
 
 /**
  * Whether carlOS offers this permission.
