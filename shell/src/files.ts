@@ -16,9 +16,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import type { Stats } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { Entry, Listing, Place, Storage } from "../contract.ts";
+import type { Entry, GameRead, Listing, Place, Storage } from "../contract.ts";
 import { defineService, method, type Service } from "../host/service.ts";
+import { sign, verify } from "./signing.ts";
 
 const invalid = (): Error => new Error("invalid path");
 
@@ -37,10 +39,15 @@ const parentOf = (path: string): string => {
 
 export class Files {
   home: string;
+  /** Where the per-device signing key lives, outside the person's home. */
+  stateDir: string;
 
-  constructor(home: string) {
+  private key: Buffer | null = null;
+
+  constructor(home: string, stateDir?: string) {
     const absolute = resolve(home);
     this.home = existsSync(absolute) ? realpathSync(absolute) : absolute;
+    this.stateDir = stateDir === undefined ? join(dirname(this.home), "." + basename(this.home) + "-state") : resolve(stateDir);
   }
 
   places(): Place[] {
@@ -179,19 +186,19 @@ export class Files {
   }
 
   saveGame(id: string, data: string): boolean {
-    return this.writeGame(id, "save.json", data);
+    return this.writeGame(id, "save.json", "save", data);
   }
 
-  loadGame(id: string): string | null {
-    return this.readGame(id, "save.json");
+  loadGame(id: string): GameRead | null {
+    return this.readGame(id, "save.json", "save");
   }
 
   saveProgress(id: string, data: string): boolean {
-    return this.writeGame(id, "progress.json", data);
+    return this.writeGame(id, "progress.json", "progress", data);
   }
 
-  loadProgress(id: string): string | null {
-    return this.readGame(id, "progress.json");
+  loadProgress(id: string): GameRead | null {
+    return this.readGame(id, "progress.json", "progress");
   }
 
   storage(): Storage {
@@ -199,13 +206,21 @@ export class Files {
     return { total: info.bsize * info.blocks, free: info.bsize * info.bavail };
   }
 
-  private writeGame(id: string, name: string, data: string): boolean {
+  private writeGame(id: string, name: string, kind: string, data: string): boolean {
     if (data.length > MAX_GAME_SAVE) throw new Error("the save is longer than " + String(MAX_GAME_SAVE) + " characters");
     const target = this.gamePath(id, name, true);
     if (target === null) throw new Error("invalid game");
+    let value: unknown;
+    try {
+      value = JSON.parse(data) as unknown;
+    } catch {
+      throw new Error("could not save");
+    }
+    const text = JSON.stringify(value);
+    const record = { v: 1, data: value, mac: sign(this.gameKey(), [id, kind, text]) };
     const temp = target + "." + String(process.pid) + "." + String(++tempSeq) + ".tmp";
     try {
-      writeFileSync(temp, data, "utf8");
+      writeFileSync(temp, JSON.stringify(record), "utf8");
       renameSync(temp, target);
     } catch {
       try {
@@ -216,14 +231,45 @@ export class Files {
     return true;
   }
 
-  private readGame(id: string, name: string): string | null {
+  private readGame(id: string, name: string, kind: string): GameRead | null {
     const target = this.gamePath(id, name, false);
     if (target === null || !existsSync(target)) return null;
+    let parsed: unknown;
     try {
-      return readFileSync(target, "utf8");
+      parsed = JSON.parse(readFileSync(target, "utf8")) as unknown;
     } catch {
       return null;
     }
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+      const record = parsed as Record<string, unknown>;
+      if (record["v"] === 1 && Object.prototype.hasOwnProperty.call(record, "data") && typeof record["mac"] === "string") {
+        const intact = verify(this.gameKey(), [id, kind, JSON.stringify(record["data"])], record["mac"]);
+        return { data: record["data"], intact };
+      }
+    }
+    return { data: parsed, intact: false };
+  }
+
+  private gameKey(): Buffer {
+    if (this.key !== null) return this.key;
+    const file = join(this.stateDir, "game.key");
+    mkdirSync(this.stateDir, { recursive: true, mode: 0o700 });
+    try {
+      this.key = readFileSync(file);
+    } catch {
+      const key = randomBytes(32);
+      try {
+        writeFileSync(file, key, { mode: 0o600, flag: "wx" });
+        this.key = key;
+      } catch (error) {
+        if (typeof error === "object" && error !== null && (error as NodeJS.ErrnoException).code === "EEXIST") {
+          this.key = readFileSync(file);
+        } else {
+          throw new Error("could not sign the save");
+        }
+      }
+    }
+    return this.key;
   }
 
   private gamePath(id: string, name: string, create: boolean): string | null {

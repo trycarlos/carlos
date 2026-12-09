@@ -117,7 +117,7 @@ const camera = new Camera();
 const musicSystemArg = valueAfter(args, "--music-system");
 const music = new Music(home, { system: musicSystemArg.length > 0 ? musicSystemArg : "/usr/share/carlos/music" });
 const app = new ChromiumApp({ web, launcher, chromium, userDataDir, downloads: downloadsArg.length > 0 ? downloadsArg : undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, settings: settingsArg, flags, iwa, iwaPort, camera, music, windowed });
-const files = new Files(home);
+const files = new Files(home, stateDir);
 const photos = new Photos(home);
 const settings = new Settings({ settingsFile: settingsArg, requestsDir: updateRequestsArg || undefined, updateState: updateStateArg || undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, home });
 app.blocking = () => settings.blocking();

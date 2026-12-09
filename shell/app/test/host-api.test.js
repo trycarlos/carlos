@@ -171,6 +171,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("games.save"), true);
     assert.equal(isMethod("games.load"), true);
     assert.equal(isMethod("games.progress"), true);
+    assert.equal(isMethod("games.progressRead"), true);
     assert.equal(isMethod("tile.set"), true);
     assert.equal(isMethod("system.vibrate"), true);
     assert.equal(isMethod("media.play"), true);
@@ -203,6 +204,7 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["music.covers", "music.scan"]) assert.equal(capabilityOf(method), "music:read", method);
     for (const method of ["games.save", "games.load"]) assert.equal(capabilityOf(method), "games:saves", method);
     assert.equal(capabilityOf("games.progress"), null);
+    assert.equal(capabilityOf("games.progressRead"), null);
     assert.equal(capabilityOf("tile.set"), "tile");
     assert.equal(capabilityOf("system.vibrate"), "vibrate");
   });
@@ -241,7 +243,7 @@ describe("the host API's methods and capabilities", () => {
       "music.covers",
       "music.scan",
     ]);
-    const level3 = new Set(["window.setTitle", "files.move", "files.copy", "games.save", "games.load", "games.progress", "tile.set", "system.vibrate"]);
+    const level3 = new Set(["window.setTitle", "files.move", "files.copy", "games.save", "games.load", "games.progress", "games.progressRead", "tile.set", "system.vibrate"]);
     assert.equal(API_LEVEL, 3);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
@@ -442,6 +444,8 @@ describe("the host API's methods and capabilities", () => {
     assert.deepEqual(readGameSave([{ won: 2 }]), { value: '{"won":2}' });
     assert.equal(argumentError("games.load", []), null);
     assert.equal(argumentError("games.load", [1]), "games.load takes no arguments");
+    assert.equal(argumentError("games.progressRead", []), null);
+    assert.equal(argumentError("games.progressRead", [1]), "games.progressRead takes no arguments");
 
     assert.equal(argumentError("games.progress", [{ done: 2, total: 3 }]), null);
     assert.equal(argumentError("games.progress", [{ done: 2, total: 3, best: "2:14" }]), null);

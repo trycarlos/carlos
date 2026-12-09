@@ -6,7 +6,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { backend } from "../lib/backend/index.js";
 
-/** @import { Listing, Place, Storage } from "../../../contract.ts" */
+/** @import { GameRead, Listing, Place, Storage } from "../../../contract.ts" */
 
 /**
  * The backend's file calls, over another implementation in a test.
@@ -20,9 +20,9 @@ import { backend } from "../lib/backend/index.js";
  *   copy: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   storage: () => Storage | Promise<Storage>,
  *   saveGame: (id: string, data: string) => boolean | Promise<boolean>,
- *   loadGame: (id: string) => string | null | Promise<string | null>,
+ *   loadGame: (id: string) => GameRead | null | Promise<GameRead | null>,
  *   saveProgress: (id: string, data: string) => boolean | Promise<boolean>,
- *   loadProgress: (id: string) => string | null | Promise<string | null>,
+ *   loadProgress: (id: string) => GameRead | null | Promise<GameRead | null>,
  * }} FilesBackend
  */
 
@@ -92,7 +92,7 @@ class HostFiles extends Controller {
     return this.api.saveGame(id, data);
   }
 
-  /** @param {string} id @returns {string | null | Promise<string | null>} */
+  /** @param {string} id @returns {GameRead | null | Promise<GameRead | null>} */
   loadGame(id) {
     return this.api.loadGame(id);
   }
@@ -102,7 +102,7 @@ class HostFiles extends Controller {
     return this.api.saveProgress(id, data);
   }
 
-  /** @param {string} id @returns {string | null | Promise<string | null>} */
+  /** @param {string} id @returns {GameRead | null | Promise<GameRead | null>} */
   loadProgress(id) {
     return this.api.loadProgress(id);
   }

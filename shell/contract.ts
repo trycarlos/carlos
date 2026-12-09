@@ -57,14 +57,14 @@ export interface Api {
   copy(paths: string[], folder: string): Listing;
   /** The space of the filesystem the home is on. */
   storage(): Storage;
-  /** Keep an app's save at Games/<id>/save.json, written atomically; `data` is its JSON text. */
+  /** Keep an app's save at Games/<id>/save.json, written atomically and signed; `data` is its JSON text. */
   saveGame(id: string, data: string): boolean;
-  /** The app's save's JSON text at Games/<id>/save.json, or null when there is none. */
-  loadGame(id: string): string | null;
-  /** Keep an app's progress at Games/<id>/progress.json, written atomically; `data` is its JSON text. */
+  /** The app's save's value, and whether its signature still matches, or null when there is none. */
+  loadGame(id: string): GameRead | null;
+  /** Keep an app's progress at Games/<id>/progress.json, written atomically and signed; `data` is its JSON text. */
   saveProgress(id: string, data: string): boolean;
-  /** The app's progress's JSON text at Games/<id>/progress.json, or null when there is none. */
-  loadProgress(id: string): string | null;
+  /** The app's progress's value, and whether its signature still matches, or null when there is none. */
+  loadProgress(id: string): GameRead | null;
   /** The Camera app's viewfinder page, served by the shell's own loopback server. */
   cameraUrl(): string;
   /** Take a photo with the camera at its full size and save it to Pictures: its path relative to
@@ -790,6 +790,14 @@ export interface Storage {
   /** Bytes. */
   total: number;
   free: number;
+}
+
+/** A game's save or progress as the backend read it: its value and whether its signature matched. */
+export interface GameRead {
+  /** The JSON value the game wrote; a hand-written file's value when its shape is not carlOS's. */
+  data: unknown;
+  /** False when the MAC does not match, the file is not carlOS's shape, or it was written before signing. */
+  intact: boolean;
 }
 
 /** The phone's cameras, by libcamera's id for each, and the one in use (empty: none). */

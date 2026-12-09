@@ -117,6 +117,7 @@ export const CAPABILITIES = Object.freeze({
   "games.save": "games:saves",
   "games.load": "games:saves",
   "games.progress": null,
+  "games.progressRead": null,
   "tile.set": "tile",
   "system.vibrate": "vibrate",
   "media.play": "media",
@@ -179,6 +180,7 @@ export const METHOD_LEVELS = Object.freeze({
   "games.save": 3,
   "games.load": 3,
   "games.progress": 3,
+  "games.progressRead": 3,
   "tile.set": 3,
   "system.vibrate": 3,
 });

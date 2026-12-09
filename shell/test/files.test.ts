@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -12,6 +12,19 @@ const withHome = (run: (home: string, files: Files) => void): void => {
     run(home, new Files(home));
   } finally {
     rmSync(home, { recursive: true, force: true });
+  }
+};
+
+/** A home and a state folder beside it, so a game's signing key never lands in the home. */
+const withGame = (run: (home: string, state: string, files: Files) => void): void => {
+  const root = mkdtempSync(join(tmpdir(), "os-games-"));
+  const home = join(root, "home");
+  const state = join(root, "state");
+  mkdirSync(home);
+  try {
+    run(home, state, new Files(home, state));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 };
 
@@ -277,30 +290,78 @@ describe("files", () => {
     });
   });
 
-  it("keeps a game's save at Games/<id>/save.json, written atomically", () => {
-    withHome((home, files) => {
+  it("keeps a signed game save at Games/<id>/save.json, written atomically", () => {
+    withGame((home, _state, files) => {
       assert.equal(files.loadGame("solitaire"), null);
       assert.equal(files.saveGame("solitaire", '{"deal":1}'), true);
-      assert.equal(files.loadGame("solitaire"), '{"deal":1}');
+      assert.deepEqual(files.loadGame("solitaire"), { data: { deal: 1 }, intact: true });
       const dir = join(home, "Games", "solitaire");
       assert.deepEqual(readdirSync(dir), ["save.json"]);
+      const stored = JSON.parse(readFileSync(join(dir, "save.json"), "utf8")) as Record<string, unknown>;
+      assert.equal(stored["v"], 1);
+      assert.equal(typeof stored["mac"], "string");
       assert.equal(files.saveGame("solitaire", '{"deal":2}'), true);
-      assert.equal(readFileSync(join(dir, "save.json"), "utf8"), '{"deal":2}');
+      assert.deepEqual(files.loadGame("solitaire"), { data: { deal: 2 }, intact: true });
       assert.deepEqual(readdirSync(dir), ["save.json"]);
     });
   });
 
-  it("keeps a game's progress at Games/<id>/progress.json", () => {
-    withHome((home, files) => {
+  it("keeps a signed game progress at Games/<id>/progress.json", () => {
+    withGame((home, _state, files) => {
       assert.equal(files.loadProgress("solitaire"), null);
       assert.equal(files.saveProgress("solitaire", '{"done":1,"total":2}'), true);
-      assert.equal(files.loadProgress("solitaire"), '{"done":1,"total":2}');
+      assert.deepEqual(files.loadProgress("solitaire"), { data: { done: 1, total: 2 }, intact: true });
       assert.ok(existsSync(join(home, "Games", "solitaire", "progress.json")));
     });
   });
 
+  it("answers an edited save as not intact, never refusing it", () => {
+    withGame((home, _state, files) => {
+      const read = (): Record<string, unknown> => JSON.parse(readFileSync(join(home, "Games", "solitaire", "save.json"), "utf8")) as Record<string, unknown>;
+      const write = (record: Record<string, unknown>): void => writeFileSync(join(home, "Games", "solitaire", "save.json"), JSON.stringify(record), "utf8");
+
+      assert.equal(files.saveGame("solitaire", '{"deal":1}'), true);
+      const data = read();
+      write({ ...data, data: { deal: 9 } });
+      assert.deepEqual(files.loadGame("solitaire"), { data: { deal: 9 }, intact: false });
+
+      const mac = read();
+      write({ ...mac, mac: "0".repeat(64) });
+      assert.deepEqual(files.loadGame("solitaire"), { data: { deal: 9 }, intact: false });
+
+      writeFileSync(join(home, "Games", "solitaire", "save.json"), '{"deal":4}', "utf8");
+      assert.deepEqual(files.loadGame("solitaire"), { data: { deal: 4 }, intact: false });
+    });
+  });
+
+  it("does not verify a save written for another app id", () => {
+    withGame((home, _state, files) => {
+      assert.equal(files.saveGame("solitaire", '{"deal":1}'), true);
+      mkdirSync(join(home, "Games", "poker"), { recursive: true });
+      writeFileSync(join(home, "Games", "poker", "save.json"), readFileSync(join(home, "Games", "solitaire", "save.json")));
+      assert.deepEqual(files.loadGame("poker"), { data: { deal: 1 }, intact: false });
+      assert.deepEqual(files.loadGame("solitaire"), { data: { deal: 1 }, intact: true });
+    });
+  });
+
+  it("keeps the signing key at mode 0600 outside the home and reuses it", () => {
+    withGame((home, state, files) => {
+      assert.equal(files.saveGame("solitaire", '{"deal":1}'), true);
+      const keyFile = join(state, "game.key");
+      assert.ok(existsSync(keyFile));
+      assert.equal(statSync(keyFile).mode & 0o777, 0o600);
+      const key = readFileSync(keyFile);
+      assert.equal(key.length, 32);
+      assert.equal(existsSync(join(home, "game.key")), false);
+
+      const again = new Files(home, state);
+      assert.deepEqual(again.loadGame("solitaire"), { data: { deal: 1 }, intact: true });
+      assert.deepEqual(readFileSync(keyFile), key);
+    });
+  });
+
   it("refuses a save over the limit and a game id that would leave the home", () => {
-    withHome((home, files) => {
+    withGame((home, state, files) => {
       assert.throws(() => files.saveGame("solitaire", "x".repeat(MAX_GAME_SAVE + 1)), /longer than/);
       assert.throws(() => files.saveProgress("solitaire", "x".repeat(MAX_GAME_SAVE + 1)), /longer than/);
       assert.throws(() => files.saveGame("../evil", "{}"), /invalid game/);
@@ -312,6 +373,7 @@ describe("files", () => {
       } finally {
         rmSync(outside, { recursive: true, force: true });
       }
+      assert.equal(existsSync(join(state, "game.key")), false, "a refused save never makes a key");
     });
   });
 

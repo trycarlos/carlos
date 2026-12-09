@@ -46,6 +46,7 @@ const METHODS = [
   "games.save",
   "games.load",
   "games.progress",
+  "games.progressRead",
   "tile.set",
   "system.vibrate",
 ];
@@ -160,6 +161,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   const asked = typeof host.__carlosDev === "object" && host.__carlosDev !== null ? host.__carlosDev : {};
   const dev = /** @type {{ window?: unknown, resumed?: unknown }} */ (asked);
   const gameKey = "carlos:game:" + id + ":save";
+  const gameProgressKey = "carlos:game:" + id + ":progress";
   const memory = new Map();
   /** @param {string} key @returns {string | null} */
   const readStore = (key) => {
@@ -251,12 +253,24 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       const text = readStore(gameKey);
       if (text === null) return null;
       try {
-        return JSON.parse(text);
+        return { data: JSON.parse(text), intact: true };
       } catch {
         return null;
       }
     },
-    "games.progress": () => true,
+    "games.progress": (/** @type {unknown} */ progress) => {
+      writeStore(gameProgressKey, JSON.stringify(progress));
+      return true;
+    },
+    "games.progressRead": () => {
+      const text = readStore(gameProgressKey);
+      if (text === null) return null;
+      try {
+        return { progress: JSON.parse(text), intact: true };
+      } catch {
+        return null;
+      }
+    },
     "tile.set": () => true,
     "system.vibrate": (/** @type {unknown} */ effect) => {
       const durations = /** @type {Record<string, number>} */ ({ tap: 10, drop: 30, win: 80 });

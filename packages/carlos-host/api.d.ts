@@ -108,6 +108,16 @@ export interface GameProgress {
   best?: string;
 }
 
+export interface GameRead {
+  data: unknown;
+  intact: boolean;
+}
+
+export interface GameProgressRead {
+  progress: GameProgress;
+  intact: boolean;
+}
+
 export interface GameTile {
   eyebrow?: string;
   text: string;
@@ -177,8 +187,9 @@ export interface CarlosRequest {
   "files.copy": { args: [paths: string[], folder: string]; answer: Listing };
   "files.storage": { args: []; answer: Storage };
   "games.save": { args: [data: unknown]; answer: true };
-  "games.load": { args: []; answer: unknown | null };
+  "games.load": { args: []; answer: GameRead | null };
   "games.progress": { args: [progress: GameProgress]; answer: true };
+  "games.progressRead": { args: []; answer: GameProgressRead | null };
   "tile.set": { args: [tile: GameTile | null]; answer: true };
   "system.vibrate": { args: [effect: "tap" | "drop" | "win"]; answer: true };
   "media.play": { args: [trackIds: string[], index: number]; answer: null };

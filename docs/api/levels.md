@@ -12,7 +12,7 @@ The window: its mode, size class, size and input; its title. Moving and copying 
 
 Added:
 
-- Methods: `files.copy`, `files.move`, `games.load`, `games.progress`, `games.save`, `system.vibrate`, `tile.set`, `window.setTitle`.
+- Methods: `files.copy`, `files.move`, `games.load`, `games.progress`, `games.progressRead`, `games.save`, `system.vibrate`, `tile.set`, `window.setTitle`.
 - Events: `app.paused`, `app.resumed`.
 - Mirrored values: `system.window`.
 - Models: none.

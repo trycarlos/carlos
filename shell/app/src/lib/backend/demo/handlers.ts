@@ -738,7 +738,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   });
   app.handle("loadGame", (args: unknown[]) => {
     try {
-      return Promise.resolve(gameSaves.get(gameId(args)) ?? null);
+      const text = gameSaves.get(gameId(args));
+      return Promise.resolve(text === undefined ? null : { data: JSON.parse(text) as unknown, intact: true });
     } catch (error) {
       return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }
@@ -752,7 +753,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   });
   app.handle("loadProgress", (args: unknown[]) => {
     try {
-      return Promise.resolve(gameProgress.get(gameId(args)) ?? null);
+      const text = gameProgress.get(gameId(args));
+      return Promise.resolve(text === undefined ? null : { data: JSON.parse(text) as unknown, intact: true });
     } catch (error) {
       return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }

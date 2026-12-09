@@ -312,6 +312,16 @@
       ],
       "level": 3
     },
+    "games.progressRead": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 3
+    },
     "games.save": {
       "capability": "games:saves",
       "kinds": [

@@ -174,9 +174,10 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
-| `games.load` | 3 | `games:saves` — Your saves (install; allowed at install, not prompted) | Takes no arguments. | The save's value, or `null` when there is none. |
-| `games.progress` | 3 | None | One object: `done` and `total`, each a whole number from 0, and an optional `best` (text, the best time). | `true`: what the game's page shows as progress, kept at `Games/<app id>/progress.json`. |
-| `games.save` | 3 | `games:saves` — Your saves (install; allowed at install, not prompted) | One value: any JSON value, its serialised form at most 262144 characters. | `true`: the save is kept at `Games/<app id>/save.json` in the home, written atomically, and survives a reinstall. |
+| `games.load` | 3 | `games:saves` — Your saves (install; allowed at install, not prompted) | Takes no arguments. | `{ data, intact }`: the save's JSON value and whether its signature matched, or `null` when there is none. `intact` is false when the file was edited by hand in Files, is not carlOS's shape, or was written before signing; an edited save is answered, never refused. |
+| `games.progress` | 3 | None | One object: `done` and `total`, each a whole number from 0, and an optional `best` (text, the best time). | `true`: what the game's page shows as progress, kept at `Games/<app id>/progress.json` and signed. |
+| `games.progressRead` | 3 | None | Takes no arguments. | `{ progress, intact }`: the progress `{ done, total, best? }` and whether its signature matched, or `null` when there is none; `intact` is false when the file was edited by hand in Files. |
+| `games.save` | 3 | `games:saves` — Your saves (install; allowed at install, not prompted) | One value: any JSON value, its serialised form at most 262144 characters. | `true`: the save is kept at `Games/<app id>/save.json` in the home, written atomically, signed, and survives a reinstall. |
 
 ## tile.*
 

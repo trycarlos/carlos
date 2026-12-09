@@ -695,8 +695,7 @@ class HostApi extends Controller {
       await hostFiles.saveGame(session.record.id, read.value);
       value = true;
     } else if (method === "games.load") {
-      const text = await hostFiles.loadGame(session.record.id);
-      value = text === null ? null : JSON.parse(text);
+      value = await hostFiles.loadGame(session.record.id);
     } else if (method === "games.progress") {
       const read = readGameProgress(args);
       if ("error" in read) {
@@ -705,6 +704,9 @@ class HostApi extends Controller {
       }
       await hostFiles.saveProgress(session.record.id, read.value);
       value = true;
+    } else if (method === "games.progressRead") {
+      const read = await hostFiles.loadProgress(session.record.id);
+      value = read === null ? null : { progress: read.data, intact: read.intact };
     } else if (method === "tile.set") {
       const read = readTile(args);
       if ("error" in read) {
