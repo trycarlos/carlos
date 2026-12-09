@@ -9,6 +9,9 @@
   --carlos-shell-terminal-ink: #6ff0b0;
   --carlos-shell-terminal-edge: rgba(255, 255, 255, 0.16);
   --carlos-shell-wallpaper-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  --carlos-desk-hover: rgba(255, 255, 255, 0.12);
+  --carlos-desk-select: color-mix(in srgb, var(--color-primary) 28%, transparent);
+  --carlos-desk-select-edge: color-mix(in srgb, var(--color-primary) 80%, transparent);
   --carlos-shell-view-ground: #111111;
   --carlos-shell-press: rgba(255, 255, 255, 0.08);
   --carlos-shell-app-ground: #000;
@@ -130,13 +133,42 @@ body {
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.tasks { background: var(--color-crimson); }
 
 /* Desktop icons */
+/* The icons' layer covers the wallpaper above the taskbar, so a press anywhere on it can start a
+   marquee; the icons sit in a column at its top left. */
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-root, carlos-root *).desk {
+  position: absolute;
+  inset: 0 0 var(--layout-taskbar, 48px) 0;
+  z-index: 1;
+  outline: none;
+  user-select: none;
+}
+:where(carlos-desktop-icons, carlos-desktop-icons *).desk-icons {
   position: absolute;
   left: 18px;
   top: 18px;
-  z-index: 1;
   display: grid;
   gap: 14px;
+}
+:where(carlos-desktop-icons, carlos-desktop-icons *).desk .ic {
+  padding: 6px 0;
+  border: 1px solid transparent;
+  background: none;
+  cursor: default;
+}
+@media (hover: hover) {
+  :where(carlos-desktop-icons, carlos-desktop-icons *).desk .ic:hover {
+    background: var(--carlos-desk-hover);
+  }
+}
+:where(carlos-desktop-icons, carlos-desktop-icons *).desk .ic.on {
+  border-color: var(--carlos-desk-select-edge);
+  background: var(--carlos-desk-select);
+}
+:where(carlos-desktop-icons, carlos-desktop-icons *).desk-marquee {
+  position: absolute;
+  border: 1px solid var(--carlos-desk-select-edge);
+  background: var(--carlos-desk-select);
+  pointer-events: none;
 }
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-root, carlos-root *).desk .ic {
   display: flex;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { clockParts, dateParts, dragPlace, filterEntries, groupByLetter, resizeRect, resizeSize, tabLabel } from "../src/lib/desktop.js";
+import { clockParts, dateParts, dragPlace, filterEntries, groupByLetter, marqueeRect, resizeRect, resizeSize, tabLabel, touching } from "../src/lib/desktop.js";
 
 describe("desktop", () => {
   it("writes the taskbar's clock", () => {
@@ -75,4 +75,11 @@ describe("desktop", () => {
     assert.equal(tabLabel(1), "1 tab");
     assert.equal(tabLabel(3), "3 tabs");
   });
+});
+
+it("a marquee spans from the press to the pointer, either way, and selects what it touches", () => {
+  assert.deepEqual(marqueeRect({ x: 100, y: 80 }, { x: 40, y: 200 }), { x: 40, y: 80, width: 60, height: 120 });
+  const icon = { x: 18, y: 18, width: 86, height: 80 };
+  assert.equal(touching({ x: 90, y: 90, width: 50, height: 50 }, icon), true);
+  assert.equal(touching({ x: 110, y: 0, width: 50, height: 50 }, icon), false);
 });

@@ -156,3 +156,24 @@ export const tabLabel = (count) => {
   const text = t(key, { count });
   return text === key ? String(count) + (count === 1 ? " tab" : " tabs") : text;
 };
+
+/**
+ * The rectangle a marquee spans between where the press began and where the pointer is.
+ * @param {{ x: number, y: number }} from
+ * @param {{ x: number, y: number }} to
+ * @returns {{ x: number, y: number, width: number, height: number }}
+ */
+export const marqueeRect = (from, to) => ({
+  x: Math.min(from.x, to.x),
+  y: Math.min(from.y, to.y),
+  width: Math.abs(to.x - from.x),
+  height: Math.abs(to.y - from.y),
+});
+
+/**
+ * Whether two rectangles overlap: a marquee selects every item it touches, not only those inside it.
+ * @param {{ x: number, y: number, width: number, height: number }} a
+ * @param {{ x: number, y: number, width: number, height: number }} b
+ * @returns {boolean}
+ */
+export const touching = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
