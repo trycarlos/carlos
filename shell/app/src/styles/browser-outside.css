@@ -1,11 +1,11 @@
 /* A site that refuses to be framed, in a plain browser tab (the web demo): instead of the browser's
    own error, the shell's page that opens it in a new tab. On carlOS controlled frames show every
    site, so this is never drawn there. */
-:where(carlos-app-photos, carlos-app-site) {
+:where(carlos-app-site) {
   --carlos-browser-outside-ground: #111111;
   --carlos-browser-outside-ink-dim: rgba(255, 255, 255, 0.72);
 }
-:where(carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *).views .view.outside {
+:where(carlos-app-site, carlos-app-site *).views .view.outside {
   display: grid;
   place-items: center;
   padding: 24px;

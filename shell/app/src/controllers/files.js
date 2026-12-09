@@ -3,8 +3,9 @@ import { t } from "@lightstart/i18n";
 import system from "./system.js";
 import { computed, signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
-import { formatBytes, joinPath, parentOf, visibleEntries } from "../lib/files.js";
+import { formatBytes, isPictureName, joinPath, parentOf, visibleEntries } from "../lib/files.js";
 import { formatCount } from "../lib/locale.js";
+import apps from "./apps.js";
 import windows from "./windows.js";
 
 /** @import { Entry, Listing, Place, Storage } from "../../../contract.ts" */
@@ -303,7 +304,14 @@ class Files extends Controller {
 
   /** @param {Entry} entry */
   openEntry(entry) {
-    if (entry.kind === "folder") void this.navigate(joinPath(this.path.value, entry.name));
+    if (entry.kind === "folder") {
+      void this.navigate(joinPath(this.path.value, entry.name));
+      return;
+    }
+    if (!isPictureName(entry.name)) return;
+    const pictures = this.places.value.find((place) => place.id === "pictures");
+    const inPictures = pictures !== undefined && this.path.value === pictures.path;
+    void apps.open("photos", inPictures ? "/photo/" + encodeURIComponent(entry.name) : undefined);
   }
 
   openSelected() {

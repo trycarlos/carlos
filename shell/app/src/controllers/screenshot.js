@@ -6,9 +6,9 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
+import apps from "./apps.js";
 import notifications from "./notifications.js";
 import volumeHud from "./volume-hud.js";
-import windows from "./windows.js";
 
 /** How long the flash lasts, in milliseconds. */
 export const FLASH_MS = 420;
@@ -51,7 +51,7 @@ class Screenshot extends Controller {
       appName: "Photos",
       title: "Screenshot saved",
       text: name.length > 0 ? "Pictures · " + name : "In Pictures",
-      onOpen: () => windows.open("photos"),
+      onOpen: () => void apps.open("photos"),
     });
   }
 }

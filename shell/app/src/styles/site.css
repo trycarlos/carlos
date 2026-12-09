@@ -8,11 +8,11 @@ carlos-app-site > .view {
 }
 
 /* The title bar is the app's colour, with text that reads on it. */
-:where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin[data-app^="app:"] .titlebar {
+:where(carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin[data-app^="app:"] .titlebar {
   background: var(--carlos-app-color, var(--color-chrome));
   color: var(--carlos-app-fg, var(--text-color));
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin[data-app^="app:"] .titlebar .cap-btn {
+:where(carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin[data-app^="app:"] .titlebar .cap-btn {
   color: var(--carlos-app-fg, var(--text-secondary));
 }
 
@@ -23,7 +23,7 @@ carlos-app-site > .view {
   height: 100%;
   object-fit: cover;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin[data-app^="app:"] .titlebar .app-icon {
+:where(carlos-app-site, carlos-app-site *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-windows, carlos-windows *).fwin[data-app^="app:"] .titlebar .app-icon {
   overflow: hidden;
 }
 

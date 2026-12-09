@@ -1,6 +1,6 @@
 /* The Look page's miniature of Start. The rules follow design/compare.html, scoped under .preview
    so they cannot touch the real menu; the tiles' places are set by u/preview.js from the grid. */
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview {
   --carlos-preview-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
   --carlos-preview-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   --carlos-preview-track: rgba(255, 255, 255, 0.3);
@@ -25,12 +25,12 @@
   color: var(--carlos-on-media);
   box-shadow: var(--carlos-preview-shadow);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview *,
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview *::before,
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview *::after {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview *,
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview *::before,
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview *::after {
   box-sizing: border-box;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .preview-phone {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .preview-phone {
   position: absolute;
   top: 0;
   left: 0;
@@ -42,7 +42,7 @@
   /* White text on a picture or a colour carries a soft shadow, so it reads on any background. */
   text-shadow: var(--carlos-on-media-shadow);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .st {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .st {
   display: flex;
   justify-content: space-between;
   height: 44px;
@@ -51,7 +51,7 @@
   font-weight: 600;
   font-size: 14px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t {
   position: absolute;
   overflow: hidden;
   display: flex;
@@ -59,16 +59,16 @@
   padding: 8px 10px;
   background: var(--carlos-c);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .nm {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .nm {
   margin-top: auto;
   font-size: 12px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl {
   margin: auto;
   width: 36px;
   height: 36px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl svg {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl svg {
   width: 100%;
   height: 100%;
   fill: none;
@@ -77,7 +77,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl-text {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl-text {
   display: grid;
   place-items: center;
   width: 100%;
@@ -86,65 +86,65 @@
   font-weight: 600;
   line-height: 1;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .eb {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .eb {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .big {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .big {
   font-weight: 300;
   font-size: 34px;
   line-height: 1;
   letter-spacing: -0.01em;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .big.spaced {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .big.spaced {
   margin-top: 24px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .small-line {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .small-line {
   font-size: 12px;
   margin-top: 6px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .items {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .items {
   margin-top: 6px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .it {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .it {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 26px;
   font-size: 15px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .bx {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .bx {
   width: 15px;
   height: 15px;
   box-shadow: inset 0 0 0 1.5px var(--carlos-on-media);
   flex: none;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .it .m {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .it .m {
   margin-left: auto;
   font-size: 12px;
   opacity: 0.9;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .prog {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .prog {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-top: auto;
   font-size: 12px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .prog i {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .prog i {
   flex: 1;
   height: 4px;
   background: var(--carlos-preview-track);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .prog i b {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .prog i b {
   display: block;
   width: 43%;
   height: 100%;
   background: var(--carlos-on-media);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .suggest-line {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .suggest-line {
   font-weight: 300;
   font-size: 17px;
   line-height: 1.2;
@@ -155,13 +155,13 @@
 }
 /* The player strip, one step tall: the album's cover at the left with play over it, what plays
    with a thin progress line along the foot, then previous, next and shuffle. */
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip {
   flex-direction: row;
   align-items: center;
   gap: 0;
   padding: 0;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .cover {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .cover {
   width: 39.5px;
   height: 100%;
   flex: none;
@@ -169,14 +169,14 @@
   place-items: center;
   background: linear-gradient(var(--carlos-preview-art-shade), var(--carlos-preview-art-shade)), linear-gradient(135deg, var(--carlos-preview-art-from), var(--carlos-preview-art-to));
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .cover svg {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .cover svg {
   width: 16px;
   height: 16px;
   fill: none;
   stroke: currentColor;
   filter: drop-shadow(var(--carlos-preview-icon-shadow));
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -185,33 +185,33 @@
   font-size: 12px;
   line-height: 1.2;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx span,
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx small {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx span,
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx small {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx small {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .tx small {
   opacity: 0.82;
   font-size: 11px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl {
   flex: none;
   width: 36px;
   height: 100%;
   display: grid;
   place-items: center;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl svg {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl svg {
   width: 18px;
   height: 18px;
   fill: none;
   stroke: currentColor;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl.off {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl.off {
   opacity: 0.6;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .pbar {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .pbar {
   position: absolute;
   left: 0;
   right: 0;
@@ -219,43 +219,43 @@
   height: 2px;
   background: var(--carlos-preview-bar);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .pbar i {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .pbar i {
   display: block;
   width: 38%;
   height: 100%;
   background: var(--carlos-on-media);
 }
 /* The person: a dark gradient in place of the demo photo, the greeting and the name over it. */
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.me {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.me {
   background: linear-gradient(155deg, var(--carlos-preview-person-top) 0%, var(--carlos-preview-person-mid) 48%, var(--carlos-preview-person-bottom) 100%);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.me::before {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.me::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--carlos-on-media-shade);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.me > * {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.me > * {
   position: relative;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .me .greet {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .me .greet {
   margin-top: auto;
   font-size: 13px;
   opacity: 0.92;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .me .huge {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .me .huge {
   font-weight: 300;
   font-size: 56px;
   line-height: 0.92;
   letter-spacing: -0.035em;
   margin: 2px 0 6px -2px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .me .when {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .me .when {
   font-size: 12px;
   opacity: 0.9;
 }
 /* The new home's dock on the last step, just above the navigation bar. */
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .fld {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .fld {
   position: absolute;
   display: flex;
   align-items: center;
@@ -265,17 +265,17 @@
   font-size: 15px;
   text-shadow: none;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.dk {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.dk {
   align-items: center;
   justify-content: center;
   padding: 0;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.dk .gl {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.dk .gl {
   width: 26px;
   height: 26px;
   margin: 0;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav {
   position: absolute;
   left: 0;
   right: 0;
@@ -283,53 +283,53 @@
   display: flex;
   justify-content: space-around;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav i {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav i {
   width: 16px;
   height: 16px;
   background: var(--carlos-on-media);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav i:nth-child(2) {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav i:nth-child(2) {
   border-radius: 50%;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav i.recents {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .nav i.recents {
   clip-path: polygon(100% 0, 0 50%, 100% 100%);
 }
 /* Doors (apps and sites) and live tiles, by theme. */
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.door {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.door {
   --carlos-c: var(--carlos-preview-door);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="glass"] .t.door,
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="tinted"] .t.door {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="glass"] .t.door,
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="tinted"] .t.door {
   background: var(--carlos-preview-glass);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="tinted"] .t.live {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="tinted"] .t.live {
   background: color-mix(in srgb, var(--carlos-c) 66%, transparent);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="dark"] .preview-phone {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="dark"] .preview-phone {
   background: var(--carlos-preview-dark);
 }
 /* Dark glass shows each tile its own part of the picture: the tile's place on the screen is its
    offset, which u/preview.js knows from the grid. */
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="dark"] .t:not(.me) {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="dark"] .t:not(.me) {
   background: var(--carlos-preview-dark-veil), var(--carlos-img) var(--carlos-pos) / 390px 844px no-repeat;
   text-shadow: var(--carlos-preview-dark-shadow);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="solid"] .t.door {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="solid"] .t.door {
   background: var(--carlos-brand);
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="solid"] .t.door .gl {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview[data-tiles="solid"] .t.door .gl {
   color: var(--carlos-on-media) !important; /* important: the solid door's mark beats the tile's inline colour */
 }
 
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl lc-icon {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t .gl lc-icon {
   width: 100%;
   height: 100%;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .cover lc-icon {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .cover lc-icon {
   width: 16px;
   height: 16px;
 }
-:where(carlos-app-camera, carlos-app-camera *, carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl lc-icon {
+:where(carlos-keyboard, carlos-keyboard *, carlos-onboarding, carlos-onboarding *, carlos-preview, carlos-preview *, carlos-settings-look, carlos-settings-look *).preview .t.strip .ctl lc-icon {
   width: 18px;
   height: 18px;
 }

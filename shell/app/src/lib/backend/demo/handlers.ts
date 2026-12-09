@@ -904,8 +904,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       updatedAt: at,
     });
   }
-  // carlOS's own Light apps: its install-kind uses and every privileged one granted, a tile on
-  // Start, as the backend lists a system package.
+  // carlOS's own Light apps: every use they declare granted, a tile on Start, as the backend lists
+  // a system package.
   for (const app of env.data.systemApps) {
     if (app.kind !== "light") continue;
     const at = now() + installed.length;
@@ -913,7 +913,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       ...cloneApp(app),
       source: "shell",
       system: true,
-      granted: [...new Set([...installGrants(app.uses), ...app.uses.filter((use) => use === "terminal")])].sort(),
+      granted: [...new Set(app.uses)].sort(),
       refused: [],
       start: true,
       notifications: app.uses.includes("notifications"),

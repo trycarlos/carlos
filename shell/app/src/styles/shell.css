@@ -260,13 +260,13 @@ body.dragging controlledframe {
   white-space: nowrap;
 }
 
-:where(carlos-app-browser, carlos-app-browser *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *).views {
+:where(carlos-app-browser, carlos-app-browser *, carlos-app-site, carlos-app-site *).views {
   position: relative;
   flex: 1;
   min-height: 0;
   background: var(--carlos-shell-view-ground);
 }
-:where(carlos-app-browser, carlos-app-browser *, carlos-app-photos, carlos-app-photos *, carlos-app-site, carlos-app-site *).views .view {
+:where(carlos-app-browser, carlos-app-browser *, carlos-app-site, carlos-app-site *).views .view {
   all: unset;
   position: absolute;
   inset: 0;
@@ -423,7 +423,7 @@ html[data-size="compact"] *::-webkit-scrollbar {
   display: none;
 }
 
-:where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar,
+:where(carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar,
 :where(carlos-root, carlos-root *).navbar {
   display: none;
 }
@@ -440,7 +440,7 @@ html[data-size="compact"] *::-webkit-scrollbar {
 :where(html)[data-size="compact"] #desktop-icons {
   display: none;
 }
-:where(html)[data-size="compact"] :where(carlos-app-camera, carlos-app-camera *, carlos-app-photos, carlos-app-photos *, carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar {
+:where(html)[data-size="compact"] :where(carlos-root, carlos-root *, carlos-windows, carlos-windows *).statusbar {
   position: absolute;
   left: 0;
   right: 0;

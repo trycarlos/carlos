@@ -149,6 +149,13 @@ export const kindOf = (entry) => {
 };
 
 /**
+ * Whether a name is a picture, the kind Photos opens.
+ * @param {string} name
+ * @returns {boolean}
+ */
+export const isPictureName = (name) => /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(name);
+
+/**
  * What an entry is ordered by, for the chosen key.
  * @param {Entry} entry
  * @param {SortKey} key

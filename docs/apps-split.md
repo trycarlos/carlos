@@ -264,6 +264,9 @@ Each step ends with no change a person sees, tested, measured on the phone, and 
    *Done, 2026-12-08: the in-page Terminal is gone; the system Light app `apps/terminal/` opens in
    its own window, granted `terminal`.*
 4. **Camera and Photos** together: the first two apps that open each other (`apps.open`).
+   *Done, 2026-12-08: the in-page Camera and Photos are gone; the system Light apps
+   `apps/camera/` and `apps/photos/` open in their own windows, Photos on the system's `photo`
+   rows, and everything that opened them goes through `apps.open`.*
 5. **Files**: privileged access to the home, "open with".
 6. **Music**: `media.*` over the shell's player; the library and Now playing move.
 7. **Tasks, then Messages and Phone**: the rows the lock and the home share; the call screen stays.

@@ -1385,6 +1385,22 @@ describe("store system Light apps", () => {
     });
   });
 
+  it("lists Camera and Photos as system Light apps, granting every use they declare", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, lightRecord({ id: "camera", name: "Camera", uses: ["camera"], system: true }), "1.0.0", "camera");
+      writeSystem(harness.system, lightRecord({ id: "photos", name: "Photos", uses: ["photos:read", "photos:write"], system: true }), "1.0.0", "photos");
+      const store = await harness.store({ systemDir: harness.system });
+      const camera = store.list().find((app) => app.id === "camera");
+      const photos = store.list().find((app) => app.id === "photos");
+      assert.equal(camera?.kind, "light");
+      assert.equal(photos?.kind, "light");
+      assert.deepEqual(camera?.granted, ["camera"]);
+      assert.deepEqual(photos?.granted, ["photos:read", "photos:write"]);
+      assert.equal(camera?.start, true);
+      assert.equal(photos?.start, true);
+    });
+  });
+
   it("refuses to uninstall a system Light app", async () => {
     await withStore(async (harness) => {
       writeSystem(harness.system, terminalRecord(), "1.0.0", "terminal");
