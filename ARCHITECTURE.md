@@ -162,9 +162,10 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   `act(name, payload)`), which the backend and the demo's worker both answer. The choices the page
   kept in its own IndexedDB before are carried into the backend's row once
   (`src/lib/carry-over.js`). The device's state (the battery,
-  the modem, the network, the radios, the volume, the brightness, the privacy choices) is readings
-  the backend owns (`src/device.ts`: read at the start, the battery, the modem and the network again
-  every 30 seconds, the rest when asked and after a change) and mirrors to the page's `device`
+  the modem, the network, the radios, the volume, the brightness, the privacy choices and the
+  machine's form) is readings the backend owns (`src/device.ts`: read at the start, the battery, the
+  modem, the network and the form again every 30 seconds, the rest when asked and after a change)
+  and mirrors to the page's `device`
   controller over the same channel (`@carlos/models/device.ts`); a change is one of the device's
   actions. What else the system reports (the displays, updates, the Wi-Fi networks, …) is a
   `resource()` on the `settings` controller, read again on an event, a timer or a write's answer.
