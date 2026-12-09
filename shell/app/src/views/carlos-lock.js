@@ -87,7 +87,7 @@ class LockView extends View {
 
   /** @param {KeyboardEvent} event */
   _key = (event) => {
-    if (!lock.locked.value || lock.pinShown.value || this.querySelector(".lock-failed") === null) return;
+    if (!lock.locked.value || lock.pinShown.value || system.mode.value === "desktop" || this.querySelector(".lock-failed") === null) return;
     if (["Shift", "Control", "Alt", "Meta", "Tab"].includes(event.key)) return;
     event.preventDefault();
     void this._go();
@@ -116,7 +116,7 @@ class LockView extends View {
     this.style.setProperty("--carlos-lock-font", theme.font);
     return html`
       ${this._content(look, theme.ground)}
-      ${lock.pinShown.value ? html`<carlos-lock-pin mark=${this._markOf(look)}></carlos-lock-pin>` : nothing}
+      ${lock.pinShown.value || system.mode.value === "desktop" ? html`<carlos-lock-pin mark=${this._markOf(look)}></carlos-lock-pin>` : nothing}
     `;
   }
 }

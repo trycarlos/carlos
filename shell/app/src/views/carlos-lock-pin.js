@@ -1,9 +1,11 @@
 /**
  * @file The PIN page over the lock: the package's mark, the time, a square per digit typed and the
  * keypad; with a keyboard the digits, Backspace, Enter and Escape work as the keys do, the page
- * taking the focus from the lock's frame when it shows. A desktop signs in instead, in the middle
- * of the screen: the person's picture or initial, their name, then the PIN's field with its arrow,
- * or a Sign in button when there is no PIN; its keypad only for a touch screen without a keyboard.
+ * taking the focus from the lock's frame when it shows. A desktop signs in on the lock itself, one
+ * screen with the package's face, below its hour: the person's picture or initial, their name, then
+ * the PIN's field with its arrow, or the arrow alone when there is no PIN; its keypad only for a
+ * touch screen without a keyboard. A click on the face (its music) takes the focus into its frame;
+ * the sign-in takes it back, so typing always goes to the PIN.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -28,11 +30,26 @@ class LockPin extends View.props({ mark: T.string({ defaultValue: "" }) }) {
   connected() {
     this.tabIndex = -1;
     this.addEventListener("keydown", (event) => this._key(/** @type {KeyboardEvent} */ (event)));
+    this.addEventListener("focusout", this._refocus);
   }
 
   updated() {
-    if (lock.pinShown.value && !this.contains(document.activeElement)) this.focus({ preventScroll: true });
+    if ((lock.pinShown.value || this._signing()) && !this.contains(document.activeElement)) this.focus({ preventScroll: true });
   }
+
+  /** @returns {boolean} */
+  _signing() {
+    return lock.locked.value && system.mode.value === "desktop";
+  }
+
+  /** @returns {void} */
+  _refocus = () => {
+    setTimeout(() => {
+      if (!this._signing() || !this.isConnected) return;
+      const active = document.activeElement;
+      if (active === null || active === document.body || active.closest("carlos-lock") !== null && !this.contains(active)) this.focus({ preventScroll: true });
+    }, 0);
+  };
 
   /** @param {KeyboardEvent} event */
   _key(event) {
@@ -62,9 +79,8 @@ class LockPin extends View.props({ mark: T.string({ defaultValue: "" }) }) {
             <button type="button" class="lock-signin-go" aria-label=${t("lock.signIn.button")} ?disabled=${disabled || digits.length === 0} @click=${() => lock.signIn()}><lc-icon name="arrow-right"></lc-icon></button>
           </div>
           ${input.touch && !input.keyboard ? this._pad(disabled) : nothing}`
-          : html`<button type="button" class="lock-signin-button" @click=${() => lock.signIn()}>${t("lock.signIn.button")}</button>`}
+          : html`<button type="button" class="lock-signin-go alone" aria-label=${t("lock.signIn.button")} @click=${() => lock.signIn()}><lc-icon name="arrow-right"></lc-icon></button>`}
         <div class="lock-pin-error">${lock.pinError.value}</div>
-        <button type="button" class="lock-pin-cancel" @click=${() => lock.cancelPin()}>${t("lock.pin.cancel")}</button>
       </div>
     `;
   }
@@ -82,8 +98,8 @@ class LockPin extends View.props({ mark: T.string({ defaultValue: "" }) }) {
   }
 
   render() {
+    if (system.mode.value === "desktop") return lock.locked.value ? this._desktop() : nothing;
     if (!lock.pinShown.value) return nothing;
-    if (system.mode.value === "desktop") return this._desktop();
     const now = clock.now.value;
     const digits = lock.pinDigits.value;
     const disabled = lock.pinBusy.value || lock.pinWaiting.value;

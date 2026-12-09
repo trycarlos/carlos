@@ -128,8 +128,9 @@
   height: 28px;
 }
 
-/* A desktop's sign-in: a column in the middle of the screen, the person's picture or initial, their
-   name, the PIN's field with its arrow or the Sign in button, Cancel under them. */
+/* A desktop's sign-in, over the package's face, below its hour: the person's picture or initial,
+   their name, the PIN's field with its arrow or the arrow alone. It lets clicks through around
+   itself to the face (its music). */
 :where(html):not([data-size="compact"]) :where(carlos-lock-pin, carlos-lock-pin *).lock-signin {
   position: absolute;
   inset: 0;
@@ -137,28 +138,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 18px;
-  background: var(--carlos-lock-ground);
+  justify-content: flex-start;
+  gap: 14px;
+  padding-top: 52vh;
+  pointer-events: none;
   color: var(--carlos-lock-ink);
   font-family: var(--carlos-lock-font);
 }
 :where(carlos-lock-pin):not(:focus-visible) {
   outline: none;
 }
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin > * {
+  pointer-events: auto;
+}
 :where(carlos-lock-pin, carlos-lock-pin *).lock-signin-face {
   display: grid;
   place-items: center;
-  width: 128px;
-  height: 128px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   background: var(--carlos-lock-ink) center / cover no-repeat;
   color: var(--carlos-lock-ground);
-  font: 200 56px/1 var(--carlos-lock-font);
+  font: 200 44px/1 var(--carlos-lock-font);
 }
 :where(carlos-lock-pin, carlos-lock-pin *).lock-signin-name {
-  margin-bottom: 8px;
-  font: 300 32px/1.1 var(--carlos-lock-font);
+  margin-bottom: 6px;
+  font: 300 26px/1.1 var(--carlos-lock-font);
   letter-spacing: -0.01em;
 }
 :where(carlos-lock-pin, carlos-lock-pin *).lock-signin-field {
@@ -196,20 +201,19 @@
   opacity: 0.4;
   cursor: default;
 }
-:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-button {
-  display: grid;
-  place-items: center;
-  min-width: 160px;
-  min-height: 40px;
-  padding: 0 24px;
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-go lc-icon {
+  width: 22px;
+  height: 22px;
+}
+:where(carlos-lock-pin, carlos-lock-pin *).lock-signin-go.alone {
+  width: 48px;
+  height: 48px;
   border: 2px solid var(--carlos-lock-ink);
   background: transparent;
   color: var(--carlos-lock-ink);
-  font: 600 15px/1 var(--carlos-lock-font);
-  cursor: pointer;
 }
 @media (hover: hover) {
-  :where(carlos-lock-pin, carlos-lock-pin *).lock-signin-button:hover {
+  :where(carlos-lock-pin, carlos-lock-pin *).lock-signin-go.alone:hover {
     background: var(--carlos-lock-ink);
     color: var(--carlos-lock-ground);
   }
@@ -220,7 +224,4 @@
 }
 :where(carlos-lock-pin, carlos-lock-pin *).lock-signin .lock-pin-key {
   height: 56px;
-}
-:where(carlos-lock-pin, carlos-lock-pin *).lock-signin .lock-pin-cancel {
-  cursor: pointer;
 }

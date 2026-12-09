@@ -22,7 +22,7 @@ class Lock extends Controller {
   pinWaiting = signal(false);
   pinWrong = signal(false);
   pinError = signal("");
-  /** Whether the sign-in asks for the PIN: a desktop signs in through it even without one, with a button. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  /** Whether the sign-in asks for the PIN: a desktop signs in on the lock itself, with the PIN's field or an arrow without one. @type {import("@lightstart/light/signals").Signal<boolean>} */
   pinNeeded = signal(true);
   packageShown = signal(false);
   /** The lock dissolving over the home as it opens (styles/lock.css), still locked until it is gone. @type {import("@lightstart/light/signals").Signal<boolean>} */
@@ -77,6 +77,10 @@ class Lock extends Controller {
       this._layer?.();
     });
     if (app.args.string("unlock") === "auto") void this._unlockAfterBoot();
+    const signing = effect(() => {
+      if (this.locked.value && system.mode.value === "desktop") void this.proceed().then((answer) => (this.pinNeeded.value = answer === "pin"));
+    });
+    this.$own(() => signing.dispose());
     return null;
   }
 

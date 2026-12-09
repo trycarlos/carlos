@@ -160,7 +160,7 @@ describe("the lock's host on the demo backend", () => {
     system.setModeChoice("phone");
   });
 
-  it("signs in on a desktop: a Sign in button without a PIN, a field the keyboard types the PIN into with one", async () => {
+  it("signs in on the desktop's lock itself: an arrow without a PIN, a field the keyboard types the PIN into with one", async () => {
     system.setModeChoice("desktop");
     const original = worker.request;
     let required = false;
@@ -172,14 +172,11 @@ describe("the lock's host on the demo backend", () => {
       await opened().settle();
       lock.lock();
       await until(() => lock.packageShown.value);
-      await lock.go();
-      await opened().find(".lock-signin-button");
-      /** @type {HTMLElement} */ (document.querySelector(".lock-signin-button")).click();
+      await opened().find(".lock-signin-go.alone");
+      /** @type {HTMLElement} */ (document.querySelector(".lock-signin-go.alone")).click();
       await until(() => !lock.locked.value, 3000);
       required = true;
       lock.lock();
-      await until(() => lock.packageShown.value);
-      await lock.go();
       await opened().find(".lock-signin-field");
       for (const digit of "2468") type(digit);
       type("Enter");
