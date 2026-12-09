@@ -1,0 +1,4 @@
+[
+  { "scroll": [".music-scroll", 400] },
+  { "click": ".music-album" }
+]

@@ -1,0 +1,32 @@
+{
+  "kind": "light",
+  "id": "music",
+  "name": "Music",
+  "description": "Play the music on this machine.",
+  "icon": {
+    "name": "app-music"
+  },
+  "color": "#d80073",
+  "categories": [
+    "Music"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1060,
+    "height": 760,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "music:read",
+    "media"
+  ],
+  "api": 2,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}

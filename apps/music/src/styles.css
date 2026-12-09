@@ -1,0 +1,439 @@
+@import "../.light/components.css";
+
+/* Music: the collection's covers in a grid with the mini player under it, an album's tracks, and
+   now playing's cover, title, scrubber and controls. Magenta is the app's colour: the play
+   button, the progress and the active control. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background, #0b0e14);
+  color: var(--text-color, #eef0f4);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(app-container) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(music-root) {
+  display: block;
+  height: 100%;
+}
+
+:where(music-collection, music-album, music-now) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.music-app {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas-background, #0b0e14);
+  color: var(--text-color, #eef0f4);
+}
+
+.music-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.music-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px var(--layout-margin, 16px) 0;
+}
+
+.music-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary, #9aa0aa);
+  cursor: pointer;
+}
+
+.music-eyebrow {
+  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  letter-spacing: var(--font-eyebrow-tracking, 0.08em);
+  text-transform: uppercase;
+  color: var(--text-secondary, #9aa0aa);
+}
+
+.music-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: var(--layout-navbar-clear, 0px);
+}
+
+.music-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* The collection: covers in a grid, name and artist under each. */
+.music-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 18px;
+  padding: 12px var(--layout-margin, 16px) 20px;
+}
+
+.music-album {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-album-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  background-color: var(--color-surface, #20242c);
+  background-position: center;
+  background-size: cover;
+  color: var(--text-muted, #6d7480);
+}
+
+.music-album-name {
+  margin-top: 8px;
+  font: var(--font-label, 600 14px/1.2 inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-album-artist {
+  margin-top: 2px;
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.3 inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-album-cover.empty lc-icon,
+.music-cover.empty lc-icon,
+.music-mini-cover.empty lc-icon {
+  width: 48px;
+  height: 48px;
+}
+
+/* The player as a strip at the foot of the collection; a tap goes to now playing. */
+.music-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 auto 20px;
+  padding: 8px var(--layout-margin, 16px);
+  border: 0;
+  background: var(--color-bar, #151920);
+  color: var(--text-color, #eef0f4);
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-mini-cover {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background-color: var(--color-surface, #20242c);
+  background-position: center;
+  background-size: cover;
+  color: var(--text-muted, #6d7480);
+}
+
+.music-mini-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.music-mini-title {
+  font: var(--font-label, 600 14px/1.2 inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-mini-artist {
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.3 inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-mini-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--color-app-music, #d80073);
+}
+
+/* An album: its cover and name, then its tracks. */
+.music-album-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px var(--layout-margin, 16px) 18px;
+  text-align: center;
+}
+
+.music-cover {
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background-color: var(--color-surface, #20242c);
+  background-position: center;
+  background-size: cover;
+  color: var(--text-muted, #6d7480);
+  box-shadow: var(--shadow-3, 0 12px 32px rgba(0, 0, 0, 0.4));
+}
+
+.music-cover.small {
+  width: min(60%, 220px);
+}
+
+.music-album-title {
+  width: 100%;
+  margin-top: 18px;
+  font: 300 30px/1.1 var(--font-family-base, inherit);
+  overflow-wrap: anywhere;
+}
+
+.music-album-by {
+  width: 100%;
+  margin-top: 6px;
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.35 inherit);
+}
+
+.music-tracks {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--layout-margin, 16px) 24px;
+}
+
+.music-track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 var(--music-line, rgba(255, 255, 255, 0.08));
+}
+
+.music-track-index {
+  flex: none;
+  width: 22px;
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.3 inherit);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.music-track-title {
+  flex: 1;
+  min-width: 0;
+  font: var(--font-label, 600 14px/1.2 inherit);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-track-time {
+  flex: none;
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.3 inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Now playing: the cover, the title in the display weight, the artist and year, the bar, the player. */
+.music-now {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px var(--layout-margin, 16px) 32px;
+}
+
+.music-title {
+  width: 100%;
+  margin-top: 22px;
+  font: 300 40px/1.05 var(--font-family-base, inherit);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.music-now .music-eyebrow {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.music-scrub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 22px;
+}
+
+.music-time {
+  flex: none;
+  min-width: 34px;
+  color: var(--text-secondary, #9aa0aa);
+  font: var(--font-caption, 400 13px/1.3 inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+.music-time:last-child {
+  text-align: right;
+}
+
+.music-progress {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface, #20242c);
+  cursor: pointer;
+}
+
+.music-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--color-app-music, #d80073);
+}
+
+.music-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 24px;
+}
+
+.music-control {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary, #9aa0aa);
+  cursor: pointer;
+}
+
+.music-control.on {
+  color: var(--color-app-music, #d80073);
+}
+
+.music-control.primary {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--color-app-music, #d80073);
+  color: var(--color-on-primary, #fff);
+}
+
+.music-control.primary lc-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.music-mini-play lc-icon,
+.music-back lc-icon {
+  width: 20px;
+  height: 20px;
+}
+
+:where(music-collection, music-album, music-now) lc-empty-state {
+  --lc-empty-state-padding: 30px 16px;
+  --lc-empty-state-desc-size: 14px;
+  --lc-empty-state-desc-line-height: 1.45;
+  --lc-empty-state-text-align: center;
+}
+
+/* Compact: the collection is two columns and now playing fills the width. */
+:where(html)[data-size="compact"] .music-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
+}
+
+:where(html)[data-size="compact"] .music-now {
+  padding: 14px var(--layout-margin, 16px) 26px;
+}
+
+:where(html)[data-size="compact"] .music-cover {
+  width: 100%;
+  max-width: none;
+}
+
+:where(html)[data-size="compact"] .music-cover.small {
+  width: min(70%, 240px);
+}
+
+:where(html)[data-size="compact"] .music-title {
+  font-size: 36px;
+}
+
+:where(html)[data-size="compact"] .music-controls {
+  margin-top: 20px;
+}
+
+:where(html)[data-size="compact"] .music-control {
+  width: 48px;
+  height: 48px;
+}
+
+:where(html)[data-size="compact"] .music-control.primary {
+  width: 72px;
+  height: 72px;
+}
