@@ -85,13 +85,13 @@ const shot = (a, w, { h = null, sel = false, label = true } = {}) => {
 };
 const mark = (a, px = 24, g = Math.round(px * 0.55)) => `<span class="mk" style="width:${px}px;height:${px}px;background:${a.color}">${glyph(a.g, g)}</span>`;
 const closeX = (px = 18) => `<span class="x">${icon("x", px)}</span>`;
-const liveLine = (a) => a.asleep ? `${icon("moon", 12)}Asleep · opens again in a moment` : `${a.audio ? '<span class="live-dot"></span>' : ""}${a.live}`;
+const liveLine = (a) => a.asleep ? `${icon("moon", 12)}Asleep` : `${a.audio ? '<span class="live-dot"></span>' : ""}${a.live}`;
 
 // The list.
 const rowOf = (a, { swiped = false, sel = false } = {}) => `<div style="position:relative">${swiped ? '<div class="closing">Close</div>' : ""}<div class="arow${swiped ? " swiped" : ""}${sel ? " sel" : ""}">${mark(a, 40, 22)}<div class="t"><div>${a.name}</div><div class="caption">${liveLine(a)}</div></div><span class="m">${a.asleep ? "" : a.mem + " MB"}</span>${closeX()}</div></div>`;
 const meter = () => `<div class="meter">${awake.map((a) => `<i style="width:${(a.mem / 5600) * 100}%;background:${a.color}"></i>`).join("")}</div>`;
 // Every open app twice: as its window in a row that scrolls sideways, and as a row in the list.
-const listScreen = ({ swiped = null, sheet = "" } = {}) => `<div class="screen">${statusBar()}<div class="bar"><span class="eyebrow"><b>${open.length}</b> open · ${awake.length} awake</span><span class="act">${icon("trash", 16)}Close all</span></div>
+const listScreen = ({ swiped = null, sheet = "" } = {}) => `<div class="screen">${statusBar()}<div class="bar"><span class="eyebrow"><b>${open.length}</b> open</span><span class="act">${icon("trash", 16)}Close all</span></div>
 <div class="strip">${open.map((a, i) => `<div class="sc">${shot(a, 124, { h: 176, sel: i === 0 })}<div class="lbl">${mark(a, 16, 10)}<span>${a.name}</span></div></div>`).join("")}</div>
 <div style="flex:1;overflow:hidden;margin-top:8px">${open.map((a, i) => rowOf(a, { swiped: a.id === swiped, sel: i === 0 })).join("")}</div>
 <div class="foot"><div class="grow"><div class="caption" style="color:var(--text)">${gb(totalMem)} of 5.6 GB in use by apps</div>${meter()}</div></div>${sheet}${navbar()}</div>`;

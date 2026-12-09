@@ -2,12 +2,14 @@
  * @file The switcher controller.
  *
  * - `ordered`: the open apps, the one last in front first.
+ * - `memory`: the machine's memory, for the switcher's foot.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { effect, signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
 import windows from "./windows.js";
+import { backend } from "../lib/backend/index.js";
 
 /**
  * The app switcher's state: whether it is up and the open apps in the order they were last in
@@ -61,6 +63,14 @@ class Switcher extends Controller {
       },
       home: () => void this.close({ home: true }),
     });
+  }
+
+  /**
+   * The machine's memory as the backend reads it, for the switcher's foot; null when it can't say.
+   * @returns {Promise<import("../../../contract.ts").MemoryEvent | null>}
+   */
+  memory() {
+    return backend().call.memory().then((value) => value, () => null);
   }
 
   /** @param {{ to?: string | null, home?: boolean }} [options] */

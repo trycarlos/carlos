@@ -1,7 +1,9 @@
-/* The app switcher (Compact): the running apps' own windows, shrunk into cards in two columns
-   (shell/switcher.js sets their transforms). #switcher is the ground under them and scrolls; the
-   touch layer above them carries each card's head (icon, name, close) and takes the taps and
-   swipes, so nothing reaches the apps inside the cards. */
+/* The app switcher (Compact), a list of what is open (design/switcher, The list): the count and Close
+   all; the open apps' own windows shrunk into a strip of cards that scrolls sideways (shell's
+   attach/switcher.js sets their transforms and clips); the same apps as rows, each with what it is
+   doing now and a close; the memory in use at the foot. #switcher is the ground with the bar, the
+   strip's room, the list and the foot; the touch layer above the windows carries the strip's cards
+   (their picture and name) and takes their taps and swipes, so nothing reaches the apps inside. */
 :where(html)[data-size="compact"] #switcher[hidden],
 :where(body) > .switcher-hits[hidden] {
   display: none;
@@ -13,7 +15,9 @@
   top: var(--carlos-status);
   bottom: 0;
   z-index: 44;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--canvas-background);
 }
 :where(html)[data-size="compact"] body.switching #windows {
@@ -22,18 +26,180 @@
 :where(html)[data-size="compact"] body.switching .fwin.switcher-shown {
   display: grid !important; /* important: the switcher shows a frame the app's own display hides */
   visibility: visible;
-  box-shadow: var(--shadow-3);
-  will-change: transform;
-}
-/* The window in front is not a card: it stays the app's full screen under the switcher, flat as a
-   phone's window and on the page's own layer, so its text draws as it does in the app. */
-:where(html)[data-size="compact"] body.switching .fwin.switcher-shown.focused {
-  box-shadow: none;
-  will-change: auto;
+  will-change: transform, clip-path;
 }
 :where(html)[data-size="compact"] body.switching .fwin.switcher-shown .win-content {
   pointer-events: none;
 }
+
+/* The bar: how many are open (and asleep), and Close all. */
+:where(carlos-switcher, carlos-switcher *).switcher-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 4px 0 var(--layout-margin);
+  flex: none;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-count {
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-close-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text-color);
+  font: var(--font-label);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-close-all lc-icon {
+  width: 16px;
+  height: 16px;
+}
+/* The strip's room in the ground: the windows and the cards sit over it. */
+:where(carlos-switcher, carlos-switcher *).switcher-strip-room {
+  height: 202px;
+  flex: none;
+}
+
+/* The list: one row per open app, in the order of the strip. */
+:where(carlos-switcher, carlos-switcher *).switcher-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 6px;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-wrap {
+  position: relative;
+  overflow: hidden;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-closing {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  background: var(--color-crimson);
+  color: var(--carlos-on-colour);
+  font: var(--font-label);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 4px 0 var(--layout-margin);
+  background: var(--canvas-background);
+  touch-action: pan-y;
+}
+/* The app the switcher came from: Back goes to it. */
+:where(carlos-switcher, carlos-switcher *).switcher-row.selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  background: var(--color-primary);
+}
+:where(carlos-switcher, carlos-switcher *).app-icon.row {
+  --carlos-app-mark-size: 40px;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-text {
+  flex: 1;
+  min-width: 0;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-name {
+  font: var(--font-body);
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-live {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-live span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-live lc-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+/* Something playing: a small square in lime. */
+:where(carlos-switcher, carlos-switcher *).switcher-row-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--color-lime);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  flex: none;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-row-close lc-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The foot: the memory in use, a line of how full it is; above the navigation bar. */
+:where(carlos-switcher, carlos-switcher *).switcher-foot {
+  flex: none;
+  min-height: calc(var(--layout-navbar-clear) + 4px);
+  padding: 10px var(--layout-margin) var(--layout-navbar-clear);
+  background: var(--color-bar);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-foot:empty {
+  background: none;
+}
+:where(carlos-switcher, carlos-switcher *).switcher-memory {
+  font: var(--font-caption);
+  color: var(--text-color);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-meter {
+  height: 4px;
+  margin-top: 7px;
+  background: var(--color-raised);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-meter i {
+  display: block;
+  height: 100%;
+  background: var(--text-secondary);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-meter.short i {
+  background: var(--color-crimson);
+}
+:where(carlos-switcher, carlos-switcher *).switcher-empty {
+  margin: auto;
+  color: var(--text-secondary);
+  font: var(--font-body);
+}
+
+/* The touch layer: the strip scrolls sideways under the finger, the cards over the windows. */
 :where(body) > .switcher-hits {
   position: absolute;
   left: 0;
@@ -44,41 +210,76 @@
   overflow: hidden;
   pointer-events: none;
 }
-:where(body) > .switcher-hits .switcher-card {
+:where(body) > .switcher-hits .switcher-strip {
   position: absolute;
   left: 0;
-  top: 0;
+  right: 0;
+  top: 44px;
+  height: 202px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
   pointer-events: auto;
-  touch-action: none;
 }
-:where(body) > .switcher-hits .switcher-card-head {
+:where(body) > .switcher-hits .switcher-strip::-webkit-scrollbar {
+  display: none;
+}
+:where(body) > .switcher-hits .switcher-strip-track {
+  position: relative;
+  height: 100%;
+}
+:where(body) > .switcher-hits .switcher-card {
+  position: absolute;
+  top: 0;
+  width: 124px;
+  height: 202px;
+  touch-action: pan-x;
+}
+:where(body) > .switcher-hits .switcher-card-picture {
+  position: relative;
+  height: 176px;
+  box-shadow: var(--shadow-2);
+}
+:where(body) > .switcher-hits .switcher-card.selected .switcher-card-picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 3px var(--color-primary);
+}
+/* A window asleep holds nothing to show: the card says so over a dimmed ground. */
+:where(body) > .switcher-hits .switcher-card.asleep .switcher-card-picture {
+  background: color-mix(in srgb, var(--canvas-background) 70%, transparent);
+}
+:where(body) > .switcher-hits .switcher-card-asleep {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-color);
+  font: var(--font-caption);
+}
+:where(body) > .switcher-hits .switcher-card-asleep lc-icon {
+  width: 18px;
+  height: 18px;
+}
+:where(body) > .switcher-hits .switcher-card-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding-left: 2px;
-  font: var(--font-label);
-}
-:where(body) > .switcher-hits .switcher-card-head .app-icon {
-  flex: none;
-  --carlos-app-mark-size: 24px;
-}
-:where(body) > .switcher-hits .switcher-card-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  gap: 6px;
+  height: 26px;
+  font: var(--font-caption);
   color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
 }
-:where(body) > .switcher-hits .switcher-card-close {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  font-size: 20px;
+:where(body) > .switcher-hits .switcher-card-label span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(body) > .switcher-hits .app-icon.tiny {
+  --carlos-app-mark-size: 16px;
 }
