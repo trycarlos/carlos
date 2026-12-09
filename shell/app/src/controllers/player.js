@@ -1,13 +1,15 @@
 /**
- * @file The system's player: the queue of library track ids and where it is, the current track's
- * tags and cover, and one hidden <audio> (attach/audio.js wires it). It follows the `device` store's
- * `track` and `album` rows itself, so any app may play the person's library through the host API's
- * `media.*`; the lock, the home and the tiles read what it shows. A track that cannot load leaves
+ * @file The system's player: the queue of library track ids and where it is, the library's albums
+ * and covers, the current track's tags and cover, and one hidden <audio> (attach/audio.js wires
+ * it). It follows the `device` store's `track` and `album` rows itself, so any app may play the
+ * person's library through the host API's `media.*` and read its covers and scan it through
+ * `music.*`; the lock, the home and the tiles read what it shows. A track that cannot load leaves
  * play() waiting forever, so the audio's error stops the player.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, event, signal } from "@lightstart/light/signals";
+import { act } from "../lib/actions.js";
 import { backend, isNative } from "../lib/backend/index.js";
 import albumModel from "../models/album.js";
 import trackModel from "../models/track.js";
@@ -23,6 +25,13 @@ class Player extends Controller {
   albumRows = /** @type {import("@lightstart/light/model/binder").LiveRows<AlbumRow>} */ (/** @type {unknown} */ (liveRows(this, albumModel, () => ({ order: [{ field: "system", direction: "asc" }, { field: "name", direction: "asc" }, { field: "artist", direction: "asc" }] }))));
   /** @type {import("@lightstart/light/model/binder").LiveRows<TrackRow>} */
   trackRows = /** @type {import("@lightstart/light/model/binder").LiveRows<TrackRow>} */ (/** @type {unknown} */ (liveRows(this, trackModel, () => ({}))));
+  /** Every album with its tracks in track order, for the tile that previews the library. @type {import("@lightstart/light/signals").Computed<import("../../../contract.ts").MusicAlbum[]>} */
+  albums = computed(() => this.albumRows.value.map(({ system: _system, ...album }) => ({
+    ...album,
+    tracks: this._tracksOf(album.id).map(({ album: _album, ...entry }) => entry),
+  })));
+  /** @type {import("@lightstart/light/signals").Signal<Map<string, string>>} */
+  covers = signal(/** @type {Map<string, string>} */ (new Map()));
   hasTrack = signal(false);
   trackId = signal("");
   albumId = signal("");
@@ -49,14 +58,15 @@ class Player extends Controller {
   pressedPlay = event();
   /** @type {Map<string, string>} */
   _trackUrls = new Map();
-  /** @type {Map<string, string>} */
-  _covers = new Map();
 
   constructor() {
     super("player");
   }
 
-  connected() {
+  async connected() {
+    try {
+      await this.scan();
+    } catch {}
     return this.refresh();
   }
 
@@ -118,6 +128,24 @@ class Player extends Controller {
     }
     if (this._queue.length > 0 && this._entry() === null) this._clear();
     else this._publish();
+    const missing = this.albums.value.map((album) => album.id).filter((id) => !this.covers.value.has(id));
+    if (missing.length > 0) await this._loadCovers(missing);
+  }
+
+  /** Scans Music into the models for an app's `music.scan`. @returns {Promise<null>} */
+  async scan() {
+    await act("music.scan", null);
+    return null;
+  }
+
+  /** The backend's covers for an app's `music.covers`. @param {string[]} albumIds @returns {Promise<unknown>} */
+  coverList(albumIds) {
+    return backend().call.musicCovers(albumIds);
+  }
+
+  /** @param {{ id: string }} album @returns {string} */
+  coverOf(album) {
+    return this.covers.value.get(album.id) ?? "";
   }
 
   /**
@@ -295,8 +323,8 @@ class Player extends Controller {
     this.artist.value = entry.album.artist;
     this.album.value = entry.album.name;
     this.year.value = entry.album.year;
-    this.cover.value = this._covers.get(entry.album.id) ?? "";
-    void this._coverFor(entry.album.id);
+    this.cover.value = this.coverOf(entry.album);
+    if (!this.covers.value.has(entry.album.id)) void this._loadCovers([entry.album.id]);
   }
 
   _clear() {
@@ -313,19 +341,20 @@ class Player extends Controller {
     this._publish();
   }
 
-  /** @param {string} albumId @returns {Promise<void>} */
-  async _coverFor(albumId) {
-    if (this._covers.has(albumId)) return;
+  /** @param {string[]} albumIds @returns {Promise<void>} */
+  async _loadCovers(albumIds) {
     try {
-      const list = await backend().call.musicCovers([albumId]);
+      const list = await backend().call.musicCovers(albumIds);
       if (!Array.isArray(list)) return;
+      const next = new Map(this.covers.value);
       for (const entry of list) {
         if (entry === null || typeof entry !== "object") continue;
         if (typeof entry.albumId !== "string" || typeof entry.data !== "string") continue;
-        this._covers.set(entry.albumId, entry.data);
+        next.set(entry.albumId, entry.data);
       }
+      this.covers.value = next;
       const entry = this._entry();
-      if (entry !== null && entry.album.id === albumId) this.cover.value = this._covers.get(albumId) ?? "";
+      if (entry !== null) this.cover.value = next.get(entry.album.id) ?? "";
     } catch (error) {
       await this._log("warn", "player: " + String(error));
     }

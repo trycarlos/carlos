@@ -49,7 +49,6 @@ import lock from "./lock.js";
 import language from "./language.js";
 import lockLook from "./lock-look.js";
 import look from "./look.js";
-import music from "./music.js";
 import player from "./player.js";
 import notifications from "./notifications.js";
 import permissions from "./permissions.js";
@@ -533,7 +532,8 @@ class HostApi extends Controller {
           this._log(session, method, reason);
           throw new Error(reason);
         }
-        void apps.open(id);
+        // A home's music block shows the song that plays, so its tap opens Music at Now playing.
+        void apps.open(id, id === "music" ? "/now" : undefined);
       } else {
         this._log(session, method, "no app " + id);
         throw new Error("carlOS has no app " + id);
@@ -642,8 +642,8 @@ class HostApi extends Controller {
     } else if (method === "media.repeat") {
       player.setRepeat(/** @type {boolean} */ (args[0]));
       value = null;
-    } else if (method === "music.covers") value = await music.coverList(/** @type {string[]} */ (args[0]));
-    else if (method === "music.scan") value = await music.scan();
+    } else if (method === "music.covers") value = await player.coverList(/** @type {string[]} */ (args[0]));
+    else if (method === "music.scan") value = await player.scan();
     else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     this._log(session, method, "");

@@ -2,9 +2,8 @@ import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import T from "@lightstart/light/types";
 import { t } from "@lightstart/i18n";
-import music from "../controllers/music.js";
+import apps from "../controllers/apps.js";
 import player from "../controllers/player.js";
-import start from "../controllers/start.js";
 
 /** @import { HomeTile } from "../lib/home.js" */
 
@@ -33,17 +32,17 @@ class PlayerTile extends View.props({
     this.setAttribute("role", "button");
     this.addEventListener("click", (event) => {
       if (event.target instanceof Element && event.target.closest("button") !== null) return;
-      start.launch("music");
+      void apps.open("music", "/now");
     });
   }
 
   render() {
-    const first = music.albums.value[0];
+    const first = player.albums.value[0];
     const playingTrack = player.hasTrack.value && player.title.value.length > 0;
     const door = !playingTrack && first === undefined;
     const title = playingTrack ? player.title.value : first !== undefined ? first.name : t("home.tile.music");
     const artist = playingTrack ? player.artist.value : first !== undefined ? first.artist : "";
-    const cover = playingTrack ? player.cover.value : first !== undefined ? music.coverOf(first) : "";
+    const cover = playingTrack ? player.cover.value : first !== undefined ? player.coverOf(first) : "";
     const playing = playingTrack && player.playing.value;
     const position = playingTrack ? player.position.value : 0;
     const duration = playingTrack ? player.duration.value : first?.tracks[0]?.duration ?? 0;

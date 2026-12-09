@@ -1,35 +1,6 @@
 /**
- * @file The Music app's pure parts: its two places, how a track's time and an album's year read,
- * and the queue index a step (forward, back or at random) moves to.
+ * @file The player's pure parts: the queue index a step (forward, back or at random) moves to.
  */
-
-/** The app's places, in the order their pivots sit. */
-export const PLACES = Object.freeze([
-  { id: "now" },
-  { id: "collection" },
-]);
-
-/** @param {number} value */
-const pad = (value) => String(value).padStart(2, "0");
-
-/**
- * A length in seconds as `m:ss`; a missing, infinite or negative number reads `0:00`.
- * @param {unknown} seconds
- * @returns {string}
- */
-export const timeText = (seconds) => {
-  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const whole = Math.floor(seconds);
-  const minutes = Math.floor(whole / 60);
-  return String(minutes) + ":" + pad(whole % 60);
-};
-
-/**
- * An album's year as text, or "" when it is not a positive number.
- * @param {unknown} year
- * @returns {string}
- */
-export const yearText = (year) => (typeof year === "number" && year > 0 ? String(year) : "");
 
 /**
  * The queue index a step moves to, wrapping at either end.
