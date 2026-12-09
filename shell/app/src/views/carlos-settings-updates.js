@@ -3,7 +3,7 @@ import { html, nothing } from "@lightstart/light/html";
 import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import updates from "../controllers/updates.js";
-import { otherUpdates, relativeTime, updateNotes, updateVersion } from "../lib/settings.js";
+import { otherUpdates, relativeTime, updateNotes, updatesPhase, updateVersion } from "../lib/settings.js";
 import { actionItem, button, choices, endBox, group, item } from "./carlos-settings-parts.js";
 
 /** @import { Updates } from "../../../contract.ts" */
@@ -64,14 +64,16 @@ class SettingsUpdates extends View {
       return this.heroBlock(t("settings.updates.installingTitle", { version }), t("settings.updates.installingLine"), nothing);
     }
 
-    if (state === "error")
+    const phase = updatesPhase(current);
+
+    if (phase === "error")
       return this.heroBlock(
         t("settings.updates.errorTitle"),
         current.message.length > 0 ? current.message : t("settings.updates.unknownError"),
         button(t("settings.updates.retry"), () => void updates.check(), { primary: true, disabled: updates.busy.value }),
       );
 
-    if (state === "installed") {
+    if (phase === "restart") {
       const version = updateVersion(current.available.length > 0 ? current.available : current.current);
       return this.heroBlock(
         t("settings.updates.readyTitle", { version }),
@@ -80,12 +82,24 @@ class SettingsUpdates extends View {
       );
     }
 
-    if (current.available.length > 0 && current.available !== current.current) {
+    if (phase === "available") {
       const version = updateVersion(current.available);
+      const others = otherUpdates(current.changes).length;
       return this.heroBlock(
         t("settings.updates.availableTitle", { version }),
-        t("settings.updates.availableLine", { version: currentVersion }),
+        others > 0
+          ? t("settings.updates.availableLineWithOthers", { version: currentVersion })
+          : t("settings.updates.availableLine", { version: currentVersion }),
         button(t("settings.updates.install"), () => void updates.install(), { primary: true, disabled: busy }),
+      );
+    }
+
+    if (phase === "system") {
+      const count = otherUpdates(current.changes).length;
+      return this.heroBlock(
+        t("settings.updates.systemAvailableTitle"),
+        t(count === 1 ? "settings.updates.systemAvailableLine" : "settings.updates.systemAvailableLines", { count }),
+        button(t("settings.updates.installUpdates"), () => void updates.install(), { primary: true, disabled: busy }),
       );
     }
 
@@ -128,7 +142,7 @@ class SettingsUpdates extends View {
 
   /** @param {Updates} current @returns {Template | typeof nothing} */
   notes(current) {
-    const available = current.state === "installed" || (current.state === "idle" && current.available.length > 0 && current.available !== current.current);
+    const available = (current.state === "installed" && current.available.length > 0) || (current.state === "idle" && current.available.length > 0 && current.available !== current.current);
     if (!available) return nothing;
     const blocks = updateNotes(updates.notes.value);
     if (blocks.length === 0) return nothing;

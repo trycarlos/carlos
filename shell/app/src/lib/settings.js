@@ -265,6 +265,44 @@ export const carlosPackage = (name) => name === "carlos" || name === "postmarket
 export const otherUpdates = (changes) => changes.filter((change) => !carlosPackage(change.name));
 
 /**
+ * Whether the running session uses a package: a new version of it is only loaded when the session
+ * (or, for the kernel and firmware, the phone) starts again.
+ * @param {string} name
+ * @returns {boolean}
+ */
+export const sessionPackage = (name) =>
+  name === "chromium" || name.startsWith("chromium-") ||
+  name === "mesa" || name.startsWith("mesa-") ||
+  name.startsWith("linux-") || name.includes("firmware");
+
+/**
+ * Whether installing these changes means restarting the session or the phone.
+ * @param {ReadonlyArray<{ name: string }>} [changes]
+ * @returns {boolean}
+ */
+export const restartNeeded = (changes) =>
+  (Array.isArray(changes) ? changes : []).some((change) => sessionPackage(change.name));
+
+/**
+ * Which hero the Updates page shows. An install of only other packages that needs no restart is up
+ * to date; one whose packages the session uses keeps the restart flow. A check's changes with no
+ * carlOS version are the system updates the one install takes.
+ * @param {Updates} updates
+ * @returns {"error" | "checking" | "installing" | "restart" | "available" | "system" | "upToDate"}
+ */
+export const updatesPhase = (updates) => {
+  const changes = Array.isArray(updates.changes) ? updates.changes : [];
+  if (updates.state === "error") return "error";
+  if (updates.state === "checking") return "checking";
+  if (updates.state === "installing") return "installing";
+  if (updates.state === "installed")
+    return updates.available.length > 0 || restartNeeded(changes) ? "restart" : "upToDate";
+  if (updates.available.length > 0 && updates.available !== updates.current) return "available";
+  if (otherUpdates(changes).length > 0) return "system";
+  return "upToDate";
+};
+
+/**
  * @typedef {{ kind: "heading", text: string } | { kind: "list", items: string[] } | { kind: "paragraph", text: string }} UpdateNote
  */
 

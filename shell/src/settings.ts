@@ -205,6 +205,18 @@ const updateChangesOf = (value: unknown): Updates["changes"] => {
   return changes;
 };
 
+/**
+ * Whether the running session uses one of these packages, so installing it needs the session (or,
+ * for the kernel and firmware, the phone) restarted before the new version is loaded.
+ */
+export const needsRestart = (changes: ReadonlyArray<{ name: string }>): boolean =>
+  changes.some((change) => {
+    const name = change.name;
+    return name === "chromium" || name.startsWith("chromium-") ||
+      name === "mesa" || name.startsWith("mesa-") ||
+      name.startsWith("linux-") || name.includes("firmware");
+  });
+
 export class Settings {
   run: Run;
   runAsync: RunAsync;
@@ -468,8 +480,14 @@ export class Settings {
     const current = release["IMAGE_VERSION"] ?? packaged;
     // An answer whose version is the one running is done (an install the restart finished, or a
     // check that offered what is now installed): it is up to date, and Check is offered again.
+    // An install of only other packages writes no version (an image's carlOS has no carlos apk),
+    // or writes the running one: also done, unless a package the session uses waits for a restart.
     const settled = reported.state === "idle" || reported.state === "installed";
-    const done = settled && reported.available.length > 0 && reported.available === current;
+    const sameVersion = reported.available.length > 0 && reported.available === current;
+    const noVersion = reported.state === "installed" && reported.available.length === 0;
+    const finished = settled && (sameVersion || noVersion);
+    const waiting = reported.state === "installed" && needsRestart(reported.changes);
+    const done = finished && !waiting;
     return {
       current,
       available: done ? "" : reported.available,

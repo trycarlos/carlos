@@ -10,7 +10,7 @@ import { models } from "@carlos/models/index.ts";
 import settingModel from "@carlos/models/setting.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { RunResult } from "../host/run.ts";
-import { readBlocking, readScreenSettings, readUpdateRepository, Settings, settingsService, type Run, type RunAsync } from "../src/settings.ts";
+import { readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync } from "../src/settings.ts";
 
 const result = (stdout: string, status = 0, stderr = ""): RunResult => new RunResult(status, stdout, stderr, false);
 
@@ -329,6 +329,54 @@ describe("settings", () => {
       assert.equal(waiting.state, "installed", "a newer version installed waits for the restart");
       assert.equal(waiting.available, "0.3.0-r2");
     });
+  });
+
+  it("offers the other packages when no carlos version is named, and settles an install that needs no restart", async () => {
+    await withRoot(async (root) => {
+      const osRelease = join(root, "os-release");
+      writeFileSync(osRelease, 'ID=carlos\nVERSION_ID="0.3.0"\nCARLOS_PACKAGE="0.3.0-r1"\n');
+      const updateState = join(root, "run", "state.json");
+      const settings = new Settings({ osRelease, updateState, requestsDir: join(root, "requests"), now: () => 1 });
+      const changes = [{ name: "musl", from: "1.2.5-r0", to: "1.2.5-r1" }];
+      write(updateState, JSON.stringify({ state: "idle", available: "", checked: 1, message: "1 update is available.", previous: "", changes }));
+      const checked = settings.updates();
+      assert.equal(checked.state, "idle");
+      assert.equal(checked.available, "", "the other packages have no carlOS version");
+      assert.deepEqual(checked.changes, changes, "they are still offered");
+
+      write(updateState, JSON.stringify({ state: "installed", available: "", checked: 2, message: "Updates installed.", previous: "", changes }));
+      const after = settings.updates();
+      assert.equal(after.state, "idle", "an install with no carlOS version is done");
+      assert.equal(after.available, "");
+      assert.deepEqual(after.changes, [], "and no longer offers the installed changes");
+
+      write(updateState, JSON.stringify({ state: "installed", available: "0.3.0-r1", checked: 2, message: "Updates installed.", previous: "", changes }));
+      const renamed = settings.updates();
+      assert.equal(renamed.state, "idle", "an install writing the running carlOS version is done");
+      assert.deepEqual(renamed.changes, []);
+    });
+  });
+
+  it("keeps the restart flow when a package the session uses was installed", async () => {
+    await withRoot(async (root) => {
+      const osRelease = join(root, "os-release");
+      writeFileSync(osRelease, 'ID=carlos\nVERSION_ID="0.3.0"\nCARLOS_PACKAGE="0.3.0-r1"\n');
+      const updateState = join(root, "run", "state.json");
+      const changes = [{ name: "chromium", from: "130", to: "131" }];
+      write(updateState, JSON.stringify({ state: "installed", available: "", checked: 2, message: "Updates installed.", previous: "", changes }));
+      const settings = new Settings({ osRelease, updateState, requestsDir: join(root, "requests"), now: () => 1 });
+      const after = settings.updates();
+      assert.equal(after.state, "installed", "the session restart is offered");
+      assert.deepEqual(after.changes, changes);
+    });
+  });
+
+  it("knows which packages need a restart", () => {
+    assert.equal(needsRestart([{ name: "musl" }, { name: "carlos" }]), false);
+    assert.equal(needsRestart([{ name: "chromium" }]), true);
+    assert.equal(needsRestart([{ name: "mesa-vulkan" }]), true);
+    assert.equal(needsRestart([{ name: "linux-postmarketos-qcom" }]), true);
+    assert.equal(needsRestart([{ name: "linux-firmware-qcom" }]), true);
   });
 
   it("names carlOS's package repository as the server, and takes a check offering the running version as up to date", async () => {

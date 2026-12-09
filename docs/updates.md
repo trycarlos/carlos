@@ -89,7 +89,10 @@ then `mv`):
 `state` is `idle`, `checking`, `installing`, `installed` or `error`; `available` is the new carlos
 version when there is one; `previous` is the carlos version a rollback would put back (empty when
 there is none); `changes` is what an install would change. `checked` is milliseconds since the
-epoch. A malformed or missing file reads as idle, with no changes and no previous version.
+epoch. A malformed or missing file reads as idle, with no changes and no previous version. An
+`installed` answer with no carlos version (or with the running one) reads as up to date once the
+backend sees it, with `changes` cleared; it stays `installed` only while a package the session uses
+waits for the restart.
 
 ## Rollback
 
@@ -203,9 +206,14 @@ Never put a password or a PIN in a file, a command or a commit.
 
 Settings › Updates shows the current version and server, a Stable / Testing choice, the available
 version's release notes as plain-text paragraphs, the `changes` list ("What would change"), Check,
-Install, and "Go back to `<previous>`" whenever the helper reports a previous version. An
-installed update offers "Restart now". The list's Updates row shows a dot while one is available.
-The words are short: the state line comes from `updatesState` in
+Install, and "Go back to `<previous>`" whenever the helper reports a previous version. When a check
+finds only other packages changed, it offers "System updates available", the count and one "Install
+updates" button; that is the same whole-system `apk upgrade`, and when carlOS itself is also new its
+line says the other updates come with it. An installed update offers "Restart now". After installing
+only other packages with no carlOS version, the state settles to up to date unless a package the
+session uses changed (chromium, mesa, `linux-*`, firmware); then it waits for the existing restart
+flow, and a kernel or firmware change is a reboot (`sessionRestartEnough`). The list's Updates row
+shows a dot while one is available. The words are short: the state line comes from `updatesState` in
 `shell/app/src/lib/settings.js`, with the changes count when no carlos version is named.
 
 ## Tests

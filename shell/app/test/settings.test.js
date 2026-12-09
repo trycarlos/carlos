@@ -13,12 +13,14 @@ import {
   pageAvailable,
   pinError,
   relativeTime,
+  restartNeeded,
   securitySummary,
   shownLine,
   signalShown,
   stateWords,
   summaryFor,
   updateNotes,
+  updatesPhase,
   updateVersion,
   updatesState,
   visiblePages,
@@ -141,6 +143,36 @@ test("carlOS's own packages are folded into its update, the rest listed", () => 
     { name: "linux-postmarketos", from: "6.12", to: "6.13" },
   ];
   assert.deepEqual(otherUpdates(changes).map((change) => change.name), ["musl", "linux-postmarketos"]);
+});
+
+test("a restart is needed only for what the session uses", () => {
+  assert.equal(restartNeeded([{ name: "musl" }, { name: "carlos" }]), false);
+  assert.equal(restartNeeded([{ name: "chromium" }]), true);
+  assert.equal(restartNeeded([{ name: "mesa-vulkan" }]), true);
+  assert.equal(restartNeeded([{ name: "linux-postmarketos-qcom" }]), true);
+  assert.equal(restartNeeded([{ name: "linux-firmware-qcom" }]), true);
+  assert.equal(restartNeeded([{ name: "firmware-qcom" }]), true);
+  assert.equal(restartNeeded([]), false);
+  assert.equal(restartNeeded(undefined), false);
+});
+
+test("the Updates page chooses its hero from the state and the changes", () => {
+  /** @type {import("../../contract.ts").Updates} */
+  const base = { current: "1", available: "", state: "idle", message: "", checked: 0, server: "", channel: "stable", changes: [], previous: "" };
+  /** @param {Partial<import("../../contract.ts").Updates>} patch */
+  const withState = (patch) => ({ ...base, ...patch });
+  const system = [{ name: "musl", from: "1.2.5-r0", to: "1.2.5-r1" }];
+  const session = [{ name: "chromium", from: "1", to: "2" }];
+  assert.equal(updatesPhase(base), "upToDate");
+  assert.equal(updatesPhase(withState({ state: "checking" })), "checking");
+  assert.equal(updatesPhase(withState({ state: "installing" })), "installing");
+  assert.equal(updatesPhase(withState({ state: "error" })), "error");
+  assert.equal(updatesPhase(withState({ available: "2" })), "available");
+  assert.equal(updatesPhase(withState({ changes: system })), "system", "changes with no carlOS version are offered");
+  assert.equal(updatesPhase(withState({ changes: [{ name: "carlos", from: "1", to: "2" }] })), "upToDate", "carlOS's own package is not a system update");
+  assert.equal(updatesPhase(withState({ state: "installed", available: "2" })), "restart");
+  assert.equal(updatesPhase(withState({ state: "installed", changes: session })), "restart", "a session package waits for a restart");
+  assert.equal(updatesPhase(withState({ state: "installed", changes: system })), "upToDate", "only other packages need no restart");
 });
 
 test("release notes become plain blocks without their first title", () => {
