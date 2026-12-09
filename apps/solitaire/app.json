@@ -1,0 +1,41 @@
+{
+  "kind": "light",
+  "id": "solitaire",
+  "name": "Solitaire",
+  "description": "Klondike solitaire: draw one or three and bring every card home.",
+  "icon": {
+    "name": "app-solitaire"
+  },
+  "color": "#e51400",
+  "categories": [
+    "Play"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1100,
+    "height": 760,
+    "minWidth": 720,
+    "minHeight": 520
+  },
+  "adapter": null,
+  "uses": [
+    "games:saves",
+    "tile",
+    "vibrate"
+  ],
+  "api": 3,
+  "version": "1.0.0",
+  "tested": [],
+  "game": {
+    "players": "1",
+    "controls": [
+      "touch",
+      "keyboard"
+    ],
+    "offline": true
+  }
+}

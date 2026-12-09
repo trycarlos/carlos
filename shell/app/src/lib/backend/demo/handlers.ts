@@ -182,6 +182,8 @@ export interface DemoData {
   homes: App[];
   /** The apps carlOS ships: the system Light apps the demo lists as installed. */
   systemApps: App[];
+  /** Apps from the catalogue the demo has installed already, served from the page's build like the system's (Solitaire, to play in a tab). */
+  shippedApps: App[];
 }
 
 /** A prepared set of photos: real files already turned into URLs, or the gradients when null. */
@@ -1022,6 +1024,19 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       updatedAt: at,
     });
   }
+  for (const app of env.data.shippedApps) {
+    if (app.kind !== "light") continue;
+    const at = now() + installed.length;
+    installed.push({
+      ...cloneApp(app),
+      granted: [...new Set(app.uses)].sort(),
+      refused: [],
+      start: true,
+      notifications: app.uses.includes("notifications"),
+      addedAt: at,
+      updatedAt: at,
+    });
+  }
   const storeCatalogue = (): Catalogue => ({
     base: catalogueFile.base,
     apps: catalogueFile.apps.map(cloneApp),
@@ -1061,7 +1076,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("appAdapter", () => Promise.resolve({ css: "", js: "", runAt: "document-idle" })); // The demo carries no adapter code.
   app.handle("appOrigin", (args: unknown[]) => {
     const id = str(args, 0);
-    const system = env.data.systemApps.find((app) => app.id === id && app.kind === "light");
+    const system = [...env.data.systemApps, ...env.data.shippedApps].find((app) => app.id === id && app.kind === "light");
     return Promise.resolve(system === undefined ? "" : "/apps/" + id + "/");
   });
   app.handle("lockLooks", () => Promise.resolve(env.data.locks));
