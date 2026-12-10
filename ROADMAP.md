@@ -13,7 +13,8 @@ the phone. The riskiest unknowns are tried first, before any screen is drawn for
 - [2. Photos](#2-photos)
 - [3. The Store](#3-the-store)
 - [4. Daily use](#4-daily-use)
-- [5. Music, homes and the Workshop](#5-music-homes-and-the-workshop)
+- [5. Music, homes and Runs](#5-music-homes-and-runs)
+- [6. AI](#6-ai)
 - [Order](#order)
 - [What needs the person](#what-needs-the-person)
 
@@ -147,7 +148,7 @@ The designs exist; what's left are decisions about the catalogue and the build:
 - **Speed.** Time from boot to the lock screen, and from unlock to Start; keep the idle CPU low
   (now 0.87%).
 
-## 5. Music, homes and the Workshop
+## 5. Music, homes and Runs
 
 Written 2026-11-27, after Start was redrawn (`design/mobile`, the bands "The shell" and "Made apps").
 The new Start has tiles with nothing behind them yet; this track builds what backs them.
@@ -161,7 +162,40 @@ The new Start has tiles with nothing behind them yet; this track builds what bac
 - **Music.** `~/Music` by album, covers, playback in the page over the loopback, Now playing as
   shared state for Start's tile; a take marks the moment Play is pressed so the video's soundtrack
   starts there (`scripts/video/assemble --music-at play`).
-- **The Workshop**, the assistant that makes and changes apps. It runs `claude -p` (Claude Code,
+- **Runs**, made with the Workshop (track 6) as its first real test (location on the phone
+  untested: a spike first).
+
+## 6. AI
+
+Written 2026-12-10. AI is the umbrella for what understands the person and acts for them:
+Carlos, the assistant, and the models and pieces under it. What can run on the phone does; what
+leaves it goes only to the person's own computer (the Workshop and Suggested), and says so.
+The whole plan, with what was decided and why, is [`docs/ai.md`](docs/ai.md); its boards are
+`design/ai`.
+
+- **Carlos**, asked by holding the mustache (its tap and double tap stay Start and the
+  switcher): past `HOLD_MS` a short vibration, the microphone's dot and a listening sheet; the
+  person speaks while holding, lets go to send, or slides off to cancel. Never listening
+  otherwise: no wake word, so nothing keeps the phone from suspending. The sheet shows what was
+  heard before Carlos acts, and what cannot be undone (a message sent, a call, a deletion) waits
+  for a tap. Behind the lock, only what touches none of the person's data: alarms, timers, music.
+- **Speech to text** on the phone with whisper.cpp, the multilingual models (Portuguese and
+  English), the contacts' names given as its prompt. A spike first: base against small on the
+  phone's A76 cores, timed on short clips in both languages, in `measurements.md`.
+- **The model that operates the phone**, small (about 0.3 to 1B, llama.cpp) and on the phone. It
+  only calls tools, through a schema it cannot break: the shell's actions (`CarlosActions`,
+  `DeviceActions`) and the apps' own, each with its risk; passwords and payments are not tools. A
+  task suite in the demo backend, each task checked on the state it leaves, measures Claude
+  through the same tools first, then stock small models, and only then a fine-tune on Claude's
+  passing runs. A request too big for it goes to the Workshop's host when one is reachable.
+- **Apps' actions**: an `actions` block in an app's record, as a game has `game`: what Carlos may
+  do in the app, each action with its arguments and its risk.
+- **Models as packages**, installed with apk like homes, locks and keyboards, loaded by one
+  service in the backend when asked and unloaded after, within a memory budget measured in
+  `measurements.md`. Settings › AI lists them, sets Carlos's language, shows its history and
+  turns it all off, so a phone without it pays nothing.
+- **Text to speech**, later (Piper).
+- **The Workshop**, where Carlos makes and changes apps. It runs `claude -p` (Claude Code,
   headless, as lightcode does) on a computer the phone can reach, not on the phone:
   - the phone pairs once with a small Workshop host on the laptop or the Mac (on the same network,
     a key exchanged by a code shown on the phone); the Claude login stays on that computer;
@@ -174,9 +208,7 @@ The new Start has tiles with nothing behind them yet; this track builds what bac
   - Ask inside a made app sends the request, what "this" points at (the element's path and a
     picture of it) and the current version;
   - when no host is reachable, Make and Ask say so plainly and offer nothing else.
-- **Runs**, made with the Workshop as its first real test (location on the phone untested: a
-  spike first).
-- **Suggested**, last: the assistant reads messages, tasks and files to offer one thing to do,
+- **Suggested**, last: Carlos reads messages, tasks and files to offer one thing to do,
   each source named. It reuses the Workshop host, so what it reads leaves the phone only for the
   person's own computer; the design says exactly what it read.
 
@@ -191,6 +223,8 @@ The new Start has tiles with nothing behind them yet; this track builds what bac
 6. **Notifications and feedbackd.** Ringing needs them, so with or just before the phone app.
 7. **The Store.** The catalogue repository, then the app and its install path.
 8. **Battery.** Suspend with modem wake-up, measured before and after.
+9. **AI.** The speech-to-text spike, then Carlos's sheet in the demo, the tools and their task
+   suite, and the model on the phone.
 
 Each step ends with the gates (`pnpm -s typecheck`, `pnpm -s test`), the phone shot compared with
 its boards, an install on the phone and a check there. Anything learnt about the hardware goes to
