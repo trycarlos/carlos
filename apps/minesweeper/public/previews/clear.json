@@ -1,0 +1,124 @@
+{
+  "v": 1,
+  "app": "minesweeper",
+  "version": "1.0.0",
+  "seed": 1,
+  "settings": {
+    "level": "beginner",
+    "questions": false
+  },
+  "steps": [
+    {
+      "at": 554,
+      "move": {
+        "type": "reveal",
+        "index": 40
+      }
+    },
+    {
+      "at": 1094,
+      "move": {
+        "type": "reveal",
+        "index": 1
+      }
+    },
+    {
+      "at": 1866,
+      "move": {
+        "type": "reveal",
+        "index": 2
+      }
+    },
+    {
+      "at": 2708,
+      "move": {
+        "type": "reveal",
+        "index": 4
+      }
+    },
+    {
+      "at": 3341,
+      "move": {
+        "type": "reveal",
+        "index": 5
+      }
+    },
+    {
+      "at": 4059,
+      "move": {
+        "type": "reveal",
+        "index": 9
+      }
+    },
+    {
+      "at": 4506,
+      "move": {
+        "type": "reveal",
+        "index": 10
+      }
+    },
+    {
+      "at": 5084,
+      "move": {
+        "type": "reveal",
+        "index": 11
+      }
+    },
+    {
+      "at": 5655,
+      "move": {
+        "type": "reveal",
+        "index": 12
+      }
+    },
+    {
+      "at": 6156,
+      "move": {
+        "type": "reveal",
+        "index": 13
+      }
+    },
+    {
+      "at": 6661,
+      "move": {
+        "type": "reveal",
+        "index": 18
+      }
+    },
+    {
+      "at": 7279,
+      "move": {
+        "type": "reveal",
+        "index": 45
+      }
+    },
+    {
+      "at": 7947,
+      "move": {
+        "type": "reveal",
+        "index": 46
+      }
+    },
+    {
+      "at": 8777,
+      "move": {
+        "type": "reveal",
+        "index": 47
+      }
+    },
+    {
+      "at": 9651,
+      "move": {
+        "type": "reveal",
+        "index": 54
+      }
+    },
+    {
+      "at": 10339,
+      "move": {
+        "type": "reveal",
+        "index": 77
+      }
+    }
+  ]
+}

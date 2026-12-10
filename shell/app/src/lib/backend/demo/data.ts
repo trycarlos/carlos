@@ -60,7 +60,7 @@ const photoSet = async (): Promise<DemoPhotoSet | null> => {
 /** The demo's handlers by their method's name, and the demo itself, over the demo's data. */
 const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<string, Handler>; demo: FakeBackend }> => {
   const emit = options.emit ?? ((): void => undefined);
-    const [tasks, conversations, contacts, calls, files, music, catalogue, mustache, glance, homeMustache, terminal, camera, photos, filesApp, musicApp, solitaire] = await Promise.all([
+    const [tasks, conversations, contacts, calls, files, music, catalogue, mustache, glance, homeMustache, terminal, camera, photos, filesApp, musicApp, solitaire, minesweeper] = await Promise.all([
     json("/demo/tasks.json"),
     json("/demo/conversations.json"),
     json("/demo/contacts.json"),
@@ -77,11 +77,12 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
     packageAt("apps", "files"),
     packageAt("apps", "music"),
     packageAt("apps", "solitaire"),
+    packageAt("apps", "minesweeper"),
   ]);
   const locks = [mustache, glance].filter((entry): entry is DemoData["locks"][number] => entry !== null);
   const homes = [homeMustache].filter((entry): entry is DemoData["homes"][number] => entry !== null);
   const systemApps = [terminal, camera, photos, filesApp, musicApp].filter((entry): entry is App => entry !== null);
-  const shippedApps = [solitaire].filter((entry): entry is App => entry !== null);
+  const shippedApps = [solitaire, minesweeper].filter((entry): entry is App => entry !== null);
   const data = {
     tasks,
     conversations,

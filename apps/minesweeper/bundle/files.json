@@ -1,0 +1,69 @@
+{
+  "version": "1.0.0",
+  "files": [
+    {
+      "path": "404.html",
+      "size": 357
+    },
+    {
+      "path": "_headers",
+      "size": 795
+    },
+    {
+      "path": "chunk-ASRH4ISF.js",
+      "size": 4455
+    },
+    {
+      "path": "daisy-TXHTI5SQ.js",
+      "size": 2931
+    },
+    {
+      "path": "default-LDBT72XO.js",
+      "size": 2866
+    },
+    {
+      "path": "gruvbox-dark-KQETGJI4.js",
+      "size": 4996
+    },
+    {
+      "path": "gruvbox-light-PZQFSRQ3.js",
+      "size": 2203
+    },
+    {
+      "path": "index.html",
+      "size": 357
+    },
+    {
+      "path": "indexeddb-6FDXDM3I.js",
+      "size": 5770
+    },
+    {
+      "path": "module-0-Y2273EFD.js",
+      "size": 211355
+    },
+    {
+      "path": "neobrutalist-NH7X4JL6.js",
+      "size": 2708
+    },
+    {
+      "path": "previews/clear.json",
+      "size": 1769
+    },
+    {
+      "path": "previews/opening.json",
+      "size": 1667
+    },
+    {
+      "path": "robots.txt",
+      "size": 23
+    },
+    {
+      "path": "style-0-2XHOXDRU.css",
+      "size": 11317
+    },
+    {
+      "path": "worker.js",
+      "size": 72057
+    }
+  ]
+}

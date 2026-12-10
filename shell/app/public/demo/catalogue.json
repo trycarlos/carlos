@@ -585,6 +585,57 @@
       "filesHash": ""
     },
     {
+      "id": "minesweeper",
+      "kind": "light",
+      "name": "Minesweeper",
+      "description": "Clear every safe square, flag the mines and keep the clock down.",
+      "icon": {
+        "name": "app-minesweeper"
+      },
+      "color": "#0a7d8c",
+      "categories": [
+        "Play"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 900,
+        "height": 760,
+        "minWidth": 420,
+        "minHeight": 520
+      },
+      "adapter": null,
+      "uses": [
+        "games:saves",
+        "tile",
+        "vibrate"
+      ],
+      "version": "1.0.0",
+      "api": 3,
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "game": {
+        "players": "1",
+        "controls": [
+          "touch",
+          "keyboard"
+        ],
+        "offline": true,
+        "preview": {
+          "replays": [
+            "previews/opening.json",
+            "previews/clear.json"
+          ]
+        }
+      },
+      "filesHash": ""
+    },
+    {
       "id": "telegram",
       "kind": "site",
       "name": "Telegram",
