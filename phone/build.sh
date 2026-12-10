@@ -88,15 +88,23 @@ cp light/packages/light/native/desktop/client.js "$out/share/carlos-shell/light/
 # the bundle the page carries.
 for look in "$out"/share/carlos-shell/web/apps/*/ "$out"/share/carlos-shell/web/locks/*/ "$out"/share/carlos-shell/web/homes/*/ "$out"/share/carlos-shell/web/keyboards/*/; do
   id=$(basename "$look")
+  # Of the apps the page carries only carlOS's own ship as system packages: the others (the games)
+  # are there for the demo in a tab, and a phone installs them from the Store, where they update.
+  case $look in
+    */web/apps/*)
+      node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).system === true ? 0 : 1)' "$look/app.json" || continue
+      ;;
+  esac
   version=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$look/app.json")
   mkdir -p "$out/share/carlos-shell/apps/$id/$version"
   cp -R "$look". "$out/share/carlos-shell/apps/$id/$version/"
   # An app's bundle is served at the root of its own origin: the page's copy (made relative for a tab,
-  # under /apps/<id>/) gets the build's absolute asset paths back, so a deep route loads its scripts.
+  # under /apps/<id>/) gets the build's absolute asset paths back, so a deep route loads its scripts,
+  # and loses the tab's <base> and the script that rewrote its path for one.
   case $look in
     */web/apps/*)
       index="$out/share/carlos-shell/apps/$id/$version/index.html"
-      sed -e 's#href="\./#href="/#g' -e 's#src="\./#src="/#g' "$index" > "$index.tmp" && mv "$index.tmp" "$index"
+      sed -e 's#href="\./#href="/#g' -e 's#src="\./#src="/#g' -e 's#<base href="/apps/[^"]*/"><script>.*</script>##' "$index" > "$index.tmp" && mv "$index.tmp" "$index"
       ;;
   esac
   mv "$out/share/carlos-shell/apps/$id/$version/app.json" "$out/share/carlos-shell/apps/$id/app.json"
