@@ -397,3 +397,32 @@ apk's own total), `rc-status -a` for the services started, `free -m`'s used.
 this phone, which sets no swap size) and the hotspot's and mDNS's helpers went, BusyBox's syslogd and
 klogd came, and the rest are the same. The two memory figures are not comparable (one after a day and
 a half, one at boot); a like-for-like measure is still to take.
+
+## Speech to text on the phone, for Carlos (2026-12-10)
+
+whisper.cpp 1.9.3 (Alpine's package, unpacked unprivileged in the home; its `armv8.2_2` CPU
+backend), `whisper-cli` run once per clip, so every time below includes loading the model, on the
+Redmi Note 9 Pro Max with the shell running. 24 short commands, 12 in Brazilian Portuguese and 12 in
+English (1.5 to 3 s each), spoken by Piper (`pt_BR-faber-medium`, `en_US-lessac-medium`), so the
+accuracy is optimistic: a real voice in a street is harder. The language named (`-l pt`/`-l en`),
+the contacts named in the prompt. Per model and setting a warm-up, then each clip once; the median
+over the 24. Word error rate with number words read as digits; most of what it counts keeps the
+meaning ("pra" heard as "para", "às" as "a"), the real misses being English words inside Portuguese
+("liga o dark glass" as "Ligo That Place") and "Águas de Março". `phone/stt-bench/` reruns it; every
+row is in `measurements/stt-phone-20261210.json`.
+
+| Model | 8 threads | 4 threads | 2 threads on the A76 cores | Memory | WER pt | WER en | Names right |
+|---|---|---|---|---|---|---|---|
+| tiny | 1.5 s | 1.8 s | 1.8 s | 199 MB | 36% | 23% | 5 of 10 |
+| base | 2.8 s | 3.6 s | 4.1 s | 307 MB | 25% | 15% | 8 of 10 |
+| base, q5_1 | 3.9 s | 5.2 s | 6.0 s | 220 MB | 27% | 14% | 8 of 10 |
+| small | 9.7 s | 11.6 s | 13.4 s | 775 MB | 29% | 10% | 9 of 10 |
+| small, q5_1 | 13.9 s | 18.3 s | 21.3 s | 487 MB | 29% | 7% | 9 of 10 |
+
+- base is the one to use: under 3 s from the end of speech to the text, in about 300 MB.
+- The quantized models are slower here, not faster: on these cores the dequantizing costs more
+  than the smaller weights save.
+- Letting Whisper find the language (`-l auto`) took base from 4.1 to 7.1 s on the A76 cores:
+  Carlos names it, from the shell's language.
+- Still to measure: a resident `whisper-server` (Alpine packages it), which loads the model once,
+  and Light's `@lightstart/stt` in the shell's Chromium.
