@@ -55,6 +55,22 @@ test("the token is required", async () => {
   }
 });
 
+test("a page on this computer may call the host, another origin may not", async () => {
+  const { host } = await makeHost();
+  try {
+    const preflight = await fetch(host.url + "/v1/turn", { method: "OPTIONS", headers: { origin: "http://localhost:3000" } });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "http://localhost:3000");
+    assert.match(preflight.headers.get("access-control-allow-headers") ?? "", /authorization/);
+    const local = await fetch(host.url + "/v1/health", { headers: { origin: "http://127.0.0.1:3001", authorization: "Bearer " + TOKEN } });
+    assert.equal(local.headers.get("access-control-allow-origin"), "http://127.0.0.1:3001");
+    const foreign = await fetch(host.url + "/v1/health", { headers: { origin: "https://example.com", authorization: "Bearer " + TOKEN } });
+    assert.equal(foreign.headers.get("access-control-allow-origin"), null);
+  } finally {
+    await host.close();
+  }
+});
+
 test("a turn streams session, text and call, and the result releases it", async () => {
   const { host, fake } = await makeHost();
   try {

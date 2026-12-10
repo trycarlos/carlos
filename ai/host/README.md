@@ -47,6 +47,10 @@ no key. opencode's free default model never answers, so the host names
 Everything is HTTP on `127.0.0.1`, every request with `Authorization: Bearer <token>` (401
 otherwise). Bodies are JSON, at most 1 MB; malformed JSON answers 400 with a message.
 
+A page on this computer (`http://localhost` or `http://127.0.0.1`, any port: the shell's demo in a
+tab) may call the host across origins; it answers their preflight and names them in
+`Access-Control-Allow-Origin`. Any other origin gets no such header, so a browser refuses it.
+
 | Request | Answer |
 |---|---|
 | `GET /v1/health` | `{ ok: true, name: <host name>, agents: ["claude", "opencode"] }` |

@@ -55,6 +55,9 @@ const send = (res: ServerResponse, status: number, value: unknown): void => {
   res.end(body);
 };
 
+/** A page on this computer (the demo in a tab, served by `light serve`) may call the host; no other origin may. */
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
 const fail = (res: ServerResponse, status: number, message: string): void => send(res, status, { ok: false, message });
 
 const readBody = (req: IncomingMessage, res: ServerResponse): Promise<{ value: unknown } | null> =>
@@ -124,6 +127,16 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
   });
 
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    const origin = req.headers.origin;
+    if (typeof origin === "string" && LOCAL_ORIGIN.test(origin)) {
+      res.setHeader("access-control-allow-origin", origin);
+      res.setHeader("vary", "origin");
+    }
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "600" });
+      res.end();
+      return;
+    }
     if (req.headers.authorization !== "Bearer " + options.token) {
       fail(res, 401, "unauthorized");
       return;
