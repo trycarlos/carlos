@@ -19,7 +19,7 @@ export const boardSize = (width, height) => {
   const gap = width < 600 ? 4 : 8;
   const bar = 56;
   const aspect = 1.4;
-  const rows = 2 + 7 * 0.28 + 0.4 / aspect;
+  const rows = 2 + 7 * 0.31 + 0.4 / aspect;
   const fit = fitBoard({ width, height: height - bar, cols: 7, rows, gap, aspect, min: 26, max: 110, pad });
-  return { card: fit.size, cardHeight: fit.height, fanDown: fit.height * 0.15, fanUp: fit.height * 0.28, pad, gap };
+  return { card: fit.size, cardHeight: fit.height, fanDown: fit.height * 0.15, fanUp: fit.height * 0.31, pad, gap };
 };

@@ -25,6 +25,9 @@
   position: relative;
   width: var(--games-card-width);
   height: var(--games-card-height);
+  /* Each card keeps its layers to itself, so a covered card's raised corner never paints over the
+     card lying on it. */
+  isolation: isolate;
   color: var(--games-card-ink);
   font-family: inherit;
   user-select: none;
@@ -69,7 +72,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: calc(var(--games-card-height) * 0.17);
+  font-size: calc(var(--games-card-height) * 0.155);
   font-weight: 600;
   line-height: 0.9;
   z-index: 2;
@@ -82,9 +85,9 @@
 
 :where(games-card) .games-card-corner i {
   font-style: normal;
-  font-size: calc(var(--games-card-height) * 0.13);
+  font-size: calc(var(--games-card-height) * 0.115);
   line-height: 1;
-  margin-top: 0.1em;
+  margin-top: 0.05em;
 }
 
 :where(games-card) .games-card-corner.turn {
