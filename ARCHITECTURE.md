@@ -186,7 +186,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   ones. Start, All apps, Search, the taskbar, the switcher, the desktop Start and the Browser's new
   tab read it; no list of apps or sites is written in a view.
 - **Windows.** A shell app's window is its id, drawing `carlos-app-<id>`; an installed app's is
-  `app:<id>`, drawing `carlos-app-site`. An installed app's window may also sleep
+  `app:<id>`, drawing `carlos-app-site`. On a desktop every window belongs to one of four
+  workspaces (`controllers/windows.js`; only the one in front is drawn, the rest keep their frames
+  hidden), and a workspace may keep tiling itself with an arrangement from `lib/arrange.js`
+  (grid, columns, main and stack), applied when the windows or the area change. An installed app's
+  window may also sleep
   (`controllers/sleep.js`): it stays in the list and the switcher, but its view draws no frame until
   it is in front again, when the frame starts at the route kept from its top-level loads
   (`attach/app-route.js`). The backend's `memory` event puts the least recently used to sleep on

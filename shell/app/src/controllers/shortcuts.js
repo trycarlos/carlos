@@ -34,7 +34,7 @@ class Shortcuts extends Controller {
   index = signal(0);
   /** The open windows in most-recently-used order, minimised ones too. @type {import("@lightstart/light/signals").Computed<Win[]>} */
   targets = computed(() => {
-    const list = windows.list.value;
+    const list = windows.list.value.filter((win) => win.workspace === windows.workspace.value);
     const order = windows.mru.value;
     const ids = [...order.filter((id) => list.some((win) => win.id === id)), ...list.map((win) => win.id).filter((id) => !order.includes(id))];
     return ids.map((id) => list.find((win) => win.id === id)).filter((win) => win !== undefined);
@@ -78,7 +78,12 @@ class Shortcuts extends Controller {
     } else if (name === "restore") this.restoreFocused();
     else if (name === "close-window") this._closeFocused();
     else if (name === "files") desktop.launch("files");
-    else if (/^launch-[1-9]$/.test(name)) launchTaskbar(Number(name.slice(-1)));
+    else if (/^workspace-[1-4]$/.test(name)) windows.switchWorkspace(Number(name.slice(-1)));
+    else if (/^move-to-[1-4]$/.test(name)) windows.moveFocusedTo(Number(name.slice(-1)));
+    else if (name === "workspace-prev") windows.nextWorkspace(-1);
+    else if (name === "workspace-next") windows.nextWorkspace(1);
+    else if (name === "toggle-tiling") windows.cycleTiling();
+    else if (name === "arrange-grid") windows.arrange("grid");
   }
 
   /** @param {KeyboardEvent} event */
@@ -104,6 +109,17 @@ class Shortcuts extends Controller {
       else this.switchNext();
       return;
     }
+    if (event.metaKey && event.ctrlKey && !event.altKey) {
+      if (system.mode.value !== "desktop") return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        windows.nextWorkspace(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        windows.nextWorkspace(1);
+      }
+      return;
+    }
     if (event.metaKey && !event.ctrlKey && !event.altKey) {
       const key = event.key.toLowerCase();
       if (key === "l") {
@@ -111,16 +127,23 @@ class Shortcuts extends Controller {
         lock.lock();
         return;
       }
-      if (system.size.value === "compact") return;
+      if (system.mode.value !== "desktop") return;
       if (key === "d") {
         event.preventDefault();
         this.showDesktop();
       } else if (key === "e") {
         event.preventDefault();
         desktop.launch("files");
-      } else if (/^[1-9]$/.test(key)) {
+      } else if (/^[1-4]$/.test(key)) {
         event.preventDefault();
-        launchTaskbar(Number(key));
+        if (event.shiftKey) windows.moveFocusedTo(Number(key));
+        else windows.switchWorkspace(Number(key));
+      } else if (key === "t") {
+        event.preventDefault();
+        windows.cycleTiling();
+      } else if (key === "g") {
+        event.preventDefault();
+        windows.arrange("grid");
       } else if (key === "arrowleft") {
         event.preventDefault();
         this._snap("left");

@@ -9,10 +9,13 @@ import desktop from "./desktop.js";
 import start from "./start.js";
 
 /** @typedef {{ id: string, name: string, x: number, y: number }} AppMenu */
+/** @typedef {{ x: number, y: number }} ArrangeMenu */
 
 class Taskbar extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<AppMenu | null>} */
   menu = signal(/** @type {AppMenu | null} */ (null));
+  /** The arrange flyout's anchor, or null when it is shut. @type {import("@lightstart/light/signals").Signal<ArrangeMenu | null>} */
+  arrangeMenu = signal(/** @type {ArrangeMenu | null} */ (null));
 
   constructor() {
     super("taskbar");
@@ -25,11 +28,39 @@ class Taskbar extends Controller {
    * @param {number} y
    */
   openMenu(id, name, x, y) {
+    this.arrangeMenu.value = null;
     this.menu.value = { id, name, x, y };
   }
 
   closeMenu() {
     this.menu.value = null;
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  openArrange(x, y) {
+    this.menu.value = null;
+    this.arrangeMenu.value = { x, y };
+  }
+
+  closeArrange() {
+    this.arrangeMenu.value = null;
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  toggleArrange(x, y) {
+    if (this.arrangeMenu.value !== null) this.closeArrange();
+    else this.openArrange(x, y);
+  }
+
+  closeAll() {
+    this.menu.value = null;
+    this.arrangeMenu.value = null;
   }
 
   /** @param {string} value */

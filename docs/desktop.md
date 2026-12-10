@@ -85,10 +85,35 @@ tells the backend (`carlos-shortcut` appends `shortcut NAME` to `carlos-key`), w
 | Super+Up, Super+Down | Maximise; restore, then minimise |
 | Super+D | Show the desktop |
 | Alt+F4 | Close the window |
-| Super+1 to 9 | The taskbar's apps |
+| Super+1 to 4 | Workspaces 1 to 4 |
+| Super+Shift+1 to 4 | Move the window in front to that workspace, without following it |
+| Ctrl+Super+Left, Ctrl+Super+Right | The previous, the next workspace |
+| Super+t | Keep the workspace tiled: off, then on with the last layout |
+| Super+g | Arrange the workspace as a grid |
 | Super+E | Files |
 | Super+A, Super+N | Quick settings; notifications |
 | Super+L | Lock |
+
+## Workspaces and tiling
+
+The desk has four workspaces, the numbers 1 to 4 at the taskbar's left; Hyprland's, for a person
+who knows them. A window opens on the workspace in front and stays there. Clicking a number, its
+wheel or the keys above switches, and a switch slides the new workspace's windows in and hides the
+rest (`display: none` on the frame, so an app keeps its state); a window on another workspace is
+hidden for `app.paused` and for the order sleep puts apps to rest. Opening an app whose window is
+on another workspace switches to it.
+
+The taskbar's arrange button opens a flyout with four arrangements — grid, columns, main and
+stack, cascade —, Maximize all, Minimize all and Restore all, and per workspace a keep-tiling
+choice (off, grid, main and stack, columns) and the gap (none, small, large). Keep tiling re-applies
+the layout when a window opens, closes, minimises, restores or moves, and when the area resizes;
+dragging a tiled window's title bar swaps it with the window it is dropped over. Snapping and
+maximising still win until the next re-tile. The gap is a desktop preference, kept on the device.
+
+The taskbar's app buttons show the current workspace's running windows; the pinned shell apps stay
+where they are, without a running mark while their window is elsewhere. A right-click on an app's
+button moves its window to another workspace.
+
 
 ## Apps on a desktop
 

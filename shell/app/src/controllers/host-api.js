@@ -375,6 +375,7 @@ class HostApi extends Controller {
     const id = windowId(record.id);
     const win = windows.list.value.find((entry) => entry.id === id);
     if (win === undefined || win.minimized || win.asleep === true) return false;
+    if (win.workspace !== windows.workspace.value) return false;
     if (system.mode.value === "phone") return windows.front.value === id;
     return !windows.list.value.some((other) => other.id !== id && !other.minimized && other.maximized && other.z > win.z);
   }

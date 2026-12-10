@@ -59,6 +59,8 @@ const setting = defineModel("setting", {
   lockOn: T.string({ defaultValue: "power-key" }),
   /** What the interface is for: "auto" (the machine's form), "phone" or "desktop". */
   mode: T.string({ defaultValue: "auto" }),
+  /** The gap between tiled windows on a desktop, in pixels (0, 8 or 16). */
+  gap: T.number({ defaultValue: 8 }),
 });
 
 /** The phone's own choices, one row kept on the device. */

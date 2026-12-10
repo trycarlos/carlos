@@ -37,6 +37,77 @@
   height: 28px;
 }
 
+/* The workspaces: the numbers 1 to 4, the one in front lit and underlined in the accent, one with
+   windows marked with a dot, an empty one quieter. The pointer's wheel over them cycles. */
+:where(carlos-taskbar) .workspaces {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0 4px;
+}
+
+:where(carlos-taskbar) .workspace {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font: 600 13px/1 var(--font-family-base);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(carlos-taskbar) .workspace:hover {
+  background: var(--color-hover);
+  color: var(--text-color);
+}
+
+:where(carlos-taskbar) .workspace.has::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transform: translateX(-50%);
+}
+
+:where(carlos-taskbar) .workspace.on {
+  color: var(--text-color);
+}
+
+:where(carlos-taskbar) .workspace.on::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 0;
+  height: 3px;
+  background: var(--color-primary);
+}
+
+:where(carlos-taskbar) .workspace.on.has::after {
+  background: var(--color-primary);
+}
+
+:where(carlos-taskbar) .arrange {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  color: var(--text-color);
+}
+
+:where(carlos-taskbar) .arrange:hover {
+  background: var(--color-hover);
+}
+
+:where(carlos-taskbar) .arrange lc-icon {
+  width: 20px;
+  height: 20px;
+}
+
 :where(carlos-taskbar) .search {
   display: flex;
   align-items: center;

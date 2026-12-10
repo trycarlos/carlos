@@ -25,6 +25,10 @@ class WindowsView extends View {
   _drags = new Map();
   /** @type {Map<string, HTMLElement>} */
   _wired = new Map();
+  /** The workspace drawn last, so a switch can slide. @type {number} */
+  _workspace = 0;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _slide = null;
 
   connected() {
     const compact = () => system.size.value === "compact";
@@ -59,6 +63,7 @@ class WindowsView extends View {
       document.removeEventListener("keyup", keyup);
       this._motion?.dispose();
       this._bars?.dispose();
+      if (this._slide !== null) clearTimeout(this._slide);
       for (const undo of this._drags.values()) undo();
       this._drags.clear();
       this._wired.clear();
@@ -106,6 +111,15 @@ class WindowsView extends View {
         isMaximized: () => windows.list.value.find((entry) => entry.id === id)?.maximized === true,
         onPlace: (rect) => windows.place(id, rect),
         onGrab: (pointer) => windows.grab(id, pointer),
+        onDrop: (pointer) => {
+          if (system.mode.value !== "desktop" || windows.tiling.value === null) return false;
+          const under = document.elementFromPoint(pointer.x, pointer.y);
+          const frame = under instanceof Element ? under.closest(".fwin") : null;
+          const target = frame instanceof HTMLElement ? frame.dataset.app ?? "" : "";
+          if (target.length > 0 && target !== id) windows.swap(id, target);
+          else windows.retile();
+          return true;
+        },
         snap: (pointer) => snapTarget(pointer, windows.area.value),
         onSnapPreview: preview,
         onSnap: (target) => {
@@ -118,6 +132,21 @@ class WindowsView extends View {
 
   updated() {
     this._wireDrags();
+    const workspace = windows.workspace.value;
+    if (workspace !== this._workspace) {
+      const moved = this._workspace !== 0 && system.mode.value === "desktop";
+      this._workspace = workspace;
+      if (moved) {
+        this.classList.remove("workspace-enter");
+        void this.offsetWidth;
+        this.classList.add("workspace-enter");
+        if (this._slide !== null) clearTimeout(this._slide);
+        this._slide = setTimeout(() => {
+          this.classList.remove("workspace-enter");
+          this._slide = null;
+        }, 170);
+      }
+    }
     const front = windows.front.value;
     const record = front === null ? null : apps.appOfWindow(front);
     const root = document.documentElement.style;
@@ -144,7 +173,8 @@ class WindowsView extends View {
     const area = windows.area.value;
     const box = win.maximized ? { x: 0, y: 0, width: area.width, height: area.height } : win;
     const colour = record === null ? "" : record.color.length > 0 ? record.color : "var(--color-surface)";
-    const style = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;z-index:${win.z};${win.minimized ? "display:none" : ""}${record === null ? "" : `--carlos-app-color:${colour};--carlos-app-fg:${textOn(record.color)}`}`;
+    const away = system.mode.value === "desktop" && win.workspace !== windows.workspace.value;
+    const style = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;z-index:${win.z};${win.minimized || away ? "display:none;" : ""}${record === null ? "" : `--carlos-app-color:${colour};--carlos-app-fg:${textOn(record.color)}`}`;
     return html`
       <carlos-window data-app=${win.id} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized} ?resizable=${win.resizable !== false}
         style=${style}

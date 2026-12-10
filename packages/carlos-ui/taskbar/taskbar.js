@@ -25,6 +25,9 @@ export default defineComponent({
   props: {
     slots: /** @type {import("@lightstart/light/types").TypeDefinition<TaskbarSlot[]>} */ (T.array({ defaultValue: [] })),
     startOn: T.boolean({ defaultValue: false }),
+    workspace: T.number({ defaultValue: 1 }),
+    workspaceCount: T.number({ defaultValue: 4 }),
+    workspaceHas: /** @type {import("@lightstart/light/types").TypeDefinition<boolean[]>} */ (T.array({ defaultValue: [] })),
     filter: T.string({ defaultValue: "" }),
     blocked: T.number({ defaultValue: 0 }),
     wifi: T.boolean({ defaultValue: false }),
@@ -38,6 +41,9 @@ export default defineComponent({
   events: {
     start: T.object({}),
     slot: T.object({ id: T.string() }),
+    workspace: T.object({ n: T.number() }),
+    "workspace-shift": T.object({ delta: T.number() }),
+    arrange: T.object({ x: T.number(), y: T.number() }),
     tray: T.object({ section: T.string() }),
     "search-input": T.object({ value: T.string() }),
     "search-key": T.object({ name: T.string(), value: T.string() }),
@@ -65,11 +71,51 @@ export default defineComponent({
     if (input instanceof HTMLInputElement) input.value = "";
   },
 
+  /** @param {KeyboardEvent} event */
+  _searchKey(event) {
+    if (event.key === "Escape") {
+      this.$emit("search-key", { name: "Escape", value: this._inputValue(event) });
+      if (event.currentTarget instanceof HTMLInputElement) event.currentTarget.blur();
+      return;
+    }
+    if (event.key !== "Enter") return;
+    const input = event.currentTarget;
+    this.$emit("search-key", { name: "Enter", value: this._inputValue(event) });
+    if (input instanceof HTMLInputElement) input.value = "";
+  },
+
+  /** @param {Event} event */
+  _arrangeAt(event) {
+    const button = event.currentTarget;
+    const rect = button instanceof HTMLElement ? button.getBoundingClientRect() : null;
+    this.$emit("arrange", { x: rect === null ? 0 : rect.left + rect.width / 2, y: rect === null ? 0 : rect.top });
+  },
+
+  /** @param {WheelEvent} event */
+  _workspaceWheel(event) {
+    if (event.deltaY === 0) return;
+    event.preventDefault();
+    this.$emit("workspace-shift", { delta: event.deltaY > 0 ? 1 : -1 });
+  },
+
   render() {
     return html`
       <button type="button" part="carlos-taskbar-start" class=${"start" + (this.startOn ? " on" : "")} aria-label="Start" data-start="true"
         @click=${(/** @type {Event} */ event) => { event.stopPropagation(); this.$emit("start", {}); }}>
         <lc-icon name="os-nav-mustache"></lc-icon>
+      </button>
+      <div class="workspaces" part="carlos-taskbar-workspaces" @wheel=${(/** @type {WheelEvent} */ event) => this._workspaceWheel(event)}>
+        ${Array.from({ length: this.workspaceCount }, (_, index) => {
+          const n = index + 1;
+          const has = this.workspaceHas[index] === true;
+          return html`<button type="button" part="carlos-taskbar-workspace" class=${"workspace" + (n === this.workspace ? " on" : "") + (has ? " has" : "")}
+            aria-label=${word("desktop.workspace", "Workspace {n}", { n })} title=${word("desktop.workspace", "Workspace {n}", { n })}
+            @click=${() => this.$emit("workspace", { n })}>${n}</button>`;
+        })}
+      </div>
+      <button type="button" part="carlos-taskbar-arrange" class="arrange" aria-label=${word("desktop.arrange", "Arrange windows")} title=${word("desktop.arrange", "Arrange windows")}
+        @click=${(/** @type {Event} */ event) => this._arrangeAt(event)}>
+        <lc-icon name="os-arrange"></lc-icon>
       </button>
       <label class="search" part="carlos-taskbar-search">
         <lc-icon name="os-search"></lc-icon>
@@ -132,6 +178,9 @@ export default defineComponent({
  *
  * @prop {TaskbarSlot[]} slots The pinned and running apps, each `{ id, name, app, open, active, builtin }`.
  * @prop {boolean} startOn Draw Start as open.
+ * @prop {number} workspace The workspace in front, 1-based.
+ * @prop {number} workspaceCount How many workspaces to number.
+ * @prop {boolean[]} workspaceHas Whether each workspace has windows on it.
  * @prop {string} filter The search field's text.
  * @prop {number} blocked The active tab's blocked-request count; zero hides the mark.
  * @prop {boolean} wifi Whether a wireless link is up.
@@ -144,11 +193,17 @@ export default defineComponent({
  *
  * @event start - Start was pressed.
  * @event slot {{ id: string }} An app's slot was pressed.
+ * @event workspace {{ n: number }} A workspace number was pressed.
+ * @event workspace-shift {{ delta: number }} The pointer's wheel turned over the workspace numbers.
+ * @event arrange {{ x: number, y: number }} The arrange button was pressed, at its centre and top.
  * @event tray {{ section: string }} The status icons or the notifications button was pressed.
  * @event search-input {{ value: string }} The search field's text changed.
  * @event search-key {{ name: string, value: string }} Escape or Enter was pressed in the search field.
  *
  * @part carlos-taskbar-start - The Start button.
+ * @part carlos-taskbar-workspaces - The workspace numbers.
+ * @part carlos-taskbar-workspace - One workspace number.
+ * @part carlos-taskbar-arrange - The arrange button.
  * @part carlos-taskbar-search - The search field.
  * @part carlos-taskbar-input - The search field's input.
  * @part carlos-taskbar-slot - One app's slot.

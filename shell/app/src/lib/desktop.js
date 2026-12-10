@@ -10,6 +10,8 @@ import { pad } from "./time.js";
 
 export const MIN_WIDTH = 420;
 export const MIN_HEIGHT = 260;
+/** How many workspaces the desktop has; changing this is the one place to make more or fewer. */
+export const WORKSPACES = 4;
 const VISIBLE_X = 90;
 const VISIBLE_Y = 40;
 

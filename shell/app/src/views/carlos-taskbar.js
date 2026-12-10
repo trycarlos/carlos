@@ -11,7 +11,7 @@ import quick from "../controllers/quick.js";
 import taskbar from "../controllers/taskbar.js";
 import windows from "../controllers/windows.js";
 import apps from "../controllers/apps.js";
-import { clockParts } from "../lib/desktop.js";
+import { clockParts, WORKSPACES } from "../lib/desktop.js";
 
 /** @import { Installed } from "../../../contract.ts" */
 /** @import { ShellApp } from "../slots.js" */
@@ -20,20 +20,29 @@ import { clockParts } from "../lib/desktop.js";
 const TaskbarBase = View.createClass("carlos-taskbar-view", { mixins: [withClickOutside({ events: "pointerdown" })] });
 
 class TaskbarView extends TaskbarBase {
+  /** Render again when a signal it reads changes (the mixin's base turns that off). */
+  static $trackRender = true;
+
   /** @returns {TaskbarSlot[]} */
   slots() {
     const builtins = apps.shell.value.map((app) => this.slotOf(app.id, app.name, app, true));
     const running = apps.installed.value
-      .filter((record) => windows.list.value.some((win) => win.id === apps.windowId(record.id)))
+      .filter((record) => windows.list.value.some((win) => win.id === apps.windowId(record.id) && win.workspace === windows.workspace.value))
       .map((record) => this.slotOf(apps.windowId(record.id), record.name, record, false));
     return [...builtins, ...running];
   }
 
   /** @param {string} id @param {string} name @param {ShellApp | Installed} app @param {boolean} builtin @returns {TaskbarSlot} */
   slotOf(id, name, app, builtin) {
-    const open = windows.list.value.some((win) => win.id === id);
-    const active = open && windows.focused.value === id && !windows.list.value.some((win) => win.id === id && win.minimized);
+    const win = windows.list.value.find((entry) => entry.id === id && entry.workspace === windows.workspace.value);
+    const open = win !== undefined;
+    const active = open && windows.focused.value === id && win.minimized !== true;
     return { id, name, app, open, active, builtin };
+  }
+
+  /** @returns {boolean[]} */
+  workspaceHas() {
+    return Array.from({ length: WORKSPACES }, (_, index) => windows.list.value.some((win) => win.workspace === index + 1));
   }
 
   /** @param {CustomEvent<{ id: string }>} event */
@@ -85,13 +94,36 @@ class TaskbarView extends TaskbarBase {
   }
 
   onClickOutside() {
-    taskbar.closeMenu();
+    taskbar.closeAll();
   }
 
   closeFromMenu() {
     const id = taskbar.menu.value?.id ?? "";
     taskbar.closeMenu();
     if (id.length > 0) windows.close(id);
+  }
+
+  /** @param {number} n */
+  moveFromMenu(n) {
+    const id = taskbar.menu.value?.id ?? "";
+    taskbar.closeMenu();
+    if (id.length > 0) windows.moveToWorkspace(id, n);
+  }
+
+  /** @param {CustomEvent<{ n: number }>} event */
+  onWorkspace(event) {
+    taskbar.closeAll();
+    windows.switchWorkspace(event.detail.n);
+  }
+
+  /** @param {CustomEvent<{ delta: number }>} event */
+  onWorkspaceShift(event) {
+    windows.nextWorkspace(event.detail.delta);
+  }
+
+  /** @param {CustomEvent<{ x: number, y: number }>} event */
+  onArrange(event) {
+    taskbar.toggleArrange(event.detail.x, event.detail.y);
   }
 
   /** @param {CustomEvent<{ value: string }>} event */
@@ -117,9 +149,13 @@ class TaskbarView extends TaskbarBase {
     const when = clockParts(clock.now.value);
     const blocked = browser.activeTab()?.blocked ?? 0;
     const menu = taskbar.menu.value;
+    const ws = windows.workspace.value;
     return html`${html`<carlos-taskbar
       .slots=${this.slots()}
       .startOn=${desktop.shown.value}
+      .workspace=${ws}
+      .workspaceCount=${WORKSPACES}
+      .workspaceHas=${this.workspaceHas()}
       .filter=${desktop.filter.value}
       .blocked=${blocked}
       .wifi=${device.wifi.value}
@@ -131,6 +167,9 @@ class TaskbarView extends TaskbarBase {
       .date=${when.date}
       @start=${() => desktop.toggle()}
       @slot=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.onSlot(event)}
+      @workspace=${(/** @type {CustomEvent<{ n: number }>} */ event) => this.onWorkspace(event)}
+      @workspace-shift=${(/** @type {CustomEvent<{ delta: number }>} */ event) => this.onWorkspaceShift(event)}
+      @arrange=${(/** @type {CustomEvent<{ x: number, y: number }>} */ event) => this.onArrange(event)}
       @tray=${(/** @type {CustomEvent<{ section: string }>} */ event) => this.onTray(event)}
       @contextmenu=${(/** @type {MouseEvent} */ event) => this.onContext(event)}
       @auxclick=${(/** @type {MouseEvent} */ event) => this.onAux(event)}
@@ -139,7 +178,11 @@ class TaskbarView extends TaskbarBase {
     ></carlos-taskbar>`}${menu === null ? nothing : html`<div class="taskbar-menu" style=${"left:" + menu.x + "px;top:" + menu.y + "px"} role="menu">
       <div class="taskbar-menu-name">${menu.name}</div>
       <button type="button" role="menuitem" class="taskbar-menu-item" @click=${() => this.closeFromMenu()}>${t("shell.tray.closeWindow")}</button>
-    </div>`}`;
+      <div class="taskbar-menu-name">${t("shell.desktop.moveToWorkspace")}</div>
+      ${Array.from({ length: WORKSPACES }, (_, index) => index + 1).map((n) => html`
+        <button type="button" role="menuitem" class="taskbar-menu-item" @click=${() => this.moveFromMenu(n)}>${n}</button>
+      `)}
+    </div>`}<carlos-arrange-menu></carlos-arrange-menu>`;
   }
 }
 

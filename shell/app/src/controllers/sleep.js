@@ -65,7 +65,7 @@ class Sleep extends Controller {
    * @param {number} availableMiB
    */
   _step(level, availableMiB) {
-    const oldest = leastRecent(sleepable(windows.list.peek(), windows.front.peek()));
+    const oldest = leastRecent(sleepable(windows.list.peek(), windows.front.peek()), windows.workspace.peek());
     if (oldest === null) return;
     if (this._sleep(oldest.id)) this._log(oldest.id, level, availableMiB);
     if (sleepable(windows.list.peek(), windows.front.peek()).length > 0) this._later();

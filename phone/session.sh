@@ -415,15 +415,21 @@ bindsym --no-repeat Mod4+l exec $shortcut lock
 bindsym --no-repeat Mod4+a exec $shortcut quick
 bindsym --no-repeat Mod4+n exec $shortcut notifications
 bindsym --no-repeat Mod4+e exec $shortcut files
-bindsym --no-repeat Mod4+1 exec $shortcut launch-1
-bindsym --no-repeat Mod4+2 exec $shortcut launch-2
-bindsym --no-repeat Mod4+3 exec $shortcut launch-3
-bindsym --no-repeat Mod4+4 exec $shortcut launch-4
-bindsym --no-repeat Mod4+5 exec $shortcut launch-5
-bindsym --no-repeat Mod4+6 exec $shortcut launch-6
-bindsym --no-repeat Mod4+7 exec $shortcut launch-7
-bindsym --no-repeat Mod4+8 exec $shortcut launch-8
-bindsym --no-repeat Mod4+9 exec $shortcut launch-9
+# The number row is Hyprland's: Super+1..4 switch workspace, Super+Shift+1..4 move the window in
+# front there without following it, and Ctrl+Super+Left/Right cycle. Super+t keeps the current
+# workspace tiled (off, on with the last layout) and Super+g gives it a grid.
+bindsym --no-repeat Mod4+1 exec $shortcut workspace-1
+bindsym --no-repeat Mod4+2 exec $shortcut workspace-2
+bindsym --no-repeat Mod4+3 exec $shortcut workspace-3
+bindsym --no-repeat Mod4+4 exec $shortcut workspace-4
+bindsym --no-repeat Mod4+Shift+1 exec $shortcut move-to-1
+bindsym --no-repeat Mod4+Shift+2 exec $shortcut move-to-2
+bindsym --no-repeat Mod4+Shift+3 exec $shortcut move-to-3
+bindsym --no-repeat Mod4+Shift+4 exec $shortcut move-to-4
+bindsym --no-repeat Ctrl+Mod4+Left exec $shortcut workspace-prev
+bindsym --no-repeat Ctrl+Mod4+Right exec $shortcut workspace-next
+bindsym --no-repeat Mod4+t exec $shortcut toggle-tiling
+bindsym --no-repeat Mod4+g exec $shortcut arrange-grid
 exec "$session_start"
 # Chromium keeps its own password store (basic): with the graphical session up it could reach GNOME's
 # keyring, which asks to be unlocked, and cookies saved under the basic store would no longer read.

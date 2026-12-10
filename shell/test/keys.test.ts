@@ -30,9 +30,11 @@ describe("the session's key file", () => {
   });
 
   it("knows every shortcut the sway bindings name", () => {
-    for (const name of ["switch-next", "switch-prev", "start", "show-desktop", "snap-left", "snap-right", "maximize", "restore", "close-window", "lock", "quick", "notifications", "files"]) {
+    for (const name of ["switch-next", "switch-prev", "start", "show-desktop", "snap-left", "snap-right", "maximize", "restore", "close-window", "lock", "quick", "notifications", "files", "workspace-prev", "workspace-next", "toggle-tiling", "arrange-grid"]) {
       assert.ok(shortcutNames.includes(name), name);
     }
-    for (let n = 1; n <= 9; n += 1) assert.ok(shortcutNames.includes("launch-" + n), "launch-" + n);
+    for (let n = 1; n <= 4; n += 1) assert.ok(shortcutNames.includes("workspace-" + n), "workspace-" + n);
+    for (let n = 1; n <= 4; n += 1) assert.ok(shortcutNames.includes("move-to-" + n), "move-to-" + n);
+    assert.equal(shortcutNames.includes("launch-1"), false, "the app launchers are gone");
   });
 });

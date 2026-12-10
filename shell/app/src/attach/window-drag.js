@@ -20,6 +20,7 @@ import { dragPlace, resizeRect } from "../lib/desktop.js";
  *   onPlace: (rect: { x?: number, y?: number, width?: number, height?: number }) => void,
  *   onMaximize?: () => void,
  *   onGrab?: (pointer: { x: number, y: number }) => { x: number, y: number, width: number, height: number } | null,
+ *   onDrop?: (pointer: { x: number, y: number }) => boolean,
  *   snap?: (pointer: { x: number, y: number }, rect: { x: number, y: number, width: number, height: number }) => SnapTarget,
  *   onSnapPreview?: (target: SnapTarget) => void,
  *   onSnap?: (target: "left" | "right" | "top") => void,
@@ -117,7 +118,10 @@ export const attachWindowDrag = (frame, options) => {
     const size = area();
     /** @type {SnapTarget} */
     let pending = null;
+    /** @type {{ x: number, y: number } | null} */
+    let last = null;
     track(frame, event, (move) => {
+      last = { x: move.clientX, y: move.clientY };
       if (!grabbed) {
         grabbed = true;
         const restored = options.onGrab?.({ x: move.clientX, y: move.clientY }) ?? null;
@@ -140,6 +144,7 @@ export const attachWindowDrag = (frame, options) => {
       const taken = pending;
       pending = null;
       options.onSnapPreview?.(null);
+      if (last !== null && options.onDrop?.(last) === true) return;
       if (taken !== null && taken !== undefined) options.onSnap?.(taken);
     });
   };
