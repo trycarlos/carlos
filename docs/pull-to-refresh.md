@@ -1,6 +1,6 @@
 # Pull to refresh
 
-**Status: proposal, for review (2026-12-10).** Nothing here is built. Pull to refresh for the
+**Status: agreed, not built (2026-12-10).** Nothing here is built. Pull to refresh for the
 Browser first, then for apps, with one gesture and one look everywhere.
 
 ## What exists
@@ -34,7 +34,8 @@ One design for the Browser and every app, in carlOS's language rather than a spi
   and a quiet "Refreshing" replaces the dots.
 - **Always another way**: the gesture is never the only way to refresh. The Browser keeps Reload in
   its menu, and every app that pulls has a Refresh command (on a desktop, F5).
-- **Only touch**: a mouse or touchpad never pulls; a desktop has F5 and the command.
+- **Only touch, only in phone mode**: a mouse or touchpad never pulls, and a desktop has F5 and the
+  command.
 
 ## The Browser
 
@@ -85,7 +86,8 @@ every Light app gets them:
    article, a map, X, a canvas game).
 3. Files, Photos and Music, then the Store and Games.
 
-## Open questions
+## Decided
 
-- Whether pulling should also work on a desktop with a touchscreen, or only in phone mode.
-- Whether a pull in the Browser should be a normal reload or a hard one (bypassing the cache).
+- **Phone mode only** for now: a desktop, touchscreen or not, refreshes with F5 and the command.
+- **A pull in the Browser is a normal reload**, as Chrome on Android does, not one that skips the
+  cache.
