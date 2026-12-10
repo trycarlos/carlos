@@ -1,0 +1,19 @@
+{
+  "name": "carlos-ai-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The AI host: runs Claude Code or opencode on the person's own subscription and relays the phone's tools to it.",
+  "scripts": {
+    "start": "node main.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@lightstart/agents": "link:../../../light/packages/agents",
+    "@lightstart/lib": "link:../../../light/packages/lib"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^6.0.3"
+  }
+}
