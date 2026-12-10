@@ -15,6 +15,7 @@
   "dependencies": {
     "@carlos/ai": "link:../../packages/carlos-ai",
     "@carlos/models": "link:../../packages/carlos-models",
+    "@carlos/pair": "link:../../packages/carlos-pair",
     "@carlos/ui": "link:../../packages/carlos-ui",
     "@lightstart/app": "link:../../../light/packages/app",
     "@lightstart/components": "link:../../../light/packages/components",

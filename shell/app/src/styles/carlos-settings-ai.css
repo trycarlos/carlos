@@ -1,0 +1,75 @@
+/* Settings › AI and its pairing sheet. The shared Settings rows are dressed by settings.css under
+   carlos-app-settings; this adds the page's notes and the pairing sheet's fields, code and words. */
+:where(carlos-settings-ai, carlos-settings-ai *).settings-note,
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-ai, carlos-settings-ai *).settings-ai-note {
+  margin-top: 18px;
+}
+
+/* The pairing sheet: a panel from the bottom, as the other Settings sheets. */
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *) carlos-sheet {
+  --carlos-sheet-z-index: 70;
+  --carlos-sheet-align: flex-end;
+  --carlos-sheet-width: 100%;
+  --carlos-sheet-max-width: 100%;
+  --carlos-sheet-max-height: 100%;
+  --carlos-sheet-margin: 0;
+  --carlos-sheet-padding: 10px 20px calc(var(--layout-navbar-clear) + 16px);
+  --carlos-sheet-grip-display: block;
+  --carlos-sheet-grip-margin: 0 auto 2px;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-sheet-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-sheet-field lc-input {
+  flex: 1;
+  min-width: 0;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-sheet-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *) lc-input.settings-sheet-input {
+  --lc-input-height: 44px;
+  --lc-input-padding-x: 14px;
+  --lc-input-padding-y: 0;
+  --lc-input-font-size: 15px;
+  --lc-input-line-height: 1.45;
+  --lc-input-placeholder-color: currentColor;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  --lc-button-md-height: 44px;
+  --lc-button-md-padding-x: 20px;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-sheet .settings-error {
+  margin: 0;
+}
+
+/* The six digits, large enough to read across a desk. */
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-ai-code {
+  margin: 4px 0;
+  padding: 18px 0;
+  background: var(--color-field);
+  color: var(--text-color);
+  font: 600 44px/1 var(--font-family-base);
+  letter-spacing: 0.18em;
+  text-align: center;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-ai-paired {
+  margin: 0;
+  color: var(--text-color);
+  font: var(--font-body);
+}

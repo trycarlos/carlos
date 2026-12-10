@@ -14,6 +14,9 @@ importers:
       '@carlos/models':
         specifier: link:../../packages/carlos-models
         version: link:../../packages/carlos-models
+      '@carlos/pair':
+        specifier: link:../../packages/carlos-pair
+        version: link:../../packages/carlos-pair
       '@carlos/ui':
         specifier: link:../../packages/carlos-ui
         version: link:../../packages/carlos-ui

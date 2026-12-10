@@ -9,11 +9,13 @@ import { Controller } from "@lightstart/light/controller/class";
 import { effect, signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { READING_NAMES } from "@carlos/models/device.ts";
-import { TOOLS, hostModel, runTool, runTurn, toolNamed } from "@carlos/ai";
+import { TOOLS, hostModel, pairedHostModel, runTool, runTurn, toolNamed } from "@carlos/ai";
 import navigation from "./navigation.js";
 import { act } from "../lib/actions.js";
 
-/** @import { Environment, Model, TurnEvent } from "@carlos/ai" */
+/** @import { Environment, Model, PairedHostModelOptions, TurnEvent } from "@carlos/ai" */
+/** @import { KeyPair } from "@carlos/pair" */
+/** @import { PairingRecord } from "../lib/carlos-keys.js" */
 /** @import { Voice } from "../attach/carlos-voice.js" */
 
 /** @typedef {"idle" | "listening" | "heard" | "working" | "confirm" | "done" | "cancelled" | "error"} Phase */
@@ -22,6 +24,9 @@ import { act } from "../lib/actions.js";
 /** @typedef {{
  *   model?: Model,
  *   makeModel?: (config: Config) => Model,
+ *   makePairedModel?: (options: PairedHostModelOptions) => Model,
+ *   pairing?: () => Promise<PairingRecord | null>,
+ *   phoneKey?: () => Promise<KeyPair>,
  *   env?: Environment,
  *   voice?: Voice | null,
  *   config?: Config,
@@ -32,6 +37,22 @@ import { act } from "../lib/actions.js";
 
 /** The same input, as JSON, for matching a step's running and done events. @param {unknown} a @param {unknown} b @returns {boolean} */
 const sameInput = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** A choice kept on the phone, or "" when there is nowhere to keep it. @param {string} key @returns {string} */
+const stored = (key) => {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/** @param {string} key @param {string} value @returns {void} */
+const store = (key, value) => {
+  try {
+    globalThis.localStorage?.setItem(key, value);
+  } catch {}
+};
 
 class Carlos extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<Phase>} */
@@ -52,11 +73,24 @@ class Carlos extends Controller {
   error = signal("");
   /** Whether the face offers a text field instead of the microphone. @type {import("@lightstart/light/signals").Signal<boolean>} */
   typed = signal(false);
+  /** The paired computer's name, or empty when none is paired. @type {import("@lightstart/light/signals").Signal<string>} */
+  paired = signal("");
+  /** Which agent on the paired computer answers. @type {import("@lightstart/light/signals").Signal<"claude" | "opencode">} */
+  agent = signal(/** @type {"claude" | "opencode"} */ ("claude"));
 
   /** @type {Model | null} */
   _model = null;
   /** @type {((config: Config) => Model) | null} */
   _makeModel = null;
+  /** @type {((options: PairedHostModelOptions) => Model) | null} */
+  _makePairedModel = null;
+  /** @type {(() => Promise<PairingRecord | null>) | null} */
+  _pairingFn = null;
+  /** @type {(() => Promise<KeyPair>) | null} */
+  _phoneKeyFn = null;
+  /** @type {PairingRecord | null} */
+  _pairing = null;
+  _pairingRead = false;
   /** @type {Environment | null} */
   _env = null;
   /** @type {Voice | null} */
@@ -85,6 +119,12 @@ class Carlos extends Controller {
   use(options) {
     if (options.model !== undefined) this._model = options.model;
     if (options.makeModel !== undefined) this._makeModel = options.makeModel;
+    if (options.makePairedModel !== undefined) this._makePairedModel = options.makePairedModel;
+    if (options.pairing !== undefined) {
+      this._pairingFn = options.pairing;
+      this._pairingRead = false;
+    }
+    if (options.phoneKey !== undefined) this._phoneKeyFn = options.phoneKey;
     if (options.env !== undefined) this._env = options.env;
     if (options.voice !== undefined) this._voice = options.voice;
     if (options.config !== undefined) this._config = options.config;
@@ -101,9 +141,53 @@ class Carlos extends Controller {
 
   connected() {
     this.$own(navigation.layer({ priority: 85, back: () => this._back() }));
+    this._loadAgent();
     void this._readArgs();
     void this._followLock();
+    void this.refreshPairing();
     return null;
+  }
+
+  _loadAgent() {
+    const saved = stored("carlos.agent");
+    if (saved === "opencode" || saved === "claude") this.agent.value = saved;
+  }
+
+  /** Choose which agent on the paired computer answers, and keep the choice. @param {string} value @returns {void} */
+  setAgent(value) {
+    const agent = value === "opencode" ? "opencode" : "claude";
+    this.agent.value = agent;
+    store("carlos.agent", agent);
+  }
+
+  /** Read the pairing again, so the pages show the computer now kept. @returns {Promise<PairingRecord | null>} */
+  async refreshPairing() {
+    /** @type {PairingRecord | null} */
+    let record = null;
+    try {
+      record = this._pairingFn !== null ? await this._pairingFn() : await (await import("../lib/carlos-keys.js")).pairedComputer();
+    } catch {
+      record = null;
+    }
+    this._pairing = record ?? null;
+    this._pairingRead = true;
+    this.paired.value = this._pairing?.hostName ?? "";
+    return this._pairing;
+  }
+
+  /** Forget the paired computer. @returns {Promise<void>} */
+  async forgetComputer() {
+    try {
+      if (this._pairingFn === null) await (await import("../lib/carlos-keys.js")).forgetPairing();
+    } catch {}
+    this._pairing = null;
+    this._pairingRead = true;
+    this.paired.value = "";
+  }
+
+  /** @returns {Promise<PairingRecord | null>} */
+  async _currentPairing() {
+    return this._pairingRead ? this._pairing : this.refreshPairing();
   }
 
   /** @returns {boolean} */
@@ -218,16 +302,18 @@ class Carlos extends Controller {
       return;
     }
     if (turn !== this._turn) return;
-    if (config.token.length === 0) {
-      this.phase.value = "error";
-      this.error.value = t("carlos.notSetUp");
-      return;
-    }
     let env;
     let model;
     try {
+      const pairing = await this._currentPairing();
+      if (turn !== this._turn) return;
+      if (pairing === null && config.token.length === 0) {
+        this.phase.value = "error";
+        this.error.value = t("carlos.notSetUp");
+        return;
+      }
       env = this._env ?? (await this._environment());
-      model = this._model ?? (this._makeModel !== null ? this._makeModel(config) : this._hostOnce(config));
+      model = this._model ?? (await this._buildModel(config, pairing));
     } catch (error) {
       this._fail(error, turn);
       return;
@@ -396,6 +482,28 @@ class Carlos extends Controller {
     };
     this._config = config;
     return config;
+  }
+
+  /**
+   * The model for this turn: the paired computer when one is kept, else the v1 host from the args.
+   * @param {Config} config
+   * @param {PairingRecord | null} pairing
+   * @returns {Promise<Model>}
+   */
+  async _buildModel(config, pairing) {
+    if (pairing === null) return this._makeModel !== null ? this._makeModel(config) : this._hostOnce(config);
+    const key = this._phoneKeyFn !== null ? await this._phoneKeyFn() : await (await import("../lib/carlos-keys.js")).phoneKey();
+    /** @type {PairedHostModelOptions} */
+    const options = {
+      url: pairing.url,
+      phoneId: pairing.phoneId,
+      staticKey: key,
+      hostKey: pairing.hostKey,
+      hostName: pairing.hostName,
+      agent: this.agent.value,
+      fetch: (input, init) => fetch(input, init),
+    };
+    return this._makePairedModel !== null ? this._makePairedModel(options) : pairedHostModel(options);
   }
 
   /** @param {Config} config @returns {Model} */

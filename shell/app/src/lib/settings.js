@@ -31,6 +31,7 @@ export const PAGES = Object.freeze([
   { id: "network", name: "Network", icon: "globe", tint: "cobalt", caption: "What this machine is connected to, and how.", view: "carlos-settings-network", order: 1 },
   { id: "display", name: "Display", icon: "gridview", tint: "violet", caption: "The screens and how they are laid out.", view: "carlos-settings-display", order: 2 },
   { id: "region", name: "Language & region", icon: "globe", tint: "cobalt", caption: "The interface's language, the formats of dates and times, and the time zone.", view: "carlos-settings-region", order: 2 },
+  { id: "ai", name: "AI", icon: "nav-mustache", tint: "cobalt", caption: "Carlos, the computer that answers, and what may run behind the lock.", view: "carlos-settings-ai", order: 2 },
   { id: "lock", name: "Lock screen", icon: "lock", tint: "violet", caption: "What the lock screen shows, and its typeface.", view: "carlos-settings-lock", order: 3 },
   { id: "weather", name: "Weather", icon: "sun", tint: "amber", caption: "The place the lock screen and home show the weather for.", view: "carlos-settings-weather", order: 3 },
   { id: "keyboard", name: "Keyboard", icon: "keyboard", tint: "violet", caption: "The keyboard you type with: carlOS's, or a layout of another language.", view: "carlos-settings-keyboard", order: 3 },
