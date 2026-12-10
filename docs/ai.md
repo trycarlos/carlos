@@ -205,7 +205,8 @@ After that, inside the session, `seal`/`open` are the session's Channels (phone'
 - `POST /v2/cancel` `{ session, m: seal("cancel") }` → `{ m: seal(JSON { ok: true }) }`
 - `POST /v2/close` `{ session, m: seal("close") }` → `{ m: seal(JSON { ok: true }) }`
 A message that does not open (wrong key, replayed counter, tampered) answers 400 and changes nothing.
-A session idle for ten minutes is forgotten (the phone starts a new one, transparently).
+A session idle for ten minutes is forgotten, and an unknown session answers 404; the phone then
+starts a new one, once, transparently.
 
 ## A Light package for driving agents
 
