@@ -93,16 +93,21 @@ class Music extends Controller {
 
   async _start() {
     const carlos = await this.host();
-    if (carlos !== null) {
+    if (carlos !== null)
       try {
         this.$own(follow("media.now", this.now, isMediaNow));
       } catch (error) {
         console.warn("[music] could not follow media.now", error);
       }
+    await this.refresh();
+  }
+
+  async refresh() {
+    const carlos = await this.host();
+    if (carlos !== null)
       try {
         await carlos.request("music.scan", []);
       } catch {}
-    }
     await Promise.all([this.albumRows.refresh(), this.trackRows.refresh()]);
     this.loading.value = false;
     await this._loadCovers();

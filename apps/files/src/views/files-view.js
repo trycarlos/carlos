@@ -92,6 +92,13 @@ class FilesView extends View.props({
     else search.querySelector("input")?.focus();
   }
 
+  /** @returns {Promise<void>} */
+  async refresh() {
+    const listing = /** @type {HTMLElement & { refresh?: () => Promise<void> }} */ (this.querySelector("carlos-files-listing"));
+    if (typeof listing?.refresh === "function") await listing.refresh();
+    else await files.refresh();
+  }
+
   /** @returns {number} */
   iconColumns() {
     const tiles = Array.from(this.querySelectorAll(".grid .tile"));
@@ -128,7 +135,7 @@ class FilesView extends View.props({
     if (detail.type === "back") files.goBack();
     else if (detail.type === "forward") files.goForward();
     else if (detail.type === "up") files.goUp();
-    else if (detail.type === "refresh") void files.refresh();
+    else if (detail.type === "refresh") void this.refresh();
     else if (detail.type === "navigate") files.navigateTo(detail.path);
     else if (detail.type === "filter") files.setFilter(detail.value);
   }
@@ -206,7 +213,7 @@ class FilesView extends View.props({
     else if (id === "new-folder") void files.newFolder();
     else if (id === "sort") files.openSort();
     else if (id === "view") files.toggleView();
-    else if (id === "refresh") void files.refresh();
+    else if (id === "refresh") void this.refresh();
     filesState.closeMenu();
   }
 
@@ -216,6 +223,7 @@ class FilesView extends View.props({
     const selection = files.selection.value;
     const target = selection.length === 1 ? selection[0] : undefined;
     if (id === "new-folder") void files.newFolder();
+    else if (id === "refresh") void this.refresh();
     else if (id === "cut") files.cutSelection();
     else if (id === "copy") files.copySelection();
     else if (id === "paste") void files.paste();

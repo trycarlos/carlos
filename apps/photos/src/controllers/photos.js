@@ -56,17 +56,22 @@ class Photos extends Controller {
     });
     return (async () => {
       const carlos = await this.host();
-      if (carlos !== null) {
+      if (carlos !== null)
         try {
           await carlos.ready;
         } catch {}
-        try {
-          await carlos.request("photos.scan", []);
-        } catch {}
-      }
-      await this.rows.refresh();
+      await this.refresh();
       this.ready.value = true;
     })();
+  }
+
+  async refresh() {
+    const carlos = await this.host();
+    if (carlos !== null)
+      try {
+        await carlos.request("photos.scan", []);
+      } catch {}
+    await this.rows.refresh();
   }
 
   /**

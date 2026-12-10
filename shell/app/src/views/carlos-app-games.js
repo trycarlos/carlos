@@ -1,8 +1,12 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import { withPullToRefresh } from "@lightstart/components/mixins/pull-to-refresh.js";
 import games from "../controllers/games.js";
 import windows from "../controllers/windows.js";
+import device from "../controllers/device.js";
+import store from "../controllers/store.js";
+import system from "../controllers/system.js";
 
 const PLACES = Object.freeze([
   { id: "play", labelKey: "games.nav.play", fallback: "Play" },
@@ -15,9 +19,32 @@ const labelOf = (place) => {
   return value === place.labelKey ? place.fallback : value;
 };
 
-class GamesApp extends View {
+const GamesAppBase = View.createClass("carlos-app-games", {
+  mixins: [withPullToRefresh({ enabled: "pullable" })],
+});
+
+class GamesApp extends GamesAppBase {
+  static $trackRender = true;
+  static $methodHooks = true;
+
+  get pullable() {
+    return system.mode.value === "phone";
+  }
+
+  async onRefresh() {
+    await store.refresh();
+  }
+
+  _indicator() {
+    const pull = /** @type {{ pullY: number, refreshing: boolean }} */ (/** @type {unknown} */ (this));
+    return html`<lc-pull-indicator variant="line" .pull=${pull.pullY} ?refreshing=${pull.refreshing}></lc-pull-indicator>`;
+  }
+
   connected() {
     this.$own(windows.onBack("games", () => games.back()));
+    const vibrate = () => { void device.vibrate("tap"); };
+    this.addEventListener("ready", vibrate);
+    this.$own(() => this.removeEventListener("ready", vibrate));
     void games.enter();
     return null;
   }
@@ -39,6 +66,7 @@ class GamesApp extends View {
         </div>
       </aside>
       <main class="games-main">
+        ${this._indicator()}
         <div class="games-head">
           <div class="games-head-left">
             <div class="games-eyebrow">${t("games.eyebrow")}</div>

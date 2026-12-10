@@ -226,6 +226,27 @@ class Files extends Controller {
   }
 
   async refresh() {
+    if (demo) {
+      this.places.value = [...demoPlaces];
+      this.storage.value = demoStorage;
+      await this._load(this.path.value);
+      return;
+    }
+    const carlos = await this.host();
+    if (carlos !== null) {
+      try {
+        const places = await carlos.request("files.places", []);
+        this.places.value = Array.isArray(places) ? /** @type {Place[]} */ (places) : [];
+      } catch {
+        this.places.value = [];
+      }
+      try {
+        const storage = await carlos.request("files.storage", []);
+        this.storage.value = storage !== null && typeof storage === "object" ? /** @type {Storage} */ (storage) : null;
+      } catch {
+        this.storage.value = null;
+      }
+    }
     await this._load(this.path.value);
   }
 

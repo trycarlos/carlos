@@ -6,6 +6,9 @@ export default {
       recentlyAdded: "recently added",
     },
     back: "Back",
+    command: {
+      refresh: "Refresh",
+    },
     empty: {
       loading: "Looking in Music…",
       none: "No music yet. Put albums in the Music folder.",

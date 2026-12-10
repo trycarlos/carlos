@@ -4,6 +4,7 @@ export default {
     title: "photos",
     empty: "No photos yet. The Camera app saves here.",
     command: {
+      refresh: "Refresh",
       info: "Info",
       delete: "Delete",
     },

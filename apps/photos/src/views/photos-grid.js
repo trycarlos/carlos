@@ -9,11 +9,41 @@ import { html } from "@lightstart/light/html";
 import { key } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { navigate } from "@lightstart/app/web";
+import { withPullToRefresh } from "@lightstart/components/mixins/pull-to-refresh.js";
 import photos from "../controllers/photos.js";
 import photosState from "../controllers/photos-state.js";
 import { groupByDay, photoRoute } from "../lib/photos.js";
 
-class PhotosGrid extends View {
+const PhotosGridBase = View.createClass("photos-grid", {
+  mixins: [withPullToRefresh({ enabled: "pullable" })],
+});
+
+class PhotosGrid extends PhotosGridBase {
+  static $trackRender = true;
+  static $methodHooks = true;
+
+  get pullable() {
+    return photos.compact.value;
+  }
+
+  async onRefresh() {
+    await photos.refresh();
+  }
+
+  commandItems() {
+    return [{ id: "refresh", icon: "os-reload", short: t("photos.command.refresh"), long: t("photos.command.refresh") }];
+  }
+
+  _refresh() {
+    const host = /** @type {{ refresh: () => Promise<void> }} */ (/** @type {unknown} */ (this));
+    void host.refresh();
+  }
+
+  _indicator() {
+    const pull = /** @type {{ pullY: number, refreshing: boolean }} */ (/** @type {unknown} */ (this));
+    return html`<lc-pull-indicator variant="line" .pull=${pull.pullY} ?refreshing=${pull.refreshing}></lc-pull-indicator>`;
+  }
+
   /** @type {IntersectionObserver | null} */
   _observer = null;
 
@@ -84,6 +114,7 @@ class PhotosGrid extends View {
         <div class="photos-title">${t("photos.title")}</div>
       </div>
       <div class="photos-scroll" @scroll=${(/** @type {Event} */ event) => this._onScroll(event)}>
+        ${this._indicator()}
         ${rows.length === 0
           ? html`<lc-empty-state description=${t("photos.empty")}></lc-empty-state>`
           : groupByDay(rows).map((group) => {
@@ -103,6 +134,9 @@ class PhotosGrid extends View {
               </section>`);
             })}
       </div>
+      <carlos-command-bar .items=${this.commandItems()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => {
+        if (event.detail.id === "refresh") this._refresh();
+      }}></carlos-command-bar>
     </div>`;
   }
 }

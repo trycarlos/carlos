@@ -6,6 +6,7 @@
  */
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
+import { withPullToRefresh } from "@lightstart/components/mixins/pull-to-refresh.js";
 import { t } from "@lightstart/i18n";
 import music from "../controllers/music.js";
 import musicState from "../controllers/music-state.js";
@@ -14,7 +15,36 @@ import { timeText, yearText } from "../lib/music.js";
 /** @import { MediaNow } from "../lib/music.js" */
 /** @import { Album } from "../lib/music.js" */
 
-class MusicCollection extends View {
+const MusicCollectionBase = View.createClass("music-collection", {
+  mixins: [withPullToRefresh({ enabled: "pullable", scroller: ".music-scroll" })],
+});
+
+class MusicCollection extends MusicCollectionBase {
+  static $trackRender = true;
+  static $methodHooks = true;
+
+  get pullable() {
+    return music.compact.value;
+  }
+
+  async onRefresh() {
+    await music.refresh();
+  }
+
+  _indicator() {
+    const pull = /** @type {{ pullY: number, refreshing: boolean }} */ (/** @type {unknown} */ (this));
+    return html`<lc-pull-indicator variant="line" .pull=${pull.pullY} ?refreshing=${pull.refreshing}></lc-pull-indicator>`;
+  }
+
+  _refresh() {
+    const host = /** @type {{ refresh: () => Promise<void> }} */ (/** @type {unknown} */ (this));
+    void host.refresh();
+  }
+
+  _commands() {
+    return [{ id: "refresh", icon: "os-reload", short: t("music.command.refresh"), long: t("music.command.refresh") }];
+  }
+
   firstUpdated() {
     this._restore();
   }
@@ -138,6 +168,7 @@ class MusicCollection extends View {
       return html`<div class="music-app">
         <div class="music-main">
           <div class="music-scroll" @scroll=${(/** @type {Event} */ event) => this._onScroll(event)}>
+            ${this._indicator()}
             ${now === null ? nothing : this._hero(now)}
             <div class="music-section-title">${t("music.home.recentlyAdded")}</div>
             ${albums.length === 0
@@ -145,6 +176,9 @@ class MusicCollection extends View {
               : this._grid(albums, covers)}
           </div>
           ${now === null ? nothing : this._player(now)}
+          <carlos-command-bar .items=${this._commands()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => {
+            if (event.detail.id === "refresh") this._refresh();
+          }}></carlos-command-bar>
         </div>
       </div>`;
     return html`<div class="music-app">
@@ -153,11 +187,15 @@ class MusicCollection extends View {
           <div class="music-eyebrow">${t("music.eyebrow")}</div>
         </div>
         <div class="music-scroll" @scroll=${(/** @type {Event} */ event) => this._onScroll(event)}>
+          ${this._indicator()}
           ${albums.length === 0
             ? html`<lc-empty-state description=${music.loading.value ? t("music.empty.loading") : t("music.empty.none")}></lc-empty-state>`
             : this._grid(albums, covers)}
           ${now === null ? nothing : this._mini(now)}
         </div>
+        <carlos-command-bar .items=${this._commands()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => {
+          if (event.detail.id === "refresh") this._refresh();
+        }}></carlos-command-bar>
       </div>
     </div>`;
   }

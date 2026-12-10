@@ -34,6 +34,7 @@ class FilesCommands extends View.props({
       { id: "delete-selected", icon: "os-x", short: t("files.commands.delete"), long: t("files.commands.delete"), disabled: none },
       { id: "sort", icon: "arrow-up-down", short: t("files.commands.sort"), long: t("files.commands.sort") },
       { id: "view", icon: this.view === "icons" ? "os-list" : "os-gridview", short: t("files.commands.view"), long: t("files.commands.view") },
+      { id: "refresh", icon: "os-reload", short: t("files.address.refresh"), long: t("files.address.refresh") },
     ];
   }
 
@@ -53,6 +54,7 @@ class FilesCommands extends View.props({
     if (this.selected === null)
       return [
         { id: "new-folder", icon: "os-plus", short: t("files.commands.newFolder"), long: t("files.commands.newFolder") },
+        { id: "refresh", icon: "os-reload", short: t("files.address.refresh"), long: t("files.address.refresh") },
         { id: "search", icon: "os-search", short: t("files.commands.search"), long: t("files.commands.search") },
         { id: "sort", icon: "os-list", short: t("files.commands.sort"), long: t("files.commands.sort") },
         { id: "select", icon: "os-gridview", short: t("files.commands.select"), long: t("files.commands.select") },

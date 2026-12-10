@@ -6,6 +6,9 @@ export default {
       recentlyAdded: "adicionados recentemente",
     },
     back: "Voltar",
+    command: {
+      refresh: "Atualizar",
+    },
     empty: {
       loading: "Procurando em Música…",
       none: "Nenhuma música ainda. Coloque álbuns na pasta Música.",

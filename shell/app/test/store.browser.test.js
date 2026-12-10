@@ -105,4 +105,37 @@ describe("the Store on the demo backend", () => {
     await opened().shows("Excalidraw", { timeout: 5000 });
     assert.deepEqual(store.catalogue.value?.apps.map((app) => app.id).includes("excalidraw"), true);
   });
+
+  it("refreshes the catalogue on a pull from the top of the phone's Store", async () => {
+    system.width.value = 390;
+    store.setPlace("discover");
+    windows.open("store");
+    await waitFor(() => store.catalogue.value !== null);
+    await opened().settle();
+    const page = await opened().find("carlos-app-store .store-page");
+    const original = store.refresh;
+    let calls = 0;
+    store.refresh = async () => { calls += 1; };
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    /** @param {string} type @param {number} y */
+    const touch = (type, y) => {
+      const spot = new Touch({ identifier: 1, target: page, clientX: 0, clientY: y });
+      const list = type === "touchend" || type === "touchcancel" ? [] : [spot];
+      page.dispatchEvent(new TouchEvent(type, {
+        touches: list, targetTouches: list, changedTouches: [spot],
+        bubbles: true, composed: true, cancelable: true,
+      }));
+    };
+    try {
+      page.scrollTop = 0;
+      touch("touchstart", 0);
+      touch("touchmove", 220);
+      await frame();
+      touch("touchend", 220);
+      await waitFor(() => calls === 1);
+      assert.equal(calls, 1, "the pull refreshed the catalogue once");
+    } finally {
+      store.refresh = original;
+    }
+  });
 });

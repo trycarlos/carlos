@@ -1,13 +1,39 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import { withPullToRefresh } from "@lightstart/components/mixins/pull-to-refresh.js";
 import store from "../controllers/store.js";
 import windows from "../controllers/windows.js";
+import device from "../controllers/device.js";
+import system from "../controllers/system.js";
 import { STORE_PLACES, shelves } from "../lib/store.js";
 
-class StoreApp extends View {
+const StoreAppBase = View.createClass("carlos-app-store", {
+  mixins: [withPullToRefresh({ enabled: "pullable" })],
+});
+
+class StoreApp extends StoreAppBase {
+  static $trackRender = true;
+  static $methodHooks = true;
+
+  get pullable() {
+    return system.mode.value === "phone";
+  }
+
+  async onRefresh() {
+    await store.refresh();
+  }
+
+  _indicator() {
+    const pull = /** @type {{ pullY: number, refreshing: boolean }} */ (/** @type {unknown} */ (this));
+    return html`<lc-pull-indicator variant="line" .pull=${pull.pullY} ?refreshing=${pull.refreshing}></lc-pull-indicator>`;
+  }
+
   connected() {
     this.$own(windows.onBack("store", () => store.back()));
+    const vibrate = () => { void device.vibrate("tap"); };
+    this.addEventListener("ready", vibrate);
+    this.$own(() => this.removeEventListener("ready", vibrate));
     void store.enter();
   }
 
@@ -38,6 +64,7 @@ class StoreApp extends View {
         </div>
       </aside>
       <main class="store-main">
+        ${this._indicator()}
         ${app === null ? html`
           <div class="store-head">
             <div class="store-head-left">

@@ -6,6 +6,8 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import { withPullToRefresh } from "@lightstart/components/mixins/pull-to-refresh.js";
+import files from "../controllers/files.js";
 
 /** @import { Entry } from "../../../../shell/contract.ts" */
 /** @import { SortKey } from "../lib/files.js" */
@@ -13,7 +15,7 @@ import { t } from "@lightstart/i18n";
 
 /** @typedef {{ type: "click" | "open" | "enter" | "select" | "rename" | "rename-cancel", entry: Entry, ctrl?: boolean, meta?: boolean, shift?: boolean, name?: string } | { type: "menu", entry?: Entry, x: number, y: number } | { type: "clear" } | { type: "sort", key: SortKey } | { type: "scroll", top: number }} ListingEvent */
 
-class FilesListing extends View.props({
+const ListingProps = View.props({
   entries: /** @type {import("@lightstart/light/types").TypeDefinition<Entry[]>} */ (T.array({ defaultValue: [] })),
   compact: T.boolean({ defaultValue: false }),
   selectMode: T.boolean({ defaultValue: false }),
@@ -25,7 +27,25 @@ class FilesListing extends View.props({
   sortKey: T.string({ defaultValue: "name" }),
   sortAscending: T.boolean({ defaultValue: true }),
   renaming: T.string({ defaultValue: "" }),
-}) {
+});
+
+const FilesListingBase = /** @type {typeof ListingProps} */ (View.createClass("carlos-files-listing", {
+  mixins: [withPullToRefresh({ enabled: "compact", scroller: ".rows" })],
+}, ListingProps));
+
+class FilesListing extends FilesListingBase {
+  static $trackRender = true;
+  static $methodHooks = true;
+
+  async onRefresh() {
+    await files.refresh();
+  }
+
+  _indicator() {
+    const pull = /** @type {{ pullY: number, refreshing: boolean }} */ (/** @type {unknown} */ (this));
+    return html`<lc-pull-indicator variant="line" .pull=${pull.pullY} ?refreshing=${pull.refreshing}></lc-pull-indicator>`;
+  }
+
   /**
    * @param {Entry} entry
    * @param {RowEvent} detail
@@ -62,6 +82,7 @@ class FilesListing extends View.props({
         if (event.currentTarget instanceof HTMLElement) this.$emit("carlos-files-listing", { type: "scroll", top: event.currentTarget.scrollTop });
       }} @click=${(/** @type {MouseEvent} */ event) => this._background(event)}
         @contextmenu=${(/** @type {MouseEvent} */ event) => this._backgroundMenu(event)}>
+        ${this._indicator()}
         ${this.entries.map((entry) => key(entry.name, html`<carlos-files-row .entry=${entry} .selected=${this._selected(entry)}
           .compact=${this.compact} .selectMode=${this.selectMode} .renaming=${this.renaming === entry.name}
           @carlos-files-row=${(/** @type {CustomEvent<RowEvent>} */ event) => this._row(entry, event.detail)}></carlos-files-row>`))}
@@ -76,6 +97,7 @@ class FilesListing extends View.props({
         if (event.currentTarget instanceof HTMLElement) this.$emit("carlos-files-listing", { type: "scroll", top: event.currentTarget.scrollTop });
       }} @click=${(/** @type {MouseEvent} */ event) => this._background(event)}
         @contextmenu=${(/** @type {MouseEvent} */ event) => this._backgroundMenu(event)}>
+        ${this._indicator()}
         <div class="grid">
           ${this.entries.map((entry) => key(entry.name, html`<carlos-files-tile .entry=${entry} .selected=${this._selected(entry)} .renaming=${this.renaming === entry.name}
             @carlos-files-tile=${(/** @type {CustomEvent<RowEvent>} */ event) => this._row(entry, event.detail)}></carlos-files-tile>`))}

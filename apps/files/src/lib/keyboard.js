@@ -6,7 +6,7 @@
 
 import { filesState } from "../controllers/files-state.js";
 
-/** @typedef {{ focusSearch: () => void, iconColumns: () => number }} KeyView */
+/** @typedef {{ focusSearch: () => void, iconColumns: () => number, refresh: () => Promise<void> }} KeyView */
 
 /**
  * @param {EventTarget | null} target
@@ -76,7 +76,7 @@ export const handleKey = (files, view, event) => {
   }
   if (event.key === "F5") {
     event.preventDefault();
-    void files.refresh();
+    void view.refresh();
     return true;
   }
   if (event.key === "Backspace" || (event.altKey && event.key === "ArrowLeft")) {
