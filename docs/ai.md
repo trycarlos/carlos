@@ -155,8 +155,10 @@ host, checked against Noise's published test vectors.
 - **Pairing, once:** Settings › AI › Pair a computer; the person types the address the host printed
   (`carlos-ai-host pair` prints it and waits). The phone and the host run Noise XX
   (`Noise_XX_25519_AESGCM_SHA256`), each learning the other's static public key, and both show a
-  six-digit code taken from the handshake's hash. The person types the phone's code on the computer;
-  a code that does not match ends the pairing, which is what defeats a machine in the middle. Then
+  six-digit code taken from the handshake's hash and two nonces, the host committing to its own
+  before it sees the phone's (the handshake's hash alone would let a machine in the middle try a
+  million last messages until the codes matched; `packages/carlos-pair/README.md`). The person
+  types the phone's code on the computer; a code that does not match ends the pairing. Then
   the phone keeps the host's key and address, the host the phone's key and name
   (`~/.config/carlos-ai-host/phones.json`), and either side can forget the other.
 - **Every conversation after:** Noise KK (`Noise_KK_25519_AESGCM_SHA256`, both keys known), one round
