@@ -23,6 +23,8 @@ export default {
     controller: "controller",
   },
   facts: {
+    winnable: "Every deal can be won",
+    noGuess: "No guessing",
     offline: "Works offline",
     online: "Online",
   },

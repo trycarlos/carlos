@@ -80,7 +80,7 @@ describe("Games in its own window, on the demo backend", () => {
     await opened().settle();
     await until(() => document.querySelectorAll('.fwin[data-app="games"] .games-preview-view').length === 1);
     assert.equal(games.preview.value, "solitaire");
-    games.setPreview(null);
+    games.setPlace("play");
     await opened().settle();
     await until(() => document.querySelectorAll('.fwin[data-app="games"] .games-preview-view').length === 0);
   });

@@ -327,13 +327,13 @@
     {
       "id": "keyboard-abnt2",
       "kind": "keyboard",
-      "name": "Português (ABNT2)",
-      "description": "The Brazilian layout: ç on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard.",
+      "name": "Portugu\u00eas (ABNT2)",
+      "description": "The Brazilian layout: \u00e7 on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard.",
       "icon": {
         "name": "",
         "url": "",
         "file": "",
-        "text": "Ç",
+        "text": "\u00c7",
         "ink": false
       },
       "color": "",
@@ -562,7 +562,7 @@
         "tile",
         "vibrate"
       ],
-      "version": "1.1.0",
+      "version": "1.4.0",
       "api": 3,
       "lock": null,
       "home": null,
@@ -580,7 +580,8 @@
             "previews/opening.json",
             "previews/finish.json"
           ]
-        }
+        },
+        "fair": "winnable"
       },
       "filesHash": ""
     },
@@ -613,7 +614,7 @@
         "tile",
         "vibrate"
       ],
-      "version": "1.0.0",
+      "version": "1.2.0",
       "api": 3,
       "lock": null,
       "home": null,
@@ -631,7 +632,8 @@
             "previews/opening.json",
             "previews/clear.json"
           ]
-        }
+        },
+        "fair": "no-guess"
       },
       "filesHash": ""
     },

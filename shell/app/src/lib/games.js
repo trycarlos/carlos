@@ -71,11 +71,17 @@ export const factsOf = (game) => {
   const controls = controlsLabels(game.controls);
   const offline = t("games.facts.offline");
   const online = t("games.facts.online");
+  const winnable = t("games.facts.winnable");
+  const noGuess = t("games.facts.noGuess");
+  let fairness = "";
+  if (game.fair === "winnable") fairness = winnable === "games.facts.winnable" ? "Every deal can be won" : winnable;
+  else if (game.fair === "no-guess") fairness = noGuess === "games.facts.noGuess" ? "No guessing" : noGuess;
   const size = /** @type {{ size?: unknown }} */ (game).size;
   return [
     playersLabel(game.players),
     controls.length === 0 ? "" : controls.join(" · "),
     game.offline ? (offline === "games.facts.offline" ? "Works offline" : offline) : online === "games.facts.online" ? "Online" : online,
+    fairness,
     typeof size === "string" && size.length > 0 ? size : "",
   ].filter((part) => part.length > 0);
 };

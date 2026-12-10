@@ -37,6 +37,7 @@ const solitaire = app({
     players: "1",
     controls: ["touch", "keyboard"],
     offline: true,
+    fair: "winnable",
     preview: { replays: ["previews/opening.json", "previews/finish.json"] },
   },
 });
@@ -55,7 +56,15 @@ test("a game's first replay and facts read as its card needs", () => {
   assert.equal(playersLabel("2-4"), "2–4 players");
   const game = solitaire.game;
   assert.ok(game !== undefined);
-  assert.deepEqual(factsOf(game), ["1 player", "touch · keyboard", "Works offline"]);
+  assert.deepEqual(factsOf(game), ["1 player", "touch · keyboard", "Works offline", "Every deal can be won"]);
+});
+
+test("a game says its deals are fair", () => {
+  const winnable = solitaire.game;
+  assert.ok(winnable !== undefined);
+  assert.ok(factsOf({ ...winnable, fair: "winnable" }).includes("Every deal can be won"));
+  assert.ok(factsOf({ ...winnable, fair: "no-guess" }).includes("No guessing"));
+  assert.deepEqual(factsOf({ ...winnable, fair: undefined }), ["1 player", "touch · keyboard", "Works offline"]);
 });
 
 test("matching in Games finds games only", () => {

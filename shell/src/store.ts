@@ -326,10 +326,12 @@ const gameOf = (value: unknown): Game | null => {
     }
     preview = { replays };
   }
+  const fair = textOf(item["fair"]);
   return {
     players: players as Game["players"],
     controls: controls as Game["controls"],
     offline: item["offline"],
+    ...(fair === "winnable" || fair === "no-guess" ? { fair } : {}),
     ...(preview === undefined ? {} : { preview }),
   };
 };

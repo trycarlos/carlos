@@ -23,6 +23,8 @@ export default {
     controller: "controle",
   },
   facts: {
+    winnable: "Toda mão pode ser ganha",
+    noGuess: "Sem chutes",
     offline: "Funciona offline",
     online: "Online",
   },

@@ -546,6 +546,7 @@ export interface Game {
   players: "1" | "2" | "2-4" | "online" | "daily";
   controls: ("touch" | "keyboard" | "controller")[];
   offline: boolean;
+  fair?: "winnable" | "no-guess";
   preview?: GamePreview;
 }
 

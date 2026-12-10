@@ -32,6 +32,7 @@ PRIVILEGED = ("terminal", "files:all")
 NEEDS = ("camera", "modem", "touch", "keyboard")
 GAME_PLAYERS = ("1", "2", "2-4", "online", "daily")
 GAME_CONTROLS = ("touch", "keyboard", "controller")
+GAME_FAIR = ("winnable", "no-guess")
 KNOWN_USES = (
     "camera",
     "microphone",
@@ -291,6 +292,11 @@ def game_of(value):
     if not isinstance(offline, bool):
         return None
     record = {"players": players, "controls": controls, "offline": offline}
+    fair = value.get("fair")
+    if fair is not None:
+        if fair not in GAME_FAIR:
+            return None
+        record["fair"] = fair
     preview = value.get("preview")
     if preview is not None:
         if not isinstance(preview, dict):
