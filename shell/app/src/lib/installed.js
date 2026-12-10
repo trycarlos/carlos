@@ -84,12 +84,19 @@ export const windowEntry = (record, mode = "phone") => {
 };
 
 /**
- * Where a window's frame loads: its origin, plus the route it was opened at when it has one.
+ * Where a window's frame loads: its origin, plus the route it was opened at when it has one. In a
+ * tab an app is a folder of the page's build (`/apps/files/`), where a deep path would reach the
+ * page's own server rather than the app, so the route rides in the query (`?__route=`), which the
+ * folder's copy puts back as its path (each app's build.sh).
  * @param {string} origin
  * @param {string | null} [route]
  * @returns {string}
  */
-export const addressOf = (origin, route) => (route === null || route === undefined || route.length === 0 ? origin : origin.replace(/\/+$/, "") + route);
+export const addressOf = (origin, route) => {
+  if (route === null || route === undefined || route.length === 0) return origin;
+  if (origin.startsWith("/")) return origin.replace(/\/*$/, "/") + "?__route=" + encodeURIComponent(route);
+  return origin.replace(/\/+$/, "") + route;
+};
 
 /**
  * Every app people see in a list: the shell's own, then the installed ones, by name.

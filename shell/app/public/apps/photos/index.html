@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><base href="/apps/photos/"><script>history.replaceState(history.state, "", (location.pathname.slice("/apps/photos".length) || "/") + location.search + location.hash)</script>
+<head><base href="/apps/photos/"><script>(function(){var q=new URLSearchParams(location.search),r=q.get("__route");q.delete("__route");var s=q.toString();history.replaceState(history.state,"",r!==null?r+(s?(r.indexOf("?")<0?"?":"&")+s:""):(location.pathname.slice("/apps/photos".length)||"/")+location.search+location.hash)})()</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Photos</title>
@@ -8,6 +8,6 @@
 </head>
 <body>
   <photos-root></photos-root>
-  <script type="module" src="./module-0-QX3ZISG3.js"></script>
+  <script type="module" src="./module-0-TL2H44SV.js"></script>
 </body>
 </html>

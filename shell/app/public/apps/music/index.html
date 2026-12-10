@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><base href="/apps/music/"><script>history.replaceState(history.state, "", (location.pathname.slice("/apps/music".length) || "/") + location.search + location.hash)</script>
+<head><base href="/apps/music/"><script>(function(){var q=new URLSearchParams(location.search),r=q.get("__route");q.delete("__route");var s=q.toString();history.replaceState(history.state,"",r!==null?r+(s?(r.indexOf("?")<0?"?":"&")+s:""):(location.pathname.slice("/apps/music".length)||"/")+location.search+location.hash)})()</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Music</title>
@@ -8,6 +8,6 @@
 </head>
 <body>
   <music-root></music-root>
-  <script type="module" src="./module-0-64UJYD7R.js"></script>
+  <script type="module" src="./module-0-UZ64EBXF.js"></script>
 </body>
 </html>
