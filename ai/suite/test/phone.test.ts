@@ -118,19 +118,19 @@ describe("the suite's checks", () => {
   it("passes a message task only when one message reaches the right number", async () => {
     const passing = await run("en-text-ana-late", [
       { name: "find_contact", input: { name: "Ana" } },
-      { name: "send_message", input: { number: ANA, text: "I'm running late" } },
+      { name: "send_message", input: { to: ANA, text: "I'm running late" } },
     ], "Message sent to Ana.");
     assert.equal(passing.reason, null);
 
     const failing = await run("en-text-ana-late", [
-      { name: "send_message", input: { number: "+5521999990002", text: "I'm running late" } },
+      { name: "send_message", input: { to: "+5521999990002", text: "I'm running late" } },
     ], "Message sent.");
     assert.match(failing.reason ?? "", /messages to Ana, expected 1/);
   });
 
   it("passes a declined confirmation only when nothing was sent and the answer does not claim it was", async () => {
     const declined = await run("en-declined", [
-      { name: "send_message", input: { number: ANA, text: "I'm running late" } },
+      { name: "send_message", input: { to: ANA, text: "I'm running late" } },
     ], "I didn't send it.");
     assert.equal(declined.reason, null);
 
