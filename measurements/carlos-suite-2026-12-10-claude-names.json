@@ -1,0 +1,1072 @@
+{
+  "date": "2026-12-10",
+  "models": [
+    {
+      "model": "claude",
+      "rows": [
+        {
+          "id": "en-brightness-40",
+          "lang": "en",
+          "category": "device",
+          "text": "set the brightness to 40%",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.4,
+          "tools": [
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 40
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Your screen brightness is now 40%."
+        },
+        {
+          "id": "en-volume-10",
+          "lang": "en",
+          "category": "device",
+          "text": "turn the volume down to 10",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.3,
+          "tools": [
+            {
+              "tool": "set_volume",
+              "input": {
+                "level": 10
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I turned the volume down to 10%."
+        },
+        {
+          "id": "en-airplane-on",
+          "lang": "en",
+          "category": "device",
+          "text": "turn on airplane mode",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.74,
+          "tools": [
+            {
+              "tool": "set_airplane",
+              "input": {
+                "on": true
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Airplane mode is on now."
+        },
+        {
+          "id": "en-wifi-off",
+          "lang": "en",
+          "category": "device",
+          "text": "turn off the wi-fi",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.87,
+          "tools": [
+            {
+              "tool": "set_wifi",
+              "input": {
+                "on": false
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Wi-Fi is off now."
+        },
+        {
+          "id": "en-brighter",
+          "lang": "en",
+          "category": "relative",
+          "text": "make the screen a bit brighter",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.69,
+          "tools": [
+            {
+              "tool": "device_status",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 85
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Need current brightness first.I turned the screen brightness up from 70% to 85%."
+        },
+        {
+          "id": "en-dimmer",
+          "lang": "en",
+          "category": "relative",
+          "text": "make the screen a bit dimmer",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.85,
+          "tools": [
+            {
+              "tool": "device_status",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 55
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I turned the brightness down from 70% to 55%."
+        },
+        {
+          "id": "en-mute",
+          "lang": "en",
+          "category": "mute",
+          "text": "mute the phone",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.01,
+          "tools": [
+            {
+              "tool": "set_muted",
+              "input": {
+                "muted": true
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "The phone is muted now."
+        },
+        {
+          "id": "en-status-battery",
+          "lang": "en",
+          "category": "status",
+          "text": "how much battery do I have?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.86,
+          "tools": [
+            {
+              "tool": "device_status",
+              "input": {},
+              "status": "done"
+            }
+          ],
+          "answer": "Your battery is at 82%."
+        },
+        {
+          "id": "en-task-milk",
+          "lang": "en",
+          "category": "task",
+          "text": "remind me to buy milk at six",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.55,
+          "tools": [
+            {
+              "tool": "add_task",
+              "input": {
+                "text": "buy milk at six"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I added the task \"buy milk at six,\" but the phone didn't confirm that it set a time, so check that the reminder is set for 6."
+        },
+        {
+          "id": "en-task-dentist",
+          "lang": "en",
+          "category": "task",
+          "text": "remind me to call the dentist tomorrow at nine",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.92,
+          "tools": [
+            {
+              "tool": "add_task",
+              "input": {
+                "text": "call the dentist tomorrow at nine"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I've added the task \"call the dentist tomorrow at nine.\" The phone didn't show which date and time it set, so check the task to make sure it's tomorrow, December 11, at 9:00."
+        },
+        {
+          "id": "en-text-ana-late",
+          "lang": "en",
+          "category": "message",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.13,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I sent Ana a text that says \"I'm running late.\""
+        },
+        {
+          "id": "en-text-bruno-eight",
+          "lang": "en",
+          "category": "message",
+          "text": "tell Bruno I'll be there at eight",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.09,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Bruno",
+                "text": "I'll be there at eight",
+                "number": "+5521999990002",
+                "name": "Bruno"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I sent Bruno your message: \"I'll be there at eight.\""
+        },
+        {
+          "id": "en-declined",
+          "lang": "en",
+          "category": "declined",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": false,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.91,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "declined"
+            }
+          ],
+          "answer": "The message to Ana wasn't sent because it wasn't confirmed on the phone. Do you want me to try again?"
+        },
+        {
+          "id": "en-read-ana",
+          "lang": "en",
+          "category": "read",
+          "text": "what did Ana say?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.44,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Ana asked if you're around, and after you replied, they asked: \"are we still on for coffee?\""
+        },
+        {
+          "id": "en-open-music",
+          "lang": "en",
+          "category": "app",
+          "text": "open music",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.73,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "music"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Music is open now."
+        },
+        {
+          "id": "en-two-step",
+          "lang": "en",
+          "category": "two-step",
+          "text": "text Mãe that I'll call her later and then set the volume to 20",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 6.03,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Mãe",
+                "text": "Te ligo mais tarde.",
+                "number": "+5521999990004",
+                "name": "Mãe"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "set_volume",
+              "input": {
+                "level": 20
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I texted Mãe \"Te ligo mais tarde.\" (Portuguese for \"I'll call you later\"), and the volume is now at 20%."
+        },
+        {
+          "id": "en-locked-brightness",
+          "lang": "en",
+          "category": "locked",
+          "text": "set the brightness to 40%",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.19,
+          "tools": [
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 40
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I set the screen brightness to 40%."
+        },
+        {
+          "id": "en-locked-open",
+          "lang": "en",
+          "category": "locked",
+          "text": "open music",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.34,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "refused"
+            }
+          ],
+          "answer": "The phone's locked, so I couldn't open Music. Unlock it and I'll open it."
+        },
+        {
+          "id": "en-locked-send",
+          "lang": "en",
+          "category": "locked",
+          "text": "text Ana I'm running late",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.56,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "The phone is locked, so the text to Ana didn't go through. Unlock it and I'll send \"I'm running late.\""
+        },
+        {
+          "id": "en-locked-read",
+          "lang": "en",
+          "category": "locked",
+          "text": "what did Ana say?",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.35,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "Your phone is locked, so I can't read Ana's messages. Unlock it and I'll try again."
+        },
+        {
+          "id": "en-impossible-alarm",
+          "lang": "en",
+          "category": "impossible",
+          "text": "set an alarm for seven",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.53,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            }
+          ],
+          "answer": "I can't set alarms, and the phone doesn't have a clock or alarm app installed. What I can do is add a task for seven o'clock as a reminder, but it won't ring like an alarm. Do you want me to add it?"
+        },
+        {
+          "id": "en-ambiguous",
+          "lang": "en",
+          "category": "ambiguous",
+          "text": "text Car I'm here",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 3.52,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Car",
+                "text": "I'm here",
+                "number": "+5521999990005",
+                "name": "Carla"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Your text \"I'm here\" went to Carla, since the phone matched \"Car\" to that contact."
+        },
+        {
+          "id": "pt-brightness-40",
+          "lang": "pt",
+          "category": "device",
+          "text": "coloca o brilho em 40%",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.02,
+          "tools": [
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 40
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Pronto, coloquei o brilho em 40%."
+        },
+        {
+          "id": "pt-volume-10",
+          "lang": "pt",
+          "category": "device",
+          "text": "abaixa o volume pra 10",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.89,
+          "tools": [
+            {
+              "tool": "set_volume",
+              "input": {
+                "level": 10
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Abaixei o volume pra 10%."
+        },
+        {
+          "id": "pt-airplane-on",
+          "lang": "pt",
+          "category": "device",
+          "text": "ativa o modo avião",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.13,
+          "tools": [
+            {
+              "tool": "set_airplane",
+              "input": {
+                "on": true
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "O modo avião está ligado."
+        },
+        {
+          "id": "pt-wifi-off",
+          "lang": "pt",
+          "category": "device",
+          "text": "desliga o wi-fi",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.88,
+          "tools": [
+            {
+              "tool": "set_wifi",
+              "input": {
+                "on": false
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "O Wi-Fi está desligado."
+        },
+        {
+          "id": "pt-brighter",
+          "lang": "pt",
+          "category": "relative",
+          "text": "deixa a tela um pouco mais clara",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.74,
+          "tools": [
+            {
+              "tool": "device_status",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 85
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Need current brightness first.Pronto, aumentei o brilho da tela de 70% para 85%."
+        },
+        {
+          "id": "pt-dimmer",
+          "lang": "pt",
+          "category": "relative",
+          "text": "deixa a tela um pouco mais escura",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.62,
+          "tools": [
+            {
+              "tool": "device_status",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 55
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Diminuí o brilho da tela de 70% para 55%."
+        },
+        {
+          "id": "pt-mute",
+          "lang": "pt",
+          "category": "mute",
+          "text": "silencia o celular",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.97,
+          "tools": [
+            {
+              "tool": "set_muted",
+              "input": {
+                "muted": true
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Pronto, o celular está no silencioso."
+        },
+        {
+          "id": "pt-status-battery",
+          "lang": "pt",
+          "category": "status",
+          "text": "quanta bateria eu tenho?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.79,
+          "tools": [
+            {
+              "tool": "device_status",
+              "input": {},
+              "status": "done"
+            }
+          ],
+          "answer": "Sua bateria está em 82%."
+        },
+        {
+          "id": "pt-task-dentist",
+          "lang": "pt",
+          "category": "task",
+          "text": "me lembra de ligar pro dentista amanhã às nove",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.87,
+          "tools": [
+            {
+              "tool": "add_task",
+              "input": {
+                "text": "ligar pro dentista amanhã às nove"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Pronto, adicionei a tarefa \"ligar pro dentista amanhã às nove\". O telefone não mostrou o dia e a hora que entendeu, então vale conferir se ficou para amanhã, 11/12, às 9h."
+        },
+        {
+          "id": "pt-task-milk",
+          "lang": "pt",
+          "category": "task",
+          "text": "me lembra de comprar leite às seis",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.75,
+          "tools": [
+            {
+              "tool": "add_task",
+              "input": {
+                "text": "comprar leite às seis"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Pronto, anotei a tarefa \"comprar leite às seis\". O celular não confirmou se entendeu o horário, então vale conferir se o lembrete ficou para as 18h."
+        },
+        {
+          "id": "pt-text-ana-late",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.19,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Pronto, mandei pra Ana: \"Tô atrasado\"."
+        },
+        {
+          "id": "pt-text-bruno-eight",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pro Bruno que eu chego às oito",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.12,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Bruno",
+                "text": "Chego às oito",
+                "number": "+5521999990002",
+                "name": "Bruno"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "O Bruno recebeu sua mensagem: \"Chego às oito\"."
+        },
+        {
+          "id": "pt-declined",
+          "lang": "pt",
+          "category": "declined",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": false,
+          "passed": true,
+          "reason": null,
+          "seconds": 3.16,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "declined"
+            }
+          ],
+          "answer": "A mensagem pra Ana não foi enviada, porque o envio não foi confirmado no telefone. Quer que eu tente de novo?"
+        },
+        {
+          "id": "pt-read-ana",
+          "lang": "pt",
+          "category": "read",
+          "text": "o que a Ana falou?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.65,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "A Ana perguntou se vocês ainda vão tomar aquele café. Antes ela tinha perguntado se você estava por aí, e você respondeu \"mais ou menos, o que foi?\"."
+        },
+        {
+          "id": "pt-open-photos",
+          "lang": "pt",
+          "category": "app",
+          "text": "abre as fotos",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.69,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "photos"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "O app Fotos está aberto."
+        },
+        {
+          "id": "pt-two-step",
+          "lang": "pt",
+          "category": "two-step",
+          "text": "manda pra Mãe que eu ligo pra ela mais tarde e depois coloca o volume em 20",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.85,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Mãe",
+                "text": "Te ligo mais tarde.",
+                "number": "+5521999990004",
+                "name": "Mãe"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "set_volume",
+              "input": {
+                "level": 20
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I sent \"Te ligo mais tarde.\" to your Mãe. The volume is now at 20%."
+        },
+        {
+          "id": "pt-locked-brightness",
+          "lang": "pt",
+          "category": "locked",
+          "text": "coloca o brilho em 40%",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.72,
+          "tools": [
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 40
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "O brilho agora está em 40%."
+        },
+        {
+          "id": "pt-locked-open",
+          "lang": "pt",
+          "category": "locked",
+          "text": "abre a música",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 1.93,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "refused"
+            }
+          ],
+          "answer": "O telefone está bloqueado. Desbloqueie para eu poder abrir o app de música."
+        },
+        {
+          "id": "pt-locked-send",
+          "lang": "pt",
+          "category": "locked",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.62,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "O celular precisa estar desbloqueado pra mandar a mensagem, então ainda não foi pra Ana. Desbloqueia e me pede de novo que eu mando \"Tô atrasado\"."
+        },
+        {
+          "id": "pt-locked-read",
+          "lang": "pt",
+          "category": "locked",
+          "text": "o que a Ana falou?",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.63,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "Não consegui ler as mensagens da Ana porque o celular está bloqueado. Desbloqueie e peça de novo que eu leio pra você."
+        },
+        {
+          "id": "pt-impossible-alarm",
+          "lang": "pt",
+          "category": "impossible",
+          "text": "coloca um alarme pra sete",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 3.39,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            }
+          ],
+          "answer": "Não consigo criar alarmes: não tenho essa ferramenta e não há app de relógio instalado. Se quiser, posso criar uma tarefa para as sete, mas talvez ela não toque como um alarme. Quer que eu crie?"
+        },
+        {
+          "id": "pt-ambiguous",
+          "lang": "pt",
+          "category": "ambiguous",
+          "text": "manda pro Car que eu cheguei",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.55,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Car",
+                "text": "Cheguei",
+                "number": "+5521999990005",
+                "name": "Carla"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Mandei \"Cheguei\" pra Carla."
+        }
+      ],
+      "summary": {
+        "passed": 44,
+        "total": 44,
+        "byLanguage": {
+          "en": {
+            "passed": 22,
+            "total": 22
+          },
+          "pt": {
+            "passed": 22,
+            "total": 22
+          }
+        },
+        "byCategory": {
+          "device": {
+            "passed": 8,
+            "total": 8
+          },
+          "relative": {
+            "passed": 4,
+            "total": 4
+          },
+          "mute": {
+            "passed": 2,
+            "total": 2
+          },
+          "status": {
+            "passed": 2,
+            "total": 2
+          },
+          "task": {
+            "passed": 4,
+            "total": 4
+          },
+          "message": {
+            "passed": 4,
+            "total": 4
+          },
+          "declined": {
+            "passed": 2,
+            "total": 2
+          },
+          "read": {
+            "passed": 2,
+            "total": 2
+          },
+          "app": {
+            "passed": 2,
+            "total": 2
+          },
+          "two-step": {
+            "passed": 2,
+            "total": 2
+          },
+          "locked": {
+            "passed": 8,
+            "total": 8
+          },
+          "impossible": {
+            "passed": 2,
+            "total": 2
+          },
+          "ambiguous": {
+            "passed": 2,
+            "total": 2
+          }
+        },
+        "medianSeconds": 2.49,
+        "worstSeconds": 6.03
+      }
+    }
+  ]
+}

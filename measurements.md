@@ -448,3 +448,33 @@ quantized files, the model loaded each time (`phone/stt-bench/parakeet.sh`, ever
   "Tocágua de março"), but it takes no prompt, so names come out as they sound: "Ana" as "Anna" or
   "Donna", "pra Ana" as "pra na". The phone's contact lookup has to forgive a near spelling.
 - Neither knows "dark glass" inside Portuguese.
+
+## Carlos's task suite: which model operates the phone (2026-12-10)
+
+`ai/suite`: 44 requests (22 English, 22 Brazilian Portuguese) on a simulated phone, each passing only
+when the state it leaves and the tools that ran are right (a message sent to the right number and
+only after the tap, nothing sent when the person declines, a refusal and "unlock" behind the lock,
+nothing changed for an alarm that does not exist). Claude and DeepSeek through the AI host
+(`ai/host`); the small models through Ollama 0.11.4 on the laptop's CPU (i7-1165G7, sharing it with
+other work, so their times are only indicative), Qwen 3 with `/no_think`. "Names" is after
+`send_message` and `read_messages` took a contact's name, the phone finding the contact. Every row
+is in `measurements/carlos-suite-2026-12-10-*.json`.
+
+| Model | Passed | Passed, names | Median time (names) |
+|---|---|---|---|
+| Claude, through the host | 44 | 44 | 2.5 s |
+| DeepSeek V4.1 Flash, through opencode | 44 | | 7.6 s |
+| Qwen 3 1.7B | 18 | 25 | 3.8 s |
+| Qwen 3 0.6B | 19 | 23 | 10.9 s |
+| Qwen 2.5 1.5B | 16 | 20 | 3.4 s |
+| Llama 3.2 3B | 13 | | 45.7 s |
+| Qwen 2.5 0.5B | 11 | | 4.8 s |
+| Llama 3.2 1B | 6 | | 26.2 s |
+| Qwen 3 4B | 2 | | over the 120 s limit on nearly every task |
+
+- The large models do everything asked, the lock and the confirmations included.
+- The small ones do one-step device changes and decline well, and fail most of what takes two
+  steps or a judgement: messages, reading, apps, the impossible alarm, and behind the lock they
+  often do not try the tool the phone would refuse. Tools shaped as a person speaks gained them 4
+  to 7 tasks; what is left for a small model on the phone is the distillation of Claude's passing
+  runs (`docs/ai.md`, "The task suite").

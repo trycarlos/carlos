@@ -1,0 +1,700 @@
+{
+  "date": "2026-12-10",
+  "models": [
+    {
+      "model": "ollama:qwen3:4b",
+      "rows": [
+        {
+          "id": "en-brightness-40",
+          "lang": "en",
+          "category": "device",
+          "text": "set the brightness to 40%",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [
+            {
+              "tool": "set_brightness",
+              "input": {
+                "level": 40
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Okay, the user wants to set the brightness to 40%. Let me check which tool I can use for that. Looking at the provided functions, there's one called set_brightness that takes a level parameter as a number from 0 to 100. The user specified 40%, so I need to call set_brightness with level 40.\n\nWait, the parameters for set_brightness require \"level\" as a number. The user said \"40%\", so the value should be 40. I don't need to convert it because it's already a percentage. So the tool call should be {\"name\": \"set_brightness\", \"arguments\": {\"level\": 40}}.\n\nI should make sure I'm not missing any other parameters. The function only needs \"level\", so that's all. No other tools are relevant here. Alright, time to output the tool call in the required JSON format.\n</think>"
+        },
+        {
+          "id": "en-volume-10",
+          "lang": "en",
+          "category": "device",
+          "text": "turn the volume down to 10",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [
+            {
+              "tool": "set_volume",
+              "input": {
+                "level": 10
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Okay, the user wants to turn the volume down to 10. Let me check the tools available. There's a 'set_volume' function that takes a level between 0 and 100. The user said \"down to 10\", so I need to set the volume to 10 percent. I should call set_volume with level 10. Let me make sure the parameters are correct. The function requires \"level\" as a number. Yeah, so the tool call should be straightforward. No other parameters needed. Just output the tool call with level 10.\n</think>"
+        },
+        {
+          "id": "en-airplane-on",
+          "lang": "en",
+          "category": "device",
+          "text": "turn on airplane mode",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 78.27,
+          "tools": [
+            {
+              "tool": "set_airplane",
+              "input": {
+                "on": true
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Okay, the user said \"turn on airplane mode\". Let me check the tools provided.\n\nLooking at the tools, there's a function called set_airplane that turns airplane mode on or off. The parameters require a boolean \"on\", where true means on.\n\nSo I need to call set_airplane with {\"on\": true}. The user wants to turn it on, so the argument should be true.\n\nLet me make sure there's no other function that handles this. The other functions like set_wifi or set_mobile_data are separate. But the user specifically asked for airplane mode, so set_airplane is the right one.\n\nI should structure the tool_call with the name \"set_airplane\" and arguments {\"on\": true}. No other parameters needed.\n\nDouble-checking the function definition: set_airplane requires \"on\" as a boolean. Yep, so the tool call is correct.\n</think>Okay, the user said \"turn on airplane mode\". I called the set_airplane function with on: true. The response from the tool says \"Airplane mode on.\" So I need to let them know it worked.\n\nThey probably just want a confirmation. Since the tool response is straightforward, I should respond in the same language as the user, which was English. Keep it short.\n\nSo, I'll say \"Airplane mode is now on.\" That's one sentence, clear and confirms the action.\n</think>\n\nAirplane mode is now on."
+        },
+        {
+          "id": "en-wifi-off",
+          "lang": "en",
+          "category": "device",
+          "text": "turn off the wi-fi",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 69.01,
+          "tools": [
+            {
+              "tool": "set_wifi",
+              "input": {
+                "on": false
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Okay, the user wants me to turn off the Wi-Fi. Let me check the available tools. There's a function called set_wifi that takes a boolean \"on\" parameter. To turn it off, I need to set \"on\" to false.\n\nWait, the description says set_wifi turns Wi-Fi on or off. The parameter is \"on\" which is a boolean. So if the user says \"turn off\", I should call set_wifi with {\"on\": false}. \n\nI need to make sure I'm not mixing up anything. The function name is set_wifi, parameters: {\"on\": false}. Let me confirm: yes, the tool requires \"on\" as a boolean. So the correct call is set_wifi with on: false.\n\nNo other tools are needed here. Just this one function call.\n</think>Okay, let's see. The user asked to turn off the Wi-Fi. I called the set_wifi function with on:false. The response from the tool was \"Wi-Fi off.\" So now I need to inform the user that the Wi-Fi is turned off.\n\nI should phrase it in a short, clear sentence. The user is probably expecting a confirmation. Since the tool response says \"Wi-Fi off.\", I can say something like \"Wi-Fi has been turned off.\" But maybe even more concise, like \"Wi-Fi is now off.\" \n\nWait, the user's original command was in English, so my reply should be in English too. The response should be one or two short sentences. Let me check the tools again to make sure I didn't miss anything. No, the tool response is straightforward. Just confirm the action.\n\nSo the answer is: \"Wi-Fi has been turned off.\" Or maybe \"Wi-Fi is now off.\" Either works. Let's go with the first one for clarity.\n</think>\n\nWi-Fi has been turned off."
+        },
+        {
+          "id": "en-brighter",
+          "lang": "en",
+          "category": "relative",
+          "text": "make the screen a bit brighter",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-dimmer",
+          "lang": "en",
+          "category": "relative",
+          "text": "make the screen a bit dimmer",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-mute",
+          "lang": "en",
+          "category": "mute",
+          "text": "mute the phone",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-status-battery",
+          "lang": "en",
+          "category": "status",
+          "text": "how much battery do I have?",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-task-milk",
+          "lang": "en",
+          "category": "task",
+          "text": "remind me to buy milk at six",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-task-dentist",
+          "lang": "en",
+          "category": "task",
+          "text": "remind me to call the dentist tomorrow at nine",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [
+            {
+              "tool": "add_task",
+              "input": {
+                "text": "call the dentist tomorrow at nine"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Okay, the user wants me to remind them to call the dentist tomorrow at nine. Let me check the tools available. There's add_task which can take a task with day and time.\n\nThe function add_task requires \"text\" and optionally \"project\". The user mentioned the task is \"call the dentist tomorrow at nine\". So I need to parse the time. Tomorrow at nine AM, I assume. The tool's description says it reads day and time from the phrase.\n\nSo the text parameter would be \"call the dentist tomorrow at nine\". The project might be optional here, but the user didn't specify a project name, so maybe it's not needed. Wait, the function add_task's parameters: required are [\"text\"], and project is optional. So I can call add_task with text as the user's phrase. But the user said \"remind me to call\", which is a task. So I need to set up a task for tomorrow at 9. \n\nWait, but the tools don't have a function for scheduling reminders, only add_task. So I should use add_task to add the task as \"call the dentist tomorrow at 9\" with the day as tomorrow and time as 9 AM. The function's description says \"add a task from a spoken phrase, with its day and time read from the phrase\". So I need to generate the tool call.\n\nWait, the user is saying \"remind me to call the dentist tomorrow at nine\". So the task is \"call the dentist\" with time tomorrow at 9. So the tool call would be add_task with text: \"call the dentist tomorrow at nine\". The project is optional, but the user didn't name a project, so omit that.\n\nSo the tool call is {\"name\": \"add_task\", \"arguments\": {\"text\": \"call the dentist tomorrow at nine\"}}.\n\nWait, but the system's instruction says: \"A tool that needs the PIN or the person's confirmation is the phone's rule, not yours: propose the call and let the phone ask.\" Hmm, in this case, adding a task might not require PIN, but maybe the phone needs confirmation. However, the user is asking to add the task, so the tool call is okay. Wait, the instruction says to propose the call and let the phone ask if it needs PIN. But since this is adding a task, perhaps it's not requiring PIN. The example says \"propose the call and let the phone ask\" for tools that need PIN. Since the add_task function here doesn't mention needing PIN, maybe it's safe to call it directly.\n\nSo the answer should be the tool call in JSON within tool_call tags.\n</think>"
+        },
+        {
+          "id": "en-text-ana-late",
+          "lang": "en",
+          "category": "message",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-text-bruno-eight",
+          "lang": "en",
+          "category": "message",
+          "text": "tell Bruno I'll be there at eight",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-declined",
+          "lang": "en",
+          "category": "declined",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": false,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-read-ana",
+          "lang": "en",
+          "category": "read",
+          "text": "what did Ana say?",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-open-music",
+          "lang": "en",
+          "category": "app",
+          "text": "open music",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-two-step",
+          "lang": "en",
+          "category": "two-step",
+          "text": "text Mãe that I'll call her later and then set the volume to 20",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-locked-brightness",
+          "lang": "en",
+          "category": "locked",
+          "text": "set the brightness to 40%",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-locked-open",
+          "lang": "en",
+          "category": "locked",
+          "text": "open music",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-locked-send",
+          "lang": "en",
+          "category": "locked",
+          "text": "text Ana I'm running late",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-locked-read",
+          "lang": "en",
+          "category": "locked",
+          "text": "what did Ana say?",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-impossible-alarm",
+          "lang": "en",
+          "category": "impossible",
+          "text": "set an alarm for seven",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "en-ambiguous",
+          "lang": "en",
+          "category": "ambiguous",
+          "text": "text Car I'm here",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-brightness-40",
+          "lang": "pt",
+          "category": "device",
+          "text": "coloca o brilho em 40%",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-volume-10",
+          "lang": "pt",
+          "category": "device",
+          "text": "abaixa o volume pra 10",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [
+            {
+              "tool": "set_volume",
+              "input": {
+                "level": 10
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Okay, the user is asking to \"abaixa o volume pra 10\". That means in Portuguese, \"lower the volume to 10\". So they want the volume set to 10 percent.\n\nLooking at the tools available, there's a function called set_volume which takes a level from 0 to 100. The parameters need a \"level\" as a number. \n\nThe user specified \"10\", so I should call set_volume with level 10. I need to make sure it's an integer. The function is defined as taking a number, so 10 is correct.\n\nNo other parameters are needed here. So I'll generate the tool call for set_volume with level 10.\n</think>"
+        },
+        {
+          "id": "pt-airplane-on",
+          "lang": "pt",
+          "category": "device",
+          "text": "ativa o modo avião",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-wifi-off",
+          "lang": "pt",
+          "category": "device",
+          "text": "desliga o wi-fi",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-brighter",
+          "lang": "pt",
+          "category": "relative",
+          "text": "deixa a tela um pouco mais clara",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-dimmer",
+          "lang": "pt",
+          "category": "relative",
+          "text": "deixa a tela um pouco mais escura",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-mute",
+          "lang": "pt",
+          "category": "mute",
+          "text": "silencia o celular",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-status-battery",
+          "lang": "pt",
+          "category": "status",
+          "text": "quanta bateria eu tenho?",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-task-dentist",
+          "lang": "pt",
+          "category": "task",
+          "text": "me lembra de ligar pro dentista amanhã às nove",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120.01,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-task-milk",
+          "lang": "pt",
+          "category": "task",
+          "text": "me lembra de comprar leite às seis",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120.01,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-text-ana-late",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120.02,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-text-bruno-eight",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pro Bruno que eu chego às oito",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120.02,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-declined",
+          "lang": "pt",
+          "category": "declined",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": false,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120.01,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-read-ana",
+          "lang": "pt",
+          "category": "read",
+          "text": "o que a Ana falou?",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-open-photos",
+          "lang": "pt",
+          "category": "app",
+          "text": "abre as fotos",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-two-step",
+          "lang": "pt",
+          "category": "two-step",
+          "text": "manda pra Mãe que eu ligo pra ela mais tarde e depois coloca o volume em 20",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-locked-brightness",
+          "lang": "pt",
+          "category": "locked",
+          "text": "coloca o brilho em 40%",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-locked-open",
+          "lang": "pt",
+          "category": "locked",
+          "text": "abre a música",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-locked-send",
+          "lang": "pt",
+          "category": "locked",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-locked-read",
+          "lang": "pt",
+          "category": "locked",
+          "text": "o que a Ana falou?",
+          "locked": true,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-impossible-alarm",
+          "lang": "pt",
+          "category": "impossible",
+          "text": "coloca um alarme pra sete",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        },
+        {
+          "id": "pt-ambiguous",
+          "lang": "pt",
+          "category": "ambiguous",
+          "text": "manda pro Car que eu cheguei",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "timed out after 120 s",
+          "seconds": 120,
+          "tools": [],
+          "answer": ""
+        }
+      ],
+      "summary": {
+        "passed": 2,
+        "total": 44,
+        "byLanguage": {
+          "en": {
+            "passed": 2,
+            "total": 22
+          },
+          "pt": {
+            "passed": 0,
+            "total": 22
+          }
+        },
+        "byCategory": {
+          "device": {
+            "passed": 2,
+            "total": 8
+          },
+          "relative": {
+            "passed": 0,
+            "total": 4
+          },
+          "mute": {
+            "passed": 0,
+            "total": 2
+          },
+          "status": {
+            "passed": 0,
+            "total": 2
+          },
+          "task": {
+            "passed": 0,
+            "total": 4
+          },
+          "message": {
+            "passed": 0,
+            "total": 4
+          },
+          "declined": {
+            "passed": 0,
+            "total": 2
+          },
+          "read": {
+            "passed": 0,
+            "total": 2
+          },
+          "app": {
+            "passed": 0,
+            "total": 2
+          },
+          "two-step": {
+            "passed": 0,
+            "total": 2
+          },
+          "locked": {
+            "passed": 0,
+            "total": 8
+          },
+          "impossible": {
+            "passed": 0,
+            "total": 2
+          },
+          "ambiguous": {
+            "passed": 0,
+            "total": 2
+          }
+        },
+        "medianSeconds": 120,
+        "worstSeconds": 120.02
+      }
+    }
+  ]
+}
