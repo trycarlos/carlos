@@ -4,8 +4,8 @@
  * show, and polls `/v2/pair/status` until the host accepts or refuses. Only the injected `fetch`
  * and `@carlos/pair`'s WebCrypto are used, so the same code runs in the page and in Node.
  */
-import { decodeBase64, encodeBase64, pairInitiator } from "../carlos-pair/index.ts";
-import type { Bytes, KeyPair, MessageChannel } from "../carlos-pair/index.ts";
+import { decodeBase64, encodeBase64, pairInitiator } from "@carlos/pair";
+import type { Bytes, KeyPair, MessageChannel } from "@carlos/pair";
 import type { Fetch } from "./models.ts";
 
 /** What the phone keeps once the host has accepted the pairing. */

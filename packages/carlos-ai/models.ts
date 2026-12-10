@@ -4,8 +4,8 @@
  * AI host over its NDJSON protocol; `chatModel` drives an OpenAI-style chat endpoint and runs the
  * tool loop here, on the phone. Both only propose calls: the loop and its gate decide what runs.
  */
-import { decodeBase64, encodeBase64, sessionInitiator } from "../carlos-pair/index.ts";
-import type { Bytes, KeyPair, MessageChannel, Session } from "../carlos-pair/index.ts";
+import { decodeBase64, encodeBase64, sessionInitiator } from "@carlos/pair";
+import type { Bytes, KeyPair, MessageChannel, Session } from "@carlos/pair";
 import type { Tool, ToolOutcome } from "./tools.ts";
 
 /** What a model streams to the loop. */
@@ -65,6 +65,8 @@ export interface PairedHostModelOptions {
   /** The agent's model, when one is chosen. */
   model?: string;
   /** The name the sheet shows; derived from the agent when absent. */
+  /** The paired computer's name, as the pairing gave it, for the sheet's "answered by". */
+  hostName?: string;
   answeredBy?: string;
   fetch: Fetch;
 }
@@ -132,7 +134,7 @@ const streamLines = async function* (body: ByteStream): AsyncGenerator<string> {
 export const hostModel = (options: HostModelOptions): Model => {
   let session = options.session;
   let hostName = "your computer";
-  const agentName = options.agent === "claude" ? "Claude" : options.model ?? "opencode";
+  const agentName = options.agent === "claude" ? "Claude" : options.model ?? "DeepSeek";
 
   const post = async (path: string, body: unknown): Promise<unknown> => {
     const response = await options.fetch(endpoint(options.url, path), {
@@ -232,9 +234,9 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const remoteStatic = decodeBase64(options.hostKey);
-  const agentName = options.agent === "claude" ? "Claude" : options.model ?? "opencode";
+  const agentName = options.agent === "claude" ? "Claude" : options.model ?? "DeepSeek";
   let active: OpenedSession | undefined;
-  let hostName = "your computer";
+  let hostName = options.hostName ?? "your computer";
 
   const openSession = async (): Promise<OpenedSession> => {
     let deliverFirst: ((message: Bytes) => void) | undefined;
