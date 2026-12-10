@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@lightstart/agents": "link:../../../light/packages/agents",
-    "@lightstart/lib": "link:../../../light/packages/lib"
+    "@lightstart/lib": "link:../../../light/packages/lib",
+    "@carlos/pair": "link:../../packages/carlos-pair"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

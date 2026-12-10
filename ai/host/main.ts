@@ -1,22 +1,52 @@
 /**
- * @file The AI host's entry point: read the port from the command line, take the bearer token from
- * the environment or `~/.config/carlos-ai-host/token` (created once, mode 0600), start the server on
- * 127.0.0.1, and print its address and the token file's path. The token itself is never printed.
+ * @file The AI host's entry point: read the port and the `--lan`/`--pair` flags from the command
+ * line, take the bearer token from the environment or `~/.config/carlos-ai-host/token` (created
+ * once, mode 0600), load the host's static key, and start the server. With `--lan` it also prints
+ * the home-network addresses; with `--pair` it opens the pairing window. The `phones` and `forget`
+ * commands list and remove paired phones without starting the server. No key or token is printed.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { hostname, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import { createInterface, type Interface } from "node:readline";
 import { createHost, type Host } from "./server.ts";
 import { SERVER_NAME, startHostAgent } from "./factory.ts";
+import { defaultConfigDir, loadOrCreateHostKey } from "./keys.ts";
+import { PairingWindow, PhoneStore } from "./pairing.ts";
 
-const TOKEN_DIR = join(homedir(), ".config", "carlos-ai-host");
-const TOKEN_FILE = join(TOKEN_DIR, "token");
+const CONFIG_DIR = process.env["CARLOS_AI_HOST_CONFIG"] ?? defaultConfigDir();
+const TOKEN_FILE = join(CONFIG_DIR, "token");
+const PHONES_FILE = join(CONFIG_DIR, "phones.json");
 
-const usage = "usage: node main.ts [--port <number>]";
+const usage =
+  "usage: node main.ts [--port <number>] [--lan] [--pair]\n" +
+  "       node main.ts phones\n" +
+  "       node main.ts forget <id>";
 
-const parsePort = (args: string[]): number => {
+interface ServeCommand {
+  mode: "serve";
+  port: number;
+  lan: boolean;
+  pair: boolean;
+}
+
+type Command = ServeCommand | { mode: "phones" } | { mode: "forget"; id: string };
+
+const parseCommand = (args: string[]): Command => {
+  if (args[0] === "phones") {
+    if (args.length > 1) throw new Error("phones takes no arguments");
+    return { mode: "phones" };
+  }
+  if (args[0] === "forget") {
+    const id = args[1];
+    if (id === undefined) throw new Error("forget needs a phone id");
+    if (args.length > 2) throw new Error("forget takes one phone id");
+    return { mode: "forget", id };
+  }
   let port = 8765;
+  let lan = false;
+  let pair = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === "--port") {
@@ -26,6 +56,10 @@ const parsePort = (args: string[]): number => {
       i += 1;
     } else if (arg.startsWith("--port=")) {
       port = Number(arg.slice("--port=".length));
+    } else if (arg === "--lan") {
+      lan = true;
+    } else if (arg === "--pair") {
+      pair = true;
     } else if (arg === "--help" || arg === "-h") {
       process.stdout.write(usage + "\n");
       process.exit(0);
@@ -34,12 +68,12 @@ const parsePort = (args: string[]): number => {
     }
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("the port must be between 0 and 65535");
   }
-  return port;
+  return { mode: "serve", port, lan, pair };
 };
 
 const tokenFileToken = (): string => {
   if (!existsSync(TOKEN_FILE)) {
-    mkdirSync(TOKEN_DIR, { recursive: true, mode: 0o700 });
+    mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
     writeFileSync(TOKEN_FILE, randomBytes(32).toString("hex") + "\n", { mode: 0o600 });
   }
   chmodSync(TOKEN_FILE, 0o600);
@@ -52,29 +86,110 @@ const tokenFileToken = (): string => {
   return token;
 };
 
-const run = async (): Promise<void> => {
-  let port: number;
-  try {
-    port = parsePort(process.argv.slice(2));
-  } catch (error: unknown) {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + "\n" + usage + "\n");
-    process.exitCode = 2;
+const phoneStore = (): PhoneStore => new PhoneStore(PHONES_FILE);
+
+const listPhones = (): void => {
+  const phones = phoneStore().list();
+  if (phones.length === 0) {
+    process.stdout.write("no phones paired\n");
     return;
   }
+  for (const phone of phones) {
+    process.stdout.write(phone.id + "\t" + phone.name + "\t" + phone.pairedAt + "\n");
+  }
+};
+
+const forgetPhone = (id: string): void => {
+  if (!phoneStore().forget(id)) {
+    process.stderr.write("no phone with id " + id + "\n");
+    process.exitCode = 1;
+    return;
+  }
+  process.stdout.write("Forgot " + id + ".\n");
+};
+
+const homeAddresses = (): string[] => {
+  const addresses: string[] = [];
+  for (const entries of Object.values(networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      if (entry.family === "IPv4" && !entry.internal) addresses.push(entry.address);
+    }
+  }
+  return addresses;
+};
+
+const serve = async (command: ServeCommand): Promise<void> => {
   const fromEnvironment = process.env["CARLOS_AI_HOST_TOKEN"];
   const token = fromEnvironment !== undefined && fromEnvironment.length > 0 ? fromEnvironment : tokenFileToken();
-  const host: Host = await createHost({ token, start: startHostAgent, port, serverName: SERVER_NAME });
+  const name = hostname();
+  const hostKey = await loadOrCreateHostKey(CONFIG_DIR);
+  const phones = phoneStore();
 
-  process.stdout.write(
-    "carlOS AI host listening on " + host.url + "\ntoken file: " + TOKEN_FILE + "\n",
-  );
+  let readline: Interface | null = null;
+  const askCode = (phoneName: string): Promise<string> =>
+    new Promise<string>((resolve) => {
+      if (readline === null) {
+        readline = createInterface({ input: process.stdin, output: process.stdout });
+      }
+      readline.question("Phone '" + phoneName + "' wants to pair. Type the code it shows: ", (answer) => {
+        resolve(answer.trim());
+      });
+    });
+
+  const pairing = new PairingWindow({
+    hostKey,
+    phones,
+    hostName: name,
+    askCode,
+    say: (message: string) => process.stdout.write(message + "\n"),
+  });
+  if (command.pair) pairing.open();
+
+  const host: Host = await createHost({
+    token,
+    start: startHostAgent,
+    port: command.port,
+    bind: command.lan ? "0.0.0.0" : "127.0.0.1",
+    name,
+    serverName: SERVER_NAME,
+    v2: { hostKey, phones, pairing },
+  });
+
+  process.stdout.write("carlOS AI host listening on " + host.url + "\n");
+  if (command.lan) {
+    for (const address of homeAddresses()) {
+      process.stdout.write("home network: http://" + address + ":" + String(host.port) + "\n");
+    }
+  }
+  process.stdout.write("token file: " + TOKEN_FILE + "\n");
 
   const stop = async (): Promise<void> => {
+    if (readline !== null) readline.close();
     await host.close();
     process.exit(0);
   };
   process.once("SIGINT", () => void stop());
   process.once("SIGTERM", () => void stop());
+};
+
+const run = async (): Promise<void> => {
+  let command: Command;
+  try {
+    command = parseCommand(process.argv.slice(2));
+  } catch (error: unknown) {
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + "\n" + usage + "\n");
+    process.exitCode = 2;
+    return;
+  }
+  if (command.mode === "phones") {
+    listPhones();
+    return;
+  }
+  if (command.mode === "forget") {
+    forgetPhone(command.id);
+    return;
+  }
+  await serve(command);
 };
 
 void run().catch((error: unknown) => {

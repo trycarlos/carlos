@@ -1,23 +1,43 @@
 /**
- * @file The AI host's HTTP protocol on 127.0.0.1: health, one streaming turn per request, the
- * phone's answers to tool calls, cancel and close. Every request carries the bearer token. The
+ * @file The AI host's HTTP protocol: the v1 health and turn requests on 127.0.0.1 with a bearer
+ * token, and the v2 pairing and sealed sessions for paired phones on the home network. The
  * agent-session factory is injected, so the protocol can be tested against a scripted agent.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { hostname } from "node:os";
 import { recordOf, str } from "@lightstart/lib/json.ts";
-import { HostSessions, type AgentKind, type StartAgent, type TurnSpec } from "./sessions.ts";
+import type { KeyPair } from "@carlos/pair";
+import { HostSessions, type StartAgent } from "./sessions.ts";
+import { parseTurn } from "./turn.ts";
+import { SecureSessions } from "./secure.ts";
+import type { PairingWindow, PhoneStore } from "./pairing.ts";
 
 const MAX_BODY = 1_048_576;
 
+/** The v2 services the host runs once it has its own key and the paired phones. */
+export interface V2Options {
+  /** The host's static key, shared by pairing and sessions. */
+  hostKey: KeyPair;
+  /** The paired phones. */
+  phones: PhoneStore;
+  /** The pairing window, opened with `--pair` or by the person. */
+  pairing: PairingWindow;
+  /** The host's name told to a paired phone (default the machine's host name). */
+  hostName?: string;
+  /** How long a v2 session may sit unused before it is forgotten (default ten minutes). */
+  idleMs?: number;
+}
+
 /** What `createHost` takes. */
 export interface HostOptions {
-  /** The bearer token every request must present. */
+  /** The bearer token every v1 request must present. */
   token: string;
   /** Starts one agent process. */
   start: StartAgent;
-  /** The port on 127.0.0.1 (default 8765). */
+  /** The port (default 8765). */
   port?: number;
+  /** The address to bind (default `127.0.0.1`; `0.0.0.0` for the home network). */
+  bind?: string;
   /** How long a session may sit unused before it is closed (default ten minutes). */
   idleMs?: number;
   /** How long a tool call waits for the phone (default two minutes). */
@@ -26,6 +46,8 @@ export interface HostOptions {
   serverName?: string;
   /** The name health reports (default the machine's host name). */
   name?: string;
+  /** Pairing and encrypted sessions, when they are configured. */
+  v2?: V2Options;
 }
 
 /** A running host: the address it listens on and a close. */
@@ -36,13 +58,6 @@ export interface Host {
   url: string;
   /** Stop listening, end the turns and close the agents. */
   close(): Promise<void>;
-}
-
-/** One parsed turn request: its spec, the text, and the session it names. */
-interface TurnRequest {
-  spec: TurnSpec;
-  text: string;
-  session?: string;
 }
 
 const send = (res: ServerResponse, status: number, value: unknown): void => {
@@ -59,6 +74,13 @@ const send = (res: ServerResponse, status: number, value: unknown): void => {
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const fail = (res: ServerResponse, status: number, message: string): void => send(res, status, { ok: false, message });
+
+/** Whether a socket address is this computer: `127.0.0.1`, `::1`, or their IPv4-mapped form. */
+export const isLoopback = (address: string | undefined): boolean => {
+  if (address === undefined) return false;
+  const plain = address.startsWith("::ffff:") ? address.slice("::ffff:".length) : address;
+  return plain === "127.0.0.1" || plain === "::1";
+};
 
 const readBody = (req: IncomingMessage, res: ServerResponse): Promise<{ value: unknown } | null> =>
   new Promise((resolve) => {
@@ -92,30 +114,9 @@ const readBody = (req: IncomingMessage, res: ServerResponse): Promise<{ value: u
     });
   });
 
-const parseTurn = (body: Record<string, unknown>): TurnRequest | string => {
-  const agent = str(body["agent"]);
-  if (agent !== "claude" && agent !== "opencode") return 'agent must be "claude" or "opencode"';
-  if (typeof body["text"] !== "string") return "text must be a string";
-  const rawTools = body["tools"];
-  if (!Array.isArray(rawTools)) return "tools must be a list";
-  const tools: TurnSpec["tools"] = [];
-  for (const item of rawTools) {
-    const tool = recordOf(item);
-    if (tool === null) return "a tool must be an object";
-    const name = str(tool["name"]);
-    if (name.length === 0) return "a tool needs a name";
-    const description = str(tool["description"]);
-    const inputSchema = recordOf(tool["inputSchema"]);
-    tools.push({ name, description, inputSchema: inputSchema ?? { type: "object", properties: {} } });
-  }
-  const model = typeof body["model"] === "string" && body["model"].length > 0 ? body["model"] : undefined;
-  const systemPrompt = typeof body["system"] === "string" && body["system"].length > 0 ? body["system"] : undefined;
-  const session = typeof body["session"] === "string" && body["session"].length > 0 ? body["session"] : undefined;
-  const spec: TurnSpec = { agent: agent as AgentKind, model, tools, systemPrompt };
-  return { spec, text: body["text"], session };
-};
+const PAIRING_PATHS = new Set(["/v2/pair/1", "/v2/pair/2", "/v2/pair/3", "/v2/pair/status"]);
 
-/** Start the host on 127.0.0.1 (at `options.port`, or a port the system picks when it is 0). */
+/** Start the host (at `options.port`, or a port the system picks when it is 0). */
 export const createHost = async (options: HostOptions): Promise<Host> => {
   const name = options.name ?? hostname();
   const sessions = new HostSessions({
@@ -125,6 +126,48 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
     serverName: options.serverName,
     hostName: name,
   });
+  const v2 = options.v2;
+  const secure =
+    v2 === undefined
+      ? undefined
+      : new SecureSessions({
+          hostKey: v2.hostKey,
+          phones: v2.phones,
+          sessions,
+          idleMs: v2.idleMs,
+        });
+
+  const handleV2 = async (path: string, record: Record<string, unknown>, res: ServerResponse): Promise<void> => {
+    if (v2 === undefined || secure === undefined) {
+      fail(res, 404, "not found");
+      return;
+    }
+    if (PAIRING_PATHS.has(path)) {
+      const reply = await v2.pairing.handle(path, record);
+      send(res, reply.status, reply.body);
+      return;
+    }
+    if (path === "/v2/session") {
+      const reply = await secure.open(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
+    if (path === "/v2/turn") {
+      await secure.turn(record, res);
+      return;
+    }
+    if (path === "/v2/result" || path === "/v2/cancel" || path === "/v2/close") {
+      const reply =
+        path === "/v2/result"
+          ? await secure.result(record)
+          : path === "/v2/cancel"
+            ? await secure.cancel(record)
+            : await secure.closeSession(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
+    fail(res, 404, "not found");
+  };
 
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const origin = req.headers.origin;
@@ -132,16 +175,35 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       res.setHeader("access-control-allow-origin", origin);
       res.setHeader("vary", "origin");
     }
+    const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (path.startsWith("/v1/") && !isLoopback(req.socket.remoteAddress)) {
+      fail(res, 403, "v1 is only for this computer");
+      return;
+    }
     if (req.method === "OPTIONS") {
       res.writeHead(204, { "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "600" });
       res.end();
+      return;
+    }
+    if (path.startsWith("/v2/")) {
+      if (req.method !== "POST") {
+        fail(res, 405, "only POST");
+        return;
+      }
+      const body = await readBody(req, res);
+      if (body === null) return;
+      const record = recordOf(body.value);
+      if (record === null) {
+        fail(res, 400, "the body is not a JSON object");
+        return;
+      }
+      await handleV2(path, record, res);
       return;
     }
     if (req.headers.authorization !== "Bearer " + options.token) {
       fail(res, 401, "unauthorized");
       return;
     }
-    const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
     if (req.method === "GET" && path === "/v1/health") {
       send(res, 200, { ok: true, name, agents: ["claude", "opencode"] });
       return;
@@ -212,7 +274,7 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
 
   const port = await new Promise<number>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(options.port ?? 8765, "127.0.0.1", () => {
+    server.listen(options.port ?? 8765, options.bind ?? "127.0.0.1", () => {
       const address = server.address();
       resolve(address !== null && typeof address === "object" ? address.port : 0);
     });
@@ -225,6 +287,7 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await sessions.close();
+      if (secure !== undefined) await secure.close();
     },
   };
 };

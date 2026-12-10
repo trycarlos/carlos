@@ -13,22 +13,26 @@ process and serves the phone's tools to it over a local MCP server.
 ```bash
 cd ai/host
 pnpm install
-pnpm start                 # or: node main.ts
-node main.ts --port 8765   # the default port
+pnpm start                   # or: node main.ts
+node main.ts --port 8765     # the default port
+node main.ts --lan --pair    # the home network, and a pairing window open at start
 ```
 
-On start it prints its address and the path of its token file, never the token:
+On start it prints its address and the path of its token file, never the token. With `--lan` it also
+prints the home-network addresses the phone can type:
 
 ```
 carlOS AI host listening on http://127.0.0.1:8765
+home network: http://192.168.1.20:8765
 token file: /home/you/.config/carlos-ai-host/token
 ```
 
 The token is `CARLOS_AI_HOST_TOKEN` from the environment when set; otherwise it is read from
 `~/.config/carlos-ai-host/token`, created on first start with 32 random bytes as hex and mode 0600.
 
-The host listens on `127.0.0.1` only, so while testing, put it on the phone's own loopback with a
-reverse tunnel over the ssh host you have for the phone:
+The host listens on `127.0.0.1` by default; `--lan` also binds `0.0.0.0` for the home network, where
+only the v2 endpoints answer. For the v1 token while testing without pairing, put the host on the
+phone's own loopback with a reverse tunnel over the ssh host you have for the phone:
 
 ```bash
 ssh -R 8765:127.0.0.1:8765 pmos-wifi
@@ -41,6 +45,43 @@ put it in the repository).
 Logins: the person signs in to Claude Code and to opencode as usual, with each CLI. The host passes
 no key. opencode's free default model never answers, so the host names
 `opencode-go/deepseek-v4.1-flash` unless the turn names another model.
+
+## Pairing a phone
+
+The phone reaches the host over the home network only after the two are paired, and every exchange
+after that is encrypted and authenticated. Start the host with the pairing window open (it closes
+after one successful pairing or five minutes):
+
+```bash
+node main.ts --lan --pair
+```
+
+On the phone, Settings › AI › Pair a computer, then type the address the host printed. The phone
+and the host show a six-digit code; type the phone's on the computer when the host asks:
+
+```
+Phone 'Pixel' wants to pair. Type the code it shows: 123456
+Paired with Pixel.
+```
+
+The host keeps its own X25519 key in `~/.config/carlos-ai-host/host-key.json` (mode 0600, the
+directory 0700) and the paired phones in `~/.config/carlos-ai-host/phones.json` (mode 0600). The
+host's key is never printed.
+
+```bash
+node main.ts phones        # id, name and date of each paired phone
+node main.ts forget <id>   # remove one
+```
+
+Neither command starts the server. The protocol is "The wire, version 2" in
+[`docs/ai.md`](../../docs/ai.md#the-wire-version-2): pairing is Noise XX, a conversation Noise KK,
+and each turn, result, cancel and close is sealed with the session's keys. What it protects: the
+requests, the answers, the phone's tools and their results, and the host's agents, which no one
+else on the network can drive. It does not hide that the phone talks to the computer, or how much.
+
+With `--lan` the v2 endpoints answer on the home network, while the v1 endpoints (the token, for a
+page on this computer) answer only requests from `127.0.0.1` or `::1`, refusing anything else with
+403 whatever the token.
 
 ## Protocol
 
@@ -120,5 +161,7 @@ LIGHT_LIVE=1 node --test test/live.test.ts # the person's own Claude Code subscr
 
 The protocol tests inject a scripted agent: the token, a turn's stream and its tool call, the
 result releasing it, session reuse and replacement, cancel, a closed connection, the 409, and the
-timeout. The live test starts the real host and runs one short Claude turn that calls
-`set_brightness`, answering it as the phone would.
+timeout. The pairing and session tests play the phone on `@carlos/pair` over real HTTP: the closed
+window, a right, wrong and expired code, an unknown phone, a sealed turn and its result, a replayed
+result, a tampered body, and the loopback check. The live test starts the real host and runs one
+short Claude turn that calls `set_brightness`, answering it as the phone would.

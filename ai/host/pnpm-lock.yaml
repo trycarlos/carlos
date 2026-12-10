@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@carlos/pair':
+        specifier: link:../../packages/carlos-pair
+        version: link:../../packages/carlos-pair
       '@lightstart/agents':
         specifier: link:../../../light/packages/agents
         version: link:../../../light/packages/agents

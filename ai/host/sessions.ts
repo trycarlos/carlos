@@ -121,15 +121,31 @@ export class HostSessions {
    */
   claim(spec: TurnSpec, sessionId?: string): { session: Session; busy: boolean } {
     const existing = sessionId === undefined ? undefined : this.sessions.get(sessionId);
-    if (existing === undefined) {
-      const session = new Session(randomUUID(), spec);
-      session.agent = this.spawn(session);
-      this.sessions.set(session.id, session);
-      return { session, busy: false };
-    }
-    if (existing.turn !== null) return { session: existing, busy: true };
-    if (!existing.matches(spec)) this.replace(existing, spec);
-    return { session: existing, busy: false };
+    if (existing === undefined) return { session: this.create(randomUUID(), spec), busy: false };
+    return this.resume(existing, spec);
+  }
+
+  /**
+   * The session `id` a turn runs on, creating it under that id when it does not exist yet. The v2
+   * protocol uses this so its session id is the conversation's.
+   */
+  claimAs(id: string, spec: TurnSpec): { session: Session; busy: boolean } {
+    const existing = this.sessions.get(id);
+    if (existing === undefined) return { session: this.create(id, spec), busy: false };
+    return this.resume(existing, spec);
+  }
+
+  private create(id: string, spec: TurnSpec): Session {
+    const session = new Session(id, spec);
+    session.agent = this.spawn(session);
+    this.sessions.set(session.id, session);
+    return session;
+  }
+
+  private resume(session: Session, spec: TurnSpec): { session: Session; busy: boolean } {
+    if (session.turn !== null) return { session, busy: true };
+    if (!session.matches(spec)) this.replace(session, spec);
+    return { session, busy: false };
   }
 
   /** Stream `text`'s turn to `res`, starting with the session and ending with done or error. */
