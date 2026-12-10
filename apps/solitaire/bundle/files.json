@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "files": [
     {
       "path": "404.html",
-      "size": 353
+      "size": 351
     },
     {
       "path": "_headers",
@@ -31,31 +31,39 @@
     },
     {
       "path": "index.html",
-      "size": 353
+      "size": 351
     },
     {
       "path": "indexeddb-6FDXDM3I.js",
       "size": 5770
     },
     {
-      "path": "module-0-ZSRZ6ULC.js",
-      "size": 204669
+      "path": "module-0-SLGMZFLQ.js",
+      "size": 214628
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
       "size": 2708
     },
     {
+      "path": "previews/finish.json",
+      "size": 42375
+    },
+    {
+      "path": "previews/opening.json",
+      "size": 3889
+    },
+    {
       "path": "robots.txt",
       "size": 23
     },
     {
-      "path": "style-0-EFLAD5PP.css",
-      "size": 8708
+      "path": "style-0-WSIRIZFV.css",
+      "size": 11582
     },
     {
       "path": "worker.js",
-      "size": 71823
+      "size": 72047
     }
   ]
 }

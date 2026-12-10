@@ -33,7 +33,7 @@ export default defineApp({
   host: "web",
   base: "/",
   scheme: "dark",
-  root: "solitaire-root",
+  root: "solitaire-app",
   locale: "en",
   focusOnNavigate: false,
   worker: true,

@@ -7,6 +7,8 @@ import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { whenCarlos } from "@carlos/host";
 import { clock } from "../lib/format.js";
+import { APP_VERSION, createReplay, forget, record, toBase64 } from "../lib/replay.js";
+import { unwrapSave } from "../lib/save.js";
 import {
   applyMove,
   autoFinishMoves,
@@ -28,10 +30,13 @@ import {
 
 /** @import { GameState, Move, Source, Target, UndoEntry } from "../lib/klondike.js" */
 /** @import { Carlos } from "@carlos/host" */
+/** @import { Replay } from "../lib/replay.js" */
 
 const SAVE_KEY = "solitaire:save:v1";
 const STATS_KEY = "solitaire:stats:v1";
 const SAVE_DELAY = 300;
+const PREVIEW_GAP = 1500;
+const PREVIEW_HOLD = 1500;
 
 /** The piles the focus ring visits, in reading order. @type {readonly string[]} */
 const FOCUS = Object.freeze(["stock", "waste", "foundation:0", "foundation:1", "foundation:2", "foundation:3", "tableau:0", "tableau:1", "tableau:2", "tableau:3", "tableau:4", "tableau:5", "tableau:6"]);
@@ -73,6 +78,8 @@ class Solitaire extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<Source | null>} */
   pick = signal(/** @type {Source | null} */ (null));
   focus = signal("stock");
+  preview = signal(false);
+  notCounted = signal(false);
 
   /** @type {Carlos | null} */
   carlos = null;
@@ -84,13 +91,24 @@ class Solitaire extends Controller {
   _ticker = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _saveTimer = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _previewTimer = null;
+  /** @type {Replay | null} */
+  _previewReplay = null;
+  /** @type {Replay | null} */
+  _replay = null;
+  _previewMode = false;
   _gameActive = false;
   _counted = false;
+  _notCounted = false;
+  _startedAt = 0;
 
   constructor() {
     super("solitaire");
     this._seed = randomSeed();
     this.state.value = deal(this._seed);
+    this._replay = createReplay(this._seed, this.draw.value);
+    this._startedAt = Date.now();
   }
 
   connected() {
@@ -98,6 +116,7 @@ class Solitaire extends Controller {
     this.$own(() => {
       if (this._ticker !== null) clearInterval(this._ticker);
       if (this._saveTimer !== null) clearTimeout(this._saveTimer);
+      if (this._previewTimer !== null) clearTimeout(this._previewTimer);
     });
     return this._boot();
   }
@@ -106,19 +125,38 @@ class Solitaire extends Controller {
   async _boot() {
     this._loadStats();
     this.carlos = await whenCarlos();
-    if (this.carlos !== null) {
+    this._previewMode = this._isPreviewLocation() || await this._previewFlag();
+    this.preview.value = this._previewMode;
+    if (!this._previewMode && this.carlos !== null) {
       this.$own(this.carlos.on("app.paused", () => this.pause()));
       this.$own(this.carlos.on("app.resumed", () => this.resume()));
     }
-    await this._loadSave();
+    if (!this._previewMode) await this._loadSave();
     this.ready.value = true;
     this._refresh();
-    this._refreshTile();
+    if (!this._previewMode) this._refreshTile();
+  }
+
+  /** @returns {boolean} */
+  _isPreviewLocation() {
+    const location = /** @type {{ pathname?: unknown } | undefined} */ (globalThis.location);
+    return typeof location?.pathname === "string" && /\/preview\/?$/.test(location.pathname);
+  }
+
+  /** @returns {Promise<boolean>} */
+  async _previewFlag() {
+    if (this.carlos === null) return false;
+    try {
+      const info = await this.carlos.ready;
+      return typeof info === "object" && info !== null && Reflect.get(info, "preview") === true;
+    } catch {
+      return false;
+    }
   }
 
   /** @returns {void} */
   _tick() {
-    if (!this.ready.value || this.paused.value || this.won.value) return;
+    if (this._previewMode || !this.ready.value || this.paused.value || this.won.value) return;
     this.elapsed.value += 1;
   }
 
@@ -145,9 +183,11 @@ class Solitaire extends Controller {
   /** @returns {Promise<void>} */
   async _loadSave() {
     /** @type {unknown} */
-    let data = null;
-    if (this.carlos !== null) data = await this._call("games.load", []);
-    if (data === null || data === undefined) data = readLocal(SAVE_KEY);
+    let answer = null;
+    if (this.carlos !== null) answer = await this._call("games.load", []);
+    let save = unwrapSave(answer);
+    if (save === null || save.data === null) save = unwrapSave(readLocal(SAVE_KEY));
+    const data = save?.data ?? null;
     if (typeof data === "object" && data !== null) {
       const record = /** @type {Record<string, unknown>} */ (data);
       if (record.won === true) {
@@ -163,6 +203,10 @@ class Solitaire extends Controller {
         this.won.value = isWon(state);
         this._seed = Number.isFinite(Number(record.seed)) ? Number(record.seed) : this._seed;
         this._counted = record.counted === true;
+        this._notCounted = save?.intact === false || record.notCounted === true;
+        this.notCounted.value = this._notCounted;
+        this._replay = { ...createReplay(this._seed, this.draw.value), steps: Array.isArray(record.steps) ? /** @type {import("../lib/replay.js").Step[]} */ (record.steps) : [] };
+        this._startedAt = Date.now() - this.elapsed.value * 1000;
         this._gameActive = true;
         return;
       }
@@ -170,10 +214,15 @@ class Solitaire extends Controller {
     this._newDeal(false);
   }
 
-  /** @param {boolean} count @returns {void} */
-  _newDeal(count) {
+  /**
+   * A new deal, from `seed` when one is given.
+   * @param {boolean} count
+   * @param {number} [seed]
+   * @returns {void}
+   */
+  _newDeal(count, seed) {
     if (count) this._endGame(false);
-    this._seed = randomSeed();
+    this._seed = seed ?? randomSeed();
     this.state.value = deal(this._seed);
     this.moves.value = 0;
     this.elapsed.value = 0;
@@ -182,6 +231,10 @@ class Solitaire extends Controller {
     this.undoCount.value = 0;
     this.pick.value = null;
     this._counted = false;
+    this._notCounted = false;
+    this.notCounted.value = false;
+    this._replay = createReplay(this._seed, this.draw.value);
+    this._startedAt = Date.now();
     this._gameActive = true;
     this.paused.value = false;
     this._refresh();
@@ -191,6 +244,7 @@ class Solitaire extends Controller {
 
   /** A new deal, if the person says so when one is in progress. @returns {void} */
   newGame() {
+    if (this._previewMode) return;
     this._newDeal(true);
   }
 
@@ -201,6 +255,8 @@ class Solitaire extends Controller {
    */
   _endGame(won) {
     if (!this._gameActive || this._counted) return;
+    this._counted = true;
+    if (this._previewMode || this._notCounted) return;
     const stats = { ...this.stats.value };
     stats.played += 1;
     if (won) {
@@ -208,7 +264,6 @@ class Solitaire extends Controller {
       if (stats.best === 0 || this.elapsed.value < stats.best) stats.best = this.elapsed.value;
     }
     this.stats.value = stats;
-    this._counted = true;
     this._saveStats();
     void this._call("games.progress", [{ done: stats.won, total: stats.played, best: clock(stats.best) }]);
   }
@@ -230,12 +285,14 @@ class Solitaire extends Controller {
    * @returns {boolean}
    */
   _commit(move, effect = true) {
+    if (this._previewMode) return false;
     const state = this.state.value;
     if (!legalMove(state, move)) return false;
     this._undo = remember(this._undo, snapshot(state, this.moves.value, this.elapsed.value));
     this.undoCount.value = this._undo.length;
     this.state.value = applyMove(state, move, this.draw.value);
     this.moves.value += 1;
+    if (this._replay !== null) this._replay = record(this._replay, move, Date.now() - this._startedAt);
     if (effect) this._vibrate(move.type === "move" && move.to.zone === "foundation" ? "drop" : "tap");
     if (isWon(this.state.value)) this._finishWin();
     else {
@@ -253,7 +310,7 @@ class Solitaire extends Controller {
 
   /** @returns {boolean} */
   undo() {
-    if (this.won.value) return false;
+    if (this._previewMode || this.won.value) return false;
     const undone = undoTo(this._undo);
     if (undone === null) return false;
     this._undo = undone.stack;
@@ -261,6 +318,7 @@ class Solitaire extends Controller {
     this.moves.value = undone.entry.moves;
     this.elapsed.value = undone.entry.elapsed;
     this.pick.value = null;
+    if (this._replay !== null) this._replay = forget(this._replay);
     this._refresh();
     this._scheduleSave();
     return true;
@@ -268,6 +326,7 @@ class Solitaire extends Controller {
 
   /** @returns {boolean} */
   drawMove() {
+    if (this._previewMode) return false;
     return this._commit({ type: "draw" });
   }
 
@@ -277,6 +336,7 @@ class Solitaire extends Controller {
    * @returns {void}
    */
   tap(source) {
+    if (this._previewMode) return;
     if (source.zone === "waste") {
       const state = this.state.value;
       if (state.waste.length === 0) return;
@@ -299,6 +359,7 @@ class Solitaire extends Controller {
    * @returns {void}
    */
   sendHome(source) {
+    if (this._previewMode) return;
     const move = foundationMove(this.state.value, source);
     if (move !== null) this._commit(move);
   }
@@ -310,6 +371,7 @@ class Solitaire extends Controller {
    * @returns {boolean}
    */
   drop(source, target) {
+    if (this._previewMode) return false;
     const move = moveBetween(source, target);
     return move !== null && this._commit(move);
   }
@@ -321,6 +383,7 @@ class Solitaire extends Controller {
    * @returns {boolean}
    */
   accepts(source, target) {
+    if (this._previewMode) return false;
     const move = moveBetween(source, target);
     return move !== null && legalMove(this.state.value, move);
   }
@@ -355,6 +418,7 @@ class Solitaire extends Controller {
 
   /** Enter: pick up the focused pile's top, or place what is picked. @returns {void} */
   enter() {
+    if (this._previewMode) return;
     if (this.pick.value === null) {
       if (this.focus.value === "stock") {
         this.drawMove();
@@ -376,11 +440,13 @@ class Solitaire extends Controller {
 
   /** @returns {void} */
   cancelPick() {
+    if (this._previewMode) return;
     this.pick.value = null;
   }
 
   /** Send every safe card home. @returns {void} */
   safeCards() {
+    if (this._previewMode) return;
     const result = autoFoundation(this.state.value, this.draw.value);
     if (result.moves.length === 0) return;
     for (const move of result.moves) this._commit(move, false);
@@ -389,7 +455,7 @@ class Solitaire extends Controller {
 
   /** The animated finish to a won deal. @returns {Promise<void>} */
   async finishGame() {
-    if (this.finishing.value) return;
+    if (this._previewMode || this.finishing.value) return;
     const moves = autoFinishMoves(this.state.value);
     if (moves === null) return;
     this.finishing.value = true;
@@ -403,13 +469,129 @@ class Solitaire extends Controller {
 
   /** @param {1 | 3} value @returns {void} */
   setDraw(value) {
+    if (this._previewMode) return;
     this.draw.value = value === 1 ? 1 : 3;
+    if (this._replay !== null) this._replay = { ...this._replay, settings: { draw: this.draw.value } };
     this._scheduleSave();
     this._refreshTile();
   }
 
+  /**
+   * Play `replay` on the board, looping at its recorded pace until the view stops it.
+   * @param {Replay} replay
+   * @returns {void}
+   */
+  startPreview(replay) {
+    this.preview.value = true;
+    this._previewMode = true;
+    this._previewReplay = replay;
+    this._stopPreview();
+    this._runPreview();
+  }
+
+  /** @returns {void} */
+  stopPreview() {
+    this._previewReplay = null;
+    this._stopPreview();
+  }
+
+  /** @returns {void} */
+  _stopPreview() {
+    if (this._previewTimer === null) return;
+    clearTimeout(this._previewTimer);
+    this._previewTimer = null;
+  }
+
+  /** @returns {void} */
+  _runPreview() {
+    const replay = this._previewReplay;
+    if (replay === null) return;
+    this._seed = replay.seed;
+    this.draw.value = replay.settings.draw;
+    this.state.value = deal(replay.seed);
+    this.moves.value = 0;
+    this.elapsed.value = 0;
+    this.won.value = false;
+    this.pick.value = null;
+    this._undo = [];
+    this.undoCount.value = 0;
+    this._refresh();
+    let index = 0;
+    let previous = 0;
+    const step = () => {
+      if (this._previewReplay !== replay) return;
+      if (index >= replay.steps.length) {
+        this._previewTimer = setTimeout(() => this._runPreview(), PREVIEW_HOLD);
+        return;
+      }
+      const entry = replay.steps[index];
+      const wait = Math.min(Math.max(0, entry.at - previous), PREVIEW_GAP);
+      previous = entry.at;
+      this._previewTimer = setTimeout(() => {
+        if (this._previewReplay !== replay) return;
+        this.state.value = applyMove(this.state.value, entry.move, replay.settings.draw);
+        this.moves.value += 1;
+        if (isWon(this.state.value)) this.won.value = true;
+        this._refresh();
+        index += 1;
+        step();
+      }, wait);
+    };
+    step();
+  }
+
+  /**
+   * Leave the preview and deal `seed` with `draw` as a game the person plays.
+   * @param {number} seed
+   * @param {1 | 3} draw
+   * @returns {void}
+   */
+  playDeal(seed, draw) {
+    this.stopPreview();
+    this.preview.value = false;
+    this._previewMode = false;
+    this.draw.value = draw === 1 ? 1 : 3;
+    this._newDeal(false, seed);
+  }
+
+  /**
+   * Share the game just won: `games.share` when carlOS has it, else a preview link on the clipboard.
+   * @returns {Promise<"shared" | "copied" | "failed">}
+   */
+  async shareWin() {
+    if (this._previewMode || this._replay === null) return "failed";
+    const replay = { ...this._replay, version: APP_VERSION, settings: { draw: this.draw.value } };
+    const shared = await this._call("games.share", [replay]);
+    if (shared !== null && shared !== undefined && shared !== false) return "shared";
+    return (await this._copyLink(replay)) ? "copied" : "failed";
+  }
+
+  /** @param {Replay} replay @returns {Promise<boolean>} */
+  async _copyLink(replay) {
+    const clipboard = /** @type {{ writeText?: (text: string) => Promise<void> } | undefined} */ (globalThis.navigator?.clipboard);
+    if (clipboard === undefined || typeof clipboard.writeText !== "function") return false;
+    try {
+      await clipboard.writeText(this._previewLink(replay));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** @param {Replay} replay @returns {string} */
+  _previewLink(replay) {
+    const query = encodeURIComponent(toBase64(replay));
+    const base = /** @type {string | undefined} */ (globalThis.document?.baseURI) ?? /** @type {string | undefined} */ (globalThis.location?.href);
+    if (typeof base === "string")
+      try {
+        return new URL("preview?replay=" + query, base).href;
+      } catch {}
+    return "/preview?replay=" + query;
+  }
+
   /** @returns {void} */
   pause() {
+    if (this._previewMode) return;
     this.paused.value = true;
     this._saveNow();
   }
@@ -421,6 +603,7 @@ class Solitaire extends Controller {
 
   /** @returns {void} */
   _scheduleSave() {
+    if (this._previewMode) return;
     if (this._saveTimer !== null) clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(() => {
       this._saveTimer = null;
@@ -430,6 +613,7 @@ class Solitaire extends Controller {
 
   /** @returns {void} */
   _saveNow() {
+    if (this._previewMode) return;
     const data = {
       version: 1,
       seed: this._seed,
@@ -439,6 +623,8 @@ class Solitaire extends Controller {
       elapsed: this.elapsed.value,
       won: this.won.value,
       counted: this._counted,
+      notCounted: this._notCounted,
+      steps: this._replay?.steps ?? [],
     };
     writeLocal(SAVE_KEY, data);
     if (this.carlos !== null) void this._call("games.save", [data]);
@@ -447,7 +633,7 @@ class Solitaire extends Controller {
 
   /** @returns {void} */
   _refreshTile() {
-    if (this.carlos === null) return;
+    if (this._previewMode || this.carlos === null) return;
     if (this._gameActive && !this.won.value) {
       void this._call("tile.set", [{
         eyebrow: "Solitaire",
@@ -482,6 +668,7 @@ class Solitaire extends Controller {
 
   /** @param {"tap" | "drop" | "win"} effect @returns {void} */
   _vibrate(effect) {
+    if (this._previewMode) return;
     void this._call("system.vibrate", [effect]);
   }
 }

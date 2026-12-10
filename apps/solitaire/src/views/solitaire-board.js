@@ -41,15 +41,16 @@ class SolitaireBoard extends View {
    */
   card(code, down, before, pile, index) {
     const at = { zone: "tableau", pile, index };
+    const live = !solitaire.preview.value;
     return html`
       <div
         class="card up ${colourOf(code)} ${this.picked("tableau", pile, index) ? "picked" : ""}"
         style="top: calc(var(--fan-down) * ${down} + var(--fan-up) * ${before});"
         data-zone="tableau" data-pile=${pile} data-index=${index}
-        @pointerdown=${(event) => this.drag().down(event, at)}
-        @pointermove=${(event) => this.drag().move(event)}
-        @pointerup=${(event) => this.drag().up(event)}
-        @dblclick=${(event) => this.drag().double(event, at)}
+        @pointerdown=${live ? (event) => this.drag().down(event, at) : undefined}
+        @pointermove=${live ? (event) => this.drag().move(event) : undefined}
+        @pointerup=${live ? (event) => this.drag().up(event) : undefined}
+        @dblclick=${live ? (event) => this.drag().double(event, at) : undefined}
       >${faceOf(code)}</div>
     `;
   }
@@ -57,15 +58,16 @@ class SolitaireBoard extends View {
   /** @param {string} code @param {number} index @returns {import("@lightstart/light/html").TemplateResult} */
   wasteCard(code, index) {
     const at = { zone: "waste", pile: 0, index: 0 };
+    const live = !solitaire.preview.value;
     return html`
       <div
         class="card up ${colourOf(code)} waste-card"
         style="left: calc(var(--card-w) * ${index * 0.22}); top: 0; z-index: ${index};"
         data-zone="waste"
-        @pointerdown=${(event) => this.drag().down(event, at)}
-        @pointermove=${(event) => this.drag().move(event)}
-        @pointerup=${(event) => this.drag().up(event)}
-        @dblclick=${(event) => this.drag().double(event, at)}
+        @pointerdown=${live ? (event) => this.drag().down(event, at) : undefined}
+        @pointermove=${live ? (event) => this.drag().move(event) : undefined}
+        @pointerup=${live ? (event) => this.drag().up(event) : undefined}
+        @dblclick=${live ? (event) => this.drag().double(event, at) : undefined}
       >${faceOf(code)}</div>
     `;
   }
@@ -91,7 +93,7 @@ class SolitaireBoard extends View {
             return html`
               <div class="pile foundation ${focus === `foundation:${index}` ? "focus" : ""}" data-drop="foundation:${index}">
                 ${top === null
-                  ? html`<div class="slot suit"><span>${glyphOf("S0" + (index + 1))}</span></div>`
+                  ? html`<div class="slot suit"><span>${glyphOf(SUITS[index] + "01")}</span></div>`
                   : html`<div class="card up ${colourOf(top)}">${faceOf(top)}</div>`}
               </div>
             `;

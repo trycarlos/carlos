@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { clock } from "../lib/format.js";
 import solitaire from "../controllers/solitaire.js";
@@ -11,6 +12,14 @@ import solitaire from "../controllers/solitaire.js";
 const CASCADE = ["S13", "H12", "D11", "C10", "S09", "H08", "D07", "C06", "S05", "H04", "D03", "C02"];
 
 class SolitaireWin extends View {
+  share = signal("");
+
+  /** @returns {Promise<void>} */
+  async shareWin() {
+    const result = await solitaire.shareWin();
+    this.share.value = t(result === "copied" ? "solitaire.linkCopied" : result === "shared" ? "solitaire.shared" : "solitaire.shareFailed");
+  }
+
   render() {
     if (!solitaire.won.value) return nothing;
     const stats = solitaire.stats.value;
@@ -28,7 +37,9 @@ class SolitaireWin extends View {
             <div><dt>${t("solitaire.movesLabel")}</dt><dd>${solitaire.moves.value}</dd></div>
             <div><dt>${t("solitaire.best")}</dt><dd>${stats.best > 0 ? clock(stats.best) : t("solitaire.none")}</dd></div>
           </dl>
-          <button class="menu-item" @click=${() => solitaire.newGame()}>${t("solitaire.playAgain")}</button>
+          <button type="button" class="menu-item" @click=${() => solitaire.newGame()}>${t("solitaire.playAgain")}</button>
+          <button type="button" class="menu-item" @click=${() => void this.shareWin()}>${t("solitaire.shareWin")}</button>
+          ${this.share.value.length > 0 ? html`<p class="share-note">${this.share.value}</p>` : nothing}
         </section>
       </div>
     `;

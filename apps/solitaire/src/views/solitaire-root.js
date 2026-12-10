@@ -7,6 +7,7 @@ import { html, nothing } from "@lightstart/light/html";
 import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { clock } from "../lib/format.js";
+import { boardSize } from "../lib/layout.js";
 import solitaire from "../controllers/solitaire.js";
 
 class SolitaireRoot extends View {
@@ -35,21 +36,13 @@ class SolitaireRoot extends View {
 
   /** @returns {void} */
   size() {
-    const width = this.clientWidth || window.innerWidth || 390;
-    const height = this.clientHeight || window.innerHeight || 844;
-    const pad = width < 600 ? 10 : 24;
-    const gap = width < 600 ? 4 : 8;
-    const bar = 56;
-    const byWidth = (width - pad * 2 - gap * 6) / 7;
-    const byHeight = (height - bar - pad * 2 - gap) / (2 * 1.4 + 14 * 0.28 * 1.4 + 0.4);
-    const card = Math.max(26, Math.min(byWidth, byHeight, 128));
-    const cardHeight = card * 1.4;
-    this.style.setProperty("--card-w", `${card.toFixed(2)}px`);
-    this.style.setProperty("--card-h", `${cardHeight.toFixed(2)}px`);
-    this.style.setProperty("--fan-down", `${(cardHeight * 0.15).toFixed(2)}px`);
-    this.style.setProperty("--fan-up", `${(cardHeight * 0.28).toFixed(2)}px`);
-    this.style.setProperty("--board-pad", `${pad}px`);
-    this.style.setProperty("--board-gap", `${gap}px`);
+    const size = boardSize(this.clientWidth || window.innerWidth || 390, this.clientHeight || window.innerHeight || 844);
+    this.style.setProperty("--card-w", `${size.card.toFixed(2)}px`);
+    this.style.setProperty("--card-h", `${size.cardHeight.toFixed(2)}px`);
+    this.style.setProperty("--fan-down", `${size.fanDown.toFixed(2)}px`);
+    this.style.setProperty("--fan-up", `${size.fanUp.toFixed(2)}px`);
+    this.style.setProperty("--board-pad", `${size.pad}px`);
+    this.style.setProperty("--board-gap", `${size.gap}px`);
   }
 
   /** @returns {void} */
@@ -104,6 +97,7 @@ class SolitaireRoot extends View {
           <div class="score">
             <span class="moves"><b>${moves}</b> ${t("solitaire.moves")}</span>
             <span class="clock">${clock(solitaire.elapsed.value)}</span>
+            ${solitaire.notCounted.value ? html`<span class="note" title=${t("solitaire.saveChanged")}>${t("solitaire.notCounted")}</span>` : nothing}
           </div>
           <div class="tools">
             <button @click=${() => this.deal()}>${t("solitaire.new")}</button>

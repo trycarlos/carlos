@@ -1,0 +1,255 @@
+{
+  "v": 1,
+  "app": "solitaire",
+  "version": "1.1.0",
+  "seed": 16,
+  "settings": {
+    "draw": 1
+  },
+  "steps": [
+    {
+      "at": 647,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "tableau",
+          "pile": 6,
+          "index": 6
+        },
+        "to": {
+          "zone": "foundation",
+          "index": 0
+        }
+      }
+    },
+    {
+      "at": 1272,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "tableau",
+          "pile": 4,
+          "index": 4
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 5
+        }
+      }
+    },
+    {
+      "at": 2268,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "tableau",
+          "pile": 3,
+          "index": 3
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 4
+        }
+      }
+    },
+    {
+      "at": 3375,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "tableau",
+          "pile": 0,
+          "index": 0
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 1
+        }
+      }
+    },
+    {
+      "at": 4148,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "tableau",
+          "pile": 4,
+          "index": 3
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 0
+        }
+      }
+    },
+    {
+      "at": 5057,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 5533,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 6219,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 6893,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "waste"
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 4
+        }
+      }
+    },
+    {
+      "at": 7454,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 8023,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 8772,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "waste"
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 3
+        }
+      }
+    },
+    {
+      "at": 9600,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 10689,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "waste"
+        },
+        "to": {
+          "zone": "foundation",
+          "index": 1
+        }
+      }
+    },
+    {
+      "at": 11847,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 12708,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 13624,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "waste"
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 0
+        }
+      }
+    },
+    {
+      "at": 14274,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 15192,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 15921,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "waste"
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 2
+        }
+      }
+    },
+    {
+      "at": 16633,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 17374,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "waste"
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 0
+        }
+      }
+    },
+    {
+      "at": 18388,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 19222,
+      "move": {
+        "type": "draw"
+      }
+    },
+    {
+      "at": 20265,
+      "move": {
+        "type": "move",
+        "from": {
+          "zone": "waste"
+        },
+        "to": {
+          "zone": "tableau",
+          "pile": 4
+        }
+      }
+    }
+  ]
+}
