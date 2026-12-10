@@ -111,12 +111,15 @@ describe("saving", () => {
 
 describe("the minesweeper controller", () => {
   it("starts, reveals safely and deals a fresh board", () => {
+    minesweeper.setNoGuess(false);
     minesweeper.reveal(CENTRE);
     assert.equal(isLost(minesweeper.state.value), false);
     assert.equal(minesweeper.state.value.revealed[CENTRE], true);
-    minesweeper.flag(0);
-    assert.equal(minesweeper.state.value.marks[0], 1);
+    const target = minesweeper.state.value.revealed.findIndex((open) => !open);
+    minesweeper.flag(target);
+    assert.equal(minesweeper.state.value.marks[target], 1);
     minesweeper.newGame();
+    minesweeper.setNoGuess(true);
     assert.equal(revealedCount(minesweeper.state.value), 0);
     assert.equal(minesweeper.won.value, false);
     assert.equal(minesweeper.lost.value, false);

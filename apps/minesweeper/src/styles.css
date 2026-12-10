@@ -261,6 +261,19 @@ body {
   text-transform: uppercase;
 }
 
+:is(minesweeper-root, minesweeper-preview) .guess-note {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  margin: 0;
+  padding: 5px 12px;
+  background: var(--ms-paused-background);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 :is(minesweeper-root, minesweeper-preview) .topbar {
   flex: none;
   display: flex;
@@ -364,7 +377,20 @@ body {
 }
 
 @media (max-width: 519px) {
-  :is(minesweeper-root, minesweeper-preview) .topbar {
+  :is(minesweeper-root, minesweeper-preview) .guess-note {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  margin: 0;
+  padding: 5px 12px;
+  background: var(--ms-paused-background);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+:is(minesweeper-root, minesweeper-preview) .topbar {
     gap: 6px;
     padding: 0 8px;
   }

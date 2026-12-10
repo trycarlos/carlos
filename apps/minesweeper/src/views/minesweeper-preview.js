@@ -77,7 +77,13 @@ class MinesweeperPreview extends View.props({ replay: T.string({ defaultValue: "
   /** @returns {void} */
   playBoard() {
     if (this._replay === null) return;
-    minesweeper.playBoard(this._replay.seed, this._replay.settings.level, this._replay.settings.questions);
+    minesweeper.playBoard(
+      this._replay.seed,
+      this._replay.settings.level,
+      this._replay.settings.questions,
+      this._replay.settings.attempt ?? 0,
+      this._replay.settings.guess === true,
+    );
     navigation.go("/");
   }
 

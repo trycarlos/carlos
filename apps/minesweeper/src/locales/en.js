@@ -11,6 +11,8 @@ export default {
     expert: "Expert",
     flag: "Flag",
     dig: "Dig",
+    noGuess: "No guessing",
+    mayGuess: "This board may need a guess",
     questions: "Question marks",
     statistics: "Statistics",
     howTo: "How to play",

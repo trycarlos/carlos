@@ -19,6 +19,7 @@ import {
   vibrate,
 } from "@carlos/games";
 import { createFocusGrid } from "@carlos/games/grid";
+import { makeNoGuess } from "../lib/logic.js";
 import { APP_VERSION, createReplay, record, toBase64 } from "../lib/replay.js";
 import {
   applyMove,
@@ -30,6 +31,7 @@ import {
   minesLeft,
   newGame,
   revealedCount,
+  revealCell,
   serialize,
 } from "../lib/minesweeper.js";
 
@@ -46,11 +48,15 @@ const SAVE_KEY = "minesweeper:save:v1";
 const STATS_KEY = "minesweeper:stats:v1";
 const LEVEL_KEY = "minesweeper:level:v1";
 const QUESTION_KEY = "minesweeper:questions:v1";
+const NOGUESS_KEY = "minesweeper:noguess:v1";
 const SAVE_DELAY = 300;
 const PREVIEW_GAP = 1200;
 const PREVIEW_HOLD = 1800;
 const WIN_DELAY = 900;
 const LOSS_DELAY = 650;
+
+/** The time the no-guess search may spend on a board, by level. @type {Record<LevelId, number>} */
+const GUESS_BUDGET = Object.freeze({ beginner: 200, intermediate: 300, expert: 400 });
 
 /** @returns {boolean} */
 const reducedMotion = () => {
@@ -96,6 +102,7 @@ class Minesweeper extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<TouchMode>} */
   mode = signal(/** @type {TouchMode} */ ("dig"));
   questions = signal(false);
+  noGuess = signal(true);
   focus = signal(40);
   preview = signal(false);
   notCounted = signal(false);
@@ -121,6 +128,8 @@ class Minesweeper extends Controller {
   _replay = null;
   _previewMode = false;
   _gameActive = false;
+  /** @type {{ attempt: number, guess: boolean } | null} */
+  _preset = null;
   _counted = false;
   _notCounted = false;
   _startedAt = 0;
@@ -130,6 +139,7 @@ class Minesweeper extends Controller {
     const savedLevel = readLocal(LEVEL_KEY);
     if (savedLevel === "beginner" || savedLevel === "intermediate" || savedLevel === "expert") this.level.value = savedLevel;
     this.questions.value = readLocal(QUESTION_KEY) === true;
+    this.noGuess.value = readLocal(NOGUESS_KEY) !== false;
     this._statsStore = createStats({ keys: LEVEL_IDS, initial: readLocal(STATS_KEY) });
     this.stats.value = /** @type {Stats} */ (this._statsStore.snapshot());
     this._seed = randomSeed();
@@ -226,7 +236,11 @@ class Minesweeper extends Controller {
         this._statsStore.load(record.stats);
         this.stats.value = /** @type {Stats} */ (this._statsStore.snapshot());
         const steps = Array.isArray(record.steps) ? /** @type {import("../lib/replay.js").Step[]} */ (record.steps) : [];
-        this._replay = { ...createReplay(this._seed, state.level, this.questions.value), steps };
+        this._replay = {
+          ...createReplay(this._seed, state.level, this.questions.value),
+          settings: { level: state.level, questions: this.questions.value, attempt: state.attempt, guess: state.guess },
+          steps,
+        };
         this._startedAt = Date.now() - this.elapsed.value * 1000;
         this._resetFocus(state.first >= 0 ? state.first : this._center());
         this._gameActive = true;
@@ -244,6 +258,7 @@ class Minesweeper extends Controller {
    */
   _newDeal(count, seed) {
     if (count) this._endGame(false);
+    this._preset = null;
     this._seed = seed ?? randomSeed();
     this.state.value = newGame(this.level.value, this._seed);
     this.elapsed.value = 0;
@@ -342,9 +357,54 @@ class Minesweeper extends Controller {
     return { before, next };
   }
 
+  /**
+   * The first click on a no-guess board: search for a board logic can open from this opening, keep
+   * its attempt so a replay makes it again, and mark it when the search fell back.
+   * @param {number} index
+   * @returns {void}
+   */
+  _placeFirst(index) {
+    const level = levelOf(this.level.value);
+    const seed = this._seed;
+    const preset = this._preset;
+    this._preset = null;
+    let next;
+    let guess;
+    if (preset !== null) {
+      next = revealCell(newGame(level.id, seed, preset.attempt), index);
+      guess = preset.guess;
+      if (guess) next = { ...next, guess: true };
+    } else {
+      const board = makeNoGuess({ level: level.id, seed, first: index, budgetMs: GUESS_BUDGET[level.id] });
+      next = board.state;
+    }
+    const before = this.state.value;
+    if (next.status === "lost") return;
+    this.lastReveal.value = index;
+    this.state.value = next;
+    this.focus.value = index;
+    if (this._replay !== null) {
+      this._replay = {
+        ...this._replay,
+        settings: { ...this._replay.settings, attempt: next.attempt, guess: next.guess },
+      };
+      this._replay = record(this._replay, { type: "reveal", index }, Date.now() - this._startedAt);
+    }
+    this._effect(revealedCount(next) - revealedCount(before) > 1 ? "drop" : "tap");
+    if (next.status === "won") this._finishWin();
+    else {
+      this._scheduleSave();
+      this._refreshTile();
+    }
+  }
+
   /** @param {number} index @returns {void} */
   reveal(index) {
     if (this._previewMode || this.state.value.status !== "playing") return;
+    if (!this.state.value.placed && (this.noGuess.value || this._preset !== null) && this.state.value.first < 0) {
+      this._placeFirst(index);
+      return;
+    }
     const result = this._move({ type: "reveal", index });
     if (result === null) return;
     this.focus.value = index;
@@ -404,7 +464,16 @@ class Minesweeper extends Controller {
     if (this._previewMode) return;
     this.questions.value = value;
     writeLocal(QUESTION_KEY, value);
-    if (this._replay !== null) this._replay = { ...this._replay, settings: { level: this.level.value, questions: value } };
+    if (this._replay !== null)
+      this._replay = { ...this._replay, settings: { ...this._replay.settings, level: this.level.value, questions: value } };
+    this._scheduleSave();
+  }
+
+  /** @param {boolean} value @returns {void} */
+  setNoGuess(value) {
+    if (this._previewMode) return;
+    this.noGuess.value = value;
+    writeLocal(NOGUESS_KEY, value);
     this._scheduleSave();
   }
 
@@ -466,7 +535,8 @@ class Minesweeper extends Controller {
     this.level.value = replay.settings.level;
     this.questions.value = replay.settings.questions;
     this._seed = replay.seed;
-    this.state.value = newGame(replay.settings.level, replay.seed);
+    const attempt = Number.isInteger(replay.settings.attempt) ? Number(replay.settings.attempt) : 0;
+    this.state.value = { ...newGame(replay.settings.level, replay.seed, attempt), guess: replay.settings.guess === true };
     this.elapsed.value = 0;
     this.won.value = false;
     this.lost.value = false;
@@ -503,15 +573,18 @@ class Minesweeper extends Controller {
    * @param {number} seed
    * @param {LevelId} level
    * @param {boolean} questions
+   * @param {number} [attempt]
+   * @param {boolean} [guess]
    * @returns {void}
    */
-  playBoard(seed, level, questions) {
+  playBoard(seed, level, questions, attempt = 0, guess = false) {
     this.stopPreview();
     this.preview.value = false;
     this._previewMode = false;
     this.level.value = level;
     this.questions.value = questions;
     this._newDeal(false, seed);
+    this._preset = { attempt, guess };
   }
 
   /**
@@ -521,7 +594,11 @@ class Minesweeper extends Controller {
    */
   async shareWin() {
     if (this._previewMode || this._replay === null) return "failed";
-    const replay = { ...this._replay, version: APP_VERSION, settings: { level: this.level.value, questions: this.questions.value } };
+    const replay = {
+      ...this._replay,
+      version: APP_VERSION,
+      settings: { ...this._replay.settings, level: this.level.value, questions: this.questions.value },
+    };
     const shared = await shareReplay(this.carlos, replay);
     if (shared !== null && shared !== undefined && shared !== false) return "shared";
     return (await this._copyLink(replay)) ? "copied" : "failed";
@@ -589,6 +666,7 @@ class Minesweeper extends Controller {
       counted: this._counted,
       notCounted: this._notCounted,
       questions: this.questions.value,
+      noGuess: this.noGuess.value,
       steps: this._replay?.steps ?? [],
       stats: this._statsStore.toJSON(),
     };

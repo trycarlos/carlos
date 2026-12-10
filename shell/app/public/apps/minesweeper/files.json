@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "files": [
     {
       "path": "404.html",
@@ -38,8 +38,8 @@
       "size": 5770
     },
     {
-      "path": "module-0-ODD3R53B.js",
-      "size": 227666
+      "path": "module-0-4HFHVJSM.js",
+      "size": 231882
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -47,19 +47,19 @@
     },
     {
       "path": "previews/clear.json",
-      "size": 1769
+      "size": 1807
     },
     {
       "path": "previews/opening.json",
-      "size": 1667
+      "size": 1705
     },
     {
       "path": "robots.txt",
       "size": 23
     },
     {
-      "path": "style-0-AD5KTV6E.css",
-      "size": 18853
+      "path": "style-0-4AU4WS73.css",
+      "size": 19311
     },
     {
       "path": "worker.js",

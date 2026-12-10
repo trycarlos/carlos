@@ -9,7 +9,7 @@ import { floodFill, neighboursOf as gridNeighbours } from "@carlos/games/grid";
 /** @typedef {"beginner" | "intermediate" | "expert"} LevelId */
 /** @typedef {{ id: LevelId, name: string, rows: number, cols: number, mines: number }} Level */
 /** @typedef {0 | 1 | 2} Mark */
-/** @typedef {{ level: LevelId, seed: number, first: number, placed: boolean, mines: boolean[], counts: number[], revealed: boolean[], marks: Mark[], status: "playing" | "won" | "lost", exploded: number }} GameState */
+/** @typedef {{ level: LevelId, seed: number, first: number, placed: boolean, attempt: number, guess: boolean, mines: boolean[], counts: number[], revealed: boolean[], marks: Mark[], status: "playing" | "won" | "lost", exploded: number }} GameState */
 /** @typedef {{ type: "reveal", index: number } | { type: "flag", index: number } | { type: "chord", index: number }} Move */
 
 /** The three levels, by id. @type {Readonly<Record<LevelId, Level>>} */
@@ -50,12 +50,14 @@ export const mixSeed = (seed, first, salt = 0) => {
 export const neighboursOf = (level, index) => gridNeighbours(index, { rows: level.rows, cols: level.cols });
 
 /**
- * A fresh board for `levelId` and `seed`, with no mines until the first click places them.
+ * A fresh board for `levelId` and `seed`, with no mines until the first click places them. `attempt`
+ * picks which board the no-guess search settled on, so a replay can make the same one again.
  * @param {LevelId} levelId
  * @param {number} seed
+ * @param {number} [attempt]
  * @returns {GameState}
  */
-export const newGame = (levelId, seed) => {
+export const newGame = (levelId, seed, attempt = 0) => {
   const level = levelOf(levelId);
   const size = sizeOf(level);
   return {
@@ -63,6 +65,8 @@ export const newGame = (levelId, seed) => {
     seed: seed >>> 0,
     first: -1,
     placed: false,
+    attempt: attempt >>> 0,
+    guess: false,
     mines: Array.from({ length: size }, () => false),
     counts: Array.from({ length: size }, () => 0),
     revealed: Array.from({ length: size }, () => false),
@@ -78,6 +82,8 @@ const clone = (state) => ({
   seed: state.seed,
   first: state.first,
   placed: state.placed,
+  attempt: state.attempt,
+  guess: state.guess,
   mines: [...state.mines],
   counts: [...state.counts],
   revealed: [...state.revealed],
@@ -105,7 +111,8 @@ export const placeMines = (state) => {
     candidates = [];
     for (let index = 0; index < size; index += 1) if (index !== first) candidates.push(index);
   }
-  const random = seededRandom(mixSeed(state.seed, first, level.mines));
+  const salt = state.attempt === 0 ? level.mines : mixSeed(level.mines, state.attempt);
+  const random = seededRandom(mixSeed(state.seed, first, salt));
   for (let index = candidates.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(random() * (index + 1));
     const held = candidates[index];
@@ -284,6 +291,8 @@ export const deserialize = (value) => {
   if (typeof record.seed !== "number" || !Number.isInteger(record.seed) || record.seed < 0) return null;
   if (typeof record.first !== "number" || !Number.isInteger(record.first) || record.first < -1 || record.first >= size) return null;
   if (typeof record.placed !== "boolean") return null;
+  const attempt = typeof record.attempt === "number" && Number.isInteger(record.attempt) && record.attempt >= 0 ? record.attempt : 0;
+  const guess = record.guess === true;
   if (!isBools(record.mines) || !isCounts(record.counts) || !isBools(record.revealed) || !isMarks(record.marks)) return null;
   if (record.mines.length !== size || record.counts.length !== size || record.revealed.length !== size || record.marks.length !== size) return null;
   if (record.status !== "playing" && record.status !== "won" && record.status !== "lost") return null;
@@ -293,6 +302,8 @@ export const deserialize = (value) => {
     seed: record.seed,
     first: record.first,
     placed: record.placed,
+    attempt,
+    guess,
     mines: [...record.mines],
     counts: [...record.counts],
     revealed: [...record.revealed],

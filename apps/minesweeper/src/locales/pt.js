@@ -11,6 +11,8 @@ export default {
     expert: "Especialista",
     flag: "Bandeira",
     dig: "Cavar",
+    noGuess: "Sem chutes",
+    mayGuess: "Este tabuleiro pode precisar de um chute",
     questions: "Interrogações",
     statistics: "Estatísticas",
     howTo: "Como jogar",

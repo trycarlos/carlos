@@ -93,6 +93,7 @@ class MinesweeperRoot extends View {
       { id: "intermediate", label: t("minesweeper.intermediate"), checked: level === "intermediate" },
       { id: "expert", label: t("minesweeper.expert"), checked: level === "expert" },
       { id: "questions", label: t("minesweeper.questions"), checked: minesweeper.questions.value },
+      { id: "noguess", label: t("minesweeper.noGuess"), checked: minesweeper.noGuess.value },
       { id: "stats", label: t("minesweeper.statistics") },
       { id: "help", label: t("minesweeper.howTo") },
     ];
@@ -101,6 +102,7 @@ class MinesweeperRoot extends View {
   /** @param {string} id @returns {void} */
   pick(id) {
     if (id === "questions") minesweeper.setQuestions(!minesweeper.questions.value);
+    else if (id === "noguess") minesweeper.setNoGuess(!minesweeper.noGuess.value);
     else if (id === "stats") {
       this.menu.value = false;
       this.statsOpen.value = true;
@@ -223,6 +225,9 @@ class MinesweeperRoot extends View {
             ? html`<button type="button" class="mode-toggle ${minesweeper.mode.value === "flag" ? "on" : ""}" @click=${() => minesweeper.toggleMode()}>${t("minesweeper." + minesweeper.mode.value)}</button>`
             : nothing}
         </section>
+        ${state.guess && state.status === "playing" && !minesweeper.preview.value
+          ? html`<p class="guess-note">${t("minesweeper.mayGuess")}</p>`
+          : nothing}
         ${minesweeper.paused.value ? html`<div class="paused">${t("minesweeper.paused")}</div>` : nothing}
         <games-menu
           ?open=${this.menu.value}
