@@ -1,0 +1,16 @@
+{
+  "name": "@carlos/pair",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pairing and session transport for carlOS and its AI host: Noise XX and KK over 25519_AESGCM_SHA256, using only Web Crypto.",
+  "exports": {
+    ".": "./index.ts",
+    "./noise": "./noise.ts",
+    "./pair": "./pair.ts",
+    "./*": "./*"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  }
+}
