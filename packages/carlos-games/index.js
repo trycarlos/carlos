@@ -6,6 +6,7 @@
  */
 
 export { seededRandom, randomSeed } from "./rng.js";
+export { encodeSeeds, decodeSeeds, pickFair, findFair } from "./fair.js";
 export { createReplayEngine } from "./replay.js";
 export { createSaves, unwrapSave, call } from "./saves.js";
 export { createStats, emptyEntry } from "./stats.js";

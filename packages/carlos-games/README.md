@@ -11,6 +11,10 @@ The core, outside any one board.
 
 - **Seed** — `seededRandom(seed)` (mulberry32) and `randomSeed()`, so a deal or a level can be named
   and made again.
+- **Fair deals** — `pickFair({ seeds, random })` deals from a list of proven seeds (an array or the
+  compact `encodeSeeds`/`decodeSeeds` string), and `findFair({ make, isFair, budgetMs, maxTries,
+  now })` tries candidates until one is fair or the budget runs out, answering `{ value, fair,
+  tries }` so a game can deal the last one and say it was unchecked.
 - **Replay** — `createReplayEngine({ app, version, deal, apply, isWon, legal, isSettings })` answers
   `createReplay`, `record`, `forget`, `validate`, `stateAt`, `frames`, `toBase64` and `fromBase64`.
   `deal(seed, settings)` makes the start, `apply(state, move, settings)` plays a move, `isWon(state)`
