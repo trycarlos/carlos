@@ -327,13 +327,13 @@
     {
       "id": "keyboard-abnt2",
       "kind": "keyboard",
-      "name": "Portugu\u00eas (ABNT2)",
-      "description": "The Brazilian layout: \u00e7 on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard.",
+      "name": "Português (ABNT2)",
+      "description": "The Brazilian layout: ç on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard.",
       "icon": {
         "name": "",
         "url": "",
         "file": "",
-        "text": "\u00c7",
+        "text": "Ç",
         "ink": false
       },
       "color": "",
@@ -408,15 +408,14 @@
         "Lock screens"
       ],
       "layouts": [
-        "phone",
-        "desktop"
+        "phone"
       ],
       "entry": "bundle/",
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.0.2",
-      "filesHash": "8f62ccc225028a2793851bf80482660ea4858977ddea65a73772c07b6929b7d6",
+      "version": "1.0.3",
+      "filesHash": "5e2146e1b5718702e2c43158fd3ac4a8d11f85ec79da7b629ae0d20d52f9ea60",
       "lock": {
         "theme": "night",
         "mark": "mark.svg",
@@ -450,8 +449,8 @@
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.0.2",
-      "filesHash": "475f42ac8b9f5999e027c79830a0a8ca1746c730beb39e93adbb2d84f21b3c00",
+      "version": "1.2.0",
+      "filesHash": "3036f204c875ec7738c1074a0592cc4747400d84ef00377bdfd7163ad139f389",
       "lock": {
         "theme": "cobalt",
         "mark": "mark.svg",
@@ -460,6 +459,63 @@
       "home": null,
       "source": "catalogue",
       "tested": []
+    },
+    {
+      "id": "minesweeper",
+      "kind": "light",
+      "name": "Minesweeper",
+      "description": "Clear every safe square, flag the mines and keep the clock down.",
+      "icon": {
+        "name": "app-minesweeper",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#0a7d8c",
+      "categories": [
+        "Play"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 900,
+        "height": 760,
+        "bare": false,
+        "minWidth": 420,
+        "minHeight": 520
+      },
+      "adapter": null,
+      "uses": [
+        "games:saves",
+        "tile",
+        "vibrate"
+      ],
+      "version": "1.2.0",
+      "filesHash": "a4b60b279906d031cb120604c032dbaf69196753ee41fa28d9821cb502b90876",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "game": {
+        "players": "1",
+        "controls": [
+          "touch",
+          "keyboard"
+        ],
+        "offline": true,
+        "fair": "no-guess",
+        "preview": {
+          "replays": [
+            "previews/opening.json",
+            "previews/clear.json"
+          ]
+        }
+      },
+      "api": 3
     },
     {
       "id": "notes",
@@ -489,12 +545,13 @@
       },
       "adapter": null,
       "uses": [],
-      "version": "1.0.1",
-      "filesHash": "4610da27be8693030d12c50b2eb009789fc97e2d24412ec7d28562fd2acb0d6d",
+      "version": "1.1.0",
+      "filesHash": "4711eb5112f1f5081d09f05f0e2d805d1c18a8c8ba700c92c8ebf6ed647590a6",
       "lock": null,
       "home": null,
       "source": "catalogue",
-      "tested": []
+      "tested": [],
+      "api": 2
     },
     {
       "id": "proton-mail",
@@ -553,6 +610,7 @@
       "window": {
         "width": 1100,
         "height": 760,
+        "bare": false,
         "minWidth": 720,
         "minHeight": 520
       },
@@ -562,8 +620,8 @@
         "tile",
         "vibrate"
       ],
-      "version": "1.4.0",
-      "api": 3,
+      "version": "1.5.1",
+      "filesHash": "4c830e4c24d2d2f8ef7beabaa30468848537616a975214c3a74eca78710e7977",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -575,67 +633,15 @@
           "keyboard"
         ],
         "offline": true,
+        "fair": "winnable",
         "preview": {
           "replays": [
             "previews/opening.json",
             "previews/finish.json"
           ]
-        },
-        "fair": "winnable"
+        }
       },
-      "filesHash": ""
-    },
-    {
-      "id": "minesweeper",
-      "kind": "light",
-      "name": "Minesweeper",
-      "description": "Clear every safe square, flag the mines and keep the clock down.",
-      "icon": {
-        "name": "app-minesweeper"
-      },
-      "color": "#0a7d8c",
-      "categories": [
-        "Play"
-      ],
-      "layouts": [
-        "phone",
-        "desktop"
-      ],
-      "entry": "bundle/",
-      "window": {
-        "width": 900,
-        "height": 760,
-        "minWidth": 420,
-        "minHeight": 520
-      },
-      "adapter": null,
-      "uses": [
-        "games:saves",
-        "tile",
-        "vibrate"
-      ],
-      "version": "1.2.0",
-      "api": 3,
-      "lock": null,
-      "home": null,
-      "source": "catalogue",
-      "tested": [],
-      "game": {
-        "players": "1",
-        "controls": [
-          "touch",
-          "keyboard"
-        ],
-        "offline": true,
-        "preview": {
-          "replays": [
-            "previews/opening.json",
-            "previews/clear.json"
-          ]
-        },
-        "fair": "no-guess"
-      },
-      "filesHash": ""
+      "api": 3
     },
     {
       "id": "telegram",
