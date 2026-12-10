@@ -1,0 +1,18 @@
+{
+  "name": "@carlos/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The pure parts of Carlos, carlOS's assistant: the tools the shell can do, the rule that gates them, the models that propose calls, and the loop that runs the turn.",
+  "exports": {
+    ".": "./index.ts",
+    "./tools": "./tools.ts",
+    "./policy": "./policy.ts",
+    "./models": "./models.ts",
+    "./loop": "./loop.ts",
+    "./*": "./*"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  }
+}
