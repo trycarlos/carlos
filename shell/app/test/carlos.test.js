@@ -139,7 +139,7 @@ test("a turn records the steps, the answer, who answered and the undo", async ()
 
 test("a confirmation runs only after Send, and a decline runs nothing", async () => {
   const accepted = fakeEnv();
-  const carlos = new Carlos(config(accepted.env, scripted([{ name: "send_message", input: { number: "+551155550101", text: "I'm running late" } }])));
+  const carlos = new Carlos(config(accepted.env, scripted([{ name: "send_message", input: { to: "+551155550101", text: "I'm running late" } }])));
   const running = carlos.ask("text Ana I'm running late");
   await until(() => carlos.phase.value === "confirm");
   assert.equal(carlos.pending.value?.tool, "send_message");
@@ -151,7 +151,7 @@ test("a confirmation runs only after Send, and a decline runs nothing", async ()
   assert.equal(accepted.calls.filter((call) => call.name === "messages.send").length, 1);
 
   const declined = fakeEnv();
-  const other = new Carlos(config(declined.env, scripted([{ name: "send_message", input: { number: "+551155550101", text: "I'm running late" } }])));
+  const other = new Carlos(config(declined.env, scripted([{ name: "send_message", input: { to: "+551155550101", text: "I'm running late" } }])));
   const pending = other.ask("text Ana I'm running late");
   await until(() => other.phase.value === "confirm");
   other.confirm(false);
@@ -210,14 +210,15 @@ test("a host that cannot be reached leaves the face on the error, not on Done", 
   assert.match(carlos.error.value, /could not be reached/);
 });
 
-test("a message waiting for Send names its recipient from the contacts", async () => {
+test("a message waiting for Send names the contact the phone found", async () => {
   const { env } = fakeEnv();
   const named = { ...env, contacts: async () => [{ name: "Ana Souza", number: "+551155550101" }] };
-  const carlos = new Carlos(config(named, scripted([{ name: "send_message", input: { number: "+551155550101", text: "I'm running late" } }])));
+  const carlos = new Carlos(config(named, scripted([{ name: "send_message", input: { to: "+551155550101", text: "I'm running late" } }])));
   const turn = carlos.ask("text Ana I'm running late");
-  for (let i = 0; i < 50 && carlos.pending.value?.name === undefined; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  for (let i = 0; i < 50 && carlos.pending.value === null; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(carlos.phase.value, "confirm");
-  assert.equal(carlos.pending.value?.name, "Ana Souza");
+  const input = carlos.pending.value?.input;
+  assert.equal(typeof input === "object" && input !== null && "name" in input ? input.name : null, "Ana Souza");
   carlos.confirm(false);
   await turn;
 });

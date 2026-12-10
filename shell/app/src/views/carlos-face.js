@@ -33,6 +33,16 @@ const stepText = (step) => {
   return step.text.length > 0 ? step.text : label("carlos.done", "done");
 };
 
+/**
+ * Who a message goes to, as the phone found them: the contact's name, else the number.
+ * @param {unknown} input
+ * @returns {string}
+ */
+const recipientOf = (input) => {
+  const fields = recordOf(input);
+  return String(fields["name"] ?? fields["number"] ?? fields["to"] ?? "");
+};
+
 class CarlosFace extends View {
   /** @type {string} */
   _draft = "";
@@ -76,7 +86,7 @@ class CarlosFace extends View {
         return carlos.error.value.length > 0 ? carlos.error.value : label("carlos.error", "Something went wrong");
       case "confirm": {
         const pending = carlos.pending.value;
-        if (pending?.tool === "send_message") return t("carlos.textWho", { name: pending.name ?? String(recordOf(pending.input)["number"] ?? "") });
+        if (pending?.tool === "send_message") return t("carlos.textWho", { name: recipientOf(pending.input) });
         return label("carlos.confirm", "Confirm");
       }
       case "done":
@@ -124,7 +134,7 @@ class CarlosFace extends View {
     const fields = recordOf(input);
     if (tool === "send_message")
       return [
-        this._line(label("carlos.to", "To"), carlos.pending.value?.name ?? String(fields["number"] ?? "")),
+        this._line(label("carlos.to", "To"), recipientOf(fields)),
         this._line(label("carlos.message", "Message"), String(fields["text"] ?? "")),
       ];
     return [this._line(label("carlos.toolLabel", "Tool"), toolWord(tool)), this._line(label("carlos.input", "Input"), JSON.stringify(fields))];

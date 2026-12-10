@@ -42,8 +42,8 @@ class Carlos extends Controller {
   steps = signal(/** @type {Step[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answer = signal("");
-  /** @type {import("@lightstart/light/signals").Signal<{ tool: string, input: unknown, name?: string } | null>} */
-  pending = signal(/** @type {{ tool: string, input: unknown, name?: string } | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<{ tool: string, input: unknown } | null>} */
+  pending = signal(/** @type {{ tool: string, input: unknown } | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answeredBy = signal("");
   /** @type {import("@lightstart/light/signals").Signal<{ tool: string, input: unknown } | null>} */
@@ -347,26 +347,9 @@ class Carlos extends Controller {
     this._decline();
     this.pending.value = { tool: tool.name, input };
     this.phase.value = "confirm";
-    void this._nameRecipient(input, turn);
     return new Promise((resolve) => {
       this._confirm = resolve;
     });
-  }
-
-  /**
-   * The contact's name for the number a message is about to go to, so the face asks "Text Ana?".
-   * @param {unknown} input
-   * @param {number} turn
-   * @returns {Promise<void>}
-   */
-  async _nameRecipient(input, turn) {
-    const number = typeof input === "object" && input !== null && "number" in input ? String(input.number) : "";
-    if (number.length === 0) return;
-    const contacts = await (this._env ?? (await this._environment())).contacts(number).catch(() => []);
-    const found = contacts.find((contact) => contact.number === number);
-    const pending = this.pending.value;
-    if (found === undefined || turn !== this._turn || pending === null || pending.input !== input) return;
-    this.pending.value = { ...pending, name: found.name };
   }
 
   _decline() {
