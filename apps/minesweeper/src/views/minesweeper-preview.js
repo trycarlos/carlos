@@ -96,7 +96,11 @@ class MinesweeperPreview extends View.props({ replay: T.string({ defaultValue: "
             <button type="button" @click=${() => this.playBoard()}>${t("minesweeper.playBoard")}</button>
           </div>
         </header>
-        <section class="table"><minesweeper-board></minesweeper-board></section>
+        <section class="table">
+          <div class="board-scroll">
+            <div class="board-panel"><minesweeper-board></minesweeper-board></div>
+          </div>
+        </section>
       </main>
     `;
   }

@@ -1,14 +1,16 @@
 /**
- * @file The board's measurements from the window it has: the cell, the gap and the padding, sized
- * from both the width and the height so an Expert board fits a desktop window and a phone scrolls
- * its Beginner board not at all.
+ * @file The board's measurements from the window it has: the cell, the gap and the panel's padding,
+ * sized from both the width and the height so a desktop window grows the squares and a phone keeps
+ * a Beginner board in its width. The sizing itself is `@carlos/games`' `fitGrid`.
  */
+import { fitGrid } from "@carlos/games/grid";
 
-/** @typedef {import("./minesweeper.js").Level} Level */
+/** @import { Level } from "./minesweeper.js" */
+
 /** @typedef {{ cell: number, gap: number, pad: number, boardWidth: number, boardHeight: number, scrollX: boolean }} BoardMetrics */
 
 /**
- * The cell and spacing for `level` in a window `width` by `height`.
+ * The cell and spacing for `level` in a window `width` by `height`, under the 56 px bar.
  * @param {number} width
  * @param {number} height
  * @param {Level} level
@@ -16,18 +18,16 @@
  */
 export const boardMetrics = (width, height, level) => {
   const compact = width < 520;
-  const gap = compact ? 2 : 3;
-  const pad = compact ? 8 : 16;
+  const outer = compact ? 8 : 16;
   const bar = 56;
-  const max = 46;
-  const min = 16;
-  const availableW = Math.max(1, width - pad * 2);
-  const availableH = Math.max(1, height - bar - pad * 2);
-  const byWidth = (availableW - gap * (level.cols - 1)) / level.cols;
-  const byHeight = (availableH - gap * (level.rows - 1)) / level.rows;
-  const fitted = Math.min(byWidth, byHeight, max);
-  const cell = Math.max(min, Math.floor(fitted * 100) / 100);
-  const boardWidth = cell * level.cols + gap * (level.cols - 1);
-  const boardHeight = cell * level.rows + gap * (level.rows - 1);
-  return { cell, gap, pad, boardWidth, boardHeight, scrollX: boardWidth > availableW + 0.5 };
+  return fitGrid({
+    width: Math.max(1, width - outer * 2),
+    height: Math.max(1, height - bar - outer * 2),
+    cols: level.cols,
+    rows: level.rows,
+    gap: 2,
+    min: 24,
+    max: 56,
+    pad: 12,
+  });
 };

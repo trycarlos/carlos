@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { seededRandom } from "../src/lib/rng.js";
+import { seededRandom } from "@carlos/games";
 import { LEVELS, isWon, newGame, revealCell } from "../src/lib/minesweeper.js";
 import { createReplay, record, validate } from "../src/lib/replay.js";
 

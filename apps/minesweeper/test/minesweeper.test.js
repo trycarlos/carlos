@@ -16,7 +16,7 @@ import {
   revealCell,
   serialize,
 } from "../src/lib/minesweeper.js";
-import { unwrapSave } from "../src/lib/save.js";
+import { unwrapSave } from "@carlos/games";
 
 const CENTRE = 40;
 

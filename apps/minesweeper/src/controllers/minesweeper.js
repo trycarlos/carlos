@@ -1,14 +1,25 @@
 /**
  * @file The game's state and behaviour: the board in play, the clock, the level and question
  * settings, the statistics, the preview player and the guarded calls to carlOS's Games API. The
- * rules live in `src/lib/minesweeper.js`; this holds them for the views and keeps a save.
+ * rules live in `src/lib/minesweeper.js`; the replay, the save, the statistics, the clock, the tile
+ * and the progress come from `@carlos/games`; this holds them for the views and keeps a save.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { whenCarlos } from "@carlos/host";
-import { clock } from "../lib/format.js";
+import {
+  createClock,
+  createSaves,
+  createStats,
+  formatClock,
+  progress,
+  randomSeed,
+  share as shareReplay,
+  tile,
+  vibrate,
+} from "@carlos/games";
+import { createFocusGrid } from "@carlos/games/grid";
 import { APP_VERSION, createReplay, record, toBase64 } from "../lib/replay.js";
-import { unwrapSave } from "../lib/save.js";
 import {
   applyMove,
   deserialize,
@@ -30,6 +41,7 @@ import {
 /** @typedef {Record<LevelId, LevelStats>} Stats */
 /** @typedef {"dig" | "flag"} TouchMode */
 
+const LEVEL_IDS = /** @type {LevelId[]} */ (["beginner", "intermediate", "expert"]);
 const SAVE_KEY = "minesweeper:save:v1";
 const STATS_KEY = "minesweeper:stats:v1";
 const LEVEL_KEY = "minesweeper:level:v1";
@@ -37,15 +49,17 @@ const QUESTION_KEY = "minesweeper:questions:v1";
 const SAVE_DELAY = 300;
 const PREVIEW_GAP = 1200;
 const PREVIEW_HOLD = 1800;
+const WIN_DELAY = 900;
+const LOSS_DELAY = 650;
 
-/** @returns {LevelStats} */
-const noStats = () => ({ played: 0, won: 0, best: 0, streak: 0 });
-
-/** @returns {Stats} */
-const emptyStats = () => ({ beginner: noStats(), intermediate: noStats(), expert: noStats() });
-
-/** @returns {number} */
-const randomSeed = () => (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+/** @returns {boolean} */
+const reducedMotion = () => {
+  try {
+    return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  } catch {
+    return false;
+  }
+};
 
 /** @param {string} key @returns {unknown} */
 const readLocal = (key) => {
@@ -57,7 +71,7 @@ const readLocal = (key) => {
   }
 };
 
-/** @param {string} key @param {unknown} value */
+/** @param {string} key @param {unknown} value @returns {void} */
 const writeLocal = (key, value) => {
   try {
     globalThis.localStorage?.setItem(key, JSON.stringify(value));
@@ -70,11 +84,14 @@ class Minesweeper extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<LevelId>} */
   level = signal(/** @type {LevelId} */ ("beginner"));
   elapsed = signal(0);
+  /** @type {ReturnType<typeof createStats>} */
+  _statsStore = createStats({ keys: LEVEL_IDS });
   /** @type {import("@lightstart/light/signals").Signal<Stats>} */
-  stats = signal(emptyStats());
+  stats = signal(/** @type {Stats} */ (this._statsStore.snapshot()));
   ready = signal(false);
   won = signal(false);
   lost = signal(false);
+  over = signal(false);
   paused = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<TouchMode>} */
   mode = signal(/** @type {TouchMode} */ ("dig"));
@@ -82,17 +99,22 @@ class Minesweeper extends Controller {
   focus = signal(40);
   preview = signal(false);
   notCounted = signal(false);
+  lastReveal = signal(-1);
 
   /** @type {Carlos | null} */
   carlos = null;
   /** @type {number} */
   _seed = 0;
-  /** @type {ReturnType<typeof setInterval> | null} */
-  _ticker = null;
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  _saveTimer = null;
+  /** @type {ReturnType<typeof createSaves> | null} */
+  _saves = null;
+  /** @type {ReturnType<typeof createClock> | null} */
+  _clock = null;
+  /** @type {ReturnType<typeof createFocusGrid>} */
+  _focus = createFocusGrid({ rows: 9, cols: 9 });
   /** @type {ReturnType<typeof setTimeout> | null} */
   _previewTimer = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _overTimer = null;
   /** @type {Replay | null} */
   _previewReplay = null;
   /** @type {Replay | null} */
@@ -106,22 +128,24 @@ class Minesweeper extends Controller {
   constructor() {
     super("minesweeper");
     const savedLevel = readLocal(LEVEL_KEY);
-    const savedQuestion = readLocal(QUESTION_KEY);
     if (savedLevel === "beginner" || savedLevel === "intermediate" || savedLevel === "expert") this.level.value = savedLevel;
-    this.questions.value = savedQuestion === true;
+    this.questions.value = readLocal(QUESTION_KEY) === true;
+    this._statsStore = createStats({ keys: LEVEL_IDS, initial: readLocal(STATS_KEY) });
+    this.stats.value = /** @type {Stats} */ (this._statsStore.snapshot());
     this._seed = randomSeed();
     this.state.value = newGame(this.level.value, this._seed);
-    this.focus.value = this._center();
+    this._resetFocus();
     this._replay = createReplay(this._seed, this.level.value, this.questions.value);
     this._startedAt = Date.now();
+    this._saves = createSaves(null, { debounceMs: SAVE_DELAY, key: SAVE_KEY });
   }
 
   connected() {
-    this._ticker = setInterval(() => this._tick(), 1000);
     this.$own(() => {
-      if (this._ticker !== null) clearInterval(this._ticker);
-      if (this._saveTimer !== null) clearTimeout(this._saveTimer);
-      if (this._previewTimer !== null) clearTimeout(this._previewTimer);
+      this._clearOver();
+      this._stopPreview();
+      this._saves?.dispose();
+      this._clock?.dispose();
     });
     return this._boot();
   }
@@ -132,10 +156,22 @@ class Minesweeper extends Controller {
     return Math.floor(level.rows / 2) * level.cols + Math.floor(level.cols / 2);
   }
 
+  /**
+   * Put the keyboard focus on the board, at `index` or its centre.
+   * @param {number} [index]
+   * @returns {void}
+   */
+  _resetFocus(index) {
+    const level = levelOf(this.level.value);
+    this._focus = createFocusGrid({ rows: level.rows, cols: level.cols, index: index ?? this._center() });
+    this.focus.value = this._focus.index;
+  }
+
   /** @returns {Promise<void>} */
   async _boot() {
-    this._loadStats();
     this.carlos = await whenCarlos();
+    this._saves?.attach(this.carlos);
+    this._clock = createClock({ carlos: this.carlos, onTick: (seconds) => { this.elapsed.value = seconds; } });
     this._previewMode = this._isPreviewLocation() || await this._previewFlag();
     this.preview.value = this._previewMode;
     if (!this._previewMode && this.carlos !== null) {
@@ -145,6 +181,10 @@ class Minesweeper extends Controller {
     if (!this._previewMode) await this._loadSave();
     this.ready.value = true;
     this._refreshTile();
+    if (!this._previewMode) {
+      this._clock.set(this.elapsed.value);
+      if (!this.won.value && !this.lost.value) this._clock.start();
+    }
   }
 
   /** @returns {boolean} */
@@ -164,44 +204,9 @@ class Minesweeper extends Controller {
     }
   }
 
-  /** @returns {void} */
-  _tick() {
-    if (this._previewMode || !this.ready.value || this.paused.value) return;
-    if (this.state.value.status !== "playing") return;
-    this.elapsed.value += 1;
-  }
-
-  /** @returns {void} */
-  _loadStats() {
-    const value = readLocal(STATS_KEY);
-    const stats = emptyStats();
-    if (typeof value !== "object" || value === null) {
-      this.stats.value = stats;
-      return;
-    }
-    const record = /** @type {Record<string, unknown>} */ (value);
-    for (const id of /** @type {LevelId[]} */ (Object.keys(LEVELS))) {
-      const entry = record[id];
-      if (typeof entry !== "object" || entry === null) continue;
-      const fields = /** @type {Record<string, unknown>} */ (entry);
-      for (const key of /** @type {("played" | "won" | "best" | "streak")[]} */ (["played", "won", "best", "streak"]))
-        if (Number.isFinite(Number(fields[key]))) stats[id][key] = Math.max(0, Math.floor(Number(fields[key])));
-    }
-    this.stats.value = stats;
-  }
-
-  /** @returns {void} */
-  _saveStats() {
-    writeLocal(STATS_KEY, this.stats.value);
-  }
-
   /** @returns {Promise<void>} */
   async _loadSave() {
-    /** @type {unknown} */
-    let answer = null;
-    if (this.carlos !== null) answer = await this._call("games.load", []);
-    let save = unwrapSave(answer);
-    if (save === null || save.data === null) save = unwrapSave(readLocal(SAVE_KEY));
+    const save = this._saves === null ? null : await this._saves.load();
     const data = save?.data ?? null;
     if (typeof data === "object" && data !== null) {
       const record = /** @type {Record<string, unknown>} */ (data);
@@ -214,13 +219,16 @@ class Minesweeper extends Controller {
         this._seed = state.seed;
         this.won.value = false;
         this.lost.value = false;
+        this.over.value = false;
         this._counted = record.counted === true;
         this._notCounted = save?.intact === false || record.notCounted === true;
         this.notCounted.value = this._notCounted;
+        this._statsStore.load(record.stats);
+        this.stats.value = /** @type {Stats} */ (this._statsStore.snapshot());
         const steps = Array.isArray(record.steps) ? /** @type {import("../lib/replay.js").Step[]} */ (record.steps) : [];
         this._replay = { ...createReplay(this._seed, state.level, this.questions.value), steps };
         this._startedAt = Date.now() - this.elapsed.value * 1000;
-        this.focus.value = state.first >= 0 ? state.first : this._center();
+        this._resetFocus(state.first >= 0 ? state.first : this._center());
         this._gameActive = true;
         return;
       }
@@ -241,14 +249,19 @@ class Minesweeper extends Controller {
     this.elapsed.value = 0;
     this.won.value = false;
     this.lost.value = false;
-    this.focus.value = this._center();
+    this.over.value = false;
+    this._clearOver();
+    this._resetFocus();
     this._counted = false;
     this._notCounted = false;
     this.notCounted.value = false;
+    this.lastReveal.value = -1;
     this._replay = createReplay(this._seed, this.level.value, this.questions.value);
     this._startedAt = Date.now();
     this._gameActive = true;
     this.paused.value = false;
+    this._clock?.set(0);
+    if (!this._previewMode) this._clock?.start();
     this._scheduleSave();
     this._refreshTile();
   }
@@ -268,34 +281,49 @@ class Minesweeper extends Controller {
     if (!this._gameActive || this._counted) return;
     this._counted = true;
     if (this._previewMode || this._notCounted) return;
-    const level = this.level.value;
-    const entry = { ...this.stats.value[level] };
-    entry.played += 1;
-    if (won) {
-      entry.won += 1;
-      entry.streak += 1;
-      if (entry.best === 0 || this.elapsed.value < entry.best) entry.best = this.elapsed.value;
-    } else entry.streak = 0;
-    this.stats.value = { ...this.stats.value, [level]: entry };
-    this._saveStats();
-    void this._call("games.progress", [{ done: entry.won, total: entry.played, best: clock(entry.best) }]);
+    const entry = this._statsStore.finish(this.level.value, { won, elapsed: this.elapsed.value });
+    this.stats.value = /** @type {Stats} */ (this._statsStore.snapshot());
+    writeLocal(STATS_KEY, this._statsStore.toJSON());
+    void progress(this.carlos, { done: entry.won, total: entry.played, best: formatClock(entry.best) });
   }
 
   /** @returns {void} */
   _finishWin() {
     this.won.value = true;
+    this._clock?.stop();
     this._endGame(true);
-    this._vibrate("win");
+    this._effect("win");
     this._saveNow();
     this._refreshTile();
+    this._scheduleOver(WIN_DELAY);
   }
 
   /** @returns {void} */
   _finishLoss() {
     this.lost.value = true;
+    this._clock?.stop();
     this._endGame(false);
     this._saveNow();
     this._refreshTile();
+    this._scheduleOver(LOSS_DELAY);
+  }
+
+  /** @param {number} delay @returns {void} */
+  _scheduleOver(delay) {
+    this._clearOver();
+    if (this._previewMode) return;
+    const wait = reducedMotion() ? 0 : delay;
+    this._overTimer = setTimeout(() => {
+      this._overTimer = null;
+      this.over.value = true;
+    }, wait);
+  }
+
+  /** @returns {void} */
+  _clearOver() {
+    if (this._overTimer === null) return;
+    clearTimeout(this._overTimer);
+    this._overTimer = null;
   }
 
   /**
@@ -308,6 +336,7 @@ class Minesweeper extends Controller {
     const before = this.state.value;
     const next = applyMove(before, move, this.questions.value);
     if (next === before) return null;
+    if (move.type !== "flag") this.lastReveal.value = move.index;
     this.state.value = next;
     if (this._replay !== null) this._replay = record(this._replay, move, Date.now() - this._startedAt);
     return { before, next };
@@ -320,11 +349,11 @@ class Minesweeper extends Controller {
     if (result === null) return;
     this.focus.value = index;
     if (result.next.status === "lost") {
-      this._vibrate("drop");
+      this._effect("drop");
       this._finishLoss();
       return;
     }
-    this._vibrate(revealedCount(result.next) - revealedCount(result.before) > 1 ? "drop" : "tap");
+    this._effect(revealedCount(result.next) - revealedCount(result.before) > 1 ? "drop" : "tap");
     if (result.next.status === "won") this._finishWin();
     else {
       this._scheduleSave();
@@ -337,7 +366,7 @@ class Minesweeper extends Controller {
     if (this._previewMode || this.state.value.status !== "playing") return;
     if (this._move({ type: "flag", index }) === null) return;
     this.focus.value = index;
-    this._vibrate("tap");
+    this._effect("tap");
     this._scheduleSave();
     this._refreshTile();
   }
@@ -349,11 +378,11 @@ class Minesweeper extends Controller {
     if (result === null) return;
     this.focus.value = index;
     if (result.next.status === "lost") {
-      this._vibrate("drop");
+      this._effect("drop");
       this._finishLoss();
       return;
     }
-    if (revealedCount(result.next) > revealedCount(result.before)) this._vibrate("drop");
+    if (revealedCount(result.next) > revealedCount(result.before)) this._effect("drop");
     if (result.next.status === "won") this._finishWin();
     else {
       this._scheduleSave();
@@ -387,12 +416,7 @@ class Minesweeper extends Controller {
 
   /** @param {number} dx @param {number} dy @returns {void} */
   moveFocus(dx, dy) {
-    const level = levelOf(this.level.value);
-    const row = Math.floor(this.focus.value / level.cols);
-    const col = this.focus.value % level.cols;
-    const nextRow = Math.max(0, Math.min(level.rows - 1, row + dy));
-    const nextCol = Math.max(0, Math.min(level.cols - 1, col + dx));
-    this.focus.value = nextRow * level.cols + nextCol;
+    this.focus.value = this._focus.move(dx, dy);
   }
 
   /** @returns {void} */
@@ -417,6 +441,7 @@ class Minesweeper extends Controller {
     this.preview.value = true;
     this._previewMode = true;
     this._previewReplay = replay;
+    this._clock?.stop();
     this._stopPreview();
     this._runPreview();
   }
@@ -445,7 +470,9 @@ class Minesweeper extends Controller {
     this.elapsed.value = 0;
     this.won.value = false;
     this.lost.value = false;
-    this.focus.value = this._center();
+    this.over.value = false;
+    this.lastReveal.value = -1;
+    this._resetFocus();
     let index = 0;
     let previous = 0;
     const step = () => {
@@ -459,9 +486,11 @@ class Minesweeper extends Controller {
       previous = entry.at;
       this._previewTimer = setTimeout(() => {
         if (this._previewReplay !== replay) return;
-        this.state.value = applyMove(this.state.value, entry.move, replay.settings.questions);
-        if (isLost(this.state.value)) this.lost.value = true;
-        if (isWon(this.state.value)) this.won.value = true;
+        const next = applyMove(this.state.value, entry.move, replay.settings.questions);
+        if (entry.move.type !== "flag") this.lastReveal.value = entry.move.index;
+        this.state.value = next;
+        if (isLost(next)) this.lost.value = true;
+        if (isWon(next)) this.won.value = true;
         index += 1;
         step();
       }, wait);
@@ -493,7 +522,7 @@ class Minesweeper extends Controller {
   async shareWin() {
     if (this._previewMode || this._replay === null) return "failed";
     const replay = { ...this._replay, version: APP_VERSION, settings: { level: this.level.value, questions: this.questions.value } };
-    const shared = await this._call("games.share", [replay]);
+    const shared = await shareReplay(this.carlos, replay);
     if (shared !== null && shared !== undefined && shared !== false) return "shared";
     return (await this._copyLink(replay)) ? "copied" : "failed";
   }
@@ -525,28 +554,33 @@ class Minesweeper extends Controller {
   pause() {
     if (this._previewMode) return;
     this.paused.value = true;
+    this._clock?.pause();
     this._saveNow();
   }
 
   /** @returns {void} */
   resume() {
     this.paused.value = false;
+    if (!this.won.value && !this.lost.value) this._clock?.resume();
   }
 
   /** @returns {void} */
   _scheduleSave() {
     if (this._previewMode) return;
-    if (this._saveTimer !== null) clearTimeout(this._saveTimer);
-    this._saveTimer = setTimeout(() => {
-      this._saveTimer = null;
-      this._saveNow();
-    }, SAVE_DELAY);
+    this._saves?.save(this._saveData());
   }
 
   /** @returns {void} */
   _saveNow() {
     if (this._previewMode) return;
-    const data = {
+    this._saves?.save(this._saveData());
+    this._saves?.flush();
+    this._refreshTile();
+  }
+
+  /** @returns {Record<string, unknown>} */
+  _saveData() {
+    return {
       version: 1,
       level: this.level.value,
       seed: this._seed,
@@ -556,10 +590,8 @@ class Minesweeper extends Controller {
       notCounted: this._notCounted,
       questions: this.questions.value,
       steps: this._replay?.steps ?? [],
+      stats: this._statsStore.toJSON(),
     };
-    writeLocal(SAVE_KEY, data);
-    if (this.carlos !== null) void this._call("games.save", [data]);
-    this._refreshTile();
   }
 
   /** @returns {void} */
@@ -567,41 +599,25 @@ class Minesweeper extends Controller {
     if (this._previewMode || this.carlos === null) return;
     if (this._gameActive && this.state.value.status === "playing") {
       const level = levelOf(this.level.value);
-      void this._call("tile.set", [{
+      void tile(this.carlos, {
         eyebrow: "Minesweeper",
-        text: level.name + " \u00b7 " + clock(this.elapsed.value),
+        text: level.name + " \u00b7 " + formatClock(this.elapsed.value),
         sub: minesLeft(this.state.value) + " mines left",
-      }]);
+      });
       return;
     }
     const entry = this.stats.value[this.level.value];
-    void this._call("tile.set", [{
+    void tile(this.carlos, {
       eyebrow: "Minesweeper",
       text: entry.won + " won",
-      sub: "Best " + (entry.best > 0 ? clock(entry.best) : "\u2014"),
-    }]);
-  }
-
-  /**
-   * A guarded call to carlOS: absent, refused or failed, it answers null and the game plays on.
-   * @param {string} method
-   * @param {unknown[]} args
-   * @returns {Promise<unknown>}
-   */
-  async _call(method, args) {
-    if (this.carlos === null) return null;
-    const client = /** @type {{ request: (name: string, values: unknown[]) => Promise<unknown> }} */ (/** @type {unknown} */ (this.carlos));
-    try {
-      return await client.request(method, args);
-    } catch {
-      return null;
-    }
+      sub: "Best " + (entry.best > 0 ? formatClock(entry.best) : "\u2014"),
+    });
   }
 
   /** @param {"tap" | "drop" | "win"} effect @returns {void} */
-  _vibrate(effect) {
+  _effect(effect) {
     if (this._previewMode) return;
-    void this._call("system.vibrate", [effect]);
+    void vibrate(this.carlos, effect);
   }
 }
 

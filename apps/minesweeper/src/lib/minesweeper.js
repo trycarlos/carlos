@@ -3,7 +3,8 @@
  * first click seeds, revealing with its flood fill, flags and questions, chord, the win and the
  * loss, and the state a save keeps. No DOM, no clock.
  */
-import { mixSeed, seededRandom } from "./rng.js";
+import { seededRandom } from "@carlos/games";
+import { floodFill, neighboursOf as gridNeighbours } from "@carlos/games/grid";
 
 /** @typedef {"beginner" | "intermediate" | "expert"} LevelId */
 /** @typedef {{ id: LevelId, name: string, rows: number, cols: number, mines: number }} Level */
@@ -25,26 +26,28 @@ export const levelOf = (id) => (typeof id === "string" && id in LEVELS ? LEVELS[
 export const sizeOf = (level) => level.rows * level.cols;
 
 /**
+ * A seed of the game's seed and its first cell, so each first click deals its own board.
+ * @param {number} seed
+ * @param {number} first
+ * @param {number} [salt]
+ * @returns {number}
+ */
+export const mixSeed = (seed, first, salt = 0) => {
+  let value = (seed ^ Math.imul(salt + 1, 0x9e3779b9)) >>> 0;
+  value = (value ^ Math.imul(first + 1, 0x85ebca6b)) >>> 0;
+  value = (value ^ (value >>> 16)) >>> 0;
+  value = Math.imul(value, 0x7feb352d) >>> 0;
+  value = (value ^ (value >>> 15)) >>> 0;
+  return value === 0 ? 0x9e3779b9 : value;
+};
+
+/**
  * The cells around `index` on `level`'s board, as their indices.
  * @param {Level} level
  * @param {number} index
  * @returns {number[]}
  */
-export const neighboursOf = (level, index) => {
-  const row = Math.floor(index / level.cols);
-  const col = index % level.cols;
-  /** @type {number[]} */
-  const out = [];
-  for (let dr = -1; dr <= 1; dr += 1)
-    for (let dc = -1; dc <= 1; dc += 1) {
-      if (dr === 0 && dc === 0) continue;
-      const r = row + dr;
-      const c = col + dc;
-      if (r < 0 || r >= level.rows || c < 0 || c >= level.cols) continue;
-      out.push(r * level.cols + c);
-    }
-  return out;
-};
+export const neighboursOf = (level, index) => gridNeighbours(index, { rows: level.rows, cols: level.cols });
 
 /**
  * A fresh board for `levelId` and `seed`, with no mines until the first click places them.
@@ -153,14 +156,12 @@ export const revealCell = (state, index) => {
   }
   const revealed = [...placed.revealed];
   revealed[index] = true;
-  const stack = [index];
-  while (stack.length > 0) {
-    const current = /** @type {number} */ (stack.pop());
-    if (placed.counts[current] !== 0) continue;
-    for (const neighbour of neighboursOf(level, current)) {
-      if (placed.mines[neighbour] || revealed[neighbour]) continue;
-      revealed[neighbour] = true;
-      stack.push(neighbour);
+  if (placed.counts[index] === 0) {
+    const shape = { rows: level.rows, cols: level.cols };
+    const region = floodFill(index, shape, (cell) => !placed.mines[cell] && placed.counts[cell] === 0);
+    for (const cell of region) {
+      revealed[cell] = true;
+      for (const neighbour of neighboursOf(level, cell)) if (!placed.mines[neighbour]) revealed[neighbour] = true;
     }
   }
   return settle({ ...placed, revealed });

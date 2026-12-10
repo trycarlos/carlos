@@ -1,104 +1,114 @@
 /**
  * @file The pointer that plays the board: a click reveals or chords, a right click flags, a long
- * press on a touch flags, and a drag belongs to the board's own scrolling rather than the game.
+ * press on a touch flags, and a drag belongs to the board's own scrolling rather than the game. The
+ * press and long press come from `@carlos/games`; this tells them what a cell means.
  */
+import { longPress, pointerDrag } from "@carlos/games";
 import minesweeper from "../controllers/minesweeper.js";
 
-/** @typedef {{ setPressed: (index: number) => void }} Host */
-
-const MOVE_LIMIT = 8;
-const LONG_PRESS = 350;
+/** @typedef {HTMLElement & { setPressed: (index: number) => void }} Host */
 
 export class BoardInput {
   /** @type {Host} */
   _host;
-  /** @type {{ index: number, x: number, y: number, pointerId: number, touch: boolean, long: boolean, moved: boolean } | null} */
-  _press = null;
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  _long = null;
-  /** @type {boolean} */
-  _suppress = false;
+  /** @type {(() => void) | null} */
+  _offLong = null;
+  /** @type {(() => void) | null} */
+  _offDrag = null;
+  /** @type {((event: PointerEvent) => void) | null} */
+  _rightDown = null;
+  /** @type {((event: Event) => void) | null} */
+  _context = null;
+  _pressedIndex = -1;
 
   /** @param {Host} host */
   constructor(host) {
     this._host = host;
+    this._offLong = longPress(host, {
+      onTap: (event) => this._tap(event),
+      onLongPress: (event) => this._long(event),
+    });
+    this._offDrag = pointerDrag(host, {
+      onStart: (event) => this._press(event),
+      onMove: () => this._host.setPressed(-1),
+      onEnd: () => this._release(),
+      onCancel: () => this._release(),
+    });
+    this._rightDown = (event) => this._right(event);
+    this._context = (event) => event.preventDefault();
+    host.addEventListener("pointerdown", this._rightDown);
+    host.addEventListener("contextmenu", this._context);
   }
 
   /** @returns {void} */
   dispose() {
-    this._stopLong();
+    this._offLong?.();
+    this._offDrag?.();
+    if (this._rightDown !== null) this._host.removeEventListener("pointerdown", this._rightDown);
+    if (this._context !== null) this._host.removeEventListener("contextmenu", this._context);
+    this._offLong = null;
+    this._offDrag = null;
+    this._rightDown = null;
+    this._context = null;
+  }
+
+  /** @param {PointerEvent} event @returns {number} */
+  _index(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return -1;
+    const cell = target.closest(".cell");
+    if (cell === null) return -1;
+    const index = Number(cell.getAttribute("data-index"));
+    return Number.isInteger(index) && index >= 0 ? index : -1;
+  }
+
+  /** @param {PointerEvent} event @returns {void} */
+  _press(event) {
+    if (event.button !== 0) return;
+    const index = this._index(event);
+    if (index < 0) return;
+    this._pressedIndex = index;
+    this._host.setPressed(index);
   }
 
   /** @returns {void} */
-  _stopLong() {
-    if (this._long === null) return;
-    clearTimeout(this._long);
-    this._long = null;
-  }
-
-  /**
-   * @param {import("@lightstart/light/html").HandlerEvent} event
-   * @param {number} index
-   * @returns {void}
-   */
-  down(event, index) {
-    if (event.buttons === 3) {
-      this._suppress = true;
-      minesweeper.chord(index);
-      return;
-    }
-    const touch = event.pointerType === "touch";
-    if (!touch && event.button === 2) return;
-    if (!touch && event.button === 1) {
-      minesweeper.chord(index);
-      return;
-    }
-    if (!touch && event.button !== 0) return;
-    this._stopLong();
-    this._press = { index, x: event.clientX, y: event.clientY, pointerId: event.pointerId, touch, long: false, moved: false };
-    this._host.setPressed(index);
-    if (!touch) return;
-    this._long = setTimeout(() => {
-      this._long = null;
-      const press = this._press;
-      if (press === null || press.moved) return;
-      press.long = true;
-      this._host.setPressed(-1);
-      minesweeper.flag(press.index);
-    }, LONG_PRESS);
-  }
-
-  /** @param {import("@lightstart/light/html").HandlerEvent} event @returns {void} */
-  move(event) {
-    const press = this._press;
-    if (press === null || event.pointerId !== press.pointerId) return;
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= MOVE_LIMIT) return;
-    press.moved = true;
-    this._stopLong();
+  _release() {
+    this._pressedIndex = -1;
     this._host.setPressed(-1);
   }
 
-  /** @param {import("@lightstart/light/html").HandlerEvent} event @returns {void} */
-  up(event) {
-    const press = this._press;
-    if (press === null || event.pointerId !== press.pointerId) return;
-    this._press = null;
-    this._stopLong();
+  /** @param {PointerEvent} event @returns {void} */
+  _tap(event) {
+    if (event.button !== 0) return;
+    const index = this._pressedIndex >= 0 ? this._pressedIndex : this._index(event);
+    if (index < 0) return;
     this._host.setPressed(-1);
-    if (press.long || press.moved) return;
-    if (press.touch) {
+    if (event.pointerType === "touch") {
       const state = minesweeper.state.value;
-      if (state.revealed[press.index] && state.counts[press.index] > 0) minesweeper.chord(press.index);
-      else if (minesweeper.mode.value === "flag") minesweeper.flag(press.index);
-      else minesweeper.reveal(press.index);
+      if (state.revealed[index] && state.counts[index] > 0) minesweeper.chord(index);
+      else if (minesweeper.mode.value === "flag") minesweeper.flag(index);
+      else minesweeper.reveal(index);
       return;
     }
-    if (event.button === 2) return;
-    if (event.button === 1) {
-      minesweeper.chord(press.index);
-      return;
-    }
-    this._activate(press.index);
+    this._activate(index);
+  }
+
+  /** @param {PointerEvent} event @returns {void} */
+  _long(event) {
+    if (event.pointerType !== "touch") return;
+    const index = this._pressedIndex >= 0 ? this._pressedIndex : this._index(event);
+    if (index < 0) return;
+    this._host.setPressed(-1);
+    minesweeper.flag(index);
+  }
+
+  /** @param {PointerEvent} event @returns {void} */
+  _right(event) {
+    if (event.button !== 2) return;
+    const index = this._index(event);
+    if (index < 0) return;
+    event.preventDefault();
+    minesweeper.flag(index);
   }
 
   /** @param {number} index @returns {void} */
@@ -106,26 +116,5 @@ export class BoardInput {
     const state = minesweeper.state.value;
     if (state.revealed[index] && state.counts[index] > 0) minesweeper.chord(index);
     else minesweeper.reveal(index);
-  }
-
-  /** @returns {void} */
-  cancel() {
-    this._press = null;
-    this._stopLong();
-    this._host.setPressed(-1);
-  }
-
-  /**
-   * @param {import("@lightstart/light/html").HandlerEvent} event
-   * @param {number} index
-   * @returns {void}
-   */
-  context(event, index) {
-    event.preventDefault();
-    if (this._suppress) {
-      this._suppress = false;
-      return;
-    }
-    if (event.pointerType !== "touch") minesweeper.flag(index);
   }
 }
