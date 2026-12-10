@@ -17,7 +17,7 @@ export class Drag {
   _host;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _tapTimer = null;
-  /** @type {{ source: Source, startX: number, startY: number, pointerId: number, moved: boolean, offsetX: number, offsetY: number, layer: HTMLElement } | null} */
+  /** @type {{ source: Source, startX: number, startY: number, pointerId: number, moved: boolean, offsetX: number, offsetY: number, layer: HTMLElement, cards: string[], hidden: HTMLElement[] } | null} */
   _drag = null;
   /** @type {Element | null} */
   _marked = null;
@@ -68,6 +68,8 @@ export class Drag {
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
       layer,
+      cards,
+      hidden: [],
     };
     layer.hidden = true;
     layer.style.transition = "none";
@@ -91,6 +93,7 @@ export class Drag {
     const drag = this._drag;
     if (drag === null || event.pointerId !== drag.pointerId) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
+    if (!drag.moved) this._lift(drag);
     drag.moved = true;
     drag.layer.hidden = false;
     drag.layer.style.transition = "none";
@@ -114,6 +117,7 @@ export class Drag {
     if (target !== null && solitaire.accepts(drag.source, target)) {
       drag.layer.hidden = true;
       solitaire.drop(drag.source, target);
+      this._settle(drag);
       return;
     }
     drag.layer.style.transition = "left 160ms ease-out, top 160ms ease-out";
@@ -122,8 +126,36 @@ export class Drag {
       { duration: 160, easing: "ease-out" },
     ).finished.then(() => {
       drag.layer.hidden = true;
+      this._settle(drag);
     }).catch(() => {
       drag.layer.hidden = true;
+      this._settle(drag);
+    });
+  }
+
+  /**
+   * The cards picked up leave their places while the copies on the drag layer follow the pointer.
+   * @param {{ cards: string[], hidden: HTMLElement[] }} drag
+   * @returns {void}
+   */
+  _lift(drag) {
+    for (const code of drag.cards) {
+      const element = this._host.$(`games-card[data-code="${code}"]`);
+      if (!(element instanceof HTMLElement)) continue;
+      element.style.visibility = "hidden";
+      drag.hidden.push(element);
+    }
+  }
+
+  /**
+   * The cards come back where the board draws them, once the drop is drawn or the copies are home.
+   * @param {{ hidden: HTMLElement[] }} drag
+   * @returns {void}
+   */
+  _settle(drag) {
+    requestAnimationFrame(() => {
+      for (const element of drag.hidden) element.style.visibility = "";
+      drag.hidden.length = 0;
     });
   }
 
