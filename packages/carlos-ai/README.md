@@ -15,8 +15,14 @@ rule, the models and the loop.
   personal tool refuses; a tool that cannot be undone confirms; everything else runs.
 - `models.ts`: `Model`, whose `turn(text, tools, runTool)` streams `text`, `done` and `error`, plus
   an `answeredBy` for the sheet. `hostModel` speaks the AI host's NDJSON protocol and keeps one
-  session across turns; `chatModel` speaks OpenAI-style chat completions with tools and runs the
-  tool loop here, at most eight rounds. `SYSTEM_PROMPT` is Carlos's one prompt.
+  session across turns; `pairedHostModel` speaks the same protocol over Noise KK, sealing the turn,
+  each streamed line and each tool result with the keys pairing left, and reopening a session the
+  host forgot once; `chatModel` speaks OpenAI-style chat completions with tools and runs the tool
+  loop here, at most eight rounds. `SYSTEM_PROMPT` is Carlos's one prompt.
+- `pairing.ts`: `pairWithHost({ url, name, staticKey, fetch })` runs the phone's Noise XX side over
+  the three `/v2/pair/*` requests, answers `{ code, waitUntilPaired(signal?) }`, and polls
+  `/v2/pair/status` until the host accepts, then resolves with `{ hostKey, hostName, phoneId, url }`
+  (or rejects with a plain message when it refuses or expires).
 - `loop.ts`: `runTurn({ text, model, tools, env, locked, confirm })` streams `heard`, `step`,
   `confirm`, `text`, `done` (with the turn's last `undo`) and `error`.
 

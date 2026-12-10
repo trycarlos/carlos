@@ -4,6 +4,8 @@
  * AI host over its NDJSON protocol; `chatModel` drives an OpenAI-style chat endpoint and runs the
  * tool loop here, on the phone. Both only propose calls: the loop and its gate decide what runs.
  */
+import { decodeBase64, encodeBase64, sessionInitiator } from "../carlos-pair/index.ts";
+import type { Bytes, KeyPair, MessageChannel, Session } from "../carlos-pair/index.ts";
 import type { Tool, ToolOutcome } from "./tools.ts";
 
 /** What a model streams to the loop. */
@@ -45,6 +47,25 @@ export interface HostModelOptions {
   answeredBy?: string;
   /** A session to resume; the model keeps the host's session across turns either way. */
   session?: string;
+  fetch: Fetch;
+}
+
+/** The pieces a paired AI host needs: its address and the two static keys, never a token. */
+export interface PairedHostModelOptions {
+  /** The host's base address, as the person typed it when pairing. */
+  url: string;
+  /** The id the host gave this phone at pairing. */
+  phoneId: string;
+  /** The phone's static X25519 key pair; its private key may be non-extractable. */
+  staticKey: KeyPair;
+  /** The host's static public key, base64, as pairing kept it. */
+  hostKey: string;
+  /** Which agent on the host answers. */
+  agent: "claude" | "opencode";
+  /** The agent's model, when one is chosen. */
+  model?: string;
+  /** The name the sheet shows; derived from the agent when absent. */
+  answeredBy?: string;
   fetch: Fetch;
 }
 
@@ -193,6 +214,229 @@ export const hostModel = (options: HostModelOptions): Model => {
       const ending = session;
       session = undefined;
       if (ending !== undefined) await post("/v1/close", { session: ending });
+    },
+  };
+};
+
+interface OpenedSession {
+  id: string;
+  session: Session;
+}
+
+/**
+ * The AI host's paired client: a Noise KK session, opened lazily and kept across turns, whose turn
+ * body, stream lines and tool results are sealed. A session the host forgot is reopened once and
+ * the turn retried; nothing but the paired keys authenticates it.
+ */
+export const pairedHostModel = (options: PairedHostModelOptions): Model => {
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const remoteStatic = decodeBase64(options.hostKey);
+  const agentName = options.agent === "claude" ? "Claude" : options.model ?? "opencode";
+  let active: OpenedSession | undefined;
+  let hostName = "your computer";
+
+  const openSession = async (): Promise<OpenedSession> => {
+    let deliverFirst: ((message: Bytes) => void) | undefined;
+    const first = new Promise<Bytes>((resolve) => {
+      deliverFirst = resolve;
+    });
+    let deliverResponse: ((message: Bytes) => void) | undefined;
+    let failResponse: ((error: Error) => void) | undefined;
+    const responseMessage = new Promise<Bytes>((resolve, reject) => {
+      deliverResponse = resolve;
+      failResponse = reject;
+    });
+    const channel: MessageChannel = {
+      async send(message) {
+        deliverFirst?.(message.slice());
+      },
+      receive() {
+        return responseMessage;
+      },
+    };
+    const run = sessionInitiator(options.staticKey, remoteStatic, channel, options.phoneId);
+    const message1 = await first;
+    let response: Response;
+    let answer: Record<string, unknown> = {};
+    try {
+      response = await options.fetch(endpoint(options.url, "/v2/session"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ m: encodeBase64(message1) }),
+      });
+      try {
+        answer = recordOf(await response.json());
+      } catch {
+        answer = {};
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error : new Error(String(error));
+      failResponse?.(reason);
+      await run.catch(() => undefined);
+      throw new Error(`The AI host could not be reached: ${reason.message}`);
+    }
+    if (!response.ok || typeof answer["session"] !== "string" || typeof answer["m"] !== "string") {
+      const message = typeof answer["message"] === "string" ? answer["message"] : `The AI host answered ${response.status}.`;
+      failResponse?.(new Error(message));
+      await run.catch(() => undefined);
+      throw new Error(message);
+    }
+    deliverResponse?.(decodeBase64(answer["m"]));
+    const session = await run;
+    return { id: answer["session"], session };
+  };
+
+  const postSession = async (path: string, opened: OpenedSession, plaintext: string): Promise<Record<string, unknown>> => {
+    const sealed = await opened.session.send.seal(encoder.encode(plaintext));
+    const response = await options.fetch(endpoint(options.url, path), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session: opened.id, m: encodeBase64(sealed) }),
+    });
+    let answer: Record<string, unknown> = {};
+    try {
+      answer = recordOf(await response.json());
+    } catch {
+      answer = {};
+    }
+    if (!response.ok) {
+      throw new Error(typeof answer["message"] === "string" ? answer["message"] : `The AI host answered ${response.status}.`);
+    }
+    return answer;
+  };
+
+  return {
+    get answeredBy() {
+      return options.answeredBy ?? `${agentName} on ${hostName}`;
+    },
+    async *turn(text, tools, runTool) {
+      let retried = false;
+      for (;;) {
+        let opened = active;
+        if (opened === undefined) {
+          try {
+            opened = await openSession();
+          } catch (error) {
+            yield { type: "error", message: error instanceof Error ? error.message : String(error) };
+            return;
+          }
+          active = opened;
+        }
+        const body = {
+          agent: options.agent,
+          ...(options.model === undefined ? {} : { model: options.model }),
+          text,
+          tools: tools.map(wireTool),
+          system: SYSTEM_PROMPT,
+        };
+        let sealed: Bytes;
+        try {
+          sealed = await opened.session.send.seal(encoder.encode(JSON.stringify(body)));
+        } catch (error) {
+          yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
+          return;
+        }
+        let response: Response;
+        try {
+          response = await options.fetch(endpoint(options.url, "/v2/turn"), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ session: opened.id, m: encodeBase64(sealed) }),
+          });
+        } catch (error) {
+          yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
+          return;
+        }
+        if ((response.status === 400 || response.status === 403 || response.status === 404) && !retried) {
+          retried = true;
+          active = undefined;
+          try {
+            await response.body?.cancel();
+          } catch {
+            // The answer is being dropped anyway.
+          }
+          continue;
+        }
+        if (!response.ok) {
+          yield { type: "error", message: `The AI host answered ${response.status}.` };
+          return;
+        }
+        if (response.body === null) {
+          yield { type: "error", message: "The AI host sent no answer." };
+          return;
+        }
+        let ended = false;
+        for await (const line of streamLines(response.body as unknown as ByteStream)) {
+          if (line.trim().length === 0) continue;
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(line);
+          } catch {
+            ended = true;
+            yield { type: "error", message: "The AI host sent a line that is not JSON." };
+            return;
+          }
+          const message = recordOf(parsed)["m"];
+          if (typeof message !== "string") {
+            ended = true;
+            yield { type: "error", message: "The AI host sent a line without a message." };
+            return;
+          }
+          let plain: Bytes;
+          try {
+            plain = await opened.session.receive.open(decodeBase64(message));
+          } catch {
+            ended = true;
+            yield { type: "error", message: "The AI host's line could not be opened." };
+            return;
+          }
+          let event: Record<string, unknown>;
+          try {
+            event = recordOf(JSON.parse(decoder.decode(plain)));
+          } catch {
+            ended = true;
+            yield { type: "error", message: "The AI host's line is not an event." };
+            return;
+          }
+          const type = event["type"];
+          if (type === "session") {
+            if (typeof event["host"] === "string" && event["host"].length > 0) hostName = event["host"];
+          } else if (type === "text") {
+            if (typeof event["text"] === "string") yield { type: "text", text: event["text"] };
+          } else if (type === "call") {
+            const id = typeof event["id"] === "string" ? event["id"] : "";
+            const name = typeof event["name"] === "string" ? event["name"] : "";
+            const outcome = await runTool(name, event["input"]);
+            try {
+              const answer = await postSession("/v2/result", opened, JSON.stringify({ id, text: outcome.text, isError: outcome.isError === true }));
+              if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
+            } catch (error) {
+              yield { type: "error", message: `The AI host could not take the result: ${error instanceof Error ? error.message : String(error)}` };
+              return;
+            }
+          } else if (type === "error") {
+            ended = true;
+            yield { type: "error", message: typeof event["message"] === "string" ? event["message"] : "The AI host failed." };
+          } else if (type === "done") {
+            ended = true;
+            yield { type: "done" };
+          }
+        }
+        if (!ended) yield { type: "done" };
+        return;
+      }
+    },
+    async close() {
+      const ending = active;
+      active = undefined;
+      if (ending === undefined) return;
+      try {
+        const answer = await postSession("/v2/close", ending, "close");
+        if (typeof answer["m"] === "string") await ending.session.receive.open(decodeBase64(answer["m"]));
+      } catch {
+        // Forgetting the session is enough; a host that is gone has nothing to close.
+      }
     },
   };
 };

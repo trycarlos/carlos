@@ -6,7 +6,9 @@ export { TOOLS, runTool, schemaProblem, toolNamed, validateInput } from "./tools
 export type { Environment, Tool, ToolInputSchema, ToolOutcome, ToolProperty, ToolRisk } from "./tools.ts";
 export { gate } from "./policy.ts";
 export type { Gate } from "./policy.ts";
-export { SYSTEM_PROMPT, chatModel, hostModel } from "./models.ts";
-export type { ChatModelOptions, Fetch, HostModelOptions, Model, ModelEvent, RunTool } from "./models.ts";
+export { SYSTEM_PROMPT, chatModel, hostModel, pairedHostModel } from "./models.ts";
+export type { ChatModelOptions, Fetch, HostModelOptions, Model, ModelEvent, PairedHostModelOptions, RunTool } from "./models.ts";
+export { pairWithHost } from "./pairing.ts";
+export type { PairWithHostOptions, PairedHost, Pairing } from "./pairing.ts";
 export { runTurn } from "./loop.ts";
 export type { RunTurnOptions, TurnEvent } from "./loop.ts";
