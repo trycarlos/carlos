@@ -69,11 +69,11 @@ export default defineComponent({
     return html`
       <button type="button" part="carlos-taskbar-start" class=${"start" + (this.startOn ? " on" : "")} aria-label="Start" data-start="true"
         @click=${(/** @type {Event} */ event) => { event.stopPropagation(); this.$emit("start", {}); }}>
-        <lc-icon name="os-grid"></lc-icon>
+        <lc-icon name="os-nav-mustache"></lc-icon>
       </button>
       <label class="search" part="carlos-taskbar-search">
         <lc-icon name="os-search"></lc-icon>
-        <input type="text" part="carlos-taskbar-input" spellcheck="false" autocomplete="off" placeholder="Search apps and the web" aria-label="Search apps and the web"
+        <input type="text" part="carlos-taskbar-input" data-search="true" spellcheck="false" autocomplete="off" placeholder="Search apps and the web" aria-label="Search apps and the web"
           .value=${this.filter}
           @input=${(/** @type {Event} */ event) => this.$emit("search-input", { value: this._inputValue(event) })}
           @keydown=${(/** @type {KeyboardEvent} */ event) => this._searchKey(event)} />

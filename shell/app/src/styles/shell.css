@@ -10,6 +10,8 @@
   --carlos-shell-terminal-edge: rgba(255, 255, 255, 0.16);
   --carlos-shell-wallpaper-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
   --carlos-desk-hover: rgba(255, 255, 255, 0.12);
+  --carlos-app-games: #e51400;
+  --carlos-start-scroll: rgba(255, 255, 255, 0.35);
   --carlos-desk-select: color-mix(in srgb, var(--color-primary) 28%, transparent);
   --carlos-desk-select-edge: color-mix(in srgb, var(--color-primary) 80%, transparent);
   --carlos-shell-view-ground: #111111;
@@ -129,8 +131,9 @@ body {
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.photos { background: var(--color-app-photos); }
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.camera { background: var(--color-app-camera); }
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.messages { background: var(--color-teal); }
-:where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.phone { background: var(--color-app-phone); }
+:where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.phone { background: var(--color-app-phone, var(--color-lime)); }
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.tasks { background: var(--color-crimson); }
+:where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon.games { background: var(--carlos-app-games); }
 
 /* Desktop icons */
 /* The icons' layer covers the wallpaper above the taskbar, so a press anywhere on it can start a

@@ -64,7 +64,12 @@ class DesktopStartView extends StartBase {
   }
 
   updated() {
+    const opening = this.hidden;
     this.hidden = !desktop.shown.value || system.size.value === "compact";
+    if (opening && !this.hidden) {
+      const input = document.querySelector("carlos-taskbar input[data-search]");
+      if (input instanceof HTMLInputElement) input.focus({ preventScroll: true });
+    }
   }
 
   /** @param {TileOptions} options */
