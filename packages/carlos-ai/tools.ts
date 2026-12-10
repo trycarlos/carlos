@@ -175,6 +175,32 @@ const findContact: Tool = {
 /** A phone number as a person might write it: digits, spaces, a leading plus, dashes and brackets. */
 const NUMBER = /^\+?[\d\s()-]{5,}$/;
 
+/** A word lowercased and without its accents, as speech to text may spell it either way. */
+const plain = (word: string): string => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** How many letters to add, drop or change to make one word the other. */
+const distance = (a: string, b: string): number => {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row[b.length];
+};
+
+/**
+ * The contacts whose name sounds like what was heard, one person each: speech to text writes a name
+ * as it sounds ("Anna" for Ana), so a word of the name a letter away (two for a longer one) counts.
+ */
+const soundingLike = (contacts: { name: string; number: string }[], heard: string): { name: string; number: string }[] => {
+  const wanted = plain(heard.trim());
+  const near = contacts.filter((contact) =>
+    [plain(contact.name), ...plain(contact.name).split(/\s+/)].some((word) => distance(word, wanted) <= (wanted.length <= 4 ? 1 : 2)),
+  );
+  return [...new Map(near.map((contact) => [contact.name, contact])).values()];
+};
+
 /**
  * The contact a person named, as the input's `number` and `name`: a number stands for itself (named
  * when a contact has it); a name must match one contact, or the answer says why not.
@@ -193,7 +219,12 @@ const withContact = async (env: Environment, input: unknown, key: string): Promi
   const exact = found.filter((contact) => contact.name.toLowerCase() === who.toLowerCase());
   const matches = exact.length > 0 ? exact : found;
   const people = [...new Map(matches.map((contact) => [contact.name, contact])).values()];
-  if (people.length === 0) return { error: `No contact matches "${who}".` };
+  if (people.length === 0) {
+    const near = soundingLike(await env.contacts(""), who);
+    if (near.length === 1) return { input: { ...fields, number: near[0].number, name: near[0].name } };
+    if (near.length > 1) return { error: `Several contacts sound like "${who}": ${near.map((contact) => contact.name).join(", ")}. Ask the person which one.` };
+    return { error: `No contact matches "${who}".` };
+  }
   if (people.length > 1) return { error: `Several contacts match "${who}": ${people.map((contact) => contact.name).join(", ")}. Ask the person which one.` };
   const [contact] = people;
   return { input: { ...fields, number: contact.number, name: contact.name } };

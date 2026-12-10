@@ -26,6 +26,7 @@ const fakeEnv = (
     async contacts(query) {
       asked.push(query);
       const wanted = query.toLowerCase();
+      if (wanted.length === 0) return people;
       return people.filter((person) => person.name.toLowerCase().startsWith(wanted) || person.number === query);
     },
     async apps() {
@@ -130,6 +131,25 @@ describe("the turn loop", () => {
     const confirm = events.find((event) => event.type === "confirm");
     assert.deepEqual(confirm?.type === "confirm" ? confirm.input : null, asked[0]);
     assert.deepEqual(env.recorded, [{ action: "messages.send", payload: { number: "+5511999990001", text: "late" } }]);
+  });
+
+  it("finds a contact whose name was heard as it sounds", async () => {
+    const env = fakeEnv({}, { "messages.send": { ok: true, error: "" } }, [{ name: "Ana Souza", number: "+5511999990001" }, { name: "Bruno Lima", number: "+5511999990002" }]);
+    const { model } = scripted([{ name: "send_message", input: { to: "Anna", text: "late" } }]);
+    const asked: unknown[] = [];
+    await collect(runTurn({ text: "text Anna", model, tools: [tool("send_message")], env, locked: false, confirm: async (_tool, input) => {
+      asked.push(input);
+      return true;
+    } }));
+    assert.deepEqual(asked, [{ to: "Anna", text: "late", number: "+5511999990001", name: "Ana Souza" }]);
+  });
+
+  it("answers no contact when nothing sounds like the name", async () => {
+    const env = fakeEnv({}, {}, [{ name: "Ana Souza", number: "+5511999990001" }]);
+    const { model, seen } = scripted([{ name: "send_message", input: { to: "Gustavo", text: "late" } }]);
+    await collect(runTurn({ text: "text Gustavo", model, tools: [tool("send_message")], env, locked: false, confirm: async () => true }));
+    assert.match(seen[0]?.text ?? "", /No contact matches "Gustavo"/);
+    assert.deepEqual(env.recorded, []);
   });
 
   it("asks the model which one when a name matches several contacts, and sends nothing", async () => {
