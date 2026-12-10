@@ -32,10 +32,12 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [Instagram](instagram/) | Instagram: photos, stories and reels from the people you follow. | site | phone, desktop | not tested yet |
 | [Português (ABNT2)](keyboard-abnt2/) | The Brazilian layout: ç on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard. | keyboard | phone | not tested yet |
 | [Lobsters](lobsters/) | Lobsters: a small, focused community's links on computing and technology. | site | phone, desktop | not tested yet |
-| [Glance](lock-glance/) | Start, locked: the person, the time, today, what waits and the projects, as tiles over the wallpaper. | lockscreen | phone, desktop | not tested yet |
+| [Glance](lock-glance/) | Start, locked: the person, the time, today, what waits and the projects, as tiles over the wallpaper. | lockscreen | phone | not tested yet |
 | [Mustache](lock-mustache/) | The time stacked large on the boot splash's cobalt, what waits in a few lines, and a mustache to slide into the lock. | lockscreen | phone, desktop | not tested yet |
+| [Minesweeper](minesweeper/) | Clear every safe square, flag the mines and keep the clock down. | light | phone, desktop | not tested yet |
 | [Notes](notes/) | Keep short notes: write, edit and delete them on your phone or desktop. | light | phone, desktop | not tested yet |
 | [Proton Mail](proton-mail/) | Proton Mail: encrypted email that keeps your messages private. | site | phone, desktop | not tested yet |
+| [Solitaire](solitaire/) | Klondike solitaire: draw one or three and bring every card home. | light | phone, desktop | not tested yet |
 | [Telegram](telegram/) | Telegram: fast messaging, groups and channels on the web. | site | phone, desktop | not tested yet |
 | [WhatsApp](whatsapp/) | WhatsApp Web with a phone layout: one pane at a time, a back button, a bottom bar. | site | phone, desktop | Xiaomi Redmi Note 9 Pro Max (excalibur), postmarketOS v26.06, Phosh (2026-11-21) |
 <!-- CATALOGUE:END -->

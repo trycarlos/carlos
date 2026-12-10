@@ -3,287 +3,358 @@
   "files": [
     {
       "path": "404.html",
-      "size": 351
+      "size": 351,
+      "sha256": "30912a5999d7b6d6719fe34ab48a49b4a07c337e10018c4e6e237257c1913dd0"
     },
     {
       "path": "_headers",
-      "size": 795
+      "size": 795,
+      "sha256": "e8f3e295e82e1e7246a937b87eb9e80943e99619f9e63044972774f791031116"
     },
     {
       "path": "cards/classic/10C.svg",
-      "size": 1873
+      "size": 1873,
+      "sha256": "761f066b60447bbe4a8f8e9a7c799ce354f41d3d25af4704c64a8c5152295f77"
     },
     {
       "path": "cards/classic/10D.svg",
-      "size": 1770
+      "size": 1770,
+      "sha256": "95a0d2875145603fbd0113227db7211635552c56d0867cad11cac405e4e0f677"
     },
     {
       "path": "cards/classic/10H.svg",
-      "size": 1854
+      "size": 1854,
+      "sha256": "970e3d81f1448ec9e60af724257655b0f7dd64ba6ce31ca097b87e010ccf5586"
     },
     {
       "path": "cards/classic/10S.svg",
-      "size": 1867
+      "size": 1867,
+      "sha256": "be41aa64349b06e4459ccba0cf417d0cb6bbeb07f1d547dd99668e6720ae12b1"
     },
     {
       "path": "cards/classic/2C.svg",
-      "size": 1130
+      "size": 1130,
+      "sha256": "1c1cd93444c4ebfd8041669969f1eb760372a4f4d9d6560ae7b9dce05a790ce0"
     },
     {
       "path": "cards/classic/2D.svg",
-      "size": 1027
+      "size": 1027,
+      "sha256": "7cbd2e4ea104bc6c940b76f835f5a4b929d394a3e7822ef7e7ac0ffa48906da5"
     },
     {
       "path": "cards/classic/2H.svg",
-      "size": 1111
+      "size": 1111,
+      "sha256": "1ee320e2f5a99ab4c9dcf75b1a5934362a4ed67a6a7e9be322f217497d46ad71"
     },
     {
       "path": "cards/classic/2S.svg",
-      "size": 1124
+      "size": 1124,
+      "sha256": "e967d74ceb6de0986ba872281c70c19dd584970d6a83b091300ae05c806ff7aa"
     },
     {
       "path": "cards/classic/3C.svg",
-      "size": 1238
+      "size": 1238,
+      "sha256": "142c57d3270df14d7c6ab4f73d5fc67d2c154d8c4d3234dde00c1a6b1397b3d6"
     },
     {
       "path": "cards/classic/3D.svg",
-      "size": 1135
+      "size": 1135,
+      "sha256": "1ecaf2d77557b0d2af49226bb0683a060d4a53f76fe44256f51cd761e81cd749"
     },
     {
       "path": "cards/classic/3H.svg",
-      "size": 1219
+      "size": 1219,
+      "sha256": "3f0856d91fa137df1f85ea3789e85f6d9b0f177da21c2545e669399f124b8242"
     },
     {
       "path": "cards/classic/3S.svg",
-      "size": 1232
+      "size": 1232,
+      "sha256": "feee657c0a3c85b607cdad623fca3adeaa0514a4752fbaf6bd07ecc20386e4f1"
     },
     {
       "path": "cards/classic/4C.svg",
-      "size": 1292
+      "size": 1292,
+      "sha256": "4e7cd1850485924ffca13bce5b723ef68cd7aa57c512127a70c8c8afa51da21a"
     },
     {
       "path": "cards/classic/4D.svg",
-      "size": 1189
+      "size": 1189,
+      "sha256": "f1be2bee7226c76e6ba12869a2aca3032ca76c99bbb5d5134dd08896f6ec1d53"
     },
     {
       "path": "cards/classic/4H.svg",
-      "size": 1273
+      "size": 1273,
+      "sha256": "c4d7807fbbdd5c95c4d82f7631d313da4541218568a9e2f6e846857da7e04445"
     },
     {
       "path": "cards/classic/4S.svg",
-      "size": 1286
+      "size": 1286,
+      "sha256": "c0c6444ca6e2a8ec88ee05c08480c4ec3a173009fd2ed725d6dfa57be29c7e46"
     },
     {
       "path": "cards/classic/5C.svg",
-      "size": 1397
+      "size": 1397,
+      "sha256": "7e67bd13de5a5a9c09d85fda90cb969319071beafda46d209443c3c30878f8d9"
     },
     {
       "path": "cards/classic/5D.svg",
-      "size": 1294
+      "size": 1294,
+      "sha256": "b4352dc1f8b3278fd38491cec38143da561d3f8a75f02983693117e5e9e0b754"
     },
     {
       "path": "cards/classic/5H.svg",
-      "size": 1378
+      "size": 1378,
+      "sha256": "6d70dc8b7cd8e1410d8dbac3922fdc8d69de9306c7dd762cc331f610abef1b58"
     },
     {
       "path": "cards/classic/5S.svg",
-      "size": 1391
+      "size": 1391,
+      "sha256": "cc26e3ebd0ae03bb6aebb15a4d0098da59cdec69423e728ec14e9d2ec630c6ae"
     },
     {
       "path": "cards/classic/6C.svg",
-      "size": 1481
+      "size": 1481,
+      "sha256": "2e389c92250318da95d4e3ee3f5d71c7b95af94e6b9a2a5bc155f53e742d2d37"
     },
     {
       "path": "cards/classic/6D.svg",
-      "size": 1378
+      "size": 1378,
+      "sha256": "2b7cd3e8109fb654b7eb516de3e21bb2bd76f42825848f7a593e1e2af4587c80"
     },
     {
       "path": "cards/classic/6H.svg",
-      "size": 1462
+      "size": 1462,
+      "sha256": "8afc6979637494fe629a2eb76579e03109f8192b265d9662b4640a64d274bf20"
     },
     {
       "path": "cards/classic/6S.svg",
-      "size": 1475
+      "size": 1475,
+      "sha256": "62902c0a64da94b6599e06a4362029551cdd989c937ee141caf5d9b94c71c02d"
     },
     {
       "path": "cards/classic/7C.svg",
-      "size": 1542
+      "size": 1542,
+      "sha256": "62fda393a28e7c51e12ee11ae2fc85b8ac90bf7b4bdb643ce473ed8bcdf07e47"
     },
     {
       "path": "cards/classic/7D.svg",
-      "size": 1439
+      "size": 1439,
+      "sha256": "54ca497f5f8770124d519f3a1b03a0c8958e361d038db2ef26085c42bd04f12d"
     },
     {
       "path": "cards/classic/7H.svg",
-      "size": 1523
+      "size": 1523,
+      "sha256": "291ebfebb14ce3298a43b6e306b0b43d86a58649f96674605b813ab1338fe23d"
     },
     {
       "path": "cards/classic/7S.svg",
-      "size": 1536
+      "size": 1536,
+      "sha256": "b86c2d6440b8db57d0d4a12e427591d3244adf12ccddb09a8d32f2c4d4dcfa7c"
     },
     {
       "path": "cards/classic/8C.svg",
-      "size": 1720
+      "size": 1720,
+      "sha256": "d079879c0093d1be721f02d3af1cf5b067833e0b0f3e22afb86ae7bd25cd1898"
     },
     {
       "path": "cards/classic/8D.svg",
-      "size": 1617
+      "size": 1617,
+      "sha256": "8f41768cbc383a40a28b127beb935e5c3a35000aa780115e5d880bf276989394"
     },
     {
       "path": "cards/classic/8H.svg",
-      "size": 1701
+      "size": 1701,
+      "sha256": "638d2c73d4731b25df8f63c3897a24451ac78b2d9fb34609f870ea48bb88d726"
     },
     {
       "path": "cards/classic/8S.svg",
-      "size": 1714
+      "size": 1714,
+      "sha256": "6730de42a83d88fdfe6a4318704871098c9446d9c0576710c1362fd03e943bf8"
     },
     {
       "path": "cards/classic/9C.svg",
-      "size": 1782
+      "size": 1782,
+      "sha256": "c63f4beaf880929bbcd2a4f1e4eb4da034e8232f9962f6b55f896dcefd8cfa36"
     },
     {
       "path": "cards/classic/9D.svg",
-      "size": 1679
+      "size": 1679,
+      "sha256": "0c2eef15566a4110de0877aa62dcd3f8c5184858ceff8a5e6284cc1e68e05e6f"
     },
     {
       "path": "cards/classic/9H.svg",
-      "size": 1763
+      "size": 1763,
+      "sha256": "e59bc76e21dac7bc6ef7498e595a9695e948d41c1fa72c684d2443f90a2a6f29"
     },
     {
       "path": "cards/classic/9S.svg",
-      "size": 1776
+      "size": 1776,
+      "sha256": "a7afe0bb72f154926978bfb762fb3f93484e7e02ab6c7f967ae47efc9deefef4"
     },
     {
       "path": "cards/classic/AC.svg",
-      "size": 1030
+      "size": 1030,
+      "sha256": "7024b15a884e392a59cc36109d68ac98cc1ed33e0534ad4fe511145e3683279f"
     },
     {
       "path": "cards/classic/AD.svg",
-      "size": 927
+      "size": 927,
+      "sha256": "13e677bacd6ae78025654d015a8814935494d347c2a4304a34ead2f48c0587a1"
     },
     {
       "path": "cards/classic/AH.svg",
-      "size": 1011
+      "size": 1011,
+      "sha256": "fa60fd2880a8ffbc40615acb4ad6cc8680fa952eca33f40459377497ae83fee8"
     },
     {
       "path": "cards/classic/AS.svg",
-      "size": 1374
+      "size": 1374,
+      "sha256": "0bbda6a753f9836157181765a51d9c54fc15d7e51489fd0d2b3e1f40a1b49d3f"
     },
     {
       "path": "cards/classic/JC.svg",
-      "size": 1211
+      "size": 1211,
+      "sha256": "b25e3b4328891034959249de70edb9e56cd6e835968e715652a8285c9601b55c"
     },
     {
       "path": "cards/classic/JD.svg",
-      "size": 1108
+      "size": 1108,
+      "sha256": "117e86fa2fc305d7e644368da778a3c50ca97f49a5452f1dab1d15f926f4b91f"
     },
     {
       "path": "cards/classic/JH.svg",
-      "size": 1192
+      "size": 1192,
+      "sha256": "a39b6ca9b97d2d75697a2193c86f907385e530319ef06217f4a14f1ee2cdd97b"
     },
     {
       "path": "cards/classic/JS.svg",
-      "size": 1205
+      "size": 1205,
+      "sha256": "8f5271710046c01eac9c1e722aec7c696bdd7a14b066784c28d889ac3ec741ee"
     },
     {
       "path": "cards/classic/KC.svg",
-      "size": 1236
+      "size": 1236,
+      "sha256": "39fbd6c75d8720bafe0b23c6eb17f5fcfd18f0eb33dce9532d0aed5b17179907"
     },
     {
       "path": "cards/classic/KD.svg",
-      "size": 1133
+      "size": 1133,
+      "sha256": "16dc2e865c936d6c399ab7cb99f06003c267092789bbed36e407ef4fefb69c50"
     },
     {
       "path": "cards/classic/KH.svg",
-      "size": 1217
+      "size": 1217,
+      "sha256": "e8770b9cd70bfb5872dac5271e55da20cdd9bc96093eb89dfd0e4cbfb27945e2"
     },
     {
       "path": "cards/classic/KS.svg",
-      "size": 1230
+      "size": 1230,
+      "sha256": "509ab830bc3d0126f695eb10d7f9dc348e67bd60b66fb4f0b605dae0417fb1a3"
     },
     {
       "path": "cards/classic/QC.svg",
-      "size": 1253
+      "size": 1253,
+      "sha256": "65ad10388ee3b8302b9dd264e4ed8c3ae6f330ea0728f5fb65f34d8f59f66239"
     },
     {
       "path": "cards/classic/QD.svg",
-      "size": 1150
+      "size": 1150,
+      "sha256": "1fc8c77100b62233b997918909869b31aca1d0187b801ef4af305ebb1c3f3dd3"
     },
     {
       "path": "cards/classic/QH.svg",
-      "size": 1234
+      "size": 1234,
+      "sha256": "c1e416ebc67c19c1a9cf2e6af956ebb72d0d870ffeda16778865a14a5df8d394"
     },
     {
       "path": "cards/classic/QS.svg",
-      "size": 1247
+      "size": 1247,
+      "sha256": "8bb9f98441e35a480712d2753d2ec6b9ab57819c0fe4bb2ec511ab3bd3cfcf89"
     },
     {
       "path": "cards/classic/court-J.svg",
-      "size": 18581
+      "size": 18581,
+      "sha256": "17c6e276b0fa45bae0218b1a47843800cf5c627f10d4c7b1cfee0cf4a2fb9d47"
     },
     {
       "path": "cards/classic/court-K.svg",
-      "size": 25654
+      "size": 25654,
+      "sha256": "25b6be9a7a884f92247eaff975698d95f81689f8679e208cd53dcca7b0c8f1d1"
     },
     {
       "path": "cards/classic/court-Q.svg",
-      "size": 16605
+      "size": 16605,
+      "sha256": "d204a309dc81d51de0383ec9373708b7ac42562b1245255c0023b5a2635c0620"
     },
     {
       "path": "chunk-ASRH4ISF.js",
-      "size": 4455
+      "size": 4455,
+      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
     },
     {
       "path": "daisy-TXHTI5SQ.js",
-      "size": 2931
+      "size": 2931,
+      "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
     },
     {
       "path": "default-LDBT72XO.js",
-      "size": 2866
+      "size": 2866,
+      "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
     },
     {
       "path": "gruvbox-dark-KQETGJI4.js",
-      "size": 4996
+      "size": 4996,
+      "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
     },
     {
       "path": "gruvbox-light-PZQFSRQ3.js",
-      "size": 2203
+      "size": 2203,
+      "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
     },
     {
       "path": "index.html",
-      "size": 351
+      "size": 351,
+      "sha256": "30912a5999d7b6d6719fe34ab48a49b4a07c337e10018c4e6e237257c1913dd0"
     },
     {
       "path": "indexeddb-6FDXDM3I.js",
-      "size": 5770
+      "size": 5770,
+      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
     },
     {
       "path": "module-0-YKZST7IU.js",
-      "size": 250123
+      "size": 250123,
+      "sha256": "0b141c4aaca0babe513bb292800c832c8c962b3bdf812b9d8467ee10e3993c64"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
-      "size": 2708
+      "size": 2708,
+      "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
     },
     {
       "path": "previews/finish.json",
-      "size": 42375
+      "size": 42375,
+      "sha256": "cae52405e000869e412ac83264f001b97a20194d6722208de8021a67e6e2cbea"
     },
     {
       "path": "previews/opening.json",
-      "size": 3889
+      "size": 3889,
+      "sha256": "13872c305e58f6705e230f0d22fe57ab4e7e088c742dc6341caa93c8832bf98a"
     },
     {
       "path": "robots.txt",
-      "size": 23
+      "size": 23,
+      "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
     },
     {
       "path": "style-0-N5YQX42C.css",
-      "size": 21847
+      "size": 21847,
+      "sha256": "d1ecb2ce9a7d3c6fb8a4ab60bb9ee41ed62e05156478393f9bf5bc867ef1871d"
     },
     {
       "path": "worker.js",
-      "size": 72047
+      "size": 72047,
+      "sha256": "366a8bf89f3f7807055ab75287875385181e98228c8bd0fe8affc2c35da9119e"
     }
   ]
 }
