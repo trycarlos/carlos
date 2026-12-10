@@ -16,7 +16,7 @@ const drawOf = (settings) => (typeof settings === "object" && settings !== null 
 
 const engine = createReplayEngine({
   app: "solitaire",
-  version: "1.3.0",
+  version: "1.4.0",
   deal: (seed) => deal(seed),
   legal: (state, move) => legalMove(/** @type {GameState} */ (state), /** @type {Move} */ (move)),
   apply: (state, move, settings) => applyMove(/** @type {GameState} */ (state), /** @type {Move} */ (move), drawOf(settings)),

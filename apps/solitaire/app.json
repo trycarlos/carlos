@@ -28,7 +28,7 @@
     "vibrate"
   ],
   "api": 3,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "tested": [],
   "game": {
     "players": "1",
@@ -42,6 +42,7 @@
         "previews/opening.json",
         "previews/finish.json"
       ]
-    }
+    },
+    "fair": "winnable"
   }
 }

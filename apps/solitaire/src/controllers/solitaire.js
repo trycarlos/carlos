@@ -13,6 +13,7 @@ import {
   createSaves,
   createStats,
   formatClock,
+  pickFair,
   progress,
   randomSeed,
   share as shareReplay,
@@ -20,6 +21,7 @@ import {
   vibrate,
 } from "@carlos/games";
 import { APP_VERSION, createReplay, forget, record, toBase64 } from "../lib/replay.js";
+import { WINNABLE } from "../lib/winnable.js";
 import {
   applyMove,
   autoFinishMoves,
@@ -45,6 +47,7 @@ import {
 
 const SAVE_KEY = "solitaire:save:v1";
 const STATS_KEY = "solitaire:stats:v1";
+const WINNABLE_KEY = "solitaire:winnable:v1";
 const PREVIEW_GAP = 1500;
 const PREVIEW_HOLD = 1500;
 
@@ -59,6 +62,13 @@ const readLocal = (key) => {
   } catch {
     return null;
   }
+};
+
+/** @param {string} key @param {unknown} value @returns {void} */
+const writeLocal = (key, value) => {
+  try {
+    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+  } catch {}
 };
 
 class Solitaire extends Controller {
@@ -82,6 +92,7 @@ class Solitaire extends Controller {
   focus = signal("stock");
   preview = signal(false);
   notCounted = signal(false);
+  winnable = signal(true);
 
   /** @type {Carlos | null} */
   carlos = null;
@@ -105,13 +116,15 @@ class Solitaire extends Controller {
   _focus = createFocusCursor(FOCUS);
   _previewMode = false;
   _gameActive = false;
+  _fairDeal = false;
   _counted = false;
   _notCounted = false;
   _startedAt = 0;
 
   constructor() {
     super("solitaire");
-    this._seed = randomSeed();
+    this.winnable.value = readLocal(WINNABLE_KEY) !== false;
+    this._seed = this._dealSeed();
     this.state.value = deal(this._seed);
     this._replay = createReplay(this._seed, this.draw.value);
     this._startedAt = Date.now();
@@ -185,6 +198,8 @@ class Solitaire extends Controller {
         this.elapsed.value = Number.isFinite(Number(record.elapsed)) ? Number(record.elapsed) : 0;
         this.won.value = isWon(state);
         this._seed = Number.isFinite(Number(record.seed)) ? Number(record.seed) : this._seed;
+        if (typeof record.winnable === "boolean") this.winnable.value = record.winnable;
+        this._fairDeal = record.fairDeal === true;
         this._counted = record.counted === true;
         this._notCounted = save?.intact === false || record.notCounted === true;
         this.notCounted.value = this._notCounted;
@@ -200,6 +215,15 @@ class Solitaire extends Controller {
   }
 
   /**
+   * A seed for a new deal: from the verified list when the setting is on, else anywhere.
+   * @returns {number}
+   */
+  _dealSeed() {
+    if (!this.winnable.value) return randomSeed();
+    return pickFair({ seeds: WINNABLE[this.draw.value], random: Math.random }) ?? randomSeed();
+  }
+
+  /**
    * A new deal, from `seed` when one is given.
    * @param {boolean} count
    * @param {number} [seed]
@@ -207,7 +231,9 @@ class Solitaire extends Controller {
    */
   _newDeal(count, seed) {
     if (count) this._endGame(false);
-    this._seed = seed ?? randomSeed();
+    const given = seed !== undefined;
+    this._seed = given ? seed : this._dealSeed();
+    this._fairDeal = given ? false : this.winnable.value;
     this.state.value = deal(this._seed);
     this.moves.value = 0;
     this.elapsed.value = 0;
@@ -472,6 +498,14 @@ class Solitaire extends Controller {
     this._refreshTile();
   }
 
+  /** @param {boolean} value @returns {void} */
+  setWinnable(value) {
+    if (this._previewMode) return;
+    this.winnable.value = value;
+    writeLocal(WINNABLE_KEY, value);
+    this._scheduleSave();
+  }
+
   /**
    * Play `replay` on the board, looping at its recorded pace until the view stops it.
    * @param {Replay} replay
@@ -626,6 +660,8 @@ class Solitaire extends Controller {
       moves: this.moves.value,
       elapsed: this.elapsed.value,
       won: this.won.value,
+      winnable: this.winnable.value,
+      fairDeal: this._fairDeal,
       counted: this._counted,
       notCounted: this._notCounted,
       steps: this._replay?.steps ?? [],

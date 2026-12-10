@@ -1,7 +1,7 @@
 {
   "v": 1,
   "app": "solitaire",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "seed": 16,
   "settings": {
     "draw": 1

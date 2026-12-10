@@ -8,105 +8,17 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { seededRandom } from "@carlos/games";
-import {
-  applyMove, autoFinishMoves, autoFoundation, canAutoFinish,
-  deal, isWon, legalMove, runFrom,
-} from "../src/lib/klondike.js";
+import { solve } from "../src/lib/solver.js";
 import { createReplay, record, validate } from "../src/lib/replay.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DRAW = 1;
-const NODE_LIMIT = 10000;
+const NODE_LIMIT = 20000;
 const MOVE_LIMIT = 200;
 const OPENING_MOVES = 25;
 const PACE_SEED = 0x51ed270b;
 
-/** @typedef {import("../src/lib/klondike.js").GameState} GameState */
 /** @typedef {import("../src/lib/klondike.js").Move} Move */
-
-/** @param {GameState} state @returns {string} */
-const keyOf = (state) => JSON.stringify([state.stock, state.waste, state.foundations, state.tableau]);
-
-/**
- * The next moves to try, best first: waste to a pile, then a run to a pile, and a draw last.
- * @param {GameState} state
- * @returns {{ move: Move, score: number }[]}
- */
-const candidates = (state) => {
-  /** @type {{ move: Move, score: number }[]} */
-  const out = [];
-  if (state.waste.length > 0)
-    for (let pile = 0; pile < 7; pile += 1) {
-      const move = /** @type {Move} */ ({ type: "move", from: { zone: "waste" }, to: { zone: "tableau", pile } });
-      if (legalMove(state, move)) out.push({ move, score: 6 });
-    }
-  for (let fromPile = 0; fromPile < 7; fromPile += 1) {
-    const entry = state.tableau[fromPile];
-    const firstUp = entry.cards.length - entry.up;
-    for (let index = firstUp; index < entry.cards.length; index += 1) {
-      const run = runFrom(state, fromPile, index);
-      if (run === null) continue;
-      for (let toPile = 0; toPile < 7; toPile += 1) {
-        if (toPile === fromPile) continue;
-        const move = /** @type {Move} */ ({ type: "move", from: { zone: "tableau", pile: fromPile, index }, to: { zone: "tableau", pile: toPile } });
-        if (!legalMove(state, move)) continue;
-        const empty = state.tableau[toPile].cards.length === 0;
-        if (empty && index === firstUp && firstUp === 0) continue;
-        const exposes = index === firstUp && firstUp > 0;
-        let score = run.length;
-        if (exposes) score += 15;
-        if (!empty) score += 8;
-        if (empty) score -= 4;
-        out.push({ move, score });
-      }
-    }
-  }
-  if (state.stock.length > 0 || state.waste.length > 0)
-    out.push({ move: /** @type {Move} */ ({ type: "draw" }), score: state.stock.length > 0 ? -8 : -25 });
-  out.sort((a, b) => b.score - a.score);
-  return out;
-};
-
-/**
- * A won game from `seed`, or null when the search runs out.
- * @param {number} seed
- * @returns {Move[] | null}
- */
-const solve = (seed) => {
-  const seen = new Set();
-  let nodes = 0;
-  /** @type {{ state: GameState, path: Move[] }[]} */
-  const stack = [{ state: deal(seed), path: [] }];
-  while (stack.length > 0) {
-    nodes += 1;
-    if (nodes > NODE_LIMIT) return null;
-    const frame = /** @type {{ state: GameState, path: Move[] }} */ (stack.pop());
-    let state = frame.state;
-    let path = frame.path;
-    if (isWon(state)) return path;
-    if (canAutoFinish(state)) {
-      const finish = autoFinishMoves(state);
-      if (finish !== null) return path.concat(finish);
-    }
-    const safe = autoFoundation(state, DRAW);
-    if (safe.moves.length > 0) {
-      state = safe.state;
-      path = path.concat(safe.moves);
-      if (isWon(state)) return path;
-      if (canAutoFinish(state)) {
-        const finish = autoFinishMoves(state);
-        if (finish !== null) return path.concat(finish);
-      }
-    }
-    const key = keyOf(state);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const moves = candidates(state);
-    for (let index = moves.length - 1; index >= 0; index -= 1)
-      stack.push({ state: applyMove(state, moves[index].move, DRAW), path: path.concat([moves[index].move]) });
-  }
-  return null;
-};
 
 /**
  * The first seed whose winning game is short enough to watch.
@@ -114,7 +26,7 @@ const solve = (seed) => {
  */
 const findGame = () => {
   for (let seed = 1; seed <= 500; seed += 1) {
-    const moves = solve(seed);
+    const moves = solve(seed, DRAW, { nodeLimit: NODE_LIMIT });
     if (moves !== null && moves.length <= MOVE_LIMIT) return { seed, moves };
   }
   throw new Error("no winning deal found");
