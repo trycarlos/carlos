@@ -89,6 +89,14 @@ export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator
       queue.push({ type: "step", tool: name, input, status: "refused", text: outcome.text });
       return outcome;
     }
+    if (tool.prepare !== undefined) {
+      const ready = await tool.prepare(options.env, input).catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }));
+      if ("error" in ready) {
+        queue.push({ type: "step", tool: name, input, status: "failed", text: ready.error });
+        return { text: ready.error, isError: true };
+      }
+      input = ready.input;
+    }
     if (decision === "confirm") {
       queue.push({ type: "confirm", tool: name, input });
       let accepted = false;

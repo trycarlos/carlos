@@ -9,16 +9,24 @@ import type { Model, ModelEvent } from "../models.ts";
 import { toolNamed } from "../tools.ts";
 import type { Environment, Tool } from "../tools.ts";
 
-const fakeEnv = (readings: Record<string, unknown> = {}, answers: Record<string, unknown> = {}): Environment & { recorded: { action: string; payload: unknown }[] } => {
+const fakeEnv = (
+  readings: Record<string, unknown> = {},
+  answers: Record<string, unknown> = {},
+  people: { name: string; number: string }[] = [],
+): Environment & { recorded: { action: string; payload: unknown }[]; asked: string[] } => {
   const recorded: { action: string; payload: unknown }[] = [];
+  const asked: string[] = [];
   return {
+    asked,
     recorded,
     async act(action, payload) {
       recorded.push({ action, payload });
       return answers[action] ?? null;
     },
-    async contacts() {
-      return [];
+    async contacts(query) {
+      asked.push(query);
+      const wanted = query.toLowerCase();
+      return people.filter((person) => person.name.toLowerCase().startsWith(wanted) || person.number === query);
     },
     async apps() {
       return [];
@@ -80,7 +88,7 @@ describe("the turn loop", () => {
 
   it("asks for a tap, then runs when the person confirms", async () => {
     const env = fakeEnv({}, { "messages.send": { ok: true, error: "" } });
-    const { model } = scripted([{ name: "send_message", input: { number: "123", text: "late" } }]);
+    const { model } = scripted([{ name: "send_message", input: { to: "+5511999999999", text: "late" } }]);
     const asks: string[] = [];
     const events = await collect(runTurn({
       text: "text Ana I'm late",
@@ -101,13 +109,49 @@ describe("the turn loop", () => {
 
   it("answers the model without running when the person declines", async () => {
     const env = fakeEnv();
-    const { model, seen } = scripted([{ name: "send_message", input: { number: "123", text: "late" } }]);
+    const { model, seen } = scripted([{ name: "send_message", input: { to: "+5511999999999", text: "late" } }]);
     const events = await collect(runTurn({ text: "send", model, tools: [tool("send_message")], env, locked: false, confirm: async () => false }));
     assert.deepEqual(events.map((event) => event.type), ["heard", "confirm", "step", "text", "done"]);
     assert.deepEqual(steps(events).map((step) => step.status), ["declined"]);
     assert.equal(seen[0]?.text, "The person did not confirm.");
     assert.equal(seen[0]?.isError, true);
     assert.deepEqual(env.recorded, []);
+  });
+
+  it("reads a contact's name into its number before the person is asked", async () => {
+    const env = fakeEnv({}, { "messages.send": { ok: true, error: "" } }, [{ name: "Ana Souza", number: "+5511999990001" }]);
+    const { model } = scripted([{ name: "send_message", input: { to: "Ana", text: "late" } }]);
+    const asked: unknown[] = [];
+    const events = await collect(runTurn({ text: "text Ana", model, tools: [tool("send_message")], env, locked: false, confirm: async (_tool, input) => {
+      asked.push(input);
+      return true;
+    } }));
+    assert.deepEqual(asked, [{ to: "Ana", text: "late", number: "+5511999990001", name: "Ana Souza" }]);
+    const confirm = events.find((event) => event.type === "confirm");
+    assert.deepEqual(confirm?.type === "confirm" ? confirm.input : null, asked[0]);
+    assert.deepEqual(env.recorded, [{ action: "messages.send", payload: { number: "+5511999990001", text: "late" } }]);
+  });
+
+  it("asks the model which one when a name matches several contacts, and sends nothing", async () => {
+    const env = fakeEnv({}, {}, [{ name: "Ana Souza", number: "+5511999990001" }, { name: "Ana Lima", number: "+5511999990002" }]);
+    const { model, seen } = scripted([{ name: "send_message", input: { to: "Ana", text: "late" } }]);
+    let confirmed = false;
+    const events = await collect(runTurn({ text: "text Ana", model, tools: [tool("send_message")], env, locked: false, confirm: async () => {
+      confirmed = true;
+      return true;
+    } }));
+    assert.equal(confirmed, false);
+    assert.deepEqual(steps(events).map((step) => step.status), ["failed"]);
+    assert.match(seen[0]?.text ?? "", /Ana Souza, Ana Lima/);
+    assert.deepEqual(env.recorded, []);
+  });
+
+  it("behind the lock refuses before it looks a contact up", async () => {
+    const env = fakeEnv({}, {}, [{ name: "Ana Souza", number: "+5511999990001" }]);
+    const { model, seen } = scripted([{ name: "send_message", input: { to: "Ana", text: "late" } }]);
+    await collect(runTurn({ text: "text Ana", model, tools: [tool("send_message")], env, locked: true, confirm: async () => true }));
+    assert.equal(seen[0]?.text, "Unlock to do this.");
+    assert.deepEqual(env.asked, [], "no contact was read behind the lock");
   });
 
   it("refuses a personal tool behind the lock", async () => {

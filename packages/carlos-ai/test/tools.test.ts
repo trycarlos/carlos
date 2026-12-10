@@ -101,20 +101,20 @@ describe("Carlos's tools", () => {
     });
     assert.equal((await runTool(tool("find_contact"), env, { name: "Ana" })).text, "Ana: 123");
     assert.deepEqual(env.asked, ["Ana"]);
-    const read = await runTool(tool("read_messages"), env, { number: "123" });
+    const read = await runTool(tool("read_messages"), env, { from: "Ana" });
     const lines = read.text.split("\n");
     assert.equal(lines.length, 10, "the last ten are answered");
-    assert.match(lines[0] ?? "", /message 2$/);
+    assert.match(lines[0] ?? "", /^Ana: message 2$/);
     assert.deepEqual(env.recorded, [{ action: "messages.read", payload: { number: "123" } }]);
   });
 
   it("sends a message and reports the modem's refusal", async () => {
     const env = fakeEnv({ answers: { "messages.send": { ok: true, error: "" } } });
-    const sent = await runTool(tool("send_message"), env, { number: "123", text: "late" });
+    const sent = await runTool(tool("send_message"), env, { to: "Ana", text: "late" });
     assert.equal(sent.isError, undefined);
-    assert.deepEqual(env.recorded, [{ action: "messages.send", payload: { number: "123", text: "late" } }]);
+    assert.deepEqual(env.recorded, [{ action: "messages.send", payload: { number: "+5511999999999", text: "late" } }]);
     assert.equal(tool("send_message").risk, "confirm");
-    const refused = await runTool(tool("send_message"), fakeEnv({ answers: { "messages.send": { ok: false, error: "no signal" } } }), { number: "123", text: "late" });
+    const refused = await runTool(tool("send_message"), fakeEnv({ answers: { "messages.send": { ok: false, error: "no signal" } } }), { to: "+55 11 99999-9999", text: "late" });
     assert.equal(refused.isError, true);
     assert.match(refused.text, /no signal/);
   });

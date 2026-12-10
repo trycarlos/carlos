@@ -54,6 +54,11 @@ export interface Tool {
   inputSchema: ToolInputSchema;
   risk: ToolRisk;
   personal: boolean;
+  /**
+   * Readies the input before the person is asked and the tool runs (a contact's name read into its
+   * number and name), or answers why it cannot; a tool without it runs on its input as given.
+   */
+  prepare?(env: Environment, input: unknown): Promise<{ input: unknown } | { error: string }>;
   run(env: Environment, input: unknown): Promise<ToolOutcome>;
 }
 
@@ -167,52 +172,90 @@ const findContact: Tool = {
   },
 };
 
+/** A phone number as a person might write it: digits, spaces, a leading plus, dashes and brackets. */
+const NUMBER = /^\+?[\d\s()-]{5,}$/;
+
+/**
+ * The contact a person named, as the input's `number` and `name`: a number stands for itself (named
+ * when a contact has it); a name must match one contact, or the answer says why not.
+ */
+const withContact = async (env: Environment, input: unknown, key: string): Promise<{ input: unknown } | { error: string }> => {
+  const fields = recordOf(input);
+  if (typeof fields["number"] === "string" && fields["number"].length > 0) return { input };
+  const who = stringIn(input, key).trim();
+  if (who.length === 0) return { error: `Say who: a contact's name or a phone number.` };
+  if (NUMBER.test(who)) {
+    const number = who.replace(/[^\d+]/g, "");
+    const known = (await env.contacts(number)).find((contact) => contact.number === number);
+    return { input: { ...fields, number, name: known?.name ?? number } };
+  }
+  const found = await env.contacts(who);
+  const exact = found.filter((contact) => contact.name.toLowerCase() === who.toLowerCase());
+  const matches = exact.length > 0 ? exact : found;
+  const people = [...new Map(matches.map((contact) => [contact.name, contact])).values()];
+  if (people.length === 0) return { error: `No contact matches "${who}".` };
+  if (people.length > 1) return { error: `Several contacts match "${who}": ${people.map((contact) => contact.name).join(", ")}. Ask the person which one.` };
+  const [contact] = people;
+  return { input: { ...fields, number: contact.number, name: contact.name } };
+};
+
+/** Runs a contact tool on its prepared input, preparing it first when it was not. */
+const onContact = async (env: Environment, input: unknown, key: string, work: (number: string, name: string, fields: Record<string, unknown>) => Promise<ToolOutcome>): Promise<ToolOutcome> => {
+  const ready = await withContact(env, input, key);
+  if ("error" in ready) return { text: ready.error, isError: true };
+  const fields = recordOf(ready.input);
+  const number = typeof fields["number"] === "string" ? fields["number"] : "";
+  return work(number, typeof fields["name"] === "string" ? fields["name"] : number, fields);
+};
+
 const readMessages: Tool = {
   name: "read_messages",
-  description: "Read the last messages of a conversation.",
+  description: "Read the last messages of a conversation with a contact.",
   inputSchema: {
     type: "object",
-    properties: { number: { type: "string", description: "The phone number of the conversation." } },
-    required: ["number"],
+    properties: { from: { type: "string", description: "The contact's name as the person said it, or a phone number." } },
+    required: ["from"],
   },
   risk: "none",
   personal: true,
-  async run(env, input) {
-    const number = stringIn(input, "number");
-    const answer = await env.act("messages.read", { number });
-    const messages = Array.isArray(answer) ? answer : [];
-    const recent = messages.slice(-10);
-    if (recent.length === 0) return { text: `No messages with ${number}.` };
-    const lines = recent.map((entry) => {
-      const message = recordOf(entry);
-      const text = typeof message["text"] === "string" ? message["text"] : "";
-      return `${message["mine"] === true ? "me" : number}: ${text}`;
-    });
-    return { text: lines.join("\n") };
-  },
+  prepare: (env, input) => withContact(env, input, "from"),
+  run: (env, input) =>
+    onContact(env, input, "from", async (number, name) => {
+      const answer = await env.act("messages.read", { number });
+      const messages = Array.isArray(answer) ? answer : [];
+      const recent = messages.slice(-10);
+      if (recent.length === 0) return { text: `No messages with ${name}.` };
+      const lines = recent.map((entry) => {
+        const message = recordOf(entry);
+        const text = typeof message["text"] === "string" ? message["text"] : "";
+        return `${message["mine"] === true ? "me" : name}: ${text}`;
+      });
+      return { text: lines.join("\n") };
+    }),
 };
 
 const sendMessage: Tool = {
   name: "send_message",
-  description: "Send a text message to a phone number.",
+  description: "Send a text message to a contact. The phone finds the contact and asks the person before it sends.",
   inputSchema: {
     type: "object",
     properties: {
-      number: { type: "string", description: "The phone number to send to." },
+      to: { type: "string", description: "The contact's name as the person said it, or a phone number." },
       text: { type: "string", description: "The message's text." },
     },
-    required: ["number", "text"],
+    required: ["to", "text"],
   },
   risk: "confirm",
   personal: true,
-  async run(env, input) {
-    const number = stringIn(input, "number");
-    const text = stringIn(input, "text");
-    const answer = recordOf(await env.act("messages.send", { number, text }));
-    if (answer["ok"] === true) return { text: `Message sent to ${number}.` };
-    const reason = typeof answer["error"] === "string" && answer["error"].length > 0 ? answer["error"] : "unknown reason";
-    return { text: `Message not sent: ${reason}.`, isError: true };
-  },
+  prepare: (env, input) => withContact(env, input, "to"),
+  run: (env, input) =>
+    onContact(env, input, "to", async (number, name, fields) => {
+      const text = typeof fields["text"] === "string" ? fields["text"] : "";
+      const answer = recordOf(await env.act("messages.send", { number, text }));
+      if (answer["ok"] === true) return { text: `Message sent to ${name}.` };
+      const reason = typeof answer["error"] === "string" && answer["error"].length > 0 ? answer["error"] : "unknown reason";
+      return { text: `Message not sent: ${reason}.`, isError: true };
+    }),
 };
 
 const setBrightness: Tool = {
