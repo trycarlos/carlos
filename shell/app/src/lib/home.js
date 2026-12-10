@@ -18,6 +18,7 @@ export const HOME = Object.freeze([
   { kind: "today", cols: 4, steps: 4, priority: 9 },
   { kind: "player", cols: 4, steps: 1, priority: 7 },
   { kind: "door", cols: 1, steps: 2, priority: 6, door: { name: "Store", color: "#1ba1e2", mark: "#8fd3f5", glyph: "app-store", app: "store" } },
+  { kind: "door", cols: 1, steps: 2, priority: 6, door: { name: "Games", color: "#e51400", mark: "#ffffff", glyph: "app-games", app: "games" } },
   { kind: "runs", cols: 1, steps: 2, priority: 6 },
   { kind: "door", cols: 1, steps: 2, priority: 5, pinned: 0 },
   { kind: "door", cols: 1, steps: 2, priority: 5, pinned: 1 },

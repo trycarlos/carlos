@@ -178,7 +178,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 - **Slots and extensions.** The page leaves places open with Light's slots (`src/slots.js`): `apps`,
   the shell's own apps as `App` records, and `settings-pages`, Settings' pages with the view that
   draws each. Each shell app is an extension (`src/extensions/<id>.js`) that fills them; adding one
-  is that file, its views, its controller and its icon.
+  is that file, its views, its controller and its icon. A **shortcut** (`src/lib/shortcuts.js`) is a
+  launcher entry that fills `apps` but opens another app at a place of its own: Games is the first,
+  opening the Store at `/games` in a window with Games' name, mark and red.
 - **One list of apps.** The `apps` controller holds the installed apps (from the backend, kept fresh
   by its `installed` event) and `list`, every app the person has: the shell's and the installed
   ones. Start, All apps, Search, the taskbar, the switcher, the desktop Start and the Browser's new
@@ -304,6 +306,10 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 | `lockscreen` | A lock screen's look, a bundle like a Light app, drawing in the system theme (`lock` in its record: the theme it suggests, its mark, its preview) | built into carlOS (`--system-apps`): Mustache (`apps/lock-mustache`) and Glance (`apps/lock-glance`) |
 | `home` | A home, a bundle like a Light app, drawing in the system theme, with its own settings (`home` in its record: the theme it suggests, options with their choices, such as a layout) | built into carlOS (`--system-apps`): Mustache (`apps/home-mustache`) |
 
+A game is an app whose categories include `Play` or whose record names a `game` block (its
+`players`, `controls`, `offline` and the replays its `/preview` plays); Games reads it, and the
+Store's other places ignore it.
+
 - **The catalogue** is `apps/<id>/app.json`, gathered by `apps/catalogue.py` into
   `apps/catalogue.json`. The backend fetches it from GitHub's `main` and keeps it for an hour;
   `apps/defaults.json` names the apps a fresh machine starts with, installed once the catalogue
@@ -392,6 +398,10 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `uses` still go through the broker.
 - **The Store** (`carlos-app-store` and its parts, the `store` controller) follows its boards:
   discover, categories, installed, an app's page, the install sheet. Search finds catalogue apps.
+  **Games** (`carlos-app-games` and its parts, the `games` controller) is the same catalogue in its
+  own window: Play lists the installed games as tiles, Discover is a feed of one game a card with
+  the card in view playing its recorded replay in a preview session, and Search finds games only.
+  A game's page in the Store offers Open in Games.
 
 ## Next
 

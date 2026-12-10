@@ -29,6 +29,7 @@ export default {
     workshop: "Oficina",
     settings: "Configurações",
     store: "Loja",
+    games: "Jogos",
     files: "Arquivos",
   },
   hub: {

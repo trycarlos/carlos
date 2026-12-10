@@ -326,6 +326,21 @@ describe("store catalogue", () => {
     });
   });
 
+  it("carries a game's block when the record names one, and leaves it off the rest", async () => {
+    await withStore(async (harness) => {
+      const game = {
+        players: "1",
+        controls: ["touch", "keyboard"],
+        offline: true,
+        preview: { replays: ["previews/opening.json"] },
+      };
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ id: "solitaire", game }), lightRecord({ id: "notes" })]));
+      const apps = (await (await harness.store()).catalogue(false)).apps;
+      assert.deepEqual(apps.find((app) => app.id === "solitaire")?.game, game);
+      assert.equal(apps.find((app) => app.id === "notes")?.game, undefined);
+    });
+  });
+
   it("fetches, validates, drops bad rows and caches for an hour with its base", async () => {
     await withStore(async (harness) => {
       harness.bodies.set(

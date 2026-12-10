@@ -79,6 +79,7 @@ import windows from "./windows.js";
  *   port: Port,
  *   deliver: (frame: Record<string, unknown>) => void,
  *   resumed: boolean,
+ *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
  *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
@@ -90,6 +91,8 @@ const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music"];
 const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 /** A keyboard's keys go unlogged: a line a keystroke would be noise, and a record of the person's typing. */
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key"]);
+/** The methods a preview frame may not call, even when it holds the permission. */
+const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify"]);
 
 /**
  * Whether an app must be told `media.now` again: another track, play or pause, a seek, shuffle or
@@ -225,9 +228,10 @@ class HostApi extends Controller {
    * @param {string} origin
    * @param {(frame: unknown) => void} [send]
    * @param {boolean} [resumed] the frame started by waking an asleep window
+   * @param {boolean} [preview] the frame plays a game's preview: it changes nothing
    * @returns {{ token: string, scripts: unknown[] }}
    */
-  open(record, frame, origin, send, resumed = false) {
+  open(record, frame, origin, send, resumed = false, preview = false) {
     const token = newToken();
     const post = send ?? ((message) => {
       if (typeof frame.executeScript !== "function") return;
@@ -263,6 +267,7 @@ class HostApi extends Controller {
         } catch {}
       },
       resumed,
+      preview,
       stops: [],
       events: null,
       rows: null,
@@ -515,6 +520,10 @@ class HostApi extends Controller {
       this._log(session, method, bad);
       throw new Error(bad);
     }
+    if (session.preview && (PREVIEW_REFUSED.has(method) || capabilityOf(method) !== null)) {
+      this._log(session, method, "not in a preview");
+      throw new Error("not in a preview");
+    }
     const capability = capabilityOf(method);
     if (capability !== null && !(await permissions.request({ app: session.record.id, permission: capability }))) {
       const denied = session.record.name + " may not use " + capability;
@@ -550,6 +559,7 @@ class HostApi extends Controller {
         served: API_LEVEL,
         window: windowId(session.record.id),
         resumed: session.resumed,
+        preview: session.preview,
       };
     else if (method === "lock.info") {
       /** @type {boolean} */

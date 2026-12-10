@@ -39,6 +39,7 @@ export default {
   app: {
     open: "Abrir",
     install: "Instalar",
+    openInGames: "Abrir em Jogos",
     update: "Atualizar",
     developerBuild: "Versão de desenvolvedor: instalada de um endereço, não revisada nem assinada.",
     phoneLayout: "Layout de telefone",

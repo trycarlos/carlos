@@ -70,13 +70,14 @@ export const frameRoute = (frame, origin, route, last) => {
  *   log?: (level: string, text: string) => void,
  *   extra?: unknown[],
  *   resumed?: boolean,
+ *   preview?: boolean,
  * }} options
  * @returns {Promise<void>}
  */
 export const attachFrame = async (frame, record, options) => {
   const log = options.log ?? (() => undefined);
   if (typeof frame.executeScript === "function") {
-    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false);
+    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false, options.preview ?? false);
     return;
   }
   const tabs = options.tabs ?? new WeakSet();
@@ -86,7 +87,7 @@ export const attachFrame = async (frame, record, options) => {
       const win = /** @type {HTMLIFrameElement} */ (frame).contentWindow;
       if (win === null) return;
       win.dispatchEvent(new CustomEvent(MESSAGE_EVENT, { detail: JSON.stringify(message) }));
-    });
+    }, false, options.preview ?? false);
   }
   const tab = /** @type {HTMLIFrameElement} */ (frame);
   const doc = tab.contentDocument;

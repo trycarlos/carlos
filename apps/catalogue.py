@@ -30,6 +30,8 @@ SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music")
 # namespaces come (the same names as shell/app/src/lib/permissions.js PRIVILEGED).
 PRIVILEGED = ("terminal", "files:all")
 NEEDS = ("camera", "modem", "touch", "keyboard")
+GAME_PLAYERS = ("1", "2", "2-4", "online", "daily")
+GAME_CONTROLS = ("touch", "keyboard", "controller")
 KNOWN_USES = (
     "camera",
     "microphone",
@@ -270,6 +272,42 @@ def home_of(value):
     return {"theme": theme, "options": options, "preview": preview}
 
 
+def game_of(value):
+    """A game's block: its players, controls, offline play and the replays in its bundle; None when it does not fit."""
+    if not isinstance(value, dict):
+        return None
+    players = value.get("players")
+    if not isinstance(players, str) or players not in GAME_PLAYERS:
+        return None
+    raw_controls = value.get("controls")
+    if not isinstance(raw_controls, list):
+        return None
+    controls = []
+    for item in raw_controls:
+        if not isinstance(item, str) or item not in GAME_CONTROLS or item in controls:
+            return None
+        controls.append(item)
+    offline = value.get("offline")
+    if not isinstance(offline, bool):
+        return None
+    record = {"players": players, "controls": controls, "offline": offline}
+    preview = value.get("preview")
+    if preview is not None:
+        if not isinstance(preview, dict):
+            return None
+        raw = preview.get("replays")
+        if not isinstance(raw, list) or len(raw) > 20:
+            return None
+        replays = []
+        for item in raw:
+            path = relative_of(item)
+            if path is None or path == "" or path in replays:
+                return None
+            replays.append(path)
+        record["preview"] = {"replays": replays}
+    return record
+
+
 def tested_of(value):
     if not isinstance(value, list):
         return []
@@ -446,6 +484,11 @@ def app_of(raw, where, write=True):
         keyboard = keyboard_of(item.get("keyboard"))
         if keyboard is None:
             refuse("keyboard")
+    game = None
+    if "game" in item:
+        game = game_of(item.get("game"))
+        if game is None:
+            refuse("game")
     needs = None
     if "needs" in item:
         needs = needs_of(item.get("needs"))
@@ -481,6 +524,8 @@ def app_of(raw, where, write=True):
         record["needs"] = needs
     if keyboard is not None:
         record["keyboard"] = keyboard
+    if game is not None:
+        record["game"] = game
     if api is not None and "api" in item:
         record["api"] = api
     if system:
@@ -501,6 +546,10 @@ def app_of(raw, where, write=True):
                 path = keyboard[field]
                 if path != "" and path not in paths:
                     refuse(f"keyboard {field}")
+        if game is not None and "preview" in game:
+            for path in game["preview"]["replays"]:
+                if path not in paths:
+                    refuse(f"game preview {path}")
     return record
 
 

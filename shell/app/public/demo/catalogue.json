@@ -530,6 +530,61 @@
       "tested": []
     },
     {
+      "id": "solitaire",
+      "kind": "light",
+      "name": "Solitaire",
+      "description": "Klondike solitaire: draw one or three and bring every card home.",
+      "icon": {
+        "name": "app-solitaire",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#e51400",
+      "categories": [
+        "Play"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1100,
+        "height": 760,
+        "minWidth": 720,
+        "minHeight": 520
+      },
+      "adapter": null,
+      "uses": [
+        "games:saves",
+        "tile",
+        "vibrate"
+      ],
+      "version": "1.1.0",
+      "api": 3,
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "game": {
+        "players": "1",
+        "controls": [
+          "touch",
+          "keyboard"
+        ],
+        "offline": true,
+        "preview": {
+          "replays": [
+            "previews/opening.json",
+            "previews/finish.json"
+          ]
+        }
+      },
+      "filesHash": ""
+    },
+    {
       "id": "telegram",
       "kind": "site",
       "name": "Telegram",

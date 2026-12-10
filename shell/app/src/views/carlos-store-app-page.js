@@ -1,8 +1,10 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import games from "../controllers/games.js";
 import store from "../controllers/store.js";
 import { hostOf } from "../lib/catalog.js";
+import { isGame } from "../lib/games.js";
 import { categoryOf, testedLine } from "../lib/store.js";
 import { markOf } from "../lib/mark.js";
 
@@ -47,6 +49,7 @@ class StoreAppPage extends View {
         if (entry !== null) store.openInstalled(app.id);
         else store.openSheet(app, null);
       }}>${entry !== null ? t("store.app.open") : t("store.app.install")}</button>
+      ${entry === null || !isGame(app) ? nothing : html`<button type="button" class="store-btn wide" data-action="open-in-games" @click=${() => games.openInGames(app)}>${t("store.app.openInGames")}</button>`}
     </div>`;
   }
 

@@ -536,6 +536,19 @@ export interface ReminderEvent {
   time: string;
 }
 
+/** What a game's preview plays: replays in its bundle, each a relative path inside it. */
+export interface GamePreview {
+  replays: string[];
+}
+
+/** A game's own block in its record: who plays, with what, without the network, and its replays. */
+export interface Game {
+  players: "1" | "2" | "2-4" | "online" | "daily";
+  controls: ("touch" | "keyboard" | "controller")[];
+  offline: boolean;
+  preview?: GamePreview;
+}
+
 /** Every app carlOS knows, whatever its kind: the shell's own, a site, a PWA, a Light app. */
 export interface App {
   /** [a-z0-9-]{1,40} */
@@ -549,6 +562,8 @@ export interface App {
   /** "#rrggbb" or "": the tile's colour, and the bars'. */
   color: string;
   categories: string[];
+  /** A game's block, when its record names one; absent for everything else. */
+  game?: Game;
   /** The screens it suits. */
   layouts: ("phone" | "desktop")[];
   /** site, pwa: its https URL. light: its bundle's index, an https URL or a path relative to the catalogue's base. shell: "". */

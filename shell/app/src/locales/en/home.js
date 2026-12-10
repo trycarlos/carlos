@@ -29,6 +29,7 @@ export default {
     workshop: "Workshop",
     settings: "Settings",
     store: "Store",
+    games: "Games",
     files: "Files",
   },
   hub: {

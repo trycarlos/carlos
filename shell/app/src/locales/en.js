@@ -4,6 +4,7 @@ import home from "./en/home.js";
 import keyboard from "./en/keyboard.js";
 import settings from "./en/settings.js";
 import store from "./en/store.js";
+import games from "./en/games.js";
 import browser from "./en/browser.js";
 import phone from "./en/phone.js";
 import messages from "./en/messages.js";
@@ -13,4 +14,4 @@ import permissions from "./en/permissions.js";
 import looks from "./en/looks.js";
 import passwords from "./en/passwords.js";
 
-export default { shell, lock, home, keyboard, settings, store, browser, phone, messages, tasks, onboarding, permissions, looks, passwords };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, messages, tasks, onboarding, permissions, looks, passwords };

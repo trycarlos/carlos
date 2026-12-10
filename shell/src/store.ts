@@ -23,6 +23,8 @@ import type {
   AppWindow,
   Catalogue,
   CatalogueDefault,
+  Game,
+  GamePreview,
   Installed,
   HomeChoice,
   HomeLook,
@@ -297,6 +299,41 @@ const adapterOf = (value: unknown): AppAdapter | null => {
   };
 };
 
+const GAME_PLAYERS = new Set(["1", "2", "2-4", "online", "daily"]);
+const GAME_CONTROLS = new Set(["touch", "keyboard", "controller"]);
+
+/** A game's block when the record names one: its players, controls, offline play and replays; null when it is not one. */
+const gameOf = (value: unknown): Game | null => {
+  const item = recordOf(value);
+  if (item === null) return null;
+  const players = textOf(item["players"]);
+  if (!GAME_PLAYERS.has(players)) return null;
+  const controls: string[] = [];
+  for (const entry of Array.isArray(item["controls"]) ? item["controls"] : []) {
+    if (typeof entry !== "string" || !GAME_CONTROLS.has(entry) || controls.includes(entry)) continue;
+    controls.push(entry);
+  }
+  if (typeof item["offline"] !== "boolean") return null;
+  const raw = recordOf(item["preview"]);
+  let preview: GamePreview | undefined;
+  if (raw !== null) {
+    const replays: string[] = [];
+    for (const entry of Array.isArray(raw["replays"]) ? raw["replays"] : []) {
+      const path = bundlePathOf(entry);
+      if (path === null || replays.includes(path)) continue;
+      replays.push(path);
+      if (replays.length === 20) break;
+    }
+    preview = { replays };
+  }
+  return {
+    players: players as Game["players"],
+    controls: controls as Game["controls"],
+    offline: item["offline"],
+    ...(preview === undefined ? {} : { preview }),
+  };
+};
+
 /** The system theme a look suggests: an id, or "" for none (a look draws in whichever is chosen). */
 const suggestedOf = (value: unknown): string => {
   const id = textOf(value);
@@ -461,6 +498,7 @@ const appOf = (value: unknown): App | null => {
   if (kind === "home" && home === null) return null;
   const keyboard = keyboardOf(item["keyboard"], kind as App["kind"]);
   if (kind === "keyboard" && keyboard === null) return null;
+  const game = gameOf(item["game"]);
   const version = textOf(item["version"]).slice(0, 40);
   if ((kind === "lockscreen" || kind === "home" || kind === "keyboard") && version.length === 0) return null;
   const api = bundled(kind as App["kind"]) ? Math.max(API_FLOOR, positiveIntOf(item["api"]) ?? 1) : undefined;
@@ -474,6 +512,7 @@ const appOf = (value: unknown): App | null => {
     icon: iconOf(item["icon"]),
     color: colorOf(item["color"]),
     categories: categoriesOf(item["categories"]),
+    ...(game === null ? {} : { game }),
     layouts: layoutsOf(item["layouts"]),
     entry,
     window: windowOf(item["window"]),
@@ -575,6 +614,7 @@ const copyApp = (app: App): App => ({
   ...app,
   icon: { ...app.icon },
   categories: [...app.categories],
+  ...(app.game === undefined ? {} : { game: { ...app.game, controls: [...app.game.controls], ...(app.game.preview === undefined ? {} : { preview: { replays: [...app.game.preview.replays] } }) } }),
   layouts: [...app.layouts],
   window: app.window === null ? null : { ...app.window },
   adapter: app.adapter === null ? null : { ...app.adapter },
@@ -604,6 +644,7 @@ const copyApps = (apps: Installed[]): Installed[] =>
     ...app,
     icon: { ...app.icon },
     categories: [...app.categories],
+    ...(app.game === undefined ? {} : { game: { ...app.game, controls: [...app.game.controls], ...(app.game.preview === undefined ? {} : { preview: { replays: [...app.game.preview.replays] } }) } }),
     layouts: [...app.layouts],
     window: app.window === null ? null : { ...app.window },
     adapter: app.adapter === null ? null : { ...app.adapter },

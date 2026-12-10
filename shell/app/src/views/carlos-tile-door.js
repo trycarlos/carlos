@@ -22,6 +22,7 @@ class DoorTile extends View.props({
   /** @param {{ name: string, app?: string }} door @returns {string} */
   _nameOf(door) {
     if (door.app === "store") return t("home.tile.store");
+    if (door.app === "games") return t("home.tile.games");
     if (door.app === "files") return t("home.tile.files");
     if (door.app === "settings") return t("home.tile.settings");
     if (door.name === "Workshop") return t("home.tile.workshop");
