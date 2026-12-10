@@ -44,16 +44,19 @@ summary and the caveats are in that file's `config` and `device` sections.
    `ggml-small-q5_1.bin`.
 
 4. **Run.** Copy `run.sh`, `commands.tsv`, `clips/` to `~/stt-bench` and run
-   `nohup sh run.sh &` there. For every model × clip × thread setting it runs
-   whisper twice (cold then warm) and writes `results.tsv` and `out/`; it also
-   runs one `-l auto` pass for base and small. Thread settings: `2a76` is two
+   `nohup setsid sh run.sh &` there. For every model × thread setting it runs a
+   warm-up on the first clip (the cold time), then every clip once, each run's
+   row in `rows/` so a run cut by a reboot resumes where it stopped; at the end
+   `results.tsv` gathers the rows. It also runs one `-l auto` pass for base and
+   small on the two A76 cores. Thread settings: `2a76` is two
    threads pinned with `taskset -c 6,7`, `4u` four threads, `8u` eight threads,
    the latter two unpinned. Each run passes `-nt` (no timestamps), `--prompt
    "Ana, Bruno, João, Mãe, Carlos"`, `-otxt`, and the clip's language.
 
 5. **Score.** `score.py results.tsv commands.tsv out.json` computes word error
    rate against the command text (lowercase, punctuation stripped, accents
-   kept), names found, and times from the warm runs.
+   kept, number words read as digits), names found, and times from the runs
+   after the warm-up.
 
 ## What the numbers mean
 
@@ -67,5 +70,5 @@ summary and the caveats are in that file's `config` and `device` sections.
 - **names right** — command clips whose every name (Ana, Bruno, João, Mãe) came
   out intact, over the clips that contain a name.
 
-Cold (`-run 1`) times are the first, cache-cold run; the measured value is the
-second, warm run. Peak memory and worst time include what the system took.
+The cold time is the warm-up's, the first run of a model and setting; the
+measured values are the runs after it. Peak memory and worst time include what the system took.
