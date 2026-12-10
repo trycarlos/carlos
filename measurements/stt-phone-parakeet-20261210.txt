@@ -1,0 +1,53 @@
+-rw-r--r--    1 user     user     355615679 Dec 10 19:05 models/ggml-parakeet-tdt-0.6b-v3-q4_0.bin
+-rw-r--r--    1 user     user     668757119 Dec 10 19:05 models/ggml-parakeet-tdt-0.6b-v3-q8_0.bin
+q4_0 t8 en01 960ms 393984kB | Set an alarm for seven tomorrow. 
+q4_0 t8 en02 1030ms 394064kB | Text Anna I'm running late. 
+q4_0 t8 en03 1010ms 393712kB | Play Ogua's de Marso. 
+q4_0 t8 en04 980ms 393544kB | Turn on dark glass. 
+q4_0 t8 en05 1020ms 395196kB | Send Donna the photo from Sunday's run. 
+q4_0 t8 en06 1020ms 394248kB | What's the weather tomorrow? 
+q4_0 t8 pt01 1020ms 395932kB | Me acorda sete amanhã. 
+q4_0 t8 pt02 1190ms 400900kB | Manda mensagem para Ana dizendo que vou me atrasar. 
+q4_0 t8 pt03 990ms 394044kB | Toca águas de março. 
+q4_0 t8 pt04 950ms 393932kB | Ligo dar place. 
+q4_0 t8 pt05 1010ms 398504kB | Manda pra na foto da corrida de domingo. 
+q4_0 t8 pt06 1010ms 393956kB | Como vai estar o tempo amanhã? 
+q4_0 t4 en01 1090ms 394204kB | Set an alarm for seven tomorrow. 
+q4_0 t4 en02 1130ms 393940kB | Text Anna I'm running late. 
+q4_0 t4 en03 1140ms 396112kB | Play Ogua's de Marso. 
+q4_0 t4 en04 1090ms 394276kB | Turn on dark glass. 
+q4_0 t4 en05 1260ms 395584kB | Send Donna the photo from Sunday's run. 
+q4_0 t4 en06 1100ms 394200kB | What's the weather tomorrow? 
+q4_0 t4 pt01 1120ms 394052kB | Me acorda sete amanhã. 
+q4_0 t4 pt02 1430ms 400728kB | Manda mensagem para Ana dizendo que vou me atrasar. 
+q4_0 t4 pt03 1120ms 394160kB | Toca águas de março. 
+q4_0 t4 pt04 1110ms 394232kB | Ligo dar place. 
+q4_0 t4 pt05 1230ms 398556kB | Manda pra na foto da corrida de domingo. 
+q4_0 t4 pt06 1110ms 393972kB | Como vai estar o tempo amanhã? 
+q8_0 t8 en01 1310ms 699752kB | Set an alarm for 7 tomorrow. 
+q8_0 t8 en02 1280ms 699860kB | Text Anna I'm running late. 
+q8_0 t8 en03 1290ms 703728kB | Play Aguas de Marso. 
+q8_0 t8 en04 1280ms 699788kB | Turn on dark glass. 
+q8_0 t8 en05 1340ms 703472kB | Send Donna the photo from Sunday's run. 
+q8_0 t8 en06 1310ms 699692kB | What's the weather tomorrow? 
+q8_0 t8 pt01 1340ms 699660kB | Me acordo às sete amanhã. 
+q8_0 t8 pt02 1490ms 706480kB | Manda mensagem para Ana dizendo que vou me atrasar. 
+q8_0 t8 pt03 1310ms 699520kB | Toca águas de março. 
+q8_0 t8 pt04 1310ms 699640kB | Liga o Darkless. 
+q8_0 t8 pt05 1400ms 701936kB | Manda pra na foto da corrida de domingo. 
+q8_0 t8 pt06 1270ms 699756kB | Como vai estar o tempo amanhã? 
+q8_0 t4 en01 1440ms 704044kB | Set an alarm for 7 tomorrow. 
+q8_0 t4 en02 1470ms 702116kB | Text Anna I'm running late. 
+q8_0 t4 en03 1480ms 699920kB | Play Aguas de Marso. 
+q8_0 t4 en04 1490ms 699872kB | Turn on dark glass. 
+q8_0 t4 en05 1590ms 703696kB | Send Donna the photo from Sunday's run. 
+q8_0 t4 en06 1500ms 699800kB | What's the weather tomorrow? 
+q8_0 t4 pt01 1500ms 699988kB | Me acordo às sete amanhã. 
+q8_0 t4 pt02 1780ms 706300kB | Manda mensagem para Ana dizendo que vou me atrasar. 
+q8_0 t4 pt03 1470ms 700072kB | Toca águas de março. 
+q8_0 t4 pt04 1500ms 700016kB | Liga o Darkless. 
+q8_0 t4 pt05 1550ms 704268kB | Manda pra na foto da corrida de domingo. 
+q8_0 t4 pt06 1480ms 699868kB | Como vai estar o tempo amanhã? 
+PARAKEET-DONE
+
+[exited with code 0]

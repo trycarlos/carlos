@@ -426,3 +426,25 @@ row is in `measurements/stt-phone-20261210.json`.
   Carlos names it, from the shell's language.
 - Still to measure: a resident `whisper-server` (Alpine packages it), which loads the model once,
   and Light's `@lightstart/stt` in the shell's Chromium.
+
+### A resident server, and Parakeet (later on 2026-12-10)
+
+The same phone, 12 of the clips (6 per language), each timed from the start to the text.
+`whisper-server` with base kept loaded, posted to over its loopback (`phone/stt-bench/server.sh`):
+3.0 to 3.9 s at 8 threads, 3.5 to 4.2 s at 4, in 270 MB: no faster than `whisper-cli`, which loads
+base in about 0.6 s. Parakeet TDT 0.6B v3 through whisper.cpp 1.9's own `parakeet-cli`, ggml-org's
+quantized files, the model loaded each time (`phone/stt-bench/parakeet.sh`, every line in
+`measurements/stt-phone-parakeet-20261210.txt`):
+
+| Model | 8 threads | 4 threads | Memory |
+|---|---|---|---|
+| Parakeet v3, q4_0 (356 MB) | 0.95 to 1.19 s | 1.09 to 1.43 s | 394 MB |
+| Parakeet v3, q8_0 (669 MB) | 1.27 to 1.49 s | 1.44 to 1.78 s | 700 MB |
+| Whisper base, for comparison | 2.8 s median | 3.6 s median | 307 MB |
+
+- Parakeet q4_0 is the one to use: about a second, three times Whisper base's speed, and it finds
+  the language itself, so the person may mix both.
+- It hears the words as well as base or better ("Toca águas de março" whole, where base wrote
+  "Tocágua de março"), but it takes no prompt, so names come out as they sound: "Ana" as "Anna" or
+  "Donna", "pra Ana" as "pra na". The phone's contact lookup has to forgive a near spelling.
+- Neither knows "dark glass" inside Portuguese.
