@@ -91,7 +91,7 @@ describe("the Store on the demo backend", () => {
     await opened().shows("Updates available", { timeout: 5000 });
     await opened().find('carlos-store-installed .store-update[data-action="update"]', { timeout: 5000 });
     await opened().find("carlos-store-installed .store-update-all", { timeout: 5000 });
-    await opened().shows("0.9.0 → 1.0.1", { timeout: 5000 });
+    await opened().shows("0.9.0 → 1.1.0", { timeout: 5000 });
   });
 
   it("finds Excalidraw in the store from search", async () => {
