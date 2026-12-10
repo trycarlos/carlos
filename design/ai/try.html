@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>carlOS · Carlos, a try-out</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #14161c; color: #eef0f4; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 12px 18px; background: #0b0d12; border-bottom: 1px solid #23272f; }
+  header strong { font-size: 14px; letter-spacing: .02em; }
+  .seg { display: inline-flex; background: #23272f; }
+  .seg label { padding: 7px 12px; font-size: 13px; cursor: pointer; color: #9ca3af; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label:has(input:checked) { background: #2d7dff; color: #fff; font-weight: 600; }
+  header .hint { font-size: 12px; color: #9ca3af; margin-left: auto; }
+  main { display: grid; place-items: center; padding: 28px 16px 48px; }
+  .phone { position: relative; width: 390px; height: 844px; overflow: hidden; background: #000; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+  .phone iframe { position: absolute; inset: 0; width: 390px; height: 844px; border: 0; pointer-events: none; background: #0c0e15; }
+  .mustache { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 132px; height: 64px; cursor: pointer; touch-action: none; }
+  .state { position: absolute; left: 0; right: 0; top: 52px; text-align: center; font-size: 12px; color: #9ca3af; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <strong>carlOS · Carlos</strong>
+  <span class="seg" id="todo">
+    <label><input type="radio" name="todo" value="alarm" checked> alarm</label>
+    <label><input type="radio" name="todo" value="text"> text Ana</label>
+  </span>
+  <span class="hint">Hold the mustache at the bottom · slide away to cancel · tap to send</span>
+</header>
+<main>
+  <div class="phone" id="phone">
+    <iframe id="screen" src="../mobile/HomeMustache.dc.html" scrolling="no" title="Carlos"></iframe>
+    <div class="state" id="state"></div>
+    <div class="mustache" id="mustache" aria-label="Hold to ask Carlos"></div>
+  </div>
+</main>
+<script>
+  const START = "../mobile/HomeMustache.dc.html";
+  const screen = document.getElementById("screen");
+  const phone = document.getElementById("phone");
+  const mustache = document.getElementById("mustache");
+  const stateLabel = document.getElementById("state");
+  const show = (file, label) => { screen.src = file; stateLabel.textContent = label || ""; };
+  const isText = () => document.querySelector('input[name="todo"]:checked').value === "text";
+
+  let state = "start";
+  let cancelled = false;
+  let holdTimer = null;
+  let timers = [];
+  const after = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const reset = () => { state = "start"; cancelled = false; clearTimers(); show(START, "Start"); };
+
+  mustache.addEventListener("pointerdown", (e) => {
+    if (!["start", "done", "sent"].includes(state)) return;
+    e.preventDefault();
+    mustache.setPointerCapture(e.pointerId);
+    clearTimers();
+    cancelled = false;
+    state = "holding";
+    show("Hold.dc.html", "Holding");
+    holdTimer = setTimeout(() => {
+      if (cancelled) return;
+      state = "listening";
+      show("Listening.dc.html", "Listening · let go to send");
+    }, 450);
+  });
+
+  mustache.addEventListener("pointermove", (e) => {
+    if (state === "start") return;
+    const r = mustache.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) > 84) cancelled = true;
+  });
+
+  const release = () => {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    if (state === "listening") {
+      clearTimers();
+      if (cancelled) {
+        state = "cancel";
+        show("Cancel.dc.html", "Cancelled · nothing was sent");
+        after(1000, reset);
+        return;
+      }
+      state = "heard";
+      show("Heard.dc.html", "Heard · Carlos is working");
+      after(1200, () => {
+        if (state !== "heard") return;
+        if (isText()) { state = "confirm"; show("Confirm.dc.html", "Confirm · tap to send"); }
+        else { state = "done"; show("Done.dc.html", "Done · tap to start again"); after(4000, reset); }
+      });
+    } else if (state === "holding") {
+      reset();
+    }
+  };
+
+  mustache.addEventListener("pointerup", release);
+  mustache.addEventListener("pointercancel", release);
+
+  phone.addEventListener("pointerdown", () => {
+    if (state === "confirm") {
+      state = "sent";
+      clearTimers();
+      show("Sent.dc.html", "Sent · tap to start again");
+    } else if (state === "sent" || state === "done") {
+      reset();
+    }
+  });
+
+  document.getElementById("todo").addEventListener("change", () => {
+    if (state === "start") show(START, "Start");
+  });
+
+  show(START, "Start");
+</script>
+</body>
+</html>

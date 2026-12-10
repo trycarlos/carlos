@@ -1,0 +1,346 @@
+{
+  "v": 3,
+  "title": "carlOS · Carlos, the assistant",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Hold.dc.html": {
+      "x": 0,
+      "y": 315,
+      "w": 390,
+      "h": 844,
+      "title": "Hold: the finger on the mustache, the hold filling"
+    },
+    "Listening.dc.html": {
+      "x": 510,
+      "y": 315,
+      "w": 390,
+      "h": 844,
+      "title": "Listening: Carlos's face up over the home"
+    },
+    "Cancel.dc.html": {
+      "x": 1020,
+      "y": 315,
+      "w": 390,
+      "h": 844,
+      "title": "Cancel: the finger slid off, the face going away"
+    },
+    "OverApp.dc.html": {
+      "x": 1530,
+      "y": 315,
+      "w": 390,
+      "h": 844,
+      "title": "Over an app: the face halfway risen"
+    },
+    "Heard.dc.html": {
+      "x": 0,
+      "y": 1908,
+      "w": 390,
+      "h": 844,
+      "title": "Heard: the words as heard, and Carlos working"
+    },
+    "Done.dc.html": {
+      "x": 510,
+      "y": 1908,
+      "w": 390,
+      "h": 844,
+      "title": "Done: the alarm set, with Undo"
+    },
+    "Confirm.dc.html": {
+      "x": 1020,
+      "y": 1908,
+      "w": 390,
+      "h": 844,
+      "title": "Confirm: a message waits for the tap"
+    },
+    "Steps.dc.html": {
+      "x": 1530,
+      "y": 1908,
+      "w": 390,
+      "h": 844,
+      "title": "Steps: a request that takes several calls"
+    },
+    "Sent.dc.html": {
+      "x": 2040,
+      "y": 1908,
+      "w": 390,
+      "h": 844,
+      "title": "Sent: the message is away"
+    },
+    "FromMac.dc.html": {
+      "x": 0,
+      "y": 3425,
+      "w": 390,
+      "h": 844,
+      "title": "From the Mac: an answer, and who gave it"
+    },
+    "CantHere.dc.html": {
+      "x": 510,
+      "y": 3425,
+      "w": 390,
+      "h": 844,
+      "title": "Can't here: offer the Mac"
+    },
+    "NothingReachable.dc.html": {
+      "x": 1020,
+      "y": 3425,
+      "w": 390,
+      "h": 844,
+      "title": "Nothing reachable: say so, offer nothing"
+    },
+    "LockAlarm.dc.html": {
+      "x": 0,
+      "y": 5018,
+      "w": 390,
+      "h": 844,
+      "title": "Locked: a timer, done without unlocking"
+    },
+    "LockOtherVoice.dc.html": {
+      "x": 510,
+      "y": 5018,
+      "w": 390,
+      "h": 844,
+      "title": "Locked: someone else's voice, told to unlock"
+    },
+    "LockPin.dc.html": {
+      "x": 1020,
+      "y": 5018,
+      "w": 390,
+      "h": 844,
+      "title": "Locked: a message meets the PIN"
+    },
+    "SettingsAI.dc.html": {
+      "x": 0,
+      "y": 6630,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › AI: the page"
+    },
+    "BehindLock.dc.html": {
+      "x": 510,
+      "y": 6630,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › AI: behind the lock"
+    },
+    "VoiceSetup.dc.html": {
+      "x": 1020,
+      "y": 6630,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › AI: the voice, three phrases"
+    },
+    "Models.dc.html": {
+      "x": 1530,
+      "y": 6630,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › AI: the models"
+    }
+  },
+  "order": [
+    "Hold.dc.html",
+    "Listening.dc.html",
+    "Cancel.dc.html",
+    "OverApp.dc.html",
+    "Heard.dc.html",
+    "Done.dc.html",
+    "Confirm.dc.html",
+    "Steps.dc.html",
+    "Sent.dc.html",
+    "FromMac.dc.html",
+    "CantHere.dc.html",
+    "NothingReachable.dc.html",
+    "LockAlarm.dc.html",
+    "LockOtherVoice.dc.html",
+    "LockPin.dc.html",
+    "SettingsAI.dc.html",
+    "BehindLock.dc.html",
+    "VoiceSetup.dc.html",
+    "Models.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "Asking · Dec 10",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "Carlos is asked, never listening. The mustache keeps its tap (Start) and its double tap (the switcher); a hold past 450 ms gives the short vibration, puts the microphone's dot in the status bar and raises Carlos's face from the bar. Recording starts at the hold, so a tap never touches the microphone, and there is no wake word: a model listening on the CPU keeps the phone out of suspend. The face is the Mustache home's ground and ink, not a dark sheet: the eyebrow, the light headline, the lines in two columns, the actions at the foot by the thumb. It rises over whatever is in front, the home or an app, and covers the screen above the bar. Letting go is the end of speech, so nothing has to guess when a sentence ended. The words heard come next, before anything happens."
+    },
+    "Hold": {
+      "x": 0,
+      "y": 1189,
+      "w": 390,
+      "text": "The finger lands on the mustache and stays; a 3 px line in the ink grows from it along the top edge of the bar, two thirds grown. Nothing else moves until the hold is full: a short tap is still Start, two taps still the switcher. The moment it fills, the phone vibrates briefly and the face begins to rise."
+    },
+    "Listening": {
+      "x": 510,
+      "y": 1189,
+      "w": 390,
+      "text": "The face has risen from the bar and covers the screen above it; the status bar and the bar are the screen's own. The microphone's dot is in the status bar. Under the headline the voice is a row of short ticks in the ink, so the person can see the phone hears them. The hint says both ways out in the home's two columns: LET GO to send, SLIDE AWAY to cancel. Nothing is transcribed until the finger lifts."
+    },
+    "Cancel": {
+      "x": 1020,
+      "y": 1189,
+      "w": 390,
+      "text": "The finger moved off the mustache and let go, so the request is dropped: the face says Cancelled and slides back down into the bar, half gone. The finger is up and away, clear of the words. The words are discarded with it, not kept in History."
+    },
+    "OverApp": {
+      "x": 1530,
+      "y": 1189,
+      "w": 390,
+      "text": "Carlos is not only for the home. Held over a conversation, the face comes up from the bar over the app, the same ground and ink, and the app shows above it until the face is full. The app underneath keeps running; the face covers only what it covers."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1612,
+      "text": "Doing · Dec 10",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1692,
+      "w": 900,
+      "text": "The face shows what was heard before it shows what happened: the words as heard, then the action, all in the home's lines. A command the phone can do itself finishes at once and offers Undo where it can. Anything that cannot be undone waits for a tap: the face states the action and its content, and Send is the one solid block on the screen, the ink with the ground's colour as its text. Undo, Change, Cancel and Ask on your Mac are words. A request that takes several steps shows each one as a line, a done step in the ink and the pending one dimmer, then the same Send at the end. Sending a message cannot be undone, so the sent state offers no Undo."
+    },
+    "Heard": {
+      "x": 0,
+      "y": 2782,
+      "w": 390,
+      "text": "The face repeats the request in the person's own words, so a misheard name is caught before it acts, and the headline says what it is doing. The decoded line is already there; the model is choosing the tool. The phone's own loop runs it and checks its risk, so what Carlos may do does not change with the model."
+    },
+    "Done": {
+      "x": 510,
+      "y": 2782,
+      "w": 390,
+      "text": "An alarm is undone as easily as set, so it finishes at once and offers Undo. The lines say the request and the alarm itself, as Tasks and the clock show it, so the face and the apps agree. Undo removes it again; the action is in History either way."
+    },
+    "Confirm": {
+      "x": 1020,
+      "y": 2782,
+      "w": 390,
+      "text": "Sending cannot be undone, so the phone stops here: the recipient, the exact words, and a line saying nothing is sent yet. Send is the one solid block, at the thumb; Change goes back to the words. The risk rule is the phone's, from the tool, never the model's judgement."
+    },
+    "Steps": {
+      "x": 1530,
+      "y": 2782,
+      "w": 390,
+      "text": "“Send Ana the photo from Sunday's run” needs several calls: find the photo, open the conversation, then send. Each step is a line as it lands, a done step in the ink and the photo's small square where it was found, the pending send dimmer. The last step still waits for Send, because the send itself cannot be undone."
+    },
+    "Sent": {
+      "x": 2040,
+      "y": 2782,
+      "w": 390,
+      "text": "After Send the face says what happened and to whom, with the words that went. There is no Undo: a sent message cannot be taken back, and the face does not pretend otherwise."
+    },
+    "band-2": {
+      "x": 0,
+      "y": 3167,
+      "text": "Where it answered · Dec 10",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-2-note": {
+      "x": 0,
+      "y": 3247,
+      "w": 900,
+      "text": "An answer may come from the phone or from the person's own computer. When it came from the AI host, the face says so in a line of its own, so the person knows what left the phone: only to their own Mac, never to a service of ours. When the phone cannot do the thing, the face says so plainly and offers the Mac when it is reachable; when nothing is reachable it says that, and offers nothing to tap."
+    },
+    "FromMac": {
+      "x": 0,
+      "y": 4299,
+      "w": 390,
+      "text": "The request needed a large model or a web page the phone cannot open, so it went to Claude on the person's Mac over their own login. The answer is the headline and the found line; the line under it says who answered: Answered by Claude on Studio, your Mac. It is a statement, not a badge, and it is there every time the host answered."
+    },
+    "CantHere": {
+      "x": 510,
+      "y": 4299,
+      "w": 390,
+      "text": "The phone has no tool for booking a table on a site. The face says so in the person's words and offers the one thing that can: Ask on your Mac, a word at the thumb, because the host is reachable. A tap sends the same request there; the answer will carry the host's line."
+    },
+    "NothingReachable": {
+      "x": 1020,
+      "y": 4299,
+      "w": 390,
+      "text": "With the Mac unreachable there is no second place to run the request, so the face says Studio isn't reachable and stops. The Mac's state is a line, not a button: nothing here can be tapped to make it work, so nothing invites a tap."
+    },
+    "band-3": {
+      "x": 0,
+      "y": 4684,
+      "text": "Behind the lock · Dec 10",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-3-note": {
+      "x": 0,
+      "y": 4764,
+      "w": 900,
+      "text": "On the Mustache lock Carlos is asked with the lock's own mustache at the foot, the slide-to-unlock handle. Held still for 450 ms it asks Carlos without unlocking; moved before that it slides to unlock as it does today. Once Carlos listens, a move cancels the request and never unlocks, so a request is not lost by a gesture meant for the door. Behind the lock Carlos does nothing a stranger holding the phone could not already do: alarms, timers and music, done without unlocking, and the face says it was. Anything personal waits for the PIN, reading included: a message, a call, the next appointment. Voice match is optional and only a convenience: with it on, only the person's voice is answered and anyone else gets Unlock to ask; with it off, the same harmless request would be done. It is never what protects the data, since a recording or a cloned voice passes it. The rule is the phone's, from the tool's risk, so it holds whatever model answered."
+    },
+    "LockAlarm": {
+      "x": 0,
+      "y": 5892,
+      "w": 390,
+      "text": "A timer reads nothing personal, so Carlos starts it over the lock screen and the lock's lines say what happened: Timer for 10 minutes, started without unlocking, and the timer's own line, TIMER 9:58 left. The mustache is back at its foot, exactly where it waits to unlock; nothing here needs the PIN."
+    },
+    "LockOtherVoice": {
+      "x": 510,
+      "y": 5892,
+      "w": 390,
+      "text": "Someone who is not the person held the lock's mustache and asked for an alarm at five in the morning. The lock's lines say why nothing happened: Unlock to ask, and VOICE not yours. The mustache is back at its foot, still waiting to slide. Voice match is on, so this is what anyone else gets; it is a convenience, and with it off the same request would set the alarm, because an alarm is harmless and reads nothing personal."
+    },
+    "LockPin": {
+      "x": 1020,
+      "y": 5892,
+      "w": 390,
+      "text": "A message is personal, so the phone asks for the PIN first. The Mustache PIN keeps its mustache at the top, the time, ENTER PIN, the square dots and the keypad. Above the dots, one line keeps the words heard, TEXT ANA I'm running late, and the caption says why it is waiting: Unlock to send. The send still shows its confirm after the PIN, so unlocking is not the same as sending."
+    },
+    "band-4": {
+      "x": 0,
+      "y": 6315,
+      "text": "Settings › AI · Dec 10",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-4-note": {
+      "x": 0,
+      "y": 6395,
+      "w": 900,
+      "text": "One page for the whole of it, in Cobalt like every screen: a switch that turns Carlos off so a phone without it pays nothing; which model answers; the AI host, paired and whether it is reachable; Carlos's language; what may run behind the lock; and the history. Behind the lock is one choice: Off, Alarms, timers and music, or the same for the person's voice alone. The voice is recorded once as three short phrases and kept on the phone only; it is a convenience, not what protects the data. The head is Settings' own: the eyebrow, then AI in the light 34 px face; the rows are the system's settings rows. Models are packages like homes and keyboards, each with its size and languages; the host runs Claude or DeepSeek on the person's own login, and the keys never live on the phone."
+    },
+    "SettingsAI": {
+      "x": 0,
+      "y": 7504,
+      "w": 390,
+      "text": "The order is the order of the questions: is Carlos on, who answers, is the Mac here, in which language, what may it do locked, and what has it done. Answers with shows the chosen model and its place; Your Mac shows Studio reachable, the same state the faces read. Behind the lock shows what is chosen, Only my voice. The Carlos switch is the only off switch: its second line says what off means, so nothing runs and the phone pays nothing."
+    },
+    "BehindLock": {
+      "x": 510,
+      "y": 7504,
+      "w": 390,
+      "text": "The choice behind the lock is one radio group in the ink: Off, which waits for the PIN; Alarms, timers and music, what anyone holding the phone could do; and the same for the person's voice alone, selected here. Your voice is a line below, saying it is set up with three phrases, on this phone only. The caption carries the rule: voice is a convenience, not a lock, because a recording can pass it, so nothing personal is said or done before the PIN."
+    },
+    "VoiceSetup": {
+      "x": 1020,
+      "y": 7504,
+      "w": 390,
+      "text": "The voice is recorded once, as three short phrases, in Carlos's own face: the phrase to say, each take a line, the first two done and the third listening with the ticks. Done is the ink block, dimmed until the third take ends; Start over is a word. The caption says where it lives: on this phone only, deletable in Settings › AI."
+    },
+    "Models": {
+      "x": 1530,
+      "y": 7504,
+      "w": 390,
+      "text": "One set of choices for what answers, because exactly one model answers: two on this phone (Qwen 0.6B, and Gemma 1B which is downloaded first) and two on the Mac (Claude selected, and DeepSeek). Listening is its own set, since the speech model runs beside the one that answers: Whisper base is selected, Whisper small is there for fewer mistakes. The radios and the switch are in the ink. The foot says the rule: a model loads when asked and unloads after, one at a time."
+    }
+  },
+  "designSystems": []
+}
