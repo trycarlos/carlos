@@ -6,9 +6,9 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 3 — not released yet
+## Level 3 — carlOS 0.4.1
 
-The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, the live tile, vibration, and the app's pause and resume.
+The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, signed so an edited one is noticed, the live tile, vibration, and the app's pause and resume.
 
 Added:
 

@@ -50,8 +50,8 @@ export const LEVELS = Object.freeze({
     summary: "Opening apps, terminal, camera, photos and files, the person's data as rows, sleep's window and resumed, the system's player and the music library, the system's theme.",
   }),
   3: Object.freeze({
-    released: null,
-    summary: "The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, the live tile, vibration, and the app's pause and resume.",
+    released: "0.4.1",
+    summary: "The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, signed so an edited one is noticed, the live tile, vibration, and the app's pause and resume.",
   }),
 });
 
