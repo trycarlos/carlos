@@ -38,6 +38,14 @@
   min-height: 0;
   background: var(--color-surface);
 }
+:where(carlos-app-browser, carlos-app-browser *).browser-app .views .pull-overlay {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  --lc-pull-thickness: 2px;
+}
 :where(carlos-browser-tabstrip, carlos-browser-tabstrip *).tabbar .tab {
   display: flex;
   align-items: center;

@@ -171,6 +171,7 @@ class BrowserApp extends View {
     const tab = browser.activeTab();
     const loading = tab !== null && tab.loading;
     const compact = system.size.value === "compact";
+    const phone = system.mode.value === "phone";
     const url = tab === null ? "" : tab.url;
     const zoom = tab === null ? 1 : tab.zoom;
     const installed = apps.installed.value;
@@ -191,6 +192,9 @@ class BrowserApp extends View {
           <carlos-browser-frames .tabs=${tabs} .activeId=${browser.activeId.value} .reloadTick=${browser.reloadTick.value}
             .sites=${installed} .isBlocked=${(/** @type {string} */ host) => browser.isBlocked(host)}
             @carlos-browser-frames=${(/** @type {CustomEvent<FramesEvent>} */ event) => this._onFrames(event.detail)}></carlos-browser-frames>
+          ${phone
+            ? html`<div class="pull-overlay"><lc-pull-indicator variant="line" .pull=${browser.pull.value} ?refreshing=${browser.pullRefreshing.value}></lc-pull-indicator></div>`
+            : nothing}
         </div>
         ${compact
           ? nothing

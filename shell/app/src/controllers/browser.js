@@ -6,10 +6,12 @@ import apps from "./apps.js";
 import hub from "./hub.js";
 import permissions from "./permissions.js";
 import preferences from "./preferences.js";
+import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
 import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
 import { sentLogin } from "../lib/frame.js";
+import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
 
 /** @import { Signal } from "@lightstart/light/signals" */
 /** @import { SiteNotificationEvent } from "../../../contract.ts" */
@@ -64,6 +66,10 @@ class Browser extends Controller {
   sitePermissionsOpen = signal(false);
   downloadsOpen = signal(false);
   reloadTick = signal(0);
+  /** The pull's distance in px after the rubber band; 0 at rest. */
+  pull = signal(0);
+  /** Whether a pulled refresh is waiting for its tab to finish loading. */
+  pullRefreshing = signal(false);
   /** @type {Signal<import("../lib/browser.js").DownloadItem[]>} */
   downloads = signal(/** @type {import("../lib/browser.js").DownloadItem[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Computed<number>} */
@@ -87,6 +93,9 @@ class Browser extends Controller {
   /** @type {Map<string, SiteState>} */
   _siteStates = new Map();
   _next = 0;
+
+  /** The tab a pulled refresh is waiting on; "" when none. */
+  _pullTab = "";
 
   _identityReported = false;
 
@@ -420,6 +429,7 @@ class Browser extends Controller {
   /** @param {string} id */
   activate(id) {
     if (this.get(id) === null) return;
+    if (this._pullTab.length > 0 && this._pullTab !== id) this._pullDone(this._pullTab);
     this.addressFocused.value = false;
     this.activeId.value = id;
   }
@@ -428,6 +438,7 @@ class Browser extends Controller {
   closeTab(id) {
     const index = this.tabs.value.findIndex((tab) => tab.id === id);
     if (index < 0) return;
+    if (this._pullTab === id) this._pullDone(id);
     const rest = this.tabs.value.filter((tab) => tab.id !== id);
     this.tabs.value = rest;
     if (rest.length === 0) {
@@ -562,6 +573,7 @@ class Browser extends Controller {
     if (tab === null || !tab.loading) return;
     this.log("info", "tab outside " + hostForTab(tab.url));
     this._update(id, { loading: false, title: hostForTab(tab.url) });
+    this._pullDone(id);
   }
 
   /** @param {string} id */
@@ -579,6 +591,7 @@ class Browser extends Controller {
     const url = href.length > 0 && href !== "about:blank" ? href : tab.url;
     if (url.length === 0) {
       this._update(id, { loading: false });
+      this._pullDone(id);
       return;
     }
     const history = [...tab.history];
@@ -594,6 +607,7 @@ class Browser extends Controller {
       at = history.length - 1;
     }
     this._update(id, { url, title: hostForTab(url), loading: false, history, historyAt: at });
+    this._pullDone(id);
     this.log("info", "tab loaded " + hostForTab(url));
   }
 
@@ -623,6 +637,7 @@ class Browser extends Controller {
     const reason = typeof detail?.reason === "string" && detail.reason.length > 0 ? " " + detail.reason : "";
     this.log("info", "tab failed " + hostForTab(url) + reason);
     this._update(id, { loading: false });
+    this._pullDone(id);
   }
 
   /** @param {string} id */
@@ -709,6 +724,11 @@ class Browser extends Controller {
     }
     if (typeof data !== "object" || data === null || Array.isArray(data)) return;
     const value = /** @type {Record<string, unknown>} */ (data);
+    const pull = pullLine(tab.token, message);
+    if (pull !== null) {
+      this._onPull(id, pull);
+      return;
+    }
     const sent = sentLogin(tab.token, message);
     if (sent !== null) {
       void import("./passwords.js").then(({ default: passwords }) => passwords.sentLogin(sent.origin, sent.login));
@@ -734,6 +754,35 @@ class Browser extends Controller {
       metaKey: value.metaKey === true,
     });
     if (action.length > 0) this.perform(action);
+  }
+
+  /**
+   * @param {string} id
+   * @param {import("../lib/pull.js").PullAction} action
+   */
+  _onPull(id, action) {
+    if (system.mode.value !== "phone" || id !== this.activeId.value) return;
+    if (action.type === "pull") {
+      this.pull.value = pullBand(action.distance, system.reducedMotion.value);
+      return;
+    }
+    const ready = this.pull.value >= PULL_THRESHOLD;
+    this.pull.value = 0;
+    if (action.type === "cancel") return;
+    const tab = this.get(id);
+    if (!ready || tab === null || tab.loading || tab.url.length === 0 || this.pullRefreshing.value) return;
+    this.pullRefreshing.value = true;
+    this._pullTab = id;
+    void import("./device.js").then(({ default: device }) => typeof device.vibrate === "function" ? device.vibrate("tap") : false).catch(() => false);
+    this.reload();
+  }
+
+  /** @param {string} id */
+  _pullDone(id) {
+    if (this._pullTab !== id) return;
+    this._pullTab = "";
+    this.pullRefreshing.value = false;
+    this.pull.value = 0;
   }
 
   /** @param {string} action */

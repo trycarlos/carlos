@@ -7,6 +7,7 @@ import windows from "../controllers/windows.js";
 import { hasControlledFrame, noMenuScripts } from "../attach/frame.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { accessScripts, fieldScripts } from "../lib/frame.js";
+import { pullScripts } from "../lib/pull-script.js";
 import { hostOf } from "../lib/browser.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
@@ -183,7 +184,7 @@ class BrowserFrame extends View.props({
         runAt: "document-start",
         allFrames: true,
         matchAboutBlank: true,
-      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...noMenuScripts()]);
+      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...pullScripts(tab.token), ...noMenuScripts()]);
       Promise.resolve(added).catch((error) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) }));
     } catch (error) {
       this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) });
