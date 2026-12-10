@@ -298,6 +298,10 @@
   flex: none;
   width: 44px;
   height: 44px;
+  color: var(--text-color);
+}
+/* On its tint's square the icon is the colour's own ink; without one (Passwords) the text's. */
+:where(carlos-app-settings, carlos-app-settings *).settings-list-icon[style*="background"] {
   color: var(--carlos-on-colour);
 }
 :where(carlos-app-settings, carlos-app-settings *).settings-list-icon svg {

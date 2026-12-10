@@ -66,7 +66,7 @@ class SettingsApp extends View {
             <div class="settings-list-rows" data-cascade="">
               ${pages.map((entry) => key(entry.id, html`
                 <lc-list-row class="settings-list-row" label=${pageName(entry)} hint=${summaryFor(entry.id, state)} ?unread=${entry.id === "updates" && updates.badge.value} @select=${() => settings.setPage(entry.id)}>
-                  <span slot="leading" class="settings-list-icon" style=${"background:var(--" + entry.tint + ")"}>${pageIcon(entry.icon)}</span>
+                  <span slot="leading" class="settings-list-icon" style=${"background:var(--color-" + entry.tint + ", var(--color-steel))"}>${pageIcon(entry.icon)}</span>
                 </lc-list-row>
               `))}
             </div>
