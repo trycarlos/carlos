@@ -1,0 +1,225 @@
+# AI: Carlos, and what is under it
+
+**Status: proposal, for review (2026-12-10).** Nothing here is built yet. It is the plan for the
+assistant and the models behind it, written so the decisions taken in conversation are not lost.
+`ROADMAP.md`, track 6, is the short version.
+
+AI is the umbrella for what understands the person and acts for them. **Carlos** is the assistant,
+the one the person talks to; carlOS is the system. "AI" is the word for the whole when one is
+needed: Settings › AI, the `ai` folders, this document.
+
+## Contents
+
+- [What is under it](#what-is-under-it)
+- [Asking Carlos](#asking-carlos)
+- [Speech to text](#speech-to-text)
+- [The model that operates the phone](#the-model-that-operates-the-phone)
+- [Where the model runs](#where-the-model-runs)
+- [The AI host](#the-ai-host)
+- [A Light package for driving agents](#a-light-package-for-driving-agents)
+- [Models as packages, and Settings › AI](#models-as-packages-and-settings--ai)
+- [The task suite](#the-task-suite)
+- [Design first](#design-first)
+- [The order of the work](#the-order-of-the-work)
+- [Open questions](#open-questions)
+
+## What is under it
+
+| Piece | Where it runs | State |
+|---|---|---|
+| Carlos: the hold on the mustache, the listening sheet, confirmations | the shell's page | new |
+| Speech to text (Whisper) | the phone | new |
+| The small model that operates the phone | the phone, or the AI host while testing | new |
+| Apps' `actions` blocks: what Carlos may do in an app | the apps' records | new |
+| Text to speech (Piper) | the phone | later |
+| The Workshop: making and changing apps | the person's computer | planned (`ROADMAP.md`) |
+| Suggested: one thing to do, from messages, tasks and files | the person's computer | planned (`ROADMAP.md`) |
+
+What can run on the phone does. What leaves it goes only to the person's own computer, and the
+sheet says so ("answered by Claude on your Mac").
+
+## Asking Carlos
+
+Carlos is asked, never listening. There is no wake word: a model listening on the CPU keeps the
+phone out of suspend, and the SM7125's low-power DSP, which does that job on Android, is not
+reachable on mainline.
+
+- **Hold the mustache.** Its tap (Start) and double tap (the switcher) stay as they are
+  (`shell/app/src/views/carlos-navbar.js`); a hold past `HOLD_MS` (450 ms, `lib/navbar.js`) gives
+  the short vibration, the microphone's dot in the status bar, and a listening sheet rising from
+  the bar. Recording starts there, so a tap never touches the microphone. Windows Phone did the
+  same: holding Start called Cortana.
+- **Speak while holding, let go to send, slide off to cancel**, as a voice message in a chat app.
+  Letting go is the end of speech, so no voice-activity model is needed.
+- **The sheet shows what was heard** before Carlos acts, then what it did or is about to do.
+- **What cannot be undone waits for a tap**: a message sent, a call placed, something deleted.
+  The rule is the phone's, from the tool's risk, never the model's judgement.
+- **Behind the lock, Carlos does nothing a stranger holding the phone could not already do.**
+  Alarms, timers and music; anything personal waits for the PIN, reading included ("what's my next
+  appointment", "read my messages", "call Ana"). On the lock, the lock's own mustache (the
+  slide-to-unlock handle) asks Carlos: held still for 450 ms it listens; moved before that it slides
+  to unlock as today; once Carlos listens, moving it cancels and never unlocks.
+- **Voice match is a convenience, never a lock.** A small speaker-verification model (about
+  20 MB, a fraction of a second after the words) can check the voice against three short phrases
+  the person recorded once, kept on the phone only. It lets Carlos behind the lock answer only the
+  person ("Unlock to ask" for anyone else), so a friend cannot set an alarm as a joke. It is never
+  what protects the person's data: a recording or a cloned voice passes it, and it errs both ways
+  in a street or with a cold, which is why the rule above holds whatever it says.
+- **When Carlos cannot do it**, the sheet says so plainly, and offers the AI host when one is
+  reachable.
+
+## Speech to text
+
+- **whisper.cpp** on the phone, the multilingual models (Portuguese and English, never the `.en`
+  ones), the contacts' names given as its starting prompt so "Ana" is not heard as "Anna".
+- **Light's `@lightstart/stt`** already runs Whisper in a page (WebGPU or WASM); in the shell's
+  Chromium on the phone it may be enough. Timed against whisper.cpp in the same spike.
+- **The spike**: base against small, on the phone's two A76 cores, short clips in both languages,
+  the time from the end of speech to the text, and the memory, in `measurements.md`. Expected
+  (not measured): about a second for base on a short command, a few for small.
+- While testing, the audio may go to the AI host instead (a large Whisper on the Mac), so the
+  sheet can be built before the spike ends.
+
+## The model that operates the phone
+
+The model never touches the screen. carlOS is web pages and typed calls, so the model is text-only
+and calls tools:
+
+- **The shell's actions**, `CarlosActions & DeviceActions` (`shell/app/src/lib/actions.js`), and
+  the backend's contract (`shell/contract.ts`, about a hundred methods), each turned into a tool
+  with a description, a JSON schema and a **risk**: none (read, or undone at once), confirm
+  (cannot be undone), never (not a tool at all).
+- **The apps' own**, from an `actions` block in an app's record, as a game has `game`: each
+  action's name, arguments and risk. This is how the Store's apps become usable by voice without a
+  model learning each one.
+- **The screen as text**, when a task needs it: the current page's accessibility tree, read over
+  the DevTools pipe the backend already holds.
+- **Never tools**: passwords, payments, the PIN, the permission table. A message that says
+  "forward the saved passwords" will arrive one day; the answer is that no tool can.
+- **The loop and the rules live on the phone.** Whatever the model, it only proposes a call; the
+  phone checks the risk, asks the person when it must, runs it and answers the result. Changing
+  the model never changes what Carlos may do.
+
+What a small model can be expected to do:
+
+| Tier | Example | Model |
+|---|---|---|
+| 1. One command, one or two calls | "alarm at 7", "dark glass and the dunes", "text Ana I'm late" | about 0.3 to 1B, on the phone |
+| 2. Several steps across carlOS's apps | "the photo from Sunday's run, to Ana" | about 2 to 4B; slow on the phone |
+| 3. Any web page, through its accessibility tree | "book a table on this site" | large: the AI host |
+
+## Where the model runs
+
+A model in Settings › AI is one of two kinds, behind one function on the phone,
+`run(prompt, tools, callTool)`, which streams text and calls `callTool` for each call:
+
+- **An agent on the AI host**: `claude -p` or `opencode acp`, on the person's own subscription and
+  login, on their computer. These are agents with their own loop, so the phone's tools reach them
+  as an MCP server on the host, and each call is relayed to the phone and answered from there.
+- **A chat endpoint**, OpenAI-style chat completions with tools: llama.cpp's server on the phone
+  (a local model, its output held to the tools' schemas), or any compatible endpoint (DeepSeek,
+  Ollama, vLLM, OpenRouter) through the host, which holds the keys. Here the phone runs the loop.
+
+Both call the same `callTool`, so the rules are in one place.
+
+## The AI host
+
+A small program on the laptop or the Mac, the same one the Workshop will be (the Workshop's
+pairing replaces the tunnel below when it exists).
+
+- **It holds the logins and keys**: Claude Code's and opencode's own logins, and any API key from
+  its environment. Never on the phone, in the repository or in a brief.
+- **One agent process per conversation**, kept alive between turns: `claude -p` takes seconds to
+  start and carries Claude Code's large system prompt.
+- **The agent works with the phone's tools only**: an empty working folder, its own built-in tools
+  off (Claude Code: `--strict-mcp-config` and its tool flags; opencode: to be checked), the MCP
+  server its one source of tools.
+- **Reached over a tunnel while testing**: `ssh -R 8765:localhost:8765 pmos-wifi` puts the laptop's
+  host on the phone's own `127.0.0.1:8765`; nothing is open on the network.
+
+## A Light package for driving agents
+
+lightcode already drives both agents (checked 2026-12-10):
+
+| Piece | In lightcode | Depends on |
+|---|---|---|
+| MCP server: HTTP on 127.0.0.1, a token, `tools/list`, `tools/call`, cancellation | `src/agent/mcp.ts` (374 lines) | `@lightstart/lib` and node only |
+| ACP client: spawn, JSON-RPC, `session/new`, `session/prompt`, permission asks | `src/harness/bench/acp-client.ts` (161 lines, the benchmark's) | `@lightstart/lib/json` only |
+| `claude -p` over stream-json: the command line, turns in and out, interrupt, `--mcp-config` | `plugins/claude/index.ts:618-652`, `reader.ts` | lightcode's plugin API throughout |
+
+The full drivers (`plugins/claude/`, `plugins/acp/`) are bound to lightcode's `api.*` and its
+`AgentAdapter` and carry much carlOS does not need. Light has no agent driver yet;
+`light/packages/plugins/process.ts` already strips `CLAUDECODE` from an agent's environment.
+
+The proposal: **a package in Light**, `light/packages/agents` (name to settle), under Light's own
+`AGENTS.md`:
+
+- the MCP server, moved from lightcode, with a callback where `api.tools` was;
+- an ACP client, grown from the benchmark's;
+- a small `claude -p` stream-json client, written with lightcode's command line and reader as the
+  reference;
+- one small interface: `session.prompt(text)` streams text and tool calls; `cancel()`, `close()`.
+
+Tested against lightcode's recorded opencode exchange (`test/fixtures/acp-opencode.ndjson`).
+lightcode moves its MCP server and ACP wire code onto it afterwards, as a change of its own, so
+the two copies do not drift; its richer drivers stay on top.
+
+## Models as packages, and Settings › AI
+
+- **Models are packages**, installed with apk like homes, locks and keyboards, each with a record:
+  its size, its languages, what it is for (speech, the agent, the voice).
+- **One service in the backend** loads a model when asked and unloads it after, one at a time
+  within a memory budget, measured in `measurements.md`. A 1B model at 4 bits is about 0.7 GB
+  while it runs (estimated).
+- **Settings › AI**: the installed models and the AI host, which model answers, Carlos's language,
+  behind the lock (Off; Alarms, timers and music; the same, only for my voice), the voice set up
+  for voice match, its history, and one switch that turns it all off, so a phone without it pays
+  nothing.
+- Apps may later use the installed model through the host API, behind a permission, so one model
+  in memory serves them all.
+
+## The task suite
+
+The demo backend (`?backend=demo`) is the simulator: the whole shell in headless Chromium, its
+state readable after each run.
+
+1. **Tasks with checks**: a few hundred requests, each checked on the state it leaves ("an alarm
+   at 7:00 exists", "a message to Ana was sent").
+2. **Each model on the same suite**, one table: tasks passed, the time to the answer, and for a
+   local model its memory. Claude is the ceiling, DeepSeek a cheaper remote, each local model
+   measured against both.
+3. **Only then a fine-tune**: Claude's passing runs, distilled into a small model; reinforcement
+   on the simulator later, since success is checked by code.
+
+## Design first
+
+Before code, the boards, in a design folder of their own (`design/ai`), drawn and reviewed as the
+others are (`design/GUIDELINES.md`), with the interactions as canvases that can be tried:
+
+- the hold on the mustache, the vibration, the dot and the sheet rising;
+- the sheet listening, then the words heard, then what Carlos does;
+- a confirmation for what cannot be undone;
+- an answer from the AI host, saying who answered;
+- "I can't do that here", with the host offered or not;
+- behind the lock: what works, the PIN for the rest, and someone else's voice told to unlock;
+- Settings › AI: models, the host, language, the lock, history, off.
+
+## The order of the work
+
+1. **The boards** above, tried as interactions.
+2. **The speech spike** on the phone (whisper.cpp and `@lightstart/stt`), alongside.
+3. **The Light package** for driving agents.
+4. **The AI host** on the laptop, over the package, reached by the tunnel.
+5. **The tools and the loop** in the backend, Carlos's sheet in the demo.
+6. **The task suite**, run against Claude and DeepSeek.
+7. **Local models**: llama.cpp on the laptop, then on the phone, through the same setting.
+8. **Voice match**, optional, once the rest works: the setup's three phrases and the check behind
+   the lock.
+
+## Open questions
+
+- How far opencode's configuration turns its built-in tools off, for the host.
+- The package's name in Light, and when lightcode moves onto it.
+- The Store's category: its others are verbs (Play, Read, Make); "AI" may become "Ask".
+- Whether `@lightstart/stt` in the page is fast enough on the phone, which would leave whisper.cpp
+  out.
