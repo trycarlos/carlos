@@ -21,6 +21,7 @@ needed: Settings › AI, the `ai` folders, this document.
 - [The task suite](#the-task-suite)
 - [Design first](#design-first)
 - [The order of the work](#the-order-of-the-work)
+- [Where it stands](#where-it-stands)
 - [Open questions](#open-questions)
 
 ## What is under it
@@ -69,6 +70,9 @@ reachable on mainline.
   reachable.
 
 ## Speech to text
+
+Measured on 2026-12-10 (see "Where it stands"): Parakeet v3 through whisper.cpp is the choice, about
+a second a command; what follows was the plan before.
 
 - **whisper.cpp** on the phone, the multilingual models (Portuguese and English, never the `.en`
   ones), the contacts' names given as its starting prompt so "Ana" is not heard as "Anna".
@@ -216,6 +220,49 @@ others are (`design/GUIDELINES.md`), with the interactions as canvases that can 
 8. **Voice match**, optional, once the rest works: the setup's three phrases and the check behind
    the lock.
 
+## Where it stands
+
+2026-12-10, the first day of work on it.
+
+**Built and committed:**
+- `design/ai`: the boards in the Mustache look, `try.html` playing the hold.
+- `@lightstart/agents` in Light: Claude Code and opencode driven on the person's subscription, a
+  program's tools served to them over MCP, nothing else allowed (opencode's free default model
+  never answers: the host names `opencode-go/deepseek-v4.1-flash`).
+- `packages/carlos-ai`: the tools from what the shell does today (no alarm or timer: there is no
+  Clock yet), the phone's rule, the loop, the host's and an OpenAI-style endpoint's models. The
+  message tools take a contact's name and the phone finds the contact, before the person is asked
+  and after the lock's refusal.
+- `ai/host`: the host on the computer, one agent process per conversation, the phone's calls relayed
+  over an NDJSON stream behind a token; localhost pages may call it (the demo).
+- `ai/suite`: 44 requests in English and Portuguese on a simulated phone, each checked on the state
+  it leaves.
+- Carlos in the shell's page, in the demo: the hold on the mustache, the face, the confirmation
+  naming the contact, Undo; tried live through the host and Claude.
+
+**Measured** (`measurements.md`, "Speech to text on the phone" and "Carlos's task suite"):
+- Speech on the phone: Parakeet TDT 0.6B v3 (q4_0, whisper.cpp 1.9's `parakeet-cli`) turns a
+  command into text in about a second in 394 MB and finds the language itself; Whisper base takes
+  2.8 s in 307 MB and must be told the language; a resident `whisper-server` is no faster. Parakeet
+  takes no prompt, so names come as they sound ("Ana" as "Anna"): the contact lookup forgives that.
+- The suite: Claude through the host 44 of 44 at a median 2.5 s; DeepSeek through opencode 44 of
+  44 at 7.6 s. Local models through Ollama on the laptop's CPU: see the measurements; none is near
+  good enough yet.
+
+**Learnt:**
+- The phone's sshd refuses port forwarding, so the tunnel this plan named (`ssh -R`) does not reach
+  the host. Either the phone's sshd allows forwarding for the person's own key, or the host listens
+  on the home network behind its token (and the pairing brings encryption), which is the Workshop's
+  pairing in any case.
+- The shell's page runs as an Isolated Web App and cannot reach a loopback server: on the phone the
+  host's stream goes through the backend, which needs a small relay (the backend is compiled with
+  scriptc, so the loop itself stays in the page).
+- Small local models fail where a request takes two calls; tools shaped as a person speaks (a name,
+  not a number to look up) help them, and the distillation in "The task suite" is what is left.
+
+**Next:** the backend's relay and Carlos on the phone through the host, with Parakeet for speech; a
+Clock, so alarms and timers exist; the distillation.
+
 ## Open questions
 
 - How far opencode's configuration turns its built-in tools off, for the host.
@@ -223,3 +270,4 @@ others are (`design/GUIDELINES.md`), with the interactions as canvases that can 
 - The Store's category: its others are verbs (Play, Read, Make); "AI" may become "Ask".
 - Whether `@lightstart/stt` in the page is fast enough on the phone, which would leave whisper.cpp
   out.
+- How the phone reaches the host while testing, now that its sshd refuses forwarding.
