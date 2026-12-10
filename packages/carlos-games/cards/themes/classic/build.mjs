@@ -1,7 +1,8 @@
 /**
  * @file Generates the 52 Classic faces (`AS.svg` … `KD.svg`) from this deck's own palette, suit
- * paths and rank glyphs, plus the six-layer court figures cropped and recoloured from the CC0
- * originals in `source/`. Deterministic: running it twice writes identical files.
+ * paths and rank glyphs, plus the three shared court figures (`court-J.svg`, `court-Q.svg`,
+ * `court-K.svg`) cropped and recoloured from the CC0 originals in `source/`. Deterministic: running
+ * it twice writes identical files.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -29,6 +30,9 @@ const CARD_W = 250;
 const CARD_H = 350;
 const RADIUS = 12.5;
 const FRAME = { x: 50, y: 54, w: 150, h: 242, rx: 7 };
+
+const COURT_SOURCES = { 11: "JS", 12: "QS", 13: "KS" };
+const COURT_LETTERS = { 11: "J", 12: "Q", 13: "K" };
 
 const GLYPHS = {
   1: { w: 52, paths: ["M6 96 L26 4 L46 96", "M14 62 L38 62"] },
@@ -121,23 +125,33 @@ const pip = (x, y, size, flipped) => {
 
 const cardOutline = `<rect x="0.75" y="0.75" width="248.5" height="348.5" rx="${RADIUS}" fill="${PALETTE.cream}" stroke="${PALETTE.outline}" stroke-width="1.5"/>`;
 
-const court = (code) => {
-  const rank = rankOf(code);
-  const suit = suitOf(code);
-  const letter = { 11: "J", 12: "Q", 13: "K" }[rank];
-  const source = readFileSync(join(here, "source", letter + suit + ".svg"), "utf8");
+const figure = (rank) => {
+  const source = readFileSync(join(here, "source", COURT_SOURCES[rank] + ".svg"), "utf8");
   const symbols = source
     .match(/<symbol\b[^>]*>[\s\S]*?<\/symbol>/g)
     ?.filter((symbol) => /id="[A-Z]+[1-6]"/.test(symbol))
     .map((symbol) => minifyPaths(recolour(symbol)))
     .join("");
   const uses = source.match(/<use\b[^>]*width="164\.8"[^>]*>\s*<\/use>/g)?.join("");
-  const art =
-    `<svg x="${FRAME.x}" y="${FRAME.y}" width="${FRAME.w}" height="${FRAME.h}"` +
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="164.8" height="260.8"` +
     ` viewBox="-82.4 -130.4 164.8 260.8" preserveAspectRatio="none">` +
-    `<defs>${symbols}</defs>${uses}</svg>`;
+    `<defs>${symbols}</defs>${uses}</svg>\n`
+  );
+};
+
+const courtFrame = (code) => {
+  const rank = rankOf(code);
+  const suit = suitOf(code);
+  const colour = isRed(suit) ? PALETTE.red : PALETTE.ink;
+  const inset = 18;
   const frame = `<rect x="${FRAME.x}" y="${FRAME.y}" width="${FRAME.w}" height="${FRAME.h}" rx="${FRAME.rx}" fill="none" stroke="${PALETTE.frame}" stroke-width="3"/>`;
-  return art + frame;
+  const pips =
+    `<g fill="${colour}">` +
+    pip(FRAME.x + inset, FRAME.y + inset, 22, false) +
+    pip(FRAME.x + FRAME.w - inset, FRAME.y + FRAME.h - inset, 22, true) +
+    `</g>`;
+  return frame + pips;
 };
 
 const aceSpade = () => {
@@ -155,7 +169,7 @@ const face = (code) => {
   const colour = isRed(suit) ? PALETTE.red : PALETTE.ink;
   const defs = `<defs><g id="rank">${glyph(rank)}</g><g id="pip">${SUITS[suit]}</g></defs>`;
   const parts = [defs, cardOutline];
-  if (rank > 10) parts.push(court(code));
+  if (rank > 10) parts.push(courtFrame(code));
   if (rank === 1) {
     parts.push(suit === "S" ? aceSpade() : `<g fill="${colour}">${pip(125, 175, 112.5, false)}</g>`);
   } else if (rank <= 10) {
@@ -186,5 +200,15 @@ for (const suit of ["S", "H", "D", "C"]) {
   }
 }
 
-const total = cards.reduce((sum, card) => sum + card.bytes, 0);
-process.stdout.write(`classic: ${cards.length} faces, ${(total / 1024).toFixed(1)} KB\n`);
+const figures = [];
+for (const rank of [11, 12, 13]) {
+  const file = "court-" + COURT_LETTERS[rank] + ".svg";
+  const svg = figure(rank);
+  writeFileSync(join(here, file), svg);
+  figures.push({ file, bytes: Buffer.byteLength(svg) });
+}
+
+const total = [...cards, ...figures].reduce((sum, file) => sum + file.bytes, 0);
+process.stdout.write(
+  `classic: ${cards.length} faces and ${figures.length} figures, ${(total / 1024).toFixed(1)} KB\n`,
+);

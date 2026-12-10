@@ -48,12 +48,15 @@ The deck and its cards.
   custom properties on the card host: `--games-card-face`, `--games-card-ink`,
   `--games-card-red`, `--games-card-back`, and the rest in `cards.css`.
 - `cards/themes.js` is the theme registry: `carlos` draws its faces; `classic` shows the generated
-  SVG deck (`cards/themes/classic/`) as an `<img>` at the card size. It also holds the page's chosen
-  theme (`cardTheme`, `setCardTheme`), the URL of each face (`cardFaceUrl`) and a shared image cache
-  (`classicImage`, `preloadTheme`). An app serves the SVGs under `cards/classic/` in its public
-  files; Solitaire's `build.sh` copies them there. Regenerate the 52 faces with
-  `node cards/themes/classic/build.mjs` (Node, no dependencies); the court originals live in
-  `cards/themes/classic/source/`.
+  SVG deck (`cards/themes/classic/`) as an `<img>` at the card size. The 12 court faces are frames
+  with indices, the ochre portrait frame and a suit pip in two opposite corners; one shared figure
+  per rank (`court-J.svg`, `court-Q.svg`, `court-K.svg`) is layered over them in the portrait box
+  `CLASSIC_COURT_BOX`, so all four suits reuse it. It also holds the page's chosen theme
+  (`cardTheme`, `setCardTheme`), the URL of each face and figure (`cardFaceUrl`, `classicFigureUrl`)
+  and a shared image cache (`classicImage`, `classicFigureImage`, `preloadTheme`). An app serves the
+  SVGs under `cards/classic/` in its public files; Solitaire's `build.sh` copies them there.
+  Regenerate the 52 faces and 3 figures with `node cards/themes/classic/build.mjs` (Node, no
+  dependencies); the court originals live in `cards/themes/classic/source/`.
 - `cards.css` also draws `.games-slot` (an empty pile), and the cascade's canvas.
 - `<games-cascade>` (`active`, `anchors` as the four foundation elements, `cardWidth`, `cardHeight`,
   `seed`, `theme`) plays the win cascade and answers `finished`. Its physics is `cards/cascade.js`

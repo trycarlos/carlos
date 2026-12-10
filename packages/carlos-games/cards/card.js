@@ -10,7 +10,7 @@ import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
 import { colourOf, glyphOf, labelOf, rankOf } from "./index.js";
 import { pipFlipped, pipLayout } from "./pips.js";
-import { cardFaceUrl, cardTheme } from "./themes.js";
+import { CLASSIC_COURT_BOX, cardFaceUrl, cardTheme, classicFigureUrl } from "./themes.js";
 
 /** @param {string} code @returns {import("@lightstart/light/html").TemplateResult} */
 const corner = (code) => html`<span class="games-card-corner"><b>${labelOf(code)}</b><i>${glyphOf(code)}</i></span>`;
@@ -54,11 +54,17 @@ export default defineComponent({
     if (this.down === true || code.length === 0)
       return html`<span class="games-card-back" part="back" data-theme=${theme}></span>`;
     const face = cardFaceUrl(code, theme);
-    if (face !== null)
+    if (face !== null) {
+      const figure = classicFigureUrl(code, theme);
+      const box = CLASSIC_COURT_BOX;
       return html`
         <span class="games-card-face ${colourOf(code)}" part="face" data-theme=${theme}>
           <img class="games-card-image" src=${face} alt="" draggable="false" />
+          ${figure === null
+            ? ""
+            : html`<img class="games-card-figure" src=${figure} alt="" draggable="false" style=${`left:${box.left}%;top:${box.top}%;width:${box.width}%;height:${box.height}%;`} />`}
         </span>`;
+    }
     return html`
       <span class="games-card-face ${colourOf(code)}" part="face" data-theme=${theme}>
         ${corner(code)}

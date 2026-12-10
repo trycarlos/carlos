@@ -70,6 +70,12 @@
   object-fit: fill;
 }
 
+:where(games-card) .games-card-figure {
+  position: absolute;
+  display: block;
+  object-fit: fill;
+}
+
 :where(games-card) .games-card-face.red {
   color: var(--games-card-red);
 }

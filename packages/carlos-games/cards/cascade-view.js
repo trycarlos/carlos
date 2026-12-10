@@ -10,7 +10,7 @@ import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import { activeCard, createCascade, launchOrder, step } from "./cascade.js";
 import { renderFace } from "./cascade-face.js";
-import { cardTheme, classicImage, drawsFaces } from "./themes.js";
+import { CLASSIC_COURT_BOX, cardTheme, classicFigureImage, classicImage, drawsFaces } from "./themes.js";
 import { randomSeed } from "../rng.js";
 
 /** @import { CascadeState, Point } from "./cascade.js" */
@@ -38,6 +38,8 @@ class GamesCascade extends View.props({
   _state = null;
   /** @type {Map<string, HTMLCanvasElement | HTMLImageElement>} */
   _faces = new Map();
+  /** @type {Map<string, HTMLImageElement>} */
+  _figures = new Map();
   /** @type {CanvasRenderingContext2D | null} */
   _ctx = null;
   /** @type {HTMLCanvasElement | null} */
@@ -142,14 +144,20 @@ class GamesCascade extends View.props({
     const theme = this.theme || cardTheme();
     if (drawsFaces(theme)) {
       this._faces = new Map(launchOrder().map((code) => [code, renderFace(code, read.cardWidth, read.cardHeight, dpr, palette)]));
+      this._figures = new Map();
     } else {
       /** @type {Map<string, HTMLCanvasElement | HTMLImageElement>} */
       const faces = new Map();
+      /** @type {Map<string, HTMLImageElement>} */
+      const figures = new Map();
       for (const code of launchOrder()) {
         const image = classicImage(code);
         if (image !== null) faces.set(code, image);
+        const figure = classicFigureImage(code);
+        if (figure !== null) figures.set(code, figure);
       }
       this._faces = faces;
+      this._figures = figures;
     }
     if (this._state === null) {
       this._state = createCascade({
@@ -229,6 +237,16 @@ class GamesCascade extends View.props({
     if (face === undefined) return;
     if (face instanceof HTMLImageElement && !(face.complete && face.naturalWidth > 0)) return;
     ctx.drawImage(face, card.x, card.y, this._cardWidth, this._cardHeight);
+    const figure = this._figures.get(card.code);
+    if (figure === undefined || !(figure.complete && figure.naturalWidth > 0)) return;
+    const box = CLASSIC_COURT_BOX;
+    ctx.drawImage(
+      figure,
+      card.x + (box.left / 100) * this._cardWidth,
+      card.y + (box.top / 100) * this._cardHeight,
+      (box.width / 100) * this._cardWidth,
+      (box.height / 100) * this._cardHeight,
+    );
   }
 
   /** @param {number} now @returns {void} */
