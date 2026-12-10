@@ -1,0 +1,11 @@
+{
+  "name": "carlos-ai-suite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The task suite that measures how well a model operates carlOS's phone through Carlos's tools.",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "run": "node run.ts"
+  }
+}
