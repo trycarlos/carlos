@@ -10,6 +10,7 @@ import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
 import { colourOf, glyphOf, labelOf, rankOf } from "./index.js";
 import { pipFlipped, pipLayout } from "./pips.js";
+import { cardFaceUrl, cardTheme } from "./themes.js";
 
 /** @param {string} code @returns {import("@lightstart/light/html").TemplateResult} */
 const corner = (code) => html`<span class="games-card-corner"><b>${labelOf(code)}</b><i>${glyphOf(code)}</i></span>`;
@@ -44,14 +45,20 @@ export default defineComponent({
   props: {
     code: T.string({ defaultValue: "" }),
     down: T.boolean({ defaultValue: false }),
-    theme: T.string({ defaultValue: "carlos" }),
+    theme: T.string({ defaultValue: "" }),
   },
 
   render() {
     const code = this.code;
-    const theme = this.theme;
+    const theme = this.theme || cardTheme();
     if (this.down === true || code.length === 0)
       return html`<span class="games-card-back" part="back" data-theme=${theme}></span>`;
+    const face = cardFaceUrl(code, theme);
+    if (face !== null)
+      return html`
+        <span class="games-card-face ${colourOf(code)}" part="face" data-theme=${theme}>
+          <img class="games-card-image" src=${face} alt="" draggable="false" />
+        </span>`;
     return html`
       <span class="games-card-face ${colourOf(code)}" part="face" data-theme=${theme}>
         ${corner(code)}

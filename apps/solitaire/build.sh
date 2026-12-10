@@ -7,6 +7,9 @@ cd "$dir"
 ./node_modules/.bin/light build
 
 build=$(readlink -f .deployed/current)
+theme="$dir/../../packages/carlos-games/cards/themes/classic"
+mkdir -p "$build/cards/classic"
+cp "$theme"/*.svg "$build/cards/classic/"
 rm -rf bundle
 mkdir -p bundle
 cp -R "$build"/. bundle/

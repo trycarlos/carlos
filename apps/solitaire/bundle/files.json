@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "files": [
     {
       "path": "404.html",
@@ -8,6 +8,214 @@
     {
       "path": "_headers",
       "size": 795
+    },
+    {
+      "path": "cards/classic/10C.svg",
+      "size": 1873
+    },
+    {
+      "path": "cards/classic/10D.svg",
+      "size": 1770
+    },
+    {
+      "path": "cards/classic/10H.svg",
+      "size": 1854
+    },
+    {
+      "path": "cards/classic/10S.svg",
+      "size": 1867
+    },
+    {
+      "path": "cards/classic/2C.svg",
+      "size": 1130
+    },
+    {
+      "path": "cards/classic/2D.svg",
+      "size": 1027
+    },
+    {
+      "path": "cards/classic/2H.svg",
+      "size": 1111
+    },
+    {
+      "path": "cards/classic/2S.svg",
+      "size": 1124
+    },
+    {
+      "path": "cards/classic/3C.svg",
+      "size": 1238
+    },
+    {
+      "path": "cards/classic/3D.svg",
+      "size": 1135
+    },
+    {
+      "path": "cards/classic/3H.svg",
+      "size": 1219
+    },
+    {
+      "path": "cards/classic/3S.svg",
+      "size": 1232
+    },
+    {
+      "path": "cards/classic/4C.svg",
+      "size": 1292
+    },
+    {
+      "path": "cards/classic/4D.svg",
+      "size": 1189
+    },
+    {
+      "path": "cards/classic/4H.svg",
+      "size": 1273
+    },
+    {
+      "path": "cards/classic/4S.svg",
+      "size": 1286
+    },
+    {
+      "path": "cards/classic/5C.svg",
+      "size": 1397
+    },
+    {
+      "path": "cards/classic/5D.svg",
+      "size": 1294
+    },
+    {
+      "path": "cards/classic/5H.svg",
+      "size": 1378
+    },
+    {
+      "path": "cards/classic/5S.svg",
+      "size": 1391
+    },
+    {
+      "path": "cards/classic/6C.svg",
+      "size": 1481
+    },
+    {
+      "path": "cards/classic/6D.svg",
+      "size": 1378
+    },
+    {
+      "path": "cards/classic/6H.svg",
+      "size": 1462
+    },
+    {
+      "path": "cards/classic/6S.svg",
+      "size": 1475
+    },
+    {
+      "path": "cards/classic/7C.svg",
+      "size": 1542
+    },
+    {
+      "path": "cards/classic/7D.svg",
+      "size": 1439
+    },
+    {
+      "path": "cards/classic/7H.svg",
+      "size": 1523
+    },
+    {
+      "path": "cards/classic/7S.svg",
+      "size": 1536
+    },
+    {
+      "path": "cards/classic/8C.svg",
+      "size": 1720
+    },
+    {
+      "path": "cards/classic/8D.svg",
+      "size": 1617
+    },
+    {
+      "path": "cards/classic/8H.svg",
+      "size": 1701
+    },
+    {
+      "path": "cards/classic/8S.svg",
+      "size": 1714
+    },
+    {
+      "path": "cards/classic/9C.svg",
+      "size": 1782
+    },
+    {
+      "path": "cards/classic/9D.svg",
+      "size": 1679
+    },
+    {
+      "path": "cards/classic/9H.svg",
+      "size": 1763
+    },
+    {
+      "path": "cards/classic/9S.svg",
+      "size": 1776
+    },
+    {
+      "path": "cards/classic/AC.svg",
+      "size": 1030
+    },
+    {
+      "path": "cards/classic/AD.svg",
+      "size": 927
+    },
+    {
+      "path": "cards/classic/AH.svg",
+      "size": 1011
+    },
+    {
+      "path": "cards/classic/AS.svg",
+      "size": 1374
+    },
+    {
+      "path": "cards/classic/JC.svg",
+      "size": 17589
+    },
+    {
+      "path": "cards/classic/JD.svg",
+      "size": 16597
+    },
+    {
+      "path": "cards/classic/JH.svg",
+      "size": 18242
+    },
+    {
+      "path": "cards/classic/JS.svg",
+      "size": 19568
+    },
+    {
+      "path": "cards/classic/KC.svg",
+      "size": 19210
+    },
+    {
+      "path": "cards/classic/KD.svg",
+      "size": 17234
+    },
+    {
+      "path": "cards/classic/KH.svg",
+      "size": 23392
+    },
+    {
+      "path": "cards/classic/KS.svg",
+      "size": 26666
+    },
+    {
+      "path": "cards/classic/QC.svg",
+      "size": 18219
+    },
+    {
+      "path": "cards/classic/QD.svg",
+      "size": 20372
+    },
+    {
+      "path": "cards/classic/QH.svg",
+      "size": 19977
+    },
+    {
+      "path": "cards/classic/QS.svg",
+      "size": 17634
     },
     {
       "path": "chunk-ASRH4ISF.js",
@@ -38,8 +246,8 @@
       "size": 5770
     },
     {
-      "path": "module-0-DB3UKQLW.js",
-      "size": 246521
+      "path": "module-0-SZS55CEY.js",
+      "size": 248831
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -58,8 +266,8 @@
       "size": 23
     },
     {
-      "path": "style-0-3S3DP473.css",
-      "size": 21645
+      "path": "style-0-GU6B4MNJ.css",
+      "size": 21761
     },
     {
       "path": "worker.js",

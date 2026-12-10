@@ -20,6 +20,7 @@ import {
   tile,
   vibrate,
 } from "@carlos/games";
+import { preloadTheme, setCardTheme as setPageCardTheme } from "@carlos/games/cards";
 import { APP_VERSION, createReplay, forget, record, toBase64 } from "../lib/replay.js";
 import { WINNABLE } from "../lib/winnable.js";
 import {
@@ -48,6 +49,7 @@ import {
 const SAVE_KEY = "solitaire:save:v1";
 const STATS_KEY = "solitaire:stats:v1";
 const WINNABLE_KEY = "solitaire:winnable:v1";
+const CARDS_KEY = "solitaire:cards:v1";
 const PREVIEW_GAP = 1500;
 const PREVIEW_HOLD = 1500;
 
@@ -93,6 +95,7 @@ class Solitaire extends Controller {
   preview = signal(false);
   notCounted = signal(false);
   winnable = signal(true);
+  cardTheme = signal("classic");
 
   /** @type {Carlos | null} */
   carlos = null;
@@ -123,6 +126,9 @@ class Solitaire extends Controller {
 
   constructor() {
     super("solitaire");
+    this.cardTheme.value = readLocal(CARDS_KEY) === "carlos" ? "carlos" : "classic";
+    setPageCardTheme(this.cardTheme.value);
+    void preloadTheme(this.cardTheme.value);
     this.winnable.value = readLocal(WINNABLE_KEY) !== false;
     this._seed = this._dealSeed();
     this.state.value = deal(this._seed);
@@ -199,6 +205,10 @@ class Solitaire extends Controller {
         this.won.value = isWon(state);
         this._seed = Number.isFinite(Number(record.seed)) ? Number(record.seed) : this._seed;
         if (typeof record.winnable === "boolean") this.winnable.value = record.winnable;
+        if (record.cards === "carlos" || record.cards === "classic") {
+          this.cardTheme.value = record.cards;
+          setPageCardTheme(record.cards);
+        }
         this._fairDeal = record.fairDeal === true;
         this._counted = record.counted === true;
         this._notCounted = save?.intact === false || record.notCounted === true;
@@ -507,6 +517,21 @@ class Solitaire extends Controller {
   }
 
   /**
+   * Use `value`'s card theme (`"classic"` or `"carlos"`) at once and remember it.
+   * @param {string} value
+   * @returns {void}
+   */
+  setCards(value) {
+    if (this._previewMode) return;
+    const theme = value === "carlos" ? "carlos" : "classic";
+    this.cardTheme.value = theme;
+    setPageCardTheme(theme);
+    writeLocal(CARDS_KEY, theme);
+    void preloadTheme(theme);
+    this._scheduleSave();
+  }
+
+  /**
    * Play `replay` on the board, looping at its recorded pace until the view stops it.
    * @param {Replay} replay
    * @returns {void}
@@ -657,6 +682,7 @@ class Solitaire extends Controller {
       seed: this._seed,
       state: serialize(this.state.value),
       draw: this.draw.value,
+      cards: this.cardTheme.value,
       moves: this.moves.value,
       elapsed: this.elapsed.value,
       won: this.won.value,

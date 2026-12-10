@@ -112,6 +112,7 @@ class SolitairePreview extends View.props({ replay: T.string({ defaultValue: "" 
             .anchors=${this.anchors()}
             .cardWidth=${this._cardW}
             .cardHeight=${this._cardH}
+            .theme=${solitaire.cardTheme.value}
             @finished=${() => solitaire.cascadeFinished()}
           ></games-cascade>
         </section>

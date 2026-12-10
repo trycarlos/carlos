@@ -44,14 +44,21 @@ The deck and its cards.
 - The model: `SUITS`, `RANKS`, `GLYPHS`, `codeOf`, `suitOf`, `rankOf`, `labelOf`, `glyphOf`,
   `colourOf`, `freshDeck`, `shuffledDeck(seed)`. A card is a code, `"S01"` the ace of spades.
 - `<games-card>` draws a face or a back at `--card-w` by `--card-h` (the board sets them on its
-  root). Theme colours are custom properties on the card host: `--games-card-face`,
-  `--games-card-ink`, `--games-card-red`, `--games-card-back`, and the rest in `cards.css`. Another
-  theme is another set of values on `[data-theme]`; the `carlos` values are the default.
+  root), with a `theme` prop (`"carlos"` by default, or the page's chosen theme). Theme colours are
+  custom properties on the card host: `--games-card-face`, `--games-card-ink`,
+  `--games-card-red`, `--games-card-back`, and the rest in `cards.css`.
+- `cards/themes.js` is the theme registry: `carlos` draws its faces; `classic` shows the generated
+  SVG deck (`cards/themes/classic/`) as an `<img>` at the card size. It also holds the page's chosen
+  theme (`cardTheme`, `setCardTheme`), the URL of each face (`cardFaceUrl`) and a shared image cache
+  (`classicImage`, `preloadTheme`). An app serves the SVGs under `cards/classic/` in its public
+  files; Solitaire's `build.sh` copies them there. Regenerate the 52 faces with
+  `node cards/themes/classic/build.mjs` (Node, no dependencies); the court originals live in
+  `cards/themes/classic/source/`.
 - `cards.css` also draws `.games-slot` (an empty pile), and the cascade's canvas.
 - `<games-cascade>` (`active`, `anchors` as the four foundation elements, `cardWidth`, `cardHeight`,
-  `seed`) plays the win cascade and answers `finished`. Its physics is `cards/cascade.js`
+  `seed`, `theme`) plays the win cascade and answers `finished`. Its physics is `cards/cascade.js`
   (`createCascade`, `step`, `activeCard`, `launchOrder`) and its faces are drawn by
-  `cards/cascade-face.js`, matching `<games-card>`.
+  `cards/cascade-face.js`, matching `<games-card>`; the classic theme draws its loaded images.
 
 ## `@carlos/games/grid`
 

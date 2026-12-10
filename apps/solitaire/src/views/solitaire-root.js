@@ -78,6 +78,8 @@ class SolitaireRoot extends View {
     return [
       { id: "draw1", label: t("solitaire.drawOne"), checked: solitaire.draw.value === 1 },
       { id: "draw3", label: t("solitaire.drawThree"), checked: solitaire.draw.value === 3 },
+      { id: "cardsClassic", label: t("solitaire.cardsClassic"), checked: solitaire.cardTheme.value === "classic" },
+      { id: "cardsCarlos", label: t("solitaire.cardsCarlos"), checked: solitaire.cardTheme.value === "carlos" },
       { id: "winnable", label: t("solitaire.winnable"), checked: solitaire.winnable.value },
       { id: "stats", label: t("solitaire.statistics") },
       { id: "help", label: t("solitaire.howTo") },
@@ -87,6 +89,8 @@ class SolitaireRoot extends View {
   pick(id) {
     if (id === "draw1") solitaire.setDraw(1);
     else if (id === "draw3") solitaire.setDraw(3);
+    else if (id === "cardsClassic") solitaire.setCards("classic");
+    else if (id === "cardsCarlos") solitaire.setCards("carlos");
     else if (id === "winnable") solitaire.setWinnable(!solitaire.winnable.value);
     else if (id === "stats") {
       this.menu.value = false;
@@ -201,6 +205,7 @@ class SolitaireRoot extends View {
             .anchors=${this.anchors()}
             .cardWidth=${this._cardW}
             .cardHeight=${this._cardH}
+            .theme=${solitaire.cardTheme.value}
             @finished=${() => solitaire.cascadeFinished()}
           ></games-cascade>
         </section>

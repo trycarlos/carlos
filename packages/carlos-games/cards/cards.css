@@ -61,6 +61,15 @@
   box-shadow: var(--games-card-shadow);
 }
 
+:where(games-card) .games-card-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
 :where(games-card) .games-card-face.red {
   color: var(--games-card-red);
 }

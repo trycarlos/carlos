@@ -7,6 +7,8 @@ export default {
     moves: "Moves",
     drawOne: "Draw 1",
     drawThree: "Draw 3",
+    cardsClassic: "Cards: Classic",
+    cardsCarlos: "Cards: carlOS",
     winnable: "Winnable deals only",
     drawTimes: "Draw {count}",
     statistics: "Statistics",

@@ -10,6 +10,7 @@ import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import { activeCard, createCascade, launchOrder, step } from "./cascade.js";
 import { renderFace } from "./cascade-face.js";
+import { cardTheme, classicImage, drawsFaces } from "./themes.js";
 import { randomSeed } from "../rng.js";
 
 /** @import { CascadeState, Point } from "./cascade.js" */
@@ -31,10 +32,11 @@ class GamesCascade extends View.props({
   cardWidth: T.number({ defaultValue: 80 }),
   cardHeight: T.number({ defaultValue: 112 }),
   seed: T.number({ defaultValue: 0 }),
+  theme: T.string({ defaultValue: "" }),
 }) {
   /** @type {CascadeState | null} */
   _state = null;
-  /** @type {Map<string, HTMLCanvasElement>} */
+  /** @type {Map<string, HTMLCanvasElement | HTMLImageElement>} */
   _faces = new Map();
   /** @type {CanvasRenderingContext2D | null} */
   _ctx = null;
@@ -137,7 +139,18 @@ class GamesCascade extends View.props({
       red: value("--games-card-red", "#c8102e"),
       family: read.styles.fontFamily || "system-ui, sans-serif",
     };
-    this._faces = new Map(launchOrder().map((code) => [code, renderFace(code, read.cardWidth, read.cardHeight, dpr, palette)]));
+    const theme = this.theme || cardTheme();
+    if (drawsFaces(theme)) {
+      this._faces = new Map(launchOrder().map((code) => [code, renderFace(code, read.cardWidth, read.cardHeight, dpr, palette)]));
+    } else {
+      /** @type {Map<string, HTMLCanvasElement | HTMLImageElement>} */
+      const faces = new Map();
+      for (const code of launchOrder()) {
+        const image = classicImage(code);
+        if (image !== null) faces.set(code, image);
+      }
+      this._faces = faces;
+    }
     if (this._state === null) {
       this._state = createCascade({
         foundations: read.foundations,
@@ -213,7 +226,9 @@ class GamesCascade extends View.props({
     const card = activeCard(state);
     if (card === null) return;
     const face = this._faces.get(card.code);
-    if (face !== undefined) ctx.drawImage(face, card.x, card.y, this._cardWidth, this._cardHeight);
+    if (face === undefined) return;
+    if (face instanceof HTMLImageElement && !(face.complete && face.naturalWidth > 0)) return;
+    ctx.drawImage(face, card.x, card.y, this._cardWidth, this._cardHeight);
   }
 
   /** @param {number} now @returns {void} */

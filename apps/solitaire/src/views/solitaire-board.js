@@ -106,6 +106,7 @@ class SolitaireBoard extends View {
         class="card up ${colourOf(code)} ${this.picked("tableau", pile, index) ? "picked" : ""}"
         style=${style}
         .code=${code}
+        .theme=${solitaire.cardTheme.value}
         data-code=${code}
         data-zone="tableau" data-pile=${pile} data-index=${index}
         @pointerdown=${live ? (event) => this.drag().down(event, at) : undefined}
@@ -126,6 +127,7 @@ class SolitaireBoard extends View {
         class="card up ${colourOf(code)} waste-card"
         style=${style}
         .code=${code}
+        .theme=${solitaire.cardTheme.value}
         data-code=${code}
         data-zone="waste"
         @pointerdown=${live ? (event) => this.drag().down(event, at) : undefined}
@@ -147,7 +149,7 @@ class SolitaireBoard extends View {
         <div class="toprow">
           <div class="pile stock ${focus === "stock" ? "focus" : ""}" data-zone="stock" @click=${() => solitaire.drawMove()}>
             ${state.stock.length > 0
-              ? html`<games-card class="card back stock-card" ?down=${true} style="--deal-order: 0; --deal-x: 0px; --deal-y: 0px;"></games-card>`
+              ? html`<games-card class="card back stock-card" ?down=${true} .theme=${solitaire.cardTheme.value} style="--deal-order: 0; --deal-x: 0px; --deal-y: 0px;"></games-card>`
               : html`<div class="games-slot recycle"><span>\u21bb</span></div>`}
             <span class="count">${state.stock.length}</span>
           </div>
@@ -165,7 +167,7 @@ class SolitaireBoard extends View {
               <div class="pile foundation ${focus === `foundation:${index}` ? "focus" : ""}" data-drop="foundation:${index}">
                 ${top === null
                   ? html`<div class="games-slot suit"><span>${glyphOf(SUITS[index] + "01")}</span></div>`
-                  : html`<games-card class="card up ${colourOf(top)}" style=${style} .code=${top} data-code=${top}></games-card>`}
+                  : html`<games-card class="card up ${colourOf(top)}" style=${style} .code=${top} .theme=${solitaire.cardTheme.value} data-code=${top}></games-card>`}
               </div>
             `;
           })}
@@ -178,7 +180,7 @@ class SolitaireBoard extends View {
                 ${pile.cards.length === 0 ? html`<div class="games-slot column-slot"></div>` : nothing}
                 ${pile.cards.map((code, cardIndex) => cardIndex >= firstUp
                   ? this.card(code, Math.min(cardIndex, firstUp), Math.max(0, cardIndex - firstUp), index, cardIndex, (order += 1))
-                  : html`<games-card class="card back" ?down=${true} data-code=${code} style="top: calc(var(--fan-down) * ${cardIndex}); --deal-order: ${(order += 1)}; --deal-x: calc((var(--card-w) + var(--board-gap)) * ${-index}); --deal-y: calc(-1 * (var(--card-h) + var(--board-gap) + var(--fan-down) * ${cardIndex}));"></games-card>`)}
+                  : html`<games-card class="card back" ?down=${true} .theme=${solitaire.cardTheme.value} data-code=${code} style="top: calc(var(--fan-down) * ${cardIndex}); --deal-order: ${(order += 1)}; --deal-x: calc((var(--card-w) + var(--board-gap)) * ${-index}); --deal-y: calc(-1 * (var(--card-h) + var(--board-gap) + var(--fan-down) * ${cardIndex}));"></games-card>`)}
               </div>
             `;
           })}
