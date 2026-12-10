@@ -32,5 +32,9 @@ export default defineApp({
     homeOptions: { description: "The home's own settings for this visit, as option:choice pairs (layout:words,marks:glyph)" },
     setup: { choices: ["skip"], description: "skip: start set up, without the first-use steps" },
     unlock: { choices: ["auto"], description: "auto: unlock a moment after the boot, for a demo" },
+    carlos: { choices: ["type"], description: "type: ask Carlos by typing instead of holding the mustache, for testing" },
+    carlosHost: { description: "The AI host's address for Carlos, http://127.0.0.1:8765 when unset" },
+    carlosToken: { description: "The AI host's pairing token, for this visit only" },
+    carlosAgent: { choices: ["claude", "opencode"], default: "claude", description: "Which agent on the AI host answers Carlos" },
   },
 });

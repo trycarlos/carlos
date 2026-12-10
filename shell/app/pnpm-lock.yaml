@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@carlos/ai':
+        specifier: link:../../packages/carlos-ai
+        version: link:../../packages/carlos-ai
       '@carlos/models':
         specifier: link:../../packages/carlos-models
         version: link:../../packages/carlos-models
@@ -38,6 +41,9 @@ importers:
       '@lightstart/rpc':
         specifier: link:../../../light/packages/rpc
         version: link:../../../light/packages/rpc
+      '@lightstart/stt':
+        specifier: link:../../../light/packages/stt
+        version: link:../../../light/packages/stt
     devDependencies:
       '@iconify-json/lucide':
         specifier: ^1.2.157

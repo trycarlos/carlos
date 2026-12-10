@@ -13,6 +13,7 @@
     "verify": "light verify"
   },
   "dependencies": {
+    "@carlos/ai": "link:../../packages/carlos-ai",
     "@carlos/models": "link:../../packages/carlos-models",
     "@carlos/ui": "link:../../packages/carlos-ui",
     "@lightstart/app": "link:../../../light/packages/app",
@@ -22,7 +23,8 @@
     "@lightstart/light": "link:../../../light/packages/light",
     "@lightstart/markdown": "link:../../../light/packages/markdown",
     "@lightstart/router": "link:../../../light/packages/router",
-    "@lightstart/rpc": "link:../../../light/packages/rpc"
+    "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@lightstart/stt": "link:../../../light/packages/stt"
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.157",

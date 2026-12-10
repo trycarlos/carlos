@@ -12,6 +12,9 @@ import windows from "../controllers/windows.js";
 import { HOLD_MS, held, homeOpensSwitcher, secondTap, swipedUp } from "../lib/navbar.js";
 import start from "../controllers/start.js";
 import device from "../controllers/device.js";
+import carlos from "../controllers/carlos.js";
+
+const CARLOS_CANCEL = 80;
 
 const NavBarBase = View.createClass("carlos-navbar", { mixins: [withPointerDrag({})] });
 
@@ -24,6 +27,7 @@ class NavBar extends NavBarBase {
   /** @type {ReturnType<typeof setTimeout> | null} */
   _hold = null;
   _consumed = false;
+  _carlos = false;
   /** @type {number | null} */
   _lastHome = null;
 
@@ -50,10 +54,24 @@ class NavBar extends NavBarBase {
         this._consumed = true;
         void windows.switcher();
       }, HOLD_MS);
+    else if (target?.dataset.nav === "home")
+      this._hold = setTimeout(() => {
+        this._hold = null;
+        this._carlos = true;
+        carlos.startListening();
+      }, HOLD_MS);
   }
 
   /** @param {{ dx: number, dy: number }} move */
   onDragMove({ dx, dy }) {
+    if (this._carlos) {
+      if (Math.hypot(dx, dy) > CARLOS_CANCEL) {
+        this._carlos = false;
+        this._consumed = true;
+        carlos.cancel();
+      }
+      return;
+    }
     if (this._consumed || this._press === null) return;
     if (!swipedUp(dx, dy)) return;
     this._cancelHold();
@@ -64,8 +82,15 @@ class NavBar extends NavBarBase {
   /** @param {{ x: number, y: number, cancelled: boolean }} end */
   onDragEnd({ x, y, cancelled }) {
     const press = this._press;
+    const listening = this._carlos;
     this._press = null;
+    this._carlos = false;
     this._cancelHold();
+    if (listening) {
+      if (cancelled) carlos.cancel();
+      else void carlos.stopListening();
+      return;
+    }
     if (cancelled || press === null || this._consumed || held(press.at, performance.now())) return;
     const target = document.elementFromPoint(x, y)?.closest("carlos-navbar button");
     if (target instanceof HTMLElement) this._tap(target.dataset.nav ?? "", performance.now());
