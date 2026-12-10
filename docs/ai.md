@@ -172,6 +172,41 @@ host, checked against Noise's published test vectors.
   the requests, the answers, the phone's tools and their results, and the host's agents, which no
   one else on the network can drive.
 
+#### The wire, version 2
+
+Over plain HTTP on the host's home-network address (default port 8765). Every body is JSON; every
+binary value is base64 (`encodeBase64`/`decodeBase64` from `@carlos/pair`). No token: possession of
+the paired keys is the authentication. The v1 protocol (token, 127.0.0.1 only) stays as it is for a
+page on the computer itself.
+
+Pairing (only while the host's pairing window is open, else 403 `{ ok:false, message:"not pairing" }`):
+the phone runs `pairInitiator`, the host `pairResponder` from `@carlos/pair`, their six messages
+carried over three requests, each side adapting HTTP to `MessageChannel`:
+- `POST /v2/pair/1` `{ m: <XX message 1> }` → `{ pairing: <random id>, m: <XX message 2> }`
+- `POST /v2/pair/2` `{ pairing, m: <XX message 3> }` → `{ m: <host's commitment, sealed> }`
+- `POST /v2/pair/3` `{ pairing, m: <phone's nonce, sealed>, name: <the phone's name, plain text, at most 60 chars> }` → `{ m: <host's nonce, sealed> }`
+Both now have the code. The host asks the person to type the code the phone shows; the phone shows
+its code and polls:
+- `POST /v2/pair/status` `{ pairing }` → `{ state: "waiting" | "paired" | "refused", phone?: <the id the host gave this phone, when paired>, host?: <the host's name> }`
+A wrong code refuses the pairing (the person may start again); three minutes without a code refuse
+it too. On "paired" the host has stored `{ id, name, publicKey (base64), pairedAt }` in
+`~/.config/carlos-ai-host/phones.json` (mode 0600), and the phone keeps the host's public key, the
+address, the host's name and its id.
+
+A conversation (paired phones only):
+- `POST /v2/session` `{ m: <KK message 1, payload = the phone's id> }` → `{ session: <random id>, m: <KK message 2> }`
+  The host runs `sessionResponder` with its known phones; an unknown phone answers 403.
+After that, inside the session, `seal`/`open` are the session's Channels (phone's send = host's receive):
+- `POST /v2/turn` `{ session, m: seal(JSON of the v1 turn body: { agent, model?, text, tools, system? }) }`
+  → `200` `application/x-ndjson`, each line `{ m: seal(JSON of one v1 event) }`; the v1 events are
+  unchanged (`session` is omitted: the v2 session id is the conversation), the stream ends after
+  `done` or `error`.
+- `POST /v2/result` `{ session, m: seal(JSON { id, text, isError }) }` → `{ m: seal(JSON { ok: true }) }`
+- `POST /v2/cancel` `{ session, m: seal("cancel") }` → `{ m: seal(JSON { ok: true }) }`
+- `POST /v2/close` `{ session, m: seal("close") }` → `{ m: seal(JSON { ok: true }) }`
+A message that does not open (wrong key, replayed counter, tampered) answers 400 and changes nothing.
+A session idle for ten minutes is forgotten (the phone starts a new one, transparently).
+
 ## A Light package for driving agents
 
 lightcode already drives both agents (checked 2026-12-10):
