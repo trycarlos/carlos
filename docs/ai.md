@@ -128,8 +128,8 @@ Both call the same `callTool`, so the rules are in one place.
 
 ## The AI host
 
-A small program on the laptop or the Mac, the same one the Workshop will be (the Workshop's
-pairing replaces the tunnel below when it exists).
+A small program on the laptop or the Mac, the same one the Workshop will be, paired with the phone
+as below.
 
 - **It holds the logins and keys**: Claude Code's and opencode's own logins, and any API key from
   its environment. Never on the phone, in the repository or in a brief.
@@ -138,8 +138,37 @@ pairing replaces the tunnel below when it exists).
 - **The agent works with the phone's tools only**: an empty working folder, its own built-in tools
   off (Claude Code: `--strict-mcp-config` and its tool flags; opencode: to be checked), the MCP
   server its one source of tools.
-- **Reached over a tunnel while testing**: `ssh -R 8765:localhost:8765 pmos-wifi` puts the laptop's
-  host on the phone's own `127.0.0.1:8765`; nothing is open on the network.
+- **Reached by pairing**, below. The tunnel first planned here does not work: the phone's sshd
+  refuses forwarding. A page on the computer itself (the demo in a tab) still reaches it on
+  `127.0.0.1` with the token.
+
+### Pairing
+
+Decided on 2026-12-10: the phone reaches the host over the home network only once the two are
+paired, and every exchange after that is encrypted and authenticated. The protocol is Noise
+(noiseprotocol.org, revision 34), not one of our own, with X25519, AES-GCM and SHA-256: all three are
+in WebCrypto in the phone's Chromium and in Node, so one implementation serves the page and the
+host, checked against Noise's published test vectors.
+
+- **The host listens on the home network** (`--lan`), its token-free endpoints answering only Noise
+  messages; on `127.0.0.1` it keeps the token for a page on the computer.
+- **Pairing, once:** Settings › AI › Pair a computer; the person types the address the host printed
+  (`carlos-ai-host pair` prints it and waits). The phone and the host run Noise XX
+  (`Noise_XX_25519_AESGCM_SHA256`), each learning the other's static public key, and both show a
+  six-digit code taken from the handshake's hash. The person types the phone's code on the computer;
+  a code that does not match ends the pairing, which is what defeats a machine in the middle. Then
+  the phone keeps the host's key and address, the host the phone's key and name
+  (`~/.config/carlos-ai-host/phones.json`), and either side can forget the other.
+- **Every conversation after:** Noise KK (`Noise_KK_25519_AESGCM_SHA256`, both keys known), one round
+  trip, then every request, every line of the turn's stream and every tool result is a transport
+  message: AES-GCM under the split keys, with an explicit counter in each message (HTTP requests may
+  cross, so not Noise's implicit one) and a window refusing a counter seen before.
+- **On the phone the page does the cryptography**: its static key is a WebCrypto key that cannot be
+  exported, kept in the page's IndexedDB; the backend only relays bytes to the host's address (the
+  page, an Isolated Web App, cannot reach plain HTTP on the network itself).
+- **What it does not hide:** that the phone talks to the computer, and how much. What it protects:
+  the requests, the answers, the phone's tools and their results, and the host's agents, which no
+  one else on the network can drive.
 
 ## A Light package for driving agents
 
@@ -260,8 +289,9 @@ others are (`design/GUIDELINES.md`), with the interactions as canvases that can 
 - Small local models fail where a request takes two calls; tools shaped as a person speaks (a name,
   not a number to look up) help them, and the distillation in "The task suite" is what is left.
 
-**Next:** the backend's relay and Carlos on the phone through the host, with Parakeet for speech; a
-Clock, so alarms and timers exist; the distillation.
+**Next:** the pairing (decided: "Pairing", under "The AI host"), then the backend's relay and Carlos
+on the phone through the host, with Parakeet for speech; a Clock, so alarms and timers exist; the
+distillation.
 
 ## Open questions
 
@@ -270,4 +300,4 @@ Clock, so alarms and timers exist; the distillation.
 - The Store's category: its others are verbs (Play, Read, Make); "AI" may become "Ask".
 - Whether `@lightstart/stt` in the page is fast enough on the phone, which would leave whisper.cpp
   out.
-- How the phone reaches the host while testing, now that its sshd refuses forwarding.
+- Finding the host without typing its address (mDNS, `_carlos-ai._tcp`), once pairing works.
