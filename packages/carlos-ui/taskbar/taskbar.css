@@ -135,16 +135,29 @@
   color: var(--text-secondary);
 }
 
+/* The clock: the hour large and light, its figures of one width so it never shifts; the day under
+   it small, in spaced capitals, a caption to the hour. */
 :where(carlos-taskbar) .tray .clock {
-  min-width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 72px;
+  gap: 1px;
   text-align: right;
-  font: var(--font-caption);
-  line-height: 1.35;
 }
 
-:where(carlos-taskbar) .clock-time,
-:where(carlos-taskbar) .clock-date {
+:where(carlos-taskbar) .clock-time {
+  font: 300 20px/1 var(--font-family-base);
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+}
+
+:where(carlos-taskbar) .clock-date {
+  font: 600 9.5px/1.2 var(--font-family-base);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
 }
 
 /* The tray's status icons, its notifications button and their readings, before the clock. */

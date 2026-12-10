@@ -19,13 +19,14 @@ const VISIBLE_Y = 40;
  */
 
 /**
- * The taskbar's two lines: the time and the date.
+ * The taskbar's two lines: the time, which the clock shows large, and under it the day in words
+ * (Wed 1 Dec, qua. 1 de dez.), shown small: the hour is what a glance wants.
  * @param {Date} date
  * @returns {{ time: string, date: string }}
  */
 export const clockParts = (date) => ({
   time: pad(date.getHours()) + ":" + pad(date.getMinutes()),
-  date: pad(date.getDate()) + "/" + pad(date.getMonth() + 1) + "/" + date.getFullYear(),
+  date: new Intl.DateTimeFormat(localeOf(), { weekday: "short", day: "numeric", month: "short" }).format(date).replace(/,/g, ""),
 });
 
 /**
