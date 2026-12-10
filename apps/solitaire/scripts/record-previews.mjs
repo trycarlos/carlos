@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { seededRandom } from "../src/lib/cards.js";
+import { seededRandom } from "@carlos/games";
 import {
   applyMove, autoFinishMoves, autoFoundation, canAutoFinish,
   deal, isWon, legalMove, runFrom,

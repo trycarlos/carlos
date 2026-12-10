@@ -3,7 +3,7 @@
  * is and whether it is legal, applying it, where a card wants to go, the safe cards to the
  * foundations, the automatic finish, the win, and the state a save keeps. No DOM, no clock.
  */
-import { colourOf, rankOf, suitOf, shuffledDeck } from "./cards.js";
+import { colourOf, rankOf, suitOf, shuffledDeck } from "@carlos/games/cards";
 
 /** @typedef {{ stock: string[], waste: string[], foundations: string[][], tableau: { cards: string[], up: number }[] }} GameState */
 /** @typedef {{ zone: "waste" } | { zone: "tableau", pile: number, index: number }} Source */

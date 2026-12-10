@@ -21,6 +21,7 @@
     "@lightstart/markdown": "link:../../../light/packages/markdown",
     "@lightstart/router": "link:../../../light/packages/router",
     "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@carlos/games": "link:../../packages/carlos-games",
     "@carlos/host": "link:../../packages/carlos-host",
     "@carlos/models": "link:../../packages/carlos-models",
     "@carlos/ui": "link:../../packages/carlos-ui"

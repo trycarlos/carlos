@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { codeOf, colourOf, freshDeck, shuffledDeck } from "../src/lib/cards.js";
+import { codeOf, colourOf, freshDeck, shuffledDeck } from "@carlos/games/cards";
 import {
   applyMove,
   autoFinishMoves,

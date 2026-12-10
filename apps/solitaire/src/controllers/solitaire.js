@@ -1,14 +1,25 @@
 /**
- * @file The game's state and behaviour: the deal in play, the undo stack, the clock, the settings,
- * the stats, and the guarded calls to carlOS's Games API. The rules live in `src/lib/klondike.js`;
- * this holds them for the views and keeps a save.
+ * @file The game's state and behaviour: the deal in play, the undo stack, the settings, the
+ * statistics and the guarded calls to carlOS's Games API. The rules live in `src/lib/klondike.js`;
+ * the replay, the save, the statistics, the clock and the tile come from `@carlos/games`; this
+ * holds them for the views and keeps a save.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { whenCarlos } from "@carlos/host";
-import { clock } from "../lib/format.js";
+import {
+  createClock,
+  createFocusCursor,
+  createSaves,
+  createStats,
+  formatClock,
+  progress,
+  randomSeed,
+  share as shareReplay,
+  tile,
+  vibrate,
+} from "@carlos/games";
 import { APP_VERSION, createReplay, forget, record, toBase64 } from "../lib/replay.js";
-import { unwrapSave } from "../lib/save.js";
 import {
   applyMove,
   autoFinishMoves,
@@ -34,15 +45,11 @@ import {
 
 const SAVE_KEY = "solitaire:save:v1";
 const STATS_KEY = "solitaire:stats:v1";
-const SAVE_DELAY = 300;
 const PREVIEW_GAP = 1500;
 const PREVIEW_HOLD = 1500;
 
 /** The piles the focus ring visits, in reading order. @type {readonly string[]} */
 const FOCUS = Object.freeze(["stock", "waste", "foundation:0", "foundation:1", "foundation:2", "foundation:3", "tableau:0", "tableau:1", "tableau:2", "tableau:3", "tableau:4", "tableau:5", "tableau:6"]);
-
-/** @returns {number} */
-const randomSeed = () => (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
 
 /** @param {string} key @returns {unknown} */
 const readLocal = (key) => {
@@ -54,13 +61,6 @@ const readLocal = (key) => {
   }
 };
 
-/** @param {string} key @param {unknown} value */
-const writeLocal = (key, value) => {
-  try {
-    globalThis.localStorage?.setItem(key, JSON.stringify(value));
-  } catch {}
-};
-
 class Solitaire extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<GameState>} */
   state = signal(deal(0));
@@ -68,7 +68,7 @@ class Solitaire extends Controller {
   draw = signal(/** @type {1 | 3} */ (3));
   moves = signal(0);
   elapsed = signal(0);
-  stats = signal({ won: 0, played: 0, best: 0 });
+  stats = signal(createStats().entry("default"));
   ready = signal(false);
   won = signal(false);
   revealWin = signal(false);
@@ -76,6 +76,7 @@ class Solitaire extends Controller {
   finishing = signal(false);
   finishReady = signal(false);
   undoCount = signal(0);
+  dealId = signal(0);
   /** @type {import("@lightstart/light/signals").Signal<Source | null>} */
   pick = signal(/** @type {Source | null} */ (null));
   focus = signal("stock");
@@ -88,16 +89,20 @@ class Solitaire extends Controller {
   _seed = 0;
   /** @type {UndoEntry[]} */
   _undo = [];
-  /** @type {ReturnType<typeof setInterval> | null} */
-  _ticker = null;
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  _saveTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _previewTimer = null;
   /** @type {Replay | null} */
   _previewReplay = null;
   /** @type {Replay | null} */
   _replay = null;
+  /** @type {ReturnType<typeof createSaves> | null} */
+  _saves = null;
+  /** @type {ReturnType<typeof createClock> | null} */
+  _clock = null;
+  /** @type {ReturnType<typeof createStats>} */
+  _statsStore = createStats();
+  /** @type {ReturnType<typeof createFocusCursor>} */
+  _focus = createFocusCursor(FOCUS);
   _previewMode = false;
   _gameActive = false;
   _counted = false;
@@ -110,22 +115,25 @@ class Solitaire extends Controller {
     this.state.value = deal(this._seed);
     this._replay = createReplay(this._seed, this.draw.value);
     this._startedAt = Date.now();
+    this._statsStore = createStats({ keys: ["default"], initial: readLocal(STATS_KEY) });
+    this.stats.value = this._statsStore.entry("default");
+    this._saves = createSaves(null, { debounceMs: 300, key: SAVE_KEY, onPause: () => this._saveNow() });
   }
 
   connected() {
-    this._ticker = setInterval(() => this._tick(), 1000);
     this.$own(() => {
-      if (this._ticker !== null) clearInterval(this._ticker);
-      if (this._saveTimer !== null) clearTimeout(this._saveTimer);
       if (this._previewTimer !== null) clearTimeout(this._previewTimer);
+      this._saves?.dispose();
+      this._clock?.dispose();
     });
     return this._boot();
   }
 
   /** @returns {Promise<void>} */
   async _boot() {
-    this._loadStats();
     this.carlos = await whenCarlos();
+    this._saves?.attach(this.carlos);
+    this._clock = createClock({ carlos: this.carlos, onTick: (seconds) => { this.elapsed.value = seconds; } });
     this._previewMode = this._isPreviewLocation() || await this._previewFlag();
     this.preview.value = this._previewMode;
     if (!this._previewMode && this.carlos !== null) {
@@ -135,7 +143,11 @@ class Solitaire extends Controller {
     if (!this._previewMode) await this._loadSave();
     this.ready.value = true;
     this._refresh();
-    if (!this._previewMode) this._refreshTile();
+    if (!this._previewMode) {
+      this._refreshTile();
+      this._clock.set(this.elapsed.value);
+      if (!this.won.value) this._clock.start();
+    }
   }
 
   /** @returns {boolean} */
@@ -155,39 +167,9 @@ class Solitaire extends Controller {
     }
   }
 
-  /** @returns {void} */
-  _tick() {
-    if (this._previewMode || !this.ready.value || this.paused.value || this.won.value) return;
-    this.elapsed.value += 1;
-  }
-
-  /** @returns {void} */
-  _loadStats() {
-    const value = readLocal(STATS_KEY);
-    if (typeof value !== "object" || value === null) return;
-    const record = /** @type {Record<string, unknown>} */ (value);
-    const won = Number(record.won);
-    const played = Number(record.played);
-    const best = Number(record.best);
-    this.stats.value = {
-      won: Number.isFinite(won) ? Math.max(0, Math.floor(won)) : 0,
-      played: Number.isFinite(played) ? Math.max(0, Math.floor(played)) : 0,
-      best: Number.isFinite(best) ? Math.max(0, Math.floor(best)) : 0,
-    };
-  }
-
-  /** @returns {void} */
-  _saveStats() {
-    writeLocal(STATS_KEY, this.stats.value);
-  }
-
   /** @returns {Promise<void>} */
   async _loadSave() {
-    /** @type {unknown} */
-    let answer = null;
-    if (this.carlos !== null) answer = await this._call("games.load", []);
-    let save = unwrapSave(answer);
-    if (save === null || save.data === null) save = unwrapSave(readLocal(SAVE_KEY));
+    const save = this._saves === null ? null : await this._saves.load();
     const data = save?.data ?? null;
     if (typeof data === "object" && data !== null) {
       const record = /** @type {Record<string, unknown>} */ (data);
@@ -206,6 +188,8 @@ class Solitaire extends Controller {
         this._counted = record.counted === true;
         this._notCounted = save?.intact === false || record.notCounted === true;
         this.notCounted.value = this._notCounted;
+        this._statsStore.load(record.stats);
+        this.stats.value = this._statsStore.entry("default");
         this._replay = { ...createReplay(this._seed, this.draw.value), steps: Array.isArray(record.steps) ? /** @type {import("../lib/replay.js").Step[]} */ (record.steps) : [] };
         this._startedAt = Date.now() - this.elapsed.value * 1000;
         this._gameActive = true;
@@ -239,6 +223,9 @@ class Solitaire extends Controller {
     this._startedAt = Date.now();
     this._gameActive = true;
     this.paused.value = false;
+    this.dealId.value += 1;
+    this._clock?.set(0);
+    if (!this._previewMode) this._clock?.start();
     this._refresh();
     this._scheduleSave();
     this._refreshTile();
@@ -259,23 +246,18 @@ class Solitaire extends Controller {
     if (!this._gameActive || this._counted) return;
     this._counted = true;
     if (this._previewMode || this._notCounted) return;
-    const stats = { ...this.stats.value };
-    stats.played += 1;
-    if (won) {
-      stats.won += 1;
-      if (stats.best === 0 || this.elapsed.value < stats.best) stats.best = this.elapsed.value;
-    }
-    this.stats.value = stats;
-    this._saveStats();
-    void this._call("games.progress", [{ done: stats.won, total: stats.played, best: clock(stats.best) }]);
+    const entry = this._statsStore.finish("default", { won, elapsed: this.elapsed.value });
+    this.stats.value = entry;
+    void progress(this.carlos, { done: entry.won, total: entry.played, best: formatClock(entry.best) });
   }
 
   /** @returns {void} */
   _finishWin() {
     this.revealWin.value = false;
     this.won.value = true;
+    this._clock?.stop();
     this._endGame(true);
-    this._vibrate("win");
+    void vibrate(this.carlos, "win");
     this._refresh();
     this._saveNow();
     this._refreshTile();
@@ -296,7 +278,7 @@ class Solitaire extends Controller {
     this.state.value = applyMove(state, move, this.draw.value);
     this.moves.value += 1;
     if (this._replay !== null) this._replay = record(this._replay, move, Date.now() - this._startedAt);
-    if (effect) this._vibrate(move.type === "move" && move.to.zone === "foundation" ? "drop" : "tap");
+    if (effect) void vibrate(this.carlos, move.type === "move" && move.to.zone === "foundation" ? "drop" : "tap");
     if (isWon(this.state.value)) this._finishWin();
     else {
       this._refresh();
@@ -320,6 +302,7 @@ class Solitaire extends Controller {
     this.state.value = undone.entry.state;
     this.moves.value = undone.entry.moves;
     this.elapsed.value = undone.entry.elapsed;
+    this._clock?.set(undone.entry.elapsed);
     this.pick.value = null;
     if (this._replay !== null) this._replay = forget(this._replay);
     this._refresh();
@@ -393,9 +376,8 @@ class Solitaire extends Controller {
 
   /** @param {number} delta @returns {void} */
   moveFocus(delta) {
-    const index = FOCUS.indexOf(this.focus.value);
-    const next = (index + delta + FOCUS.length) % FOCUS.length;
-    this.focus.value = FOCUS[next];
+    const next = this._focus.move(delta);
+    if (next !== null) this.focus.value = next;
   }
 
   /** @returns {Source | null} */
@@ -453,7 +435,7 @@ class Solitaire extends Controller {
     const result = autoFoundation(this.state.value, this.draw.value);
     if (result.moves.length === 0) return;
     for (const move of result.moves) this._commit(move, false);
-    this._vibrate("drop");
+    void vibrate(this.carlos, "drop");
   }
 
   /** The animated finish to a won deal. @returns {Promise<void>} */
@@ -467,7 +449,7 @@ class Solitaire extends Controller {
       await new Promise((resolve) => setTimeout(resolve, 140));
     }
     this.finishing.value = false;
-    this._vibrate("drop");
+    void vibrate(this.carlos, "drop");
   }
 
   /** The cascade has run out or been stopped: reveal the win, or loop the preview. @returns {void} */
@@ -499,6 +481,7 @@ class Solitaire extends Controller {
     this.preview.value = true;
     this._previewMode = true;
     this._previewReplay = replay;
+    this._clock?.stop();
     this._stopPreview();
     this._runPreview();
   }
@@ -530,6 +513,7 @@ class Solitaire extends Controller {
     this.pick.value = null;
     this._undo = [];
     this.undoCount.value = 0;
+    this.dealId.value += 1;
     this._refresh();
     let index = 0;
     let previous = 0;
@@ -576,7 +560,7 @@ class Solitaire extends Controller {
   async shareWin() {
     if (this._previewMode || this._replay === null) return "failed";
     const replay = { ...this._replay, version: APP_VERSION, settings: { draw: this.draw.value } };
-    const shared = await this._call("games.share", [replay]);
+    const shared = await shareReplay(this.carlos, replay);
     if (shared !== null && shared !== undefined && shared !== false) return "shared";
     return (await this._copyLink(replay)) ? "copied" : "failed";
   }
@@ -608,28 +592,33 @@ class Solitaire extends Controller {
   pause() {
     if (this._previewMode) return;
     this.paused.value = true;
+    this._clock?.pause();
     this._saveNow();
   }
 
   /** @returns {void} */
   resume() {
     this.paused.value = false;
+    if (!this.won.value) this._clock?.resume();
   }
 
   /** @returns {void} */
   _scheduleSave() {
     if (this._previewMode) return;
-    if (this._saveTimer !== null) clearTimeout(this._saveTimer);
-    this._saveTimer = setTimeout(() => {
-      this._saveTimer = null;
-      this._saveNow();
-    }, SAVE_DELAY);
+    this._saves?.save(this._saveData());
   }
 
   /** @returns {void} */
   _saveNow() {
     if (this._previewMode) return;
-    const data = {
+    this._saves?.save(this._saveData());
+    this._saves?.flush();
+    this._refreshTile();
+  }
+
+  /** @returns {Record<string, unknown>} */
+  _saveData() {
+    return {
       version: 1,
       seed: this._seed,
       state: serialize(this.state.value),
@@ -640,51 +629,27 @@ class Solitaire extends Controller {
       counted: this._counted,
       notCounted: this._notCounted,
       steps: this._replay?.steps ?? [],
+      stats: this._statsStore.toJSON(),
     };
-    writeLocal(SAVE_KEY, data);
-    if (this.carlos !== null) void this._call("games.save", [data]);
-    this._refreshTile();
   }
 
   /** @returns {void} */
   _refreshTile() {
     if (this._previewMode || this.carlos === null) return;
     if (this._gameActive && !this.won.value) {
-      void this._call("tile.set", [{
+      void tile(this.carlos, {
         eyebrow: "Solitaire",
         text: homeCount(this.state.value) + " cards home",
-        sub: "Draw " + this.draw.value + " \u00b7 " + clock(this.elapsed.value),
-      }]);
+        sub: "Draw " + this.draw.value + " \u00b7 " + formatClock(this.elapsed.value),
+      });
       return;
     }
     const stats = this.stats.value;
-    void this._call("tile.set", [{
+    void tile(this.carlos, {
       eyebrow: "Solitaire",
       text: stats.won + " won",
-      sub: "Best " + (stats.best > 0 ? clock(stats.best) : "\u2014"),
-    }]);
-  }
-
-  /**
-   * A guarded call to carlOS: absent, refused or failed, it answers null and the game plays on.
-   * @param {string} method
-   * @param {unknown[]} args
-   * @returns {Promise<unknown>}
-   */
-  async _call(method, args) {
-    if (this.carlos === null) return null;
-    const client = /** @type {{ request: (name: string, values: unknown[]) => Promise<unknown> }} */ (/** @type {unknown} */ (this.carlos));
-    try {
-      return await client.request(method, args);
-    } catch {
-      return null;
-    }
-  }
-
-  /** @param {"tap" | "drop" | "win"} effect @returns {void} */
-  _vibrate(effect) {
-    if (this._previewMode) return;
-    void this._call("system.vibrate", [effect]);
+      sub: "Best " + (stats.best > 0 ? formatClock(stats.best) : "\u2014"),
+    });
   }
 }
 

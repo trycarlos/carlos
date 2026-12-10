@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { unwrapSave } from "@carlos/games";
 import solitaire from "../src/controllers/solitaire.js";
 import { deal, isWon } from "../src/lib/klondike.js";
-import { unwrapSave } from "../src/lib/save.js";
 
 describe("the solitaire controller", () => {
   it("starts with a full deal and can draw, undo and deal again", () => {
@@ -33,6 +33,7 @@ describe("a save the host checked", () => {
       request: async (/** @type {string} */ name) => name === "games.load" ? { data, intact: false } : null,
     }));
     solitaire.carlos = carlos;
+    solitaire._saves?.attach(carlos);
     await solitaire._loadSave();
     assert.equal(solitaire.notCounted.value, true);
     solitaire._gameActive = true;

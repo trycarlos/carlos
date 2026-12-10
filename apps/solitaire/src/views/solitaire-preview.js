@@ -23,6 +23,8 @@ class SolitairePreview extends View.props({ replay: T.string({ defaultValue: "" 
   _replay = null;
   /** @type {(() => void) | null} */
   _resize = null;
+  _cardW = 80;
+  _cardH = 112;
 
   firstUpdated() {
     this._resize = () => this.size();
@@ -39,12 +41,21 @@ class SolitairePreview extends View.props({ replay: T.string({ defaultValue: "" 
   /** @returns {void} */
   size() {
     const size = boardSize(this.clientWidth || window.innerWidth || 390, this.clientHeight || window.innerHeight || 844);
+    this._cardW = size.card;
+    this._cardH = size.cardHeight;
     this.style.setProperty("--card-w", `${size.card.toFixed(2)}px`);
     this.style.setProperty("--card-h", `${size.cardHeight.toFixed(2)}px`);
     this.style.setProperty("--fan-down", `${size.fanDown.toFixed(2)}px`);
     this.style.setProperty("--fan-up", `${size.fanUp.toFixed(2)}px`);
     this.style.setProperty("--board-pad", `${size.pad}px`);
     this.style.setProperty("--board-gap", `${size.gap}px`);
+  }
+
+  /** @returns {Element[]} */
+  anchors() {
+    const board = this.querySelector("solitaire-board");
+    if (board === null) return [];
+    return [0, 1, 2, 3].map((index) => board.querySelector(`[data-drop="foundation:${index}"]`)).filter((element) => element !== null);
   }
 
   /** @returns {Promise<void>} */
@@ -94,7 +105,16 @@ class SolitairePreview extends View.props({ replay: T.string({ defaultValue: "" 
             <button type="button" @click=${() => this.playDeal()}>${t("solitaire.playDeal")}</button>
           </div>
         </header>
-        <section class="table"><solitaire-board></solitaire-board><solitaire-cascade></solitaire-cascade></section>
+        <section class="table">
+          <solitaire-board></solitaire-board>
+          <games-cascade
+            ?active=${solitaire.won.value && !solitaire.revealWin.value}
+            .anchors=${this.anchors()}
+            .cardWidth=${this._cardW}
+            .cardHeight=${this._cardH}
+            @finished=${() => solitaire.cascadeFinished()}
+          ></games-cascade>
+        </section>
       </main>
     `;
   }

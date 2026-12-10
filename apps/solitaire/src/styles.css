@@ -1,9 +1,27 @@
+@import "../.light/components.css";
+
 :is(solitaire-root, solitaire-preview) {
-  --table: #0b4b2e;
-  --table-deep: #073a23;
-  --card-face: #fbf8f0;
-  --card-ink: #15171c;
-  --card-red: #e51400;
+  --games-table: #0e4d30;
+  --games-table-deep: #0a3c26;
+  --games-table-ink: #f3ead8;
+  --games-table-dim: rgb(243 234 216 / 0.72);
+  --games-table-faint: rgb(243 234 216 / 0.5);
+  --games-table-tint: rgb(255 255 255 / 0.88);
+  --games-table-hover: rgb(243 234 216 / 0.12);
+  --games-drag-shadow: 0 8px 18px rgb(0 0 0 / 0.38);
+  --games-finish-shadow: 0 8px 22px rgb(0 0 0 / 0.35);
+  --games-paused-background: rgb(0 0 0 / 0.5);
+  --games-card-face: #fbf8f1;
+  --games-card-ink: #1b1b1f;
+  --games-card-red: #c8102e;
+  --games-card-back: #a31423;
+  --games-card-back-lift: #c01a2d;
+  --games-card-slot-line: rgb(255 255 255 / 0.18);
+  --games-card-slot-glyph: rgb(255 255 255 / 0.22);
+  --games-bar-background: var(--games-table-deep);
+  --games-bar-ink: var(--games-table-ink);
+  --games-bar-dim: var(--games-table-faint);
+  --games-bar-hover: var(--games-table-hover);
   --board-pad: 24px;
   --board-gap: 8px;
   --card-w: 80px;
@@ -20,12 +38,7 @@ body {
   height: 100%;
 }
 
-:where(app-container) {
-  display: block;
-  height: 100%;
-  min-height: 0;
-}
-
+:where(app-container),
 :where(solitaire-app) {
   display: block;
   height: 100%;
@@ -34,8 +47,8 @@ body {
 
 body {
   margin: 0;
-  background: var(--canvas-background);
-  color: var(--text-color);
+  background: var(--games-table);
+  color: var(--games-table-ink);
   font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -46,8 +59,8 @@ body {
   flex-direction: column;
   height: 100%;
   min-height: 100dvh;
-  background: var(--table);
-  color: #f3ead8;
+  background: var(--games-table);
+  color: var(--games-table-ink);
   overflow: hidden;
 }
 
@@ -58,7 +71,7 @@ body {
   gap: 12px;
   height: 56px;
   padding: 0 16px;
-  background: var(--table-deep);
+  background: var(--games-table-deep);
   box-sizing: border-box;
 }
 
@@ -67,7 +80,7 @@ body {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #f3ead8;
+  color: var(--games-table-ink);
   opacity: 0.9;
 }
 
@@ -78,11 +91,11 @@ body {
   gap: 16px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: rgba(243, 234, 216, 0.85);
+  color: var(--games-table-dim);
 }
 
 :is(solitaire-root, solitaire-preview) .score b {
-  color: #f3ead8;
+  color: var(--games-table-ink);
   font-weight: 600;
 }
 
@@ -91,72 +104,43 @@ body {
   gap: 6px;
 }
 
-:is(solitaire-root, solitaire-preview) .tools button,
-:is(solitaire-root, solitaire-preview) .menu-item {
+:is(solitaire-root, solitaire-preview) .tools button {
   min-height: 36px;
   padding: 0 12px;
   border: 0;
   border-radius: 0;
-  background: rgba(243, 234, 216, 0.12);
-  color: #f3ead8;
+  background: var(--games-table-hover);
+  color: var(--games-table-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
-:is(solitaire-root, solitaire-preview) .tools button:hover,
-:is(solitaire-root, solitaire-preview) .menu-item:hover {
-  background: rgba(243, 234, 216, 0.22);
+:is(solitaire-root, solitaire-preview) .tools button:hover {
+  background: var(--games-table-hover);
+  filter: brightness(1.15);
 }
 
-:is(solitaire-root, solitaire-preview) .tools button:active,
-:is(solitaire-root, solitaire-preview) .menu-item:active {
+:is(solitaire-root, solitaire-preview) .tools button:active {
   transform: scale(0.97);
 }
 
-:is(solitaire-root, solitaire-preview) .tools button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 :is(solitaire-root, solitaire-preview) .tools button:focus-visible,
-:is(solitaire-root, solitaire-preview) .menu-item:focus-visible,
 :is(solitaire-root, solitaire-preview) .finish:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-}
-
-:is(solitaire-root, solitaire-preview) .draw-note {
-  position: absolute;
-  top: 60px;
-  left: 16px;
-  margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(243, 234, 216, 0.55);
-  pointer-events: none;
 }
 
 :is(solitaire-root, solitaire-preview) .table {
   position: relative;
   flex: 1;
   min-height: 0;
-  background: var(--table);
+  background: var(--games-table);
 }
 
-:is(solitaire-root, solitaire-preview) solitaire-cascade {
-  position: absolute;
-  inset: 0;
+:is(solitaire-root, solitaire-preview) games-cascade {
   z-index: 50;
-  display: block;
-}
-
-:is(solitaire-root, solitaire-preview) .cascade-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 :is(solitaire-root, solitaire-preview) .board {
@@ -201,40 +185,33 @@ body {
   cursor: pointer;
 }
 
-:is(solitaire-root, solitaire-preview) .pile.focus {
+:is(solitaire-root, solitaire-preview)[data-keyboard] .pile.focus {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 :is(solitaire-root, solitaire-preview) .pile.valid {
-  outline: 3px solid #6fcf97;
+  outline: 2px solid var(--games-table-tint);
   outline-offset: 2px;
 }
 
 :is(solitaire-root, solitaire-preview) .pile.invalid {
-  outline: 3px solid var(--color-danger, #e5484d);
+  outline: 2px solid var(--color-danger);
   outline-offset: 2px;
 }
 
-:is(solitaire-root, solitaire-preview) .slot {
+:is(solitaire-root, solitaire-preview) .pile .games-slot {
   position: absolute;
   inset: 0;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(243, 234, 216, 0.16);
 }
 
-:is(solitaire-root, solitaire-preview) .pile.column .slot {
+:is(solitaire-root, solitaire-preview) .pile.column .games-slot {
   height: var(--card-h);
 }
 
-:is(solitaire-root, solitaire-preview) .slot.suit,
-:is(solitaire-root, solitaire-preview) .slot.recycle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+:is(solitaire-root, solitaire-preview) .games-slot.suit,
+:is(solitaire-root, solitaire-preview) .games-slot.recycle {
   font-size: calc(var(--card-h) * 0.34);
-  color: rgba(243, 234, 216, 0.22);
 }
 
 :is(solitaire-root, solitaire-preview) .count {
@@ -242,7 +219,7 @@ body {
   right: 4px;
   bottom: 2px;
   font-size: 10px;
-  color: rgba(243, 234, 216, 0.6);
+  color: var(--games-table-faint);
   pointer-events: none;
 }
 
@@ -250,102 +227,11 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: var(--card-w);
-  height: var(--card-h);
-  border-radius: 2px;
-  box-sizing: border-box;
-  transition: top 160ms ease, left 160ms ease, transform 160ms ease;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
 }
 
-:is(solitaire-root, solitaire-preview) .card.up {
-  background: var(--card-face);
-  color: var(--card-ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-:is(solitaire-root, solitaire-preview) .card.up.red {
-  color: var(--card-red);
-}
-
-:is(solitaire-root, solitaire-preview) .card.up.picked {
+:is(solitaire-root, solitaire-preview) .card.picked {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-}
-
-:is(solitaire-root, solitaire-preview) .card.back {
-  background-color: var(--card-red);
-  background-image:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.22) 0 2px, transparent 2.5px),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 2px, transparent 2px 7px);
-  background-size: 12px 12px, auto;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
-}
-
-:is(solitaire-root, solitaire-preview) .card.back::after {
-  content: "";
-  position: absolute;
-  inset: 6%;
-  border-radius: 1px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-}
-
-:is(solitaire-root, solitaire-preview) .corner {
-  position: absolute;
-  top: 4%;
-  left: 6%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 0.92;
-  font-weight: 700;
-  font-size: calc(var(--card-h) * 0.21);
-}
-
-:is(solitaire-root, solitaire-preview) .corner i {
-  font-style: normal;
-  font-size: calc(var(--card-h) * 0.17);
-}
-
-:is(solitaire-root, solitaire-preview) .corner.turn {
-  top: auto;
-  left: auto;
-  right: 6%;
-  bottom: 4%;
-  transform: rotate(180deg);
-}
-
-:is(solitaire-root, solitaire-preview) .pip {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(var(--card-h) * 0.46);
-  line-height: 1;
-}
-
-:is(solitaire-root, solitaire-preview) .court {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(var(--card-h) * 0.4);
-  font-weight: 300;
-  letter-spacing: -0.02em;
-}
-
-:is(solitaire-root, solitaire-preview) .court::before {
-  content: "";
-  position: absolute;
-  width: calc(var(--card-h) * 0.44);
-  height: calc(var(--card-h) * 0.44);
-  border: 2px solid currentColor;
-  border-radius: 2px;
-  opacity: 0.5;
 }
 
 :is(solitaire-root, solitaire-preview) .waste-card {
@@ -358,7 +244,7 @@ body {
   pointer-events: none;
   width: var(--card-w);
   height: var(--card-h);
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(var(--games-drag-shadow));
 }
 
 :is(solitaire-root, solitaire-preview) .drag-layer .card {
@@ -376,12 +262,12 @@ body {
   padding: 0 22px;
   border: 0;
   border-radius: 0;
-  background: var(--color-primary, #e51400);
-  color: var(--color-on-primary, #fff);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--games-finish-shadow);
 }
 
 :is(solitaire-root, solitaire-preview) .finish:active {
@@ -398,122 +284,56 @@ body {
   left: 50%;
   transform: translateX(-50%);
   padding: 6px 14px;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--games-paused-background);
   font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-:is(solitaire-root, solitaire-preview) .scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
+:is(solitaire-root, solitaire-preview) .preview-message {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  padding: 16px;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
   box-sizing: border-box;
-}
-
-:is(solitaire-root, solitaire-preview) .menu-panel,
-:is(solitaire-root, solitaire-preview) .win-panel {
-  width: min(360px, 92vw);
-  max-height: 86vh;
-  overflow-y: auto;
-  padding: 16px;
-  background: var(--color-surface, #1b1e26);
-  color: var(--text-color, #eef0f4);
-  box-shadow: var(--shadow-3, 0 16px 44px rgba(0, 0, 0, 0.55));
-  box-sizing: border-box;
-}
-
-:is(solitaire-root, solitaire-preview) .menu-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-:is(solitaire-root, solitaire-preview) .menu-item {
-  width: 100%;
-  margin-top: 8px;
-  background: var(--color-hover, #2b2f39);
-  color: var(--text-color, #eef0f4);
-  text-align: left;
-}
-
-:is(solitaire-root, solitaire-preview) .menu-item.on {
-  background: var(--color-primary, #e51400);
-  color: var(--color-on-primary, #fff);
-}
-
-:is(solitaire-root, solitaire-preview) .menu-item.quiet {
-  background: transparent;
   text-align: center;
-  font-weight: 400;
+  font-size: 16px;
 }
 
-:is(solitaire-root, solitaire-preview) .menu-panel h2,
-:is(solitaire-root, solitaire-preview) .win-panel h2 {
-  margin: 0 0 12px;
-  font-size: 20px;
-  font-weight: 350;
-}
-
-:is(solitaire-root, solitaire-preview) .stats {
-  margin: 12px 0;
-  display: grid;
-  gap: 6px;
-}
-
-:is(solitaire-root, solitaire-preview) .stats div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-}
-
-:is(solitaire-root, solitaire-preview) .stats dt {
-  color: var(--text-secondary, #9ca3af);
-}
-
-:is(solitaire-root, solitaire-preview) .stats dd {
+:is(solitaire-root, solitaire-preview) .preview-message p {
   margin: 0;
+  color: var(--games-table-dim);
+}
+
+:is(solitaire-root, solitaire-preview) .preview-message button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--games-table-hover);
+  color: var(--games-table-ink);
+  font: inherit;
   font-weight: 600;
+  cursor: pointer;
 }
 
-:is(solitaire-root, solitaire-preview) .help {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--text-secondary, #9ca3af);
+@keyframes games-deal {
+  from {
+    opacity: 0;
+    transform: translate(var(--deal-x, 0), var(--deal-y, 0)) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
 }
 
-:is(solitaire-root, solitaire-preview) .win-scrim {
-  flex-direction: column;
-}
-
-:is(solitaire-root, solitaire-preview) .win-panel {
-  position: relative;
-  z-index: 2;
-  text-align: center;
-}
-
-:is(solitaire-root, solitaire-preview) .win-panel .menu-item {
-  text-align: center;
-}
-
-:is(solitaire-root, solitaire-preview) .win-mark {
-  font-size: 46px;
-  color: var(--color-primary, #e51400);
-  line-height: 1;
-}
-
-:is(solitaire-root, solitaire-preview) .win-panel p {
-  margin: 0;
-  color: var(--text-secondary, #9ca3af);
+solitaire-board[dealing] .card {
+  animation: games-deal 320ms ease-out both;
+  animation-delay: calc(var(--deal-order, 0) * 25ms);
 }
 
 @media (max-width: 600px) {
@@ -540,61 +360,16 @@ body {
     padding: 0 8px;
     font-size: 12px;
   }
-
-  :is(solitaire-root, solitaire-preview) .draw-note {
-    left: 10px;
-  }
-}
-
-
-:is(solitaire-root, solitaire-preview) .note {
-  padding: 2px 8px;
-  background: rgba(243, 234, 216, 0.14);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: rgba(243, 234, 216, 0.85);
-}
-
-:is(solitaire-root, solitaire-preview) .preview-message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  height: 100%;
-  padding: 24px;
-  box-sizing: border-box;
-  text-align: center;
-  font-size: 16px;
-}
-
-:is(solitaire-root, solitaire-preview) .preview-message p {
-  margin: 0;
-  color: rgba(243, 234, 216, 0.85);
-}
-
-:is(solitaire-root, solitaire-preview) .preview-message button {
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 0;
-  background: rgba(243, 234, 216, 0.16);
-  color: #f3ead8;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-:is(solitaire-root, solitaire-preview) .share-note {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--text-secondary, #9ca3af);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :is(solitaire-root, solitaire-preview) .card,
   :is(solitaire-root, solitaire-preview) .drag-layer {
     transition: none;
+    animation: none;
+  }
+
+  solitaire-board[dealing] .card {
     animation: none;
   }
 }

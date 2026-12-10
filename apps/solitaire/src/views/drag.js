@@ -5,7 +5,6 @@
  */
 import { runFrom } from "../lib/klondike.js";
 import solitaire from "../controllers/solitaire.js";
-import { faceHtml } from "./cards.js";
 
 /** @typedef {{ zone: "waste" } | { zone: "tableau", pile: number, index: number }} Source */
 /** @typedef {{ zone: "tableau", pile: number } | { zone: "foundation", index: number }} Target */
@@ -76,7 +75,12 @@ export class Drag {
     layer.style.top = `${rect.top}px`;
     layer.style.setProperty("--card-w", `${Math.round(rect.width)}px`);
     layer.style.setProperty("--card-h", `${Math.round(rect.height)}px`);
-    layer.innerHTML = cards.map((code) => faceHtml(code)).join("");
+    layer.replaceChildren(...cards.map((code) => {
+      const card = document.createElement("games-card");
+      card.setAttribute("class", "card up " + (code.charAt(0) === "H" || code.charAt(0) === "D" ? "red" : "dark"));
+      Reflect.set(card, "code", code);
+      return card;
+    }));
     for (const [index, child] of Array.from(layer.children).entries())
       if (child instanceof HTMLElement) child.style.setProperty("--follow", String(index));
     target.setPointerCapture(event.pointerId);
