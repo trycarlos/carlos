@@ -58,8 +58,13 @@ export interface ChatModelOptions {
   model: string;
   /** The name the sheet shows; the model's name when absent. */
   answeredBy?: string;
+  /** Words added to the system prompt for this model, such as Qwen 3's `/no_think`. */
+  systemSuffix?: string;
   fetch: Fetch;
 }
+
+/** The text without a reasoning model's `<think>` blocks, which are not the answer. */
+const withoutThinking = (text: string): string => text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
 
 /** A record when the value is a plain object, {} otherwise. */
 const recordOf = (value: unknown): Record<string, unknown> =>
@@ -207,10 +212,10 @@ export const chatModel = (options: ChatModelOptions): Model => ({
   answeredBy: options.answeredBy ?? options.model,
   async *turn(text, tools, runTool) {
     const messages: ChatMessage[] = [
-      { role: "system", content: SYSTEM_PROMPT },
+      { role: "system", content: options.systemSuffix === undefined ? SYSTEM_PROMPT : `${SYSTEM_PROMPT} ${options.systemSuffix}` },
       { role: "user", content: text },
     ];
-    const wireTools = tools.map((tool) => ({ type: "function", function: wireTool(tool) }));
+    const wireTools = tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } }));
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
       let response: Response;
       try {
@@ -233,7 +238,7 @@ export const chatModel = (options: ChatModelOptions): Model => ({
       const answer = recordOf(await response.json());
       const choices = Array.isArray(answer["choices"]) ? answer["choices"] : [];
       const message = recordOf(recordOf(choices[0])["message"]);
-      const content = typeof message["content"] === "string" ? message["content"] : null;
+      const content = typeof message["content"] === "string" ? withoutThinking(message["content"]) : null;
       const calls = Array.isArray(message["tool_calls"]) ? message["tool_calls"] : [];
       if (calls.length === 0) {
         if (content !== null && content.length > 0) yield { type: "text", text: content };

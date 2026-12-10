@@ -76,7 +76,9 @@ describe("chatModel", () => {
       assert.equal(first["model"], "deepseek-chat");
       assert.equal(first["stream"], false);
       const sentTools = Array.isArray(first["tools"]) ? first["tools"] : [];
-      assert.equal(recordOf(recordOf(sentTools[0])["function"])["name"], "set_brightness");
+      const sentFunction = recordOf(recordOf(sentTools[0])["function"]);
+      assert.equal(sentFunction["name"], "set_brightness");
+      assert.deepEqual(sentFunction["parameters"], toolNamed("set_brightness")?.inputSchema, "the schema goes as OpenAI's parameters");
       const messages = Array.isArray(bodies[1]?.["messages"]) ? (bodies[1]?.["messages"] as unknown[]) : [];
       const toolMessage = messages.map(recordOf).find((message) => message["role"] === "tool");
       assert.ok(toolMessage, "the tool's outcome is a message");
