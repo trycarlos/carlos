@@ -14,7 +14,7 @@ import { applyMove, deal, isWon, legalMove } from "./klondike.js";
 export const APP_ID = "solitaire";
 
 /** The version a replay written now names. */
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.2.0";
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);

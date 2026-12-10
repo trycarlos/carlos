@@ -106,7 +106,7 @@ class SolitaireRoot extends View {
           </div>
         </header>
         <p class="draw-note">${t("solitaire.drawTimes", { count: solitaire.draw.value })}</p>
-        <section class="table"><solitaire-board></solitaire-board></section>
+        <section class="table"><solitaire-board></solitaire-board><solitaire-cascade></solitaire-cascade></section>
         ${solitaire.paused.value ? html`<div class="paused">${t("solitaire.paused")}</div>` : nothing}
         ${solitaire.finishReady.value && !won
           ? html`<button class="finish" ?disabled=${solitaire.finishing.value} @click=${() => solitaire.finishGame()}>${t("solitaire.finish")}</button>`

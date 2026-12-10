@@ -140,9 +140,23 @@ body {
 }
 
 :is(solitaire-root, solitaire-preview) .table {
+  position: relative;
   flex: 1;
   min-height: 0;
   background: var(--table);
+}
+
+:is(solitaire-root, solitaire-preview) solitaire-cascade {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: block;
+}
+
+:is(solitaire-root, solitaire-preview) .cascade-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 :is(solitaire-root, solitaire-preview) .board {
@@ -502,50 +516,6 @@ body {
   color: var(--text-secondary, #9ca3af);
 }
 
-:is(solitaire-root, solitaire-preview) .cascade {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-:is(solitaire-root, solitaire-preview) .fall {
-  position: absolute;
-  top: -10%;
-  left: calc(var(--i) * 8% + 2%);
-  width: 26px;
-  height: 36px;
-  border-radius: 2px;
-  background: var(--card-face);
-  font-size: 12px;
-  line-height: 36px;
-  text-align: center;
-  animation: solitaire-fall 1.8s ease-in forwards;
-  animation-delay: calc(var(--i) * 70ms);
-}
-
-:is(solitaire-root, solitaire-preview) .fall.red {
-  color: var(--card-red);
-}
-
-:is(solitaire-root, solitaire-preview) .fall.dark {
-  color: var(--card-ink);
-}
-
-@keyframes solitaire-fall {
-  from {
-    transform: translateY(0) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  to {
-    transform: translateY(110vh) rotate(300deg);
-    opacity: 1;
-  }
-}
-
 @media (max-width: 600px) {
   :is(solitaire-root, solitaire-preview) .topbar {
     gap: 6px;
@@ -623,14 +593,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   :is(solitaire-root, solitaire-preview) .card,
-  :is(solitaire-root, solitaire-preview) .fall,
   :is(solitaire-root, solitaire-preview) .drag-layer {
     transition: none;
     animation: none;
-  }
-
-  :is(solitaire-root, solitaire-preview) .fall {
-    opacity: 0.15;
-    top: 20%;
   }
 }

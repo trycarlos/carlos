@@ -71,6 +71,7 @@ class Solitaire extends Controller {
   stats = signal({ won: 0, played: 0, best: 0 });
   ready = signal(false);
   won = signal(false);
+  revealWin = signal(false);
   paused = signal(false);
   finishing = signal(false);
   finishReady = signal(false);
@@ -227,6 +228,7 @@ class Solitaire extends Controller {
     this.moves.value = 0;
     this.elapsed.value = 0;
     this.won.value = false;
+    this.revealWin.value = false;
     this._undo = [];
     this.undoCount.value = 0;
     this.pick.value = null;
@@ -270,6 +272,7 @@ class Solitaire extends Controller {
 
   /** @returns {void} */
   _finishWin() {
+    this.revealWin.value = false;
     this.won.value = true;
     this._endGame(true);
     this._vibrate("win");
@@ -467,6 +470,17 @@ class Solitaire extends Controller {
     this._vibrate("drop");
   }
 
+  /** The cascade has run out or been stopped: reveal the win, or loop the preview. @returns {void} */
+  cascadeFinished() {
+    if (this._previewMode) {
+      if (this._previewReplay === null) return;
+      this._stopPreview();
+      this._previewTimer = setTimeout(() => this._runPreview(), PREVIEW_HOLD);
+      return;
+    }
+    this.revealWin.value = true;
+  }
+
   /** @param {1 | 3} value @returns {void} */
   setDraw(value) {
     if (this._previewMode) return;
@@ -512,6 +526,7 @@ class Solitaire extends Controller {
     this.moves.value = 0;
     this.elapsed.value = 0;
     this.won.value = false;
+    this.revealWin.value = false;
     this.pick.value = null;
     this._undo = [];
     this.undoCount.value = 0;
@@ -521,7 +536,7 @@ class Solitaire extends Controller {
     const step = () => {
       if (this._previewReplay !== replay) return;
       if (index >= replay.steps.length) {
-        this._previewTimer = setTimeout(() => this._runPreview(), PREVIEW_HOLD);
+        if (!this.won.value) this._previewTimer = setTimeout(() => this._runPreview(), PREVIEW_HOLD);
         return;
       }
       const entry = replay.steps[index];

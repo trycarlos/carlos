@@ -1,6 +1,6 @@
 /**
- * @file The short celebration when every card is home: a cascade of square cards, the time, the
- * moves and the best, and one button back to a new deal. The cascade is still with reduced motion.
+ * @file The victory panel after the cascade has run: the time, the moves and the best, and the
+ * buttons for a new deal and for sharing the win.
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
@@ -8,8 +8,6 @@ import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { clock } from "../lib/format.js";
 import solitaire from "../controllers/solitaire.js";
-
-const CASCADE = ["S13", "H12", "D11", "C10", "S09", "H08", "D07", "C06", "S05", "H04", "D03", "C02"];
 
 class SolitaireWin extends View {
   share = signal("");
@@ -21,13 +19,10 @@ class SolitaireWin extends View {
   }
 
   render() {
-    if (!solitaire.won.value) return nothing;
+    if (!solitaire.won.value || !solitaire.revealWin.value) return nothing;
     const stats = solitaire.stats.value;
     return html`
       <div class="scrim win-scrim">
-        <div class="cascade" aria-hidden="true">
-          ${CASCADE.map((code, index) => html`<span class="fall ${index % 2 === 0 ? "red" : "dark"}" style="--i:${index};">${code}</span>`)}
-        </div>
         <section class="win-panel" role="dialog" aria-label=${t("solitaire.wonTitle")}>
           <div class="win-mark">\u2660</div>
           <h2>${t("solitaire.wonTitle")}</h2>

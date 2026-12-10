@@ -94,7 +94,7 @@ class SolitairePreview extends View.props({ replay: T.string({ defaultValue: "" 
             <button type="button" @click=${() => this.playDeal()}>${t("solitaire.playDeal")}</button>
           </div>
         </header>
-        <section class="table"><solitaire-board></solitaire-board></section>
+        <section class="table"><solitaire-board></solitaire-board><solitaire-cascade></solitaire-cascade></section>
       </main>
     `;
   }
