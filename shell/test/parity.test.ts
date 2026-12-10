@@ -25,6 +25,7 @@ import { Settings } from "../src/settings.ts";
 import { Store } from "../src/store.ts";
 import { Tasks } from "../src/tasks.ts";
 import { Terminals } from "../src/terminal.ts";
+import { AiRelay } from "../src/ai-relay.ts";
 import { MemoryWatch } from "../src/memory.ts";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
@@ -97,6 +98,7 @@ describe("backend parity", () => {
       const security = new Security({ requestsDir: requests });
       const store = new Store({ dir: state, cache });
       const terminals = new Terminals({ vsockPath: join(root, "vsock"), unixPath: join(root, "agent.sock"), emit: () => {} });
+      const ai = new AiRelay({ emit: () => {} });
       const passwords = new Passwords({ dir: state });
       const memory = new MemoryWatch({ root: join(root, "proc"), emit: () => {} });
       const app = new ChromiumApp({
@@ -127,6 +129,7 @@ describe("backend parity", () => {
           security,
           store,
           terminals,
+          ai,
           passwords,
           memory,
           session: { run: runner },

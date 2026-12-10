@@ -1109,7 +1109,10 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("installDeveloper", () => Promise.resolve(cloneInstalled(installed)));
 
   // The demo has no terminal, security or session controls, and nothing to snooze: answer "not
-  // here" in the contract's shape.
+  // here" in the contract's shape. Its page fetches the AI host itself, so the relay is unused.
+  app.handle("aiRequest", () => Promise.resolve({ status: 501, body: "" }));
+  app.handle("aiOpen", () => Promise.resolve(""));
+  app.handle("aiCancel", () => Promise.resolve(undefined));
   app.handle("terminalStatus", () => Promise.resolve({ available: false, mode: "none" } satisfies TerminalStatus));
   app.handle("terminalOpen", () => Promise.resolve(""));
   app.handle("terminalWrite", () => Promise.resolve(undefined));

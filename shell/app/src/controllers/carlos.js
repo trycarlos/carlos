@@ -12,6 +12,8 @@ import { READING_NAMES } from "@carlos/models/device.ts";
 import { TOOLS, hostModel, pairedHostModel, runTool, runTurn, toolNamed } from "@carlos/ai";
 import navigation from "./navigation.js";
 import { act } from "../lib/actions.js";
+import { isNative } from "../lib/backend/index.js";
+import { relayFetch } from "../lib/carlos-relay.js";
 
 /** @import { Environment, Model, PairedHostModelOptions, TurnEvent } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
@@ -501,7 +503,7 @@ class Carlos extends Controller {
       hostKey: pairing.hostKey,
       hostName: pairing.hostName,
       agent: this.agent.value,
-      fetch: (input, init) => fetch(input, init),
+      fetch: isNative() ? relayFetch : (input, init) => fetch(input, init),
     };
     return this._makePairedModel !== null ? this._makePairedModel(options) : pairedHostModel(options);
   }

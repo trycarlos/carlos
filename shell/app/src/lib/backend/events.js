@@ -20,6 +20,7 @@ export const BACKEND_EVENTS = [
   "screenFading",
   "shortcut",
   "terminal",
+  "ai",
   "memory",
   "installed",
   "reminder",

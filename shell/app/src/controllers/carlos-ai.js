@@ -8,6 +8,8 @@ import { signal } from "@lightstart/light/signals";
 import { pairWithHost } from "@carlos/ai/pairing";
 import carlos from "./carlos.js";
 import { phoneKey, savePairing } from "../lib/carlos-keys.js";
+import { isNative } from "../lib/backend/index.js";
+import { relayFetch } from "../lib/carlos-relay.js";
 
 /** @typedef {"address" | "working" | "code" | "paired" | "error"} PairStep */
 /** @typedef {"off" | "alarms" | "voice"} BehindLock */
@@ -124,7 +126,7 @@ class CarlosAi extends Controller {
     try {
       const key = await phoneKey();
       if (abort.signal.aborted) return;
-      const pairing = await pairWithHost({ url, name: await this._phoneName(), staticKey: key, fetch: (input, init) => fetch(input, init) });
+      const pairing = await pairWithHost({ url, name: await this._phoneName(), staticKey: key, fetch: isNative() ? relayFetch : (input, init) => fetch(input, init) });
       this.pairCode.value = pairing.code;
       this.pairStep.value = "code";
       const paired = await pairing.waitUntilPaired(abort.signal);

@@ -231,6 +231,15 @@ export interface Api {
   terminalWrite(id: string, data: string): void;
   terminalResize(id: string, cols: number, rows: number): void;
   terminalClose(id: string): void;
+  // The AI relay: the page's bytes to the paired AI host on the home network, which an Isolated
+  // Web App cannot reach itself. Only http: addresses on a private host, paths under /v2/; a
+  // streamed turn's lines and its end arrive as "ai" events.
+  /** A POST whose answer is its status and text. */
+  aiRequest(url: string, path: string, body: string): AiAnswer;
+  /** A POST whose answer is streamed as "ai" events; answers the stream's id. */
+  aiOpen(url: string, path: string, body: string): string;
+  /** Stop a streamed turn; its events end and no end is sent. */
+  aiCancel(id: string): void;
   // Security: the data partition's encryption, changed through the root runner (nixos/data.nix);
   // a change answers "working" at once, and security() follows it.
   security(): SecurityState;
@@ -963,6 +972,12 @@ export interface TerminalStatus {
   mode: "vm" | "direct" | "none";
 }
 
+/** What the AI relay answered to a plain request: its status and text. */
+export interface AiAnswer {
+  status: number;
+  body: string;
+}
+
 /** The machine's memory and the kernel's pressure on it, as the page sees them. */
 export interface MemoryEvent {
   /** "ok", "low" when memory is short, or "critical" when the kernel's killer is near. */
@@ -1009,6 +1024,17 @@ export interface TerminalEvent {
   status: number;
 }
 
+/** One line of an AI relay's streamed turn, or its end. */
+export interface AiEvent {
+  id: string;
+  /** One complete line of the answer (NDJSON), for a line event. */
+  line?: string;
+  /** The stream is over; `status` is the host's HTTP status and `error` is why it failed, if it did. */
+  end?: boolean;
+  status?: number;
+  error?: string;
+}
+
 /** What the backend pushes to the page. */
 /** One notification a pinned site's page asked to show, caught in its own frame. */
 export interface SiteNotificationEvent {
@@ -1045,6 +1071,8 @@ export interface Events {
   /** The power key is turning the screen off in a moment: the page fades it to black first. */
   screenFading: boolean;
   terminal: TerminalEvent;
+  /** A line of an AI relay's streamed turn, or its end. */
+  ai: AiEvent;
   /** The machine's memory, sent when its level changes and once at start. */
   memory: MemoryEvent;
   /** The installed apps after an install, an update or an uninstall. */

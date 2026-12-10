@@ -17,6 +17,7 @@ import { Music } from "./src/music.ts";
 import { Camera } from "./src/camera.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
+import { AiRelay } from "./src/ai-relay.ts";
 import { Security } from "./src/security.ts";
 import { Messages } from "./src/messages.ts";
 import { Contacts } from "./src/contacts.ts";
@@ -175,6 +176,9 @@ const terminals = new Terminals({
   unixPath: "/run/carlos-devvm/sock/agent.sock",
   emit: (value) => route("terminal", "terminal", value),
 });
+// The page's bytes to the paired AI host on the home network, which its Isolated Web App cannot
+// reach itself; a streamed turn's lines come back as `ai` events.
+const ai = new AiRelay({ emit: (value) => route("ai", "ai", value) });
 // The machine's memory, watched so the page can put the least recently used hidden app to sleep;
 // Chromium's processes are mapped to their sites only when the switcher asks.
 const processMemory = new ProcessMemory({ cdp: () => app.cdp, shellOrigin: () => app.origin });
@@ -201,6 +205,7 @@ host = new ServiceHost(
     security,
     store,
     terminals,
+    ai,
     passwords,
     memory,
     session: {},
