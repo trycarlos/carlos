@@ -90,7 +90,7 @@ class SettingsUpdates extends View {
         others > 0
           ? t("settings.updates.availableLineWithOthers", { version: currentVersion })
           : t("settings.updates.availableLine", { version: currentVersion }),
-        button(t("settings.updates.install"), () => void updates.install(), { primary: true, disabled: busy }),
+        html`${button(t("settings.updates.install"), () => void updates.install(), { primary: true, disabled: busy })}${this.checkAgain(busy)}`,
       );
     }
 
@@ -99,7 +99,7 @@ class SettingsUpdates extends View {
       return this.heroBlock(
         t("settings.updates.systemAvailableTitle"),
         t(count === 1 ? "settings.updates.systemAvailableLine" : "settings.updates.systemAvailableLines", { count }),
-        button(t("settings.updates.installUpdates"), () => void updates.install(), { primary: true, disabled: busy }),
+        html`${button(t("settings.updates.installUpdates"), () => void updates.install(), { primary: true, disabled: busy })}${this.checkAgain(busy)}`,
       );
     }
 
@@ -111,6 +111,15 @@ class SettingsUpdates extends View {
       checked,
       button(t("settings.updates.check"), () => void updates.check(), { primary: true, disabled: busy }),
     );
+  }
+
+  /**
+   * Check for updates beside Install, so news that came after this one can be looked for too.
+   * @param {boolean} busy
+   * @returns {Template}
+   */
+  checkAgain(busy) {
+    return button(t("settings.updates.check"), () => void updates.check(), { disabled: busy });
   }
 
   /** @returns {Template} */

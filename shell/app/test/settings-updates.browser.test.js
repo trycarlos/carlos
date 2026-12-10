@@ -135,6 +135,10 @@ describe("Updates on the demo backend", () => {
     await until(() => document.querySelector('[part~="lc-list-row-dot"]') !== null);
     const row = [...document.querySelectorAll("carlos-app-settings .settings-list-row")].find((entry) => entry.textContent?.includes("Updates"));
     assert.ok(row?.querySelector('[part~="lc-list-row-dot"]'), "the Updates row shows a dot");
+    settings.setPage("updates");
+    await opened().find("carlos-settings-updates");
+    const labels = [...document.querySelectorAll("carlos-settings-updates .settings-updates-action lc-button")].map((entry) => entry.textContent?.trim());
+    assert.deepEqual(labels, ["Install", "Check for updates"], "an update waiting still offers a fresh check");
   });
 
   it("installs from the notice, follows it, and shows Restart now", async () => {

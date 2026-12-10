@@ -958,6 +958,9 @@
   overflow-wrap: anywhere;
 }
 :where(carlos-settings-updates, carlos-settings-updates *).settings-updates-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 10px;
 }
 :where(carlos-settings-updates, carlos-settings-updates *).settings-updates-confirm {
