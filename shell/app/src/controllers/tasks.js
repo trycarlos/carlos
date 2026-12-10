@@ -94,7 +94,15 @@ class Tasks extends Controller {
 
   connected() {
     this.$own(windows.onBack("tasks", () => this.back()));
+    this.$own(windows.onHome("tasks", () => this.home()));
     return null;
+  }
+
+  home() {
+    this.sheet.value = null;
+    this.sheetError.value = "";
+    this.view.value = "today";
+    this.currentProject.value = null;
   }
 
   /**

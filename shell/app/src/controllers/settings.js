@@ -138,6 +138,7 @@ class Settings extends Controller {
 
   connected() {
     this.$own(windows.onBack("settings", () => this.back()));
+    this.$own(windows.onHome("settings", () => this.open()));
     this.$own(() => this.stopTimers());
     return null;
   }

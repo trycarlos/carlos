@@ -13,7 +13,7 @@ import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, ne
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { attachFrame, frameGo, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
-import { commitRoute, followRoute, hasAddress, wakeAddress } from "../attach/app-route.js";
+import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn, windowId } from "../lib/installed.js";
@@ -39,6 +39,7 @@ class AppSite extends View {
     if (appId === null) return null;
     this._appId = appId;
     this.$own(windows.onBack(id, () => this.back()));
+    this.$own(windows.onHome(id, () => { const record = this.record(); if (record !== null) homeWindow(this, record, record.kind === "light" ? this._origin ?? "" : record.entry); }));
     this.$own(() => host.forget(appId));
     const route = effect(() => {
       const win = windows.list.value.find((entry) => entry.id === id);
@@ -91,7 +92,6 @@ class AppSite extends View {
     });
     return true;
   }
-
   /** @param {Event} event */
   _newWindow(event) {
     const { url } = newWindowRequest(event);

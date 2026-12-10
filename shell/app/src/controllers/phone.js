@@ -53,6 +53,7 @@ class Phone extends Controller {
 
   connected() {
     this.$own(windows.onBack("phone", () => this.back()));
+    this.$own(windows.onHome("phone", () => this.home()));
     this.$own(backend().on("call", () => {
       void this.loadCalls();
     }));
@@ -63,6 +64,11 @@ class Phone extends Controller {
     void preferences.save({ callsSeenAt: Date.now() });
     void this.loadContacts();
     void this.loadCalls();
+  }
+
+  home() {
+    this.close();
+    this.show();
   }
 
   close() {

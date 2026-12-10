@@ -33,6 +33,8 @@ class Windows extends Controller {
   area = signal({ width: 1440, height: 900 });
   /** @type {Map<string, () => boolean>} */
   backs = new Map();
+  /** @type {Map<string, () => void>} */
+  homes = new Map();
   /** @type {((id: string, then: () => void) => void) | null} */
   departure = null;
 
@@ -126,6 +128,21 @@ class Windows extends Controller {
     return true;
   }
 
+  /**
+   * Opens an app from its icon: on a phone, an app already open starts again at its first page,
+   * through its home hook; a desktop brings its window forward as it is. A route names a place,
+   * so a deep link keeps the app where it was.
+   * @param {string} id
+   * @param {WindowEntry} [entry]
+   * @returns {boolean} whether there is such an app
+   */
+  launch(id, entry) {
+    const open = this.list.value.some((win) => win.id === id);
+    const routed = entry?.route !== undefined;
+    if (open && !routed && system.mode.value !== "desktop") this.homes.get(id)?.();
+    return this.open(id, entry);
+  }
+
   /** @param {string} id */
   focus(id) {
     if (!this.list.value.some((win) => win.id === id)) return;
@@ -161,6 +178,7 @@ class Windows extends Controller {
   close(id) {
     this.list.value = this.list.value.filter((win) => win.id !== id);
     this.backs.delete(id);
+    this.homes.delete(id);
     this.mru.value = this.mru.value.filter((entry) => entry !== id);
     if (this.focused.value === id) this.focused.value = this.topVisible();
   }
@@ -276,6 +294,20 @@ class Windows extends Controller {
     this.backs.set(id, fn);
     return () => {
       if (this.backs.get(id) === fn) this.backs.delete(id);
+    };
+  }
+
+  /**
+   * What the app returns to when it is opened from its icon on a phone: its first page. The app's
+   * view or controller sets it when it connects and the returned function clears it.
+   * @param {string} id
+   * @param {() => void} fn
+   * @returns {() => void}
+   */
+  onHome(id, fn) {
+    this.homes.set(id, fn);
+    return () => {
+      if (this.homes.get(id) === fn) this.homes.delete(id);
     };
   }
 

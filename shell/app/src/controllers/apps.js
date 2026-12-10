@@ -76,6 +76,19 @@ class Apps extends Controller {
   }
 
   /**
+   * Opens an app from its icon: a phone sends an already-open app back to its first page, a
+   * desktop keeps it where it is. Shell apps and installed apps both come through here.
+   * @param {string} id
+   * @returns {boolean} whether there is such an app
+   */
+  launch(id) {
+    const record = this.byId(id);
+    if (record === null) return windows.launch(id);
+    if (!servesApi(record)) return false;
+    return windows.launch(windowId(id), windowEntry(record, system.mode.value));
+  }
+
+  /**
    * Opens an installed app's window, or brings it to the front when it is open. A route opens a
    * framed bundle at that path inside its own origin.
    * @param {string} id

@@ -253,7 +253,7 @@ class Quick extends Controller {
 
   openSettings() {
     this.close();
-    windows.open("settings");
+    windows.launch("settings");
   }
 
   async power() {

@@ -61,6 +61,7 @@ class Messages extends Controller {
 
   connected() {
     this.$own(windows.onBack("messages", () => this.back()));
+    this.$own(windows.onHome("messages", () => this.home()));
     const applied = effect(() => {
       const open = windows.list.value.some((win) => win.id === "messages");
       const focused = open && windows.focused.value === "messages";
@@ -82,6 +83,11 @@ class Messages extends Controller {
   show() {
     this.startPolling();
     void this.refresh();
+  }
+
+  home() {
+    this.close();
+    this.show();
   }
 
   close() {

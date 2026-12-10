@@ -56,6 +56,55 @@ export const followRoute = (view, frame, origin, route) => {
 };
 
 /**
+ * Whether a frame can say it is at an address: its own window's location, when the frame is an
+ * iframe on the same origin. A controlled frame cannot be read this way.
+ * @param {FrameElement} frame
+ * @param {string} address
+ * @returns {boolean}
+ */
+const isAt = (frame, address) => {
+  const win = /** @type {Window | null} */ (/** @type {{ contentWindow?: Window | null }} */ (/** @type {unknown} */ (frame)).contentWindow ?? null);
+  if (win === null) return false;
+  try {
+    const at = new URL(address, win.location.href);
+    return win.location.pathname + win.location.search === at.pathname + at.search;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Sends a frame back to the root of its origin, keeping the window's route with it. A frame that
+ * can read its own address and is already at the root stays put; a controlled frame cannot say, so
+ * it is sent again.
+ * @param {object} view
+ * @param {FrameElement} frame
+ * @param {string} origin
+ * @param {string} id the window's id
+ */
+export const homeRoute = (view, frame, origin, id) => {
+  const address = addressOf(origin, null);
+  const atHome = isAt(frame, address);
+  sent.set(view, address);
+  windows.setRoute(id, null);
+  if (!atHome) frame.setAttribute("src", address);
+};
+
+/**
+ * Sends an installed app's window back to its first page. A frame that is not mounted, or a
+ * window that is asleep, keeps no route instead, so it wakes at the root.
+ * @param {{ querySelector: (selectors: string) => Element | null }} view
+ * @param {Installed} record
+ * @param {string} origin
+ */
+export const homeWindow = (view, record, origin) => {
+  const id = windowId(record.id);
+  const frame = /** @type {FrameElement | null} */ (view.querySelector("controlledframe, iframe"));
+  if (frame !== null && origin.length > 0) homeRoute(view, frame, origin, id);
+  else windows.setRoute(id, null);
+};
+
+/**
  * A frame's top-level load: keeps the window's route, none on another origin, and the address the
  * frame is at now, so the route effect does not send it back.
  * @param {object} view

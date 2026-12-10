@@ -49,7 +49,7 @@ class SearchView extends View {
     return html`<div class="search-apps">${entries.map((entry) => {
       const installed = entry.installed;
       if (installed !== undefined)
-        return html`<button type="button" class="search-cell" @click=${() => apps.open(installed.id)}>
+        return html`<button type="button" class="search-cell" @click=${() => void apps.launch(installed.id)}>
           <carlos-app-mark class="app-icon" .app=${installed}></carlos-app-mark><span>${entry.name}</span>
         </button>`;
       const app = entry.app === undefined ? null : appById(entry.app);

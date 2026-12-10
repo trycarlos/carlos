@@ -606,7 +606,8 @@ class HostApi extends Controller {
           throw new Error(reason);
         }
         // A home's music block shows the song that plays, so its tap opens Music at Now playing.
-        void apps.open(id, id === "music" ? "/now" : undefined);
+        if (id === "music") void apps.open(id, "/now");
+        else void apps.launch(id);
       } else {
         this._log(session, method, "no app " + id);
         throw new Error("carlOS has no app " + id);

@@ -68,7 +68,7 @@ class StartView extends View {
       const open = () => {
         start.showTiles();
         if (entry.app !== undefined) start.launch(entry.app);
-        else if (entry.installed !== undefined) void apps.open(entry.installed.id);
+        else if (entry.installed !== undefined) void apps.launch(entry.installed.id);
       };
       return html`${heading}<lc-list-row class="app" label=${entry.name} @select=${open}>
         ${this.mark(entry)}

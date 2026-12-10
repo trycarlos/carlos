@@ -35,6 +35,18 @@ class Games extends Controller {
     super("games");
   }
 
+  connected() {
+    this.$own(windows.onHome("games", () => this.home()));
+    return null;
+  }
+
+  home() {
+    this.place.value = "play";
+    this.query.value = "";
+    this.app.value = null;
+    this.preview.value = null;
+  }
+
   async enter() {
     if (store.catalogue.value === null) await store.enter();
   }
@@ -92,7 +104,7 @@ class Games extends Controller {
   play(app) {
     this.lastPlayed.value = app.id;
     this.preview.value = null;
-    if (apps.byId(app.id) !== null) void apps.open(app.id);
+    if (apps.byId(app.id) !== null) void apps.launch(app.id);
     else store.openSheet(app);
   }
 

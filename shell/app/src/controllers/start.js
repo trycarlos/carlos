@@ -85,8 +85,7 @@ class Start extends Controller {
 
   /** @param {string} id */
   launch(id) {
-    if (apps.byId(id) !== null) void apps.open(id);
-    else windows.open(id);
+    void apps.launch(id);
   }
 
   /** @param {string} url */

@@ -51,7 +51,7 @@ class Screenshot extends Controller {
       appName: "Photos",
       title: "Screenshot saved",
       text: name.length > 0 ? "Pictures · " + name : "In Pictures",
-      onOpen: () => void apps.open("photos"),
+      onOpen: () => void apps.launch("photos"),
     });
   }
 }

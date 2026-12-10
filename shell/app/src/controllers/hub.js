@@ -51,7 +51,7 @@ class Hub extends Controller {
     for (const entry of list) {
       const before = this._seen.get(entry.number) ?? 0;
       if (this._primed && entry.unread > before)
-        notifications.notify({ app: "messages", appName: "Messages", title: entry.number, text: entry.last, onOpen: () => windows.open("messages") });
+        notifications.notify({ app: "messages", appName: "Messages", title: entry.number, text: entry.last, onOpen: () => windows.launch("messages") });
       this._seen.set(entry.number, entry.unread);
     }
     this._primed = true;

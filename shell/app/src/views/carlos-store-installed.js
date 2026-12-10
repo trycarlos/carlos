@@ -19,11 +19,11 @@ class StoreInstalled extends View {
     const busy = store.isUpdating(entry.id);
     return html`<lc-list-row static class="store-rowitem" data-app-id=${entry.id} label=${entry.name} hint=${hint}
       style=${entry.source === "developer" ? "color:var(--color-warning)" : nothing} role="button" tabindex="0"
-      @click=${() => apps.open(entry.id)}
+      @click=${() => void apps.launch(entry.id)}
       @keydown=${(/** @type {KeyboardEvent} */ event) => {
         if (event.key !== "Enter") return;
         event.preventDefault();
-        apps.open(entry.id);
+        void apps.launch(entry.id);
       }}
       @contextmenu=${(/** @type {Event} */ event) => {
         event.preventDefault();

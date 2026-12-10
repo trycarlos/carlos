@@ -15,6 +15,7 @@ import { backend } from "../lib/backend/index.js";
 import { meetsNeeds, updateOf, updatesFor } from "../lib/store.js";
 import device from "./device.js";
 import system from "./system.js";
+import windows from "./windows.js";
 
 /** @import { App, Catalogue, InstallChoice, Installed } from "../../../contract.ts" */
 
@@ -96,7 +97,18 @@ class Store extends Controller {
         this.remove.value = null;
       },
     }));
+    this.$own(windows.onHome("store", () => this.home()));
     return null;
+  }
+
+  home() {
+    this.setPlace("discover");
+    this.sheet.value = null;
+    this.addSiteOpen.value = false;
+    this.addSiteText.value = "";
+    this.menu.value = null;
+    this.remove.value = null;
+    this.error.value = "";
   }
 
   async enter() {
@@ -373,7 +385,7 @@ class Store extends Controller {
   /** @param {string} id */
   openInstalled(id) {
     this.menu.value = null;
-    apps.open(id);
+    void apps.launch(id);
   }
 
   openAddSite() {
