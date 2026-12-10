@@ -173,17 +173,16 @@ class DesktopStartView extends StartBase {
       color: mark.color,
       ink: mark.ink,
       role: live === undefined ? "door" : "live",
-      image: mark.image.length > 0 ? mark.image : undefined,
-      glyph: mark.image.length === 0 && mark.glyph.length > 0 ? mark.glyph : undefined,
-      glyphText: mark.image.length === 0 && mark.glyph.length === 0 ? mark.text : undefined,
+      image: live === undefined && mark.image.length > 0 ? mark.image : undefined,
+      glyph: live === undefined && mark.image.length === 0 && mark.glyph.length > 0 ? mark.glyph : undefined,
+      glyphText: live === undefined && mark.image.length === 0 && mark.glyph.length === 0 ? mark.text : undefined,
       glyphFont: "600 40px 'Noto Sans', sans-serif",
       name: record.name,
       live: live === undefined ? undefined : [
-        ...(live.eyebrow !== undefined && live.eyebrow.length > 0 ? [{ text: live.eyebrow, dim: true }] : []),
-        ...(live.text.length > 0 ? [{ text: live.text, big: true }] : []),
+        ...(live.text.length > 0 ? [{ text: live.text, big: true, size: "17px" }] : []),
         ...(live.sub !== undefined && live.sub.length > 0 ? [{ text: live.sub, dim: true }] : []),
       ],
-      onClick: () => void apps.open(record.id),
+      onClick: () => desktop.launch(record.id),
     });
   }
 
@@ -200,7 +199,7 @@ class DesktopStartView extends StartBase {
   row(entry) {
     const open = () => {
       if (entry.app !== undefined) desktop.launch(entry.app);
-      else if (entry.installed !== undefined) void apps.open(entry.installed.id);
+      else if (entry.installed !== undefined) desktop.launch(entry.installed.id);
     };
     const app = entry.installed === undefined && entry.app !== undefined ? appById(entry.app) : null;
     const record = entry.installed ?? app;

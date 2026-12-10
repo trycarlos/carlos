@@ -49,10 +49,9 @@ class DoorTile extends View.props({
     this.setAttribute("aria-label", name);
     return html`
       <carlos-tile .role=${live === null ? "door" : "live"} name=${name} ?ink=${door.ink === true}>
-        <span slot="glyph">${door.image !== undefined ? html`<img src=${door.image} alt="" />` : door.glyph !== undefined ? html`<lc-icon name=${"os-" + door.glyph}></lc-icon>` : door.text !== undefined ? html`<span style="font:600 40px 'Noto Sans', sans-serif">${door.text}</span>` : html`<lc-icon name="os-apps"></lc-icon>`}</span>
+        ${live !== null ? nothing : html`<span slot="glyph">${door.image !== undefined ? html`<img src=${door.image} alt="" />` : door.glyph !== undefined ? html`<lc-icon name=${"os-" + door.glyph}></lc-icon>` : door.text !== undefined ? html`<span style="font:600 40px 'Noto Sans', sans-serif">${door.text}</span>` : html`<lc-icon name="os-apps"></lc-icon>`}</span>`}
         ${live === null ? nothing : html`
-          ${live.eyebrow !== undefined && live.eyebrow.length > 0 ? html`<span slot="live" class="line">${live.eyebrow}</span>` : nothing}
-          ${live.text.length > 0 ? html`<span slot="live" class="big">${live.text}</span>` : nothing}
+          ${live.text.length > 0 ? html`<span slot="live" class="big" style="font-size:18px">${live.text}</span>` : nothing}
           ${live.sub !== undefined && live.sub.length > 0 ? html`<span slot="live" class="line">${live.sub}</span>` : nothing}
         `}
       </carlos-tile>
