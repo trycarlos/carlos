@@ -234,8 +234,7 @@ class Root extends View {
       <carlos-face></carlos-face>
       <carlos-switcher></carlos-switcher>
       <carlos-desktop-switcher></carlos-desktop-switcher>
-      <carlos-permission-prompt></carlos-permission-prompt>
-      <carlos-password-prompt></carlos-password-prompt>
+      <carlos-prompts></carlos-prompts>
       <carlos-lock id="lock"></carlos-lock>
       <carlos-powersheet></carlos-powersheet>
       <carlos-volume-hud></carlos-volume-hud>
