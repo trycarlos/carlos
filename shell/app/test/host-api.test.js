@@ -260,7 +260,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(refusal({ name: "Notes", api: 3 }, "window.setTitle"), null);
     assert.equal(refusal({ name: "Notes", api: 2 }, "games.save"), "Notes must name api 3 to use games.save");
     assert.equal(refusal({ name: "Notes", api: 3 }, "games.save"), null);
-    assert.equal(LEVELS[3].released, null);
+    assert.equal(LEVELS[3].released, "0.4.1");
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
