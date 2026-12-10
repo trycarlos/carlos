@@ -191,7 +191,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   it is in front again, when the frame starts at the route kept from its top-level loads
   (`attach/app-route.js`). The backend's `memory` event puts the least recently used to sleep on
   "low", one at a time, and every one that may sleep on "critical", never the front; Settings ›
-  Developer's "Put apps to sleep at once" does it as each leaves the front. On a phone every window
+  Developer's "Put apps to sleep at once" does it as each leaves the front. The switcher asks the
+  backend's `memoryApps` for each open app's share (a short memory-infra trace maps Chromium's
+  processes to their sites, and /proc gives their PSS). On a phone every window
   is the whole screen and the bars
   follow what the app declares, never what is on the screen (`src/lib/bars.js`): a shell app runs
   edge to edge, its lists ending with the navigation bar's room (`--layout-navbar-clear`) and its

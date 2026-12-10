@@ -6,10 +6,10 @@
  * reaches the apps inside the cards. A tap on a card or a row goes to that app (it grows from its card
  * to the screen); a swipe up on a card, a swipe to the left on a row, or a close throws it away;
  * Close all closes every app; a tap on empty ground goes back to the latest; Home lets every card
- * fall and fade over Start. The foot says how much memory is in use.
+ * fall and fade over Start. The foot says how much memory is in use, and each row what its app holds.
  */
 import { animate, stagger } from "./motion.js";
-import { CARD, cardX, memoryUse, stripWidth } from "../lib/switcher.js";
+import { CARD, cardX, formatMemory, memoryOf, memoryUse, stripWidth } from "../lib/switcher.js";
 
 const BAR = 44;
 const SWIPE_CLOSE = 0.35;
@@ -20,7 +20,8 @@ const px = (value) => Math.round(value * 100) / 100 + "px";
 
 /**
  * @typedef {import("../lib/switcher.js").LiveLine} LiveLine
- * @typedef {{ id: string, window: HTMLElement, hit: HTMLElement, row: HTMLElement, x: number }} Card
+ * @typedef {import("../../../contract.ts").ProcessMemoryReading} ProcessMemoryReading
+ * @typedef {{ id: string, window: HTMLElement, hit: HTMLElement, row: HTMLElement, memory: HTMLElement, x: number }} Card
  * @typedef {{
  *   header: (open: number) => string,
  *   closeAll: string,
@@ -43,6 +44,7 @@ const px = (value) => Math.round(value * 100) / 100 + "px";
  *   appIconView?: (id: string) => { image: string, glyph: string, text: string, color: string, ink: boolean } | null,
  *   live?: (id: string) => LiveLine,
  *   memory?: () => Promise<{ level: string, availableMiB: number, totalMiB: number } | null>,
+ *   appMemory?: () => Promise<ProcessMemoryReading | null>,
  *   words?: SwitcherWords,
  *   focus: (id: string) => void,
  *   close: (id: string) => void,
@@ -78,6 +80,11 @@ export const attachSwitcher = (deps) => {
   let cards = [];
   /** @type {string | null} */
   let front = null;
+  /** @type {ProcessMemoryReading | null} */
+  let appMemory = null;
+  let memoryShort = false;
+  /** @type {ReturnType<typeof setInterval> | null} */
+  let memoryTimer = null;
 
   const hits = document.createElement("div");
   hits.className = "switcher-hits";
@@ -241,7 +248,10 @@ export const attachSwitcher = (deps) => {
       event.stopPropagation();
       throwAway(id);
     });
-    row.append(markFor(id, "row"), text, closeButton);
+    const memory = document.createElement("span");
+    memory.className = "switcher-row-memory";
+    memory.setAttribute("aria-hidden", "true");
+    row.append(markFor(id, "row"), text, memory, closeButton);
     row.addEventListener("keydown", (event) => {
       if (event.target === row && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
@@ -390,6 +400,50 @@ export const attachSwitcher = (deps) => {
     return box;
   };
 
+  /** Each row's figure: its site's processes, or the Browser's tabs; crimson when it is the largest and memory is short. */
+  const showMemory = () => {
+    let largest = 0;
+    /** @type {Map<string, number | null>} */
+    const values = new Map();
+    for (const card of cards) {
+      const pss = liveOf(card.id).kind === "asleep" ? null : memoryOf(appMemory, card.id);
+      values.set(card.id, pss);
+      if (pss !== null && pss > largest) largest = pss;
+    }
+    for (const card of cards) {
+      const pss = values.get(card.id) ?? null;
+      card.memory.textContent = formatMemory(pss);
+      card.memory.classList.toggle("short", memoryShort && pss !== null && pss === largest && largest > 0);
+    }
+  };
+
+  /** Ask for the open apps' memory and the machine's, then show what each row holds. */
+  const refreshAppMemory = async () => {
+    try {
+      const apps = deps.appMemory === undefined ? null : await deps.appMemory();
+      const machine = deps.memory === undefined ? null : await deps.memory();
+      if (!shown) return;
+      appMemory = apps ?? null;
+      memoryShort = machine !== null && typeof machine.level === "string" && machine.level !== "ok";
+      showMemory();
+    } catch {
+      // No reading this time; the next one, five seconds on, tries again.
+    }
+  };
+
+  const stopMemory = () => {
+    if (memoryTimer !== null) clearInterval(memoryTimer);
+    memoryTimer = null;
+  };
+
+  /** Ask once now, then every five seconds while the switcher stays open; never otherwise. */
+  const startMemory = () => {
+    stopMemory();
+    if (deps.appMemory === undefined) return;
+    void refreshAppMemory();
+    memoryTimer = setInterval(() => void refreshAppMemory(), 5000);
+  };
+
   const render = () => {
     const ids = deps.ordered().filter((id) => deps.frameOf(id) !== null);
     for (const card of cards) reveal(card, false);
@@ -424,7 +478,8 @@ export const attachSwitcher = (deps) => {
     track.style.width = px(stripWidth(ids.length, m));
     cards = ids.map((id, index) => {
       const window = /** @type {HTMLElement} */ (deps.frameOf(id));
-      const card = { id, window, hit: hitFor(id), row: rowFor(id), x: cardX(index, m) };
+      const row = rowFor(id);
+      const card = { id, window, hit: hitFor(id), row, memory: /** @type {HTMLElement} */ (row.querySelector(".switcher-row-memory")), x: cardX(index, m) };
       card.hit.style.left = px(card.x);
       reveal(card, true);
       window.style.transformOrigin = "0 0";
@@ -435,6 +490,7 @@ export const attachSwitcher = (deps) => {
       return card;
     });
     element.replaceChildren(top, room, list, foot());
+    showMemory();
   };
 
   const onScroll = () => {
@@ -452,6 +508,7 @@ export const attachSwitcher = (deps) => {
     document.body.classList.add("switching");
     strip.scrollLeft = 0;
     render();
+    startMemory();
     if (cards.length === 0) return;
     animate(element, [{ opacity: 0 }, { opacity: 1 }], { duration: "enter", easing: "ease" });
     let rising = 0;
@@ -466,6 +523,9 @@ export const attachSwitcher = (deps) => {
   };
 
   const tidy = () => {
+    stopMemory();
+    appMemory = null;
+    memoryShort = false;
     for (const card of cards) release(card);
     cards = [];
     track.replaceChildren();
@@ -483,6 +543,7 @@ export const attachSwitcher = (deps) => {
   const close = ({ to = null, home = false } = {}) => {
     if (!shown) return closing ?? Promise.resolve();
     shown = false;
+    stopMemory();
     const chosen = home ? null : cards.find((card) => card.id === to) ?? cards[0] ?? null;
     if (chosen !== null) deps.focus(chosen.id);
     const moves = [animate(element, [{ opacity: 1 }, { opacity: 0 }], { duration: "leave", easing: "ease-in" })];
@@ -574,6 +635,7 @@ export const attachSwitcher = (deps) => {
     close,
     isOpen: () => shown,
     dispose: () => {
+      stopMemory();
       strip.removeEventListener("scroll", onScroll);
       strip.removeEventListener("click", onClick);
       element.removeEventListener("click", onClick);

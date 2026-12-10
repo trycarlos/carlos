@@ -206,6 +206,8 @@ export interface Api {
   setUpdateChannel(channel: string): Updates;
   /** The machine's memory and its pressure now, as the page needs it to decide what to put to sleep. */
   memory(): MemoryEvent;
+  /** What each open app's site holds in memory now, and the shell's page and everything else; bytes. */
+  memoryApps(): ProcessMemoryReading;
   /** What the About page shows. */
   about(): About;
   /** Write a bug report (versions, the journal, the crash record) into Downloads; answers its file name. */
@@ -973,6 +975,28 @@ export interface MemoryEvent {
   some10: number;
   /** /proc/pressure/memory's full avg10, percent; 0 without the file. */
   full10: number;
+}
+
+/** One site's Chromium processes, and what they hold. */
+export interface AppMemory {
+  /** The site's origin, e.g. "http://notes.apps.localhost:8471". */
+  site: string;
+  /** The processes that serve the site. */
+  pids: number[];
+  /** Their proportional set size, in bytes. */
+  pss: number;
+}
+
+/** How much memory open apps hold now: each app's site, the shell's own page, and everything else. */
+export interface ProcessMemoryReading {
+  /** Milliseconds since the epoch. */
+  at: number;
+  /** Each app site with processes, summed by site. */
+  apps: AppMemory[];
+  /** The shell's own page (the isolated web app's origin), in bytes. */
+  shell: number;
+  /** The Browser's tabs and anything else, in bytes. */
+  other: number;
 }
 
 /** A terminal session's output, or its end, pushed to the page. */

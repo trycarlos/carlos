@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineService, method, type Service } from "../host/service.ts";
-import type { MemoryEvent } from "../contract.ts";
+import type { MemoryEvent, ProcessMemoryReading } from "../contract.ts";
 
 const KIB = 1024;
 const MIB = 1024 * 1024;
@@ -69,6 +69,8 @@ export interface MemoryWatchOptions {
   root?: string;
   /** How often to read; five seconds on the machine. */
   intervalMs?: number;
+  /** What each open app's site holds now, when the backend can read Chromium's processes. */
+  apps?: () => Promise<ProcessMemoryReading>;
   emit: (value: MemoryEvent) => void;
 }
 
@@ -79,6 +81,7 @@ const POLL_MS = 5000;
 export class MemoryWatch {
   private readonly root: string;
   private readonly intervalMs: number;
+  private readonly appsReader: (() => Promise<ProcessMemoryReading>) | null;
   private readonly emit: (value: MemoryEvent) => void;
   private last: MemoryEvent;
   private shown: MemoryEvent["level"] | null = null;
@@ -87,6 +90,7 @@ export class MemoryWatch {
   constructor(options: MemoryWatchOptions) {
     this.root = options.root ?? "/proc";
     this.intervalMs = options.intervalMs ?? POLL_MS;
+    this.appsReader = options.apps ?? null;
     this.emit = options.emit;
     this.last = readMemory(this.root);
   }
@@ -110,6 +114,12 @@ export class MemoryWatch {
     return this.last;
   }
 
+  /** What each open app's site holds now; empty when the backend cannot read Chromium's processes. */
+  apps(): Promise<ProcessMemoryReading> {
+    if (this.appsReader === null) return Promise.resolve({ at: Date.now(), apps: [], shell: 0, other: 0 });
+    return this.appsReader();
+  }
+
   /** Read again, sending it only when its level changed. */
   poll(): void {
     this.last = readMemory(this.root);
@@ -123,6 +133,6 @@ export class MemoryWatch {
 export const memoryService = (memory: MemoryWatch): Service =>
   defineService({
     name: "memory",
-    methods: [method("memory", [], () => memory.reading())],
+    methods: [method("memory", [], () => memory.reading()), method("memoryApps", [], () => memory.apps())],
     events: ["memory"],
   });

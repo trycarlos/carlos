@@ -1,0 +1,11 @@
+[
+  { "ph": "M", "pid": 100, "name": "process_name", "args": { "name": "Browser" } },
+  { "ph": "M", "pid": 200, "name": "process_name", "args": { "name": "Renderer" } },
+  { "ph": "M", "pid": 200, "name": "process_labels", "args": { "labels": "http://notes.apps.localhost:8471" } },
+  { "ph": "M", "pid": 201, "name": "process_labels", "args": { "labels": "https://en.wikipedia.org" } },
+  { "ph": "M", "pid": 202, "name": "process_labels", "args": { "labels": "isolated-app://abc123/" } },
+  { "ph": "M", "pid": 203, "name": "process_name", "args": { "name": "Renderer" } },
+  { "ph": "M", "pid": 203, "name": "process_labels", "args": { "labels": "http://files.apps.localhost:8471" } },
+  { "ph": "M", "pid": 203, "name": "thread_name", "args": { "name": "CrRendererMain" } },
+  { "ph": "v", "pid": 200, "name": "memory", "args": { "dumps": {} } }
+]

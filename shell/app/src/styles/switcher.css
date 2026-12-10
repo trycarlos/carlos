@@ -143,6 +143,17 @@
   height: 12px;
   flex: none;
 }
+:where(carlos-switcher, carlos-switcher *).switcher-row-memory {
+  min-width: 52px;
+  flex: none;
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  text-align: right;
+}
+/* The row that holds the most, while memory is short. */
+:where(carlos-switcher, carlos-switcher *).switcher-row-memory.short {
+  color: var(--color-crimson);
+}
 /* Something playing: a small square in lime. */
 :where(carlos-switcher, carlos-switcher *).switcher-row-dot {
   width: 7px;

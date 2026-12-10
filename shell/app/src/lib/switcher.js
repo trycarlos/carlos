@@ -65,3 +65,48 @@ export const memoryUse = (memory) => {
   const gb = (/** @type {number} */ mib) => (Math.round((mib / 1024) * 10) / 10).toFixed(1);
   return { used: gb(usedMiB), total: gb(memory.totalMiB), share: Math.min(1, usedMiB / memory.totalMiB) };
 };
+
+/**
+ * An app's memory, in megabytes with no decimal, or gigabytes with one when it is a gigabyte or
+ * more; "" when there is nothing to show.
+ * @param {number | null} bytes
+ * @returns {string}
+ */
+export const formatMemory = (bytes) => {
+  if (bytes === null || !(bytes > 0)) return "";
+  const mib = bytes / (1024 * 1024);
+  if (mib >= 1024) return (Math.round((mib / 1024) * 10) / 10).toFixed(1) + " GB";
+  return Math.round(mib) + " MB";
+};
+
+/**
+ * The app id a site serves: `<id>.apps.localhost` for an installed app, or `/apps/<id>/` in the
+ * demo's tab.
+ * @param {string} site
+ * @returns {string}
+ */
+export const appIdOfSite = (site) => {
+  try {
+    const url = new URL(site, "http://localhost/");
+    const suffix = ".apps.localhost";
+    if (url.hostname.endsWith(suffix)) return url.hostname.slice(0, -suffix.length);
+    const match = /^\/apps\/([^/]+)\//.exec(url.pathname);
+    return match?.[1] ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/**
+ * What an app holds in memory, in bytes: its site's processes, or the Browser's tabs and everything
+ * else; null when the backend cannot say.
+ * @param {import("../../../contract.ts").ProcessMemoryReading | null} reading
+ * @param {string} id
+ * @returns {number | null}
+ */
+export const memoryOf = (reading, id) => {
+  if (reading === null) return null;
+  if (id === "browser") return reading.other;
+  const found = reading.apps.find((entry) => appIdOfSite(entry.site) === id);
+  return found === undefined ? null : found.pss;
+};

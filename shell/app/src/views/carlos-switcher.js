@@ -76,6 +76,7 @@ class SwitcherView extends View {
         });
       },
       memory: () => switcher.memory(),
+      appMemory: () => switcher.appsMemory(),
       words: {
         header: (open) => t("shell.switcher.open", { count: open }),
         get closeAll() {

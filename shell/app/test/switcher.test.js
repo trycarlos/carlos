@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CARD, cardX, liveLine, memoryUse, stripWidth } from "../src/lib/switcher.js";
+import { appIdOfSite, CARD, cardX, formatMemory, liveLine, memoryOf, memoryUse, stripWidth } from "../src/lib/switcher.js";
 
 describe("the switcher's list", () => {
   it("says an app is asleep before anything else", () => {
@@ -30,5 +30,32 @@ describe("the switcher's list", () => {
   it("reads the memory in use from what is available, and nothing from a machine with no total", () => {
     assert.deepEqual(memoryUse({ availableMiB: 4096, totalMiB: 5734 }), { used: "1.6", total: "5.6", share: (5734 - 4096) / 5734 });
     assert.equal(memoryUse({ availableMiB: 100, totalMiB: 0 }), null);
+  });
+
+  it("writes an app's memory in megabytes, then in gigabytes", () => {
+    assert.equal(formatMemory(212 * 1024 * 1024), "212 MB");
+    assert.equal(formatMemory(1.25 * 1024 * 1024 * 1024), "1.3 GB");
+    assert.equal(formatMemory(0), "");
+    assert.equal(formatMemory(null), "");
+  });
+
+  it("finds an app's id in its site's origin, the phone's or the demo's", () => {
+    assert.equal(appIdOfSite("http://notes.apps.localhost:8471"), "notes");
+    assert.equal(appIdOfSite("https://my-notes.apps.localhost"), "my-notes");
+    assert.equal(appIdOfSite("/apps/files/"), "files");
+    assert.equal(appIdOfSite("https://en.wikipedia.org"), "");
+  });
+
+  it("gives an app its site's memory, and the Browser everything else", () => {
+    const reading = {
+      at: 1,
+      apps: [{ site: "http://notes.apps.localhost:8471", pids: [1], pss: 212 * 1024 * 1024 }],
+      shell: 0,
+      other: 410 * 1024 * 1024,
+    };
+    assert.equal(memoryOf(reading, "notes"), 212 * 1024 * 1024);
+    assert.equal(memoryOf(reading, "browser"), 410 * 1024 * 1024);
+    assert.equal(memoryOf(reading, "files"), null);
+    assert.equal(memoryOf(null, "notes"), null);
   });
 });

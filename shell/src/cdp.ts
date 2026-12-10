@@ -102,6 +102,19 @@ export class Cdp {
     else listeners.push(fn);
   }
 
+  /**
+   * Stop listening for one CDP event with the listener `on` registered.
+   * @param method
+   * @param fn
+   */
+  off(method: string, fn: EventListener): void {
+    const listeners = this.listeners.get(method);
+    if (listeners === undefined) return;
+    const at = listeners.indexOf(fn);
+    if (at >= 0) listeners.splice(at, 1);
+    if (listeners.length === 0) this.listeners.delete(method);
+  }
+
   /** @param chunk */
   receive(chunk: Uint8Array): void {
     this.buffer += this.decoder.decode(chunk, { stream: true });

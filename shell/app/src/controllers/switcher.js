@@ -2,7 +2,7 @@
  * @file The switcher controller.
  *
  * - `ordered`: the open apps, the one last in front first.
- * - `memory`: the machine's memory, for the switcher's foot.
+ * - `memory` and `appsMemory`: the machine's memory for the foot, and each open app's for its row.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { effect, signal } from "@lightstart/light/signals";
@@ -71,6 +71,14 @@ class Switcher extends Controller {
    */
   memory() {
     return backend().call.memory().then((value) => value, () => null);
+  }
+
+  /**
+   * What each open app's site holds in memory, for the switcher's rows; null when it can't say.
+   * @returns {Promise<import("../../../contract.ts").ProcessMemoryReading | null>}
+   */
+  appsMemory() {
+    return backend().call.memoryApps().then((value) => value, () => null);
   }
 
   /** @param {{ to?: string | null, home?: boolean }} [options] */

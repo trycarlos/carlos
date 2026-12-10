@@ -41,6 +41,7 @@ import { carlosActions } from "./src/actions.ts";
 import { DeviceState } from "./src/device.ts";
 import { gauge, watchPower } from "./src/power.ts";
 import { MemoryWatch } from "./src/memory.ts";
+import { ProcessMemory } from "./src/process-memory.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
 import { installJournal } from "./src/journal.ts";
@@ -174,8 +175,13 @@ const terminals = new Terminals({
   unixPath: "/run/carlos-devvm/sock/agent.sock",
   emit: (value) => route("terminal", "terminal", value),
 });
-// The machine's memory, watched so the page can put the least recently used hidden app to sleep.
-const memory = new MemoryWatch({ emit: (value) => route("memory", "memory", value) });
+// The machine's memory, watched so the page can put the least recently used hidden app to sleep;
+// Chromium's processes are mapped to their sites only when the switcher asks.
+const processMemory = new ProcessMemory({ cdp: () => app.cdp, shellOrigin: () => app.origin });
+const memory = new MemoryWatch({
+  apps: () => processMemory.read(),
+  emit: (value) => route("memory", "memory", value),
+});
 
 host = new ServiceHost(
   composeServices({

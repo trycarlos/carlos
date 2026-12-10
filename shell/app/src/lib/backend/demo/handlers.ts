@@ -1039,6 +1039,25 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       updatedAt: at,
     });
   }
+  // Each open app's renderer, as the phone maps them: fixed, plausible sizes for the demo's sites.
+  const APP_MEMORY_MIB = [212, 190, 150, 120, 95, 230, 80, 170];
+  const DEMO_MEMORY_EXTRA: [string, number][] = [
+    ["messages", 190],
+    ["tasks", 120],
+    ["settings", 110],
+    ["phone", 85],
+  ];
+  app.handle("memoryApps", () => {
+    const sizes = new Map<string, number>();
+    installed.forEach((entry, index) => sizes.set(entry.id, APP_MEMORY_MIB[index % APP_MEMORY_MIB.length] ?? 100));
+    for (const [id, mib] of DEMO_MEMORY_EXTRA) if (!sizes.has(id)) sizes.set(id, mib);
+    return Promise.resolve({
+      at: now(),
+      apps: [...sizes].map(([id, mib], index) => ({ site: "/apps/" + id + "/", pids: [7000 + index], pss: mib * 1024 * 1024 })),
+      shell: 156 * 1024 * 1024,
+      other: 410 * 1024 * 1024,
+    });
+  });
   const storeCatalogue = (): Catalogue => ({
     base: catalogueFile.base,
     apps: catalogueFile.apps.map(cloneApp),

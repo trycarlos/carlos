@@ -1,0 +1,24 @@
+55d0c1e2a000-55d0c1e6a000 r-xp 00000000 08:01 1234                       /usr/lib/chromium/chromium
+Size:               2048 kB
+KernelPageSize:        4 kB
+MMUPageSize:           4 kB
+Rss:                1024 kB
+Pss:                 768 kB
+Pss_Anon:            512 kB
+Pss_File:            256 kB
+Pss_Shmem:             0 kB
+Shared_Clean:        256 kB
+Shared_Dirty:          0 kB
+Private_Clean:       512 kB
+Private_Dirty:       256 kB
+Referenced:         1024 kB
+Anonymous:           768 kB
+LazyFree:              0 kB
+AnonHugePages:         0 kB
+ShmemPmdMapped:        0 kB
+FilePmdMapped:         0 kB
+Shared_Hugetlb:        0 kB
+Private_Hugetlb:       0 kB
+Swap:                  0 kB
+SwapPss:               0 kB
+Locked:                0 kB
