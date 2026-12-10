@@ -1,0 +1,202 @@
+/*
+ * Cards: the `games-card` tag, its face and back, and the table's empty slot. A theme is the set of
+ * custom properties declared on the card host, read with `[data-theme]` for another set, and a back
+ * pattern; the `carlos` theme is the default below.
+ */
+:where(:root) {
+  --games-card-face: #fbf8f1;
+  --games-card-ink: #1b1b1f;
+  --games-card-red: #c8102e;
+  --games-card-back: #0e4d30;
+  --games-card-back-lift: #17623f;
+  --games-card-line: rgb(0 0 0 / 0.14);
+  --games-card-shadow: 0 1px 3px rgb(0 0 0 / 0.24);
+  --games-card-lattice: rgb(255 255 255 / 0.16);
+  --games-card-inset: rgb(255 255 255 / 0.34);
+  --games-card-slot-line: rgb(255 255 255 / 0.18);
+  --games-card-slot-glyph: rgb(255 255 255 / 0.2);
+  --games-card-radius: 4px;
+}
+
+:where(games-card) {
+  --games-card-width: var(--card-w, 80px);
+  --games-card-height: var(--card-h, 112px);
+  display: block;
+  position: relative;
+  width: var(--games-card-width);
+  height: var(--games-card-height);
+  color: var(--games-card-ink);
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 120ms ease-out;
+}
+
+:where(games-card):not([down]):hover {
+  transform: translateY(-2px);
+}
+
+@media (hover: none), (pointer: coarse) {
+  :where(games-card):not([down]):hover {
+    transform: none;
+  }
+}
+
+:where(games-card) .games-card-face,
+:where(games-card) .games-card-back {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border: 1px solid var(--games-card-line);
+  border-radius: var(--games-card-radius);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+:where(games-card) .games-card-face {
+  background: var(--games-card-face);
+  box-shadow: var(--games-card-shadow);
+}
+
+:where(games-card) .games-card-face.red {
+  color: var(--games-card-red);
+}
+
+:where(games-card) .games-card-corner {
+  position: absolute;
+  top: 4%;
+  left: 7%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--games-card-height) * 0.17);
+  font-weight: 600;
+  line-height: 0.9;
+  z-index: 2;
+}
+
+:where(games-card) .games-card-corner b {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+:where(games-card) .games-card-corner i {
+  font-style: normal;
+  font-size: calc(var(--games-card-height) * 0.13);
+  line-height: 1;
+  margin-top: 0.1em;
+}
+
+:where(games-card) .games-card-corner.turn {
+  top: auto;
+  left: auto;
+  right: 7%;
+  bottom: 4%;
+  transform: rotate(180deg);
+}
+
+:where(games-card) .games-card-pips {
+  position: absolute;
+  inset: 0;
+}
+
+:where(games-card) .games-card-pips i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-style: normal;
+  font-size: calc(var(--games-card-height) * 0.135);
+  line-height: 1;
+}
+
+:where(games-card) .games-card-pips i.flip {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
+:where(games-card) .games-card-ace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--games-card-height) * 0.46);
+  line-height: 1;
+}
+
+:where(games-card) .games-card-court {
+  position: absolute;
+  inset: 13% 27%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6% 0;
+  border: calc(var(--games-card-height) * 0.014) solid currentColor;
+  border-radius: calc(var(--games-card-radius) * 0.6);
+  box-sizing: border-box;
+  opacity: 0.92;
+}
+
+:where(games-card) .games-card-court b {
+  font-size: calc(var(--games-card-height) * 0.3);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+:where(games-card) .games-card-court i {
+  font-style: normal;
+  font-size: calc(var(--games-card-height) * 0.1);
+  line-height: 1;
+  opacity: 0.85;
+}
+
+:where(games-card) .games-card-court i.turn {
+  transform: rotate(180deg);
+}
+
+:where(games-card) .games-card-back {
+  background-color: var(--games-card-back);
+  background-image:
+    repeating-linear-gradient(45deg, var(--games-card-lattice) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, var(--games-card-lattice) 0 1px, transparent 1px 7px);
+  box-shadow: var(--games-card-shadow);
+}
+
+:where(games-card) .games-card-back::after {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border: 1px solid var(--games-card-inset);
+  border-radius: calc(var(--games-card-radius) * 0.5);
+}
+
+:where(.games-slot) {
+  border: 1px dashed var(--games-card-slot-line);
+  border-radius: var(--games-card-radius);
+  color: var(--games-card-slot-glyph);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--card-h, 112px) * 0.32);
+  line-height: 1;
+}
+
+:where(games-cascade) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+:where(games-cascade) .games-cascade-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(games-card) {
+    transition: none;
+  }
+}

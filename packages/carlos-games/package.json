@@ -1,0 +1,24 @@
+{
+  "name": "@carlos/games",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What carlOS's games share: a seeded random source, the replay engine, saves, statistics, the clock, sizing and input helpers, the game chrome, cards and a grid.",
+  "exports": {
+    ".": "./index.js",
+    "./cards": "./cards/index.js",
+    "./grid": "./grid/index.js",
+    "./chrome.css": "./chrome/chrome.css",
+    "./cards.css": "./cards/cards.css",
+    "./*": "./*"
+  },
+  "light": {
+    "tags": "tags.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@lightstart/light": "link:../../../light/packages/light"
+  }
+}

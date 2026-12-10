@@ -1,0 +1,86 @@
+{
+  "games-bar": {
+    "module": "chrome/bar.js",
+    "style": "chrome/chrome.css",
+    "extends": null,
+    "uses": ["lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "A game's slim bar: the name and a big stat, the clock and the New game, Undo and Menu buttons",
+      "parts": [],
+      "slots": []
+    }
+  },
+  "games-menu": {
+    "module": "chrome/menu.js",
+    "style": null,
+    "extends": null,
+    "uses": ["lc-icon"],
+    "loads": [],
+    "doc": {
+      "description": "An anchored flyout list with check marks for a game's settings",
+      "parts": [],
+      "slots": []
+    }
+  },
+  "games-stats": {
+    "module": "chrome/stats.js",
+    "style": null,
+    "extends": null,
+    "uses": [],
+    "loads": [],
+    "doc": {
+      "description": "A game's statistics dialog",
+      "parts": [],
+      "slots": []
+    }
+  },
+  "games-win": {
+    "module": "chrome/win.js",
+    "style": null,
+    "extends": null,
+    "uses": [],
+    "loads": [],
+    "doc": {
+      "description": "A game's win or game-over panel over a scrim",
+      "parts": [],
+      "slots": []
+    }
+  },
+  "games-help": {
+    "module": "chrome/help.js",
+    "style": null,
+    "extends": null,
+    "uses": [],
+    "loads": [],
+    "doc": {
+      "description": "A game's How to play dialog",
+      "parts": [],
+      "slots": []
+    }
+  },
+  "games-card": {
+    "module": "cards/card.js",
+    "style": "cards/cards.css",
+    "extends": null,
+    "uses": [],
+    "loads": [],
+    "doc": {
+      "description": "One playing card, face or back, at the width the table gives it",
+      "parts": [],
+      "slots": []
+    }
+  },
+  "games-cascade": {
+    "module": "cards/cascade-view.js",
+    "style": "cards/cards.css",
+    "extends": null,
+    "uses": [],
+    "loads": [],
+    "doc": {
+      "description": "The win cascade on a canvas over the table",
+      "parts": [],
+      "slots": []
+    }
+  }
+}
