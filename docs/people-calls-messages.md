@@ -1,6 +1,6 @@
 # People, calls and messages
 
-**Status: decided, not built (2026-12-11).** Nothing here is built. What carlOS's Phone, People and
+**Status: decided, being built (2026-12-11).** What carlOS's Phone, People and
 Messages should be, as one system that the three apps, other apps, the network and Carlos all use.
 
 ## What exists
@@ -126,15 +126,110 @@ system's
 (the shell). The three apps move out of the shell's page as apps of their own on this API (as
 Files and Music did), so another app can stand in for one, as on Android.
 
-## The order of the work
+## The design in detail
 
-1. **The call with sound** on the Xiaomi (ROADMAP's spike), and the earpiece/speaker route; without
-   it Phone is a log.
-2. **The model**: people with handles in E.164, records and links, the Me card; messages pushed; the
-   holes above fixed (the log event, names in notices, the lock's missed calls, people in search).
-3. **People as an app**, with its design; Phone and Messages redrawn on the model.
-4. **The API**: pickers, dial, compose, links; then contacts read and write.
-5. **Providers**: WhatsApp through its adapter as the first beyond the modem; then SIP or Matrix.
+### The data (backend models, `packages/carlos-models`)
+
+- **`person`**: `{ id, name, sortName, picture, favorite, birthday, notes, me, createdAt, updatedAt }`;
+  `me` marks the owner's card. The person is what the apps show; its handles and records hang off it.
+- **`record`**: one source's card as it came: `{ id, source, sourceId, person, name, handles: [{ kind,
+  value, label }], emails, picture, birthday, notes, etag, updatedAt }`. `source` is `phone` (made here),
+  `vcf`, `sim`, `carddav:<account>` or `app:<id>`. The phone's own source is written by People; the
+  others only by their sync. A record never loses data to a link.
+- **`link`**: which records make a person, by a shared handle (the same `tel:` in E.164) or by hand;
+  an unlink is a row too (`kind: "apart"`), so the next sync does not join them again.
+- **Handles**: `tel:+<E.164>`, `mailto:`, `sip:`, `matrix:`, `app:<id>:<value>`. Numbers are kept as
+  written and as E.164, normalised with the person's region (Settings › Region) by a small table of
+  country codes and trunk prefixes in `packages/carlos-models` (no library); a number that cannot be
+  normalised keeps its digits, and matching falls back to the last eight.
+- **`call`** (the log): `{ id, provider, handle, person, direction, missed, at, seconds }`.
+- **`conversation`**: `{ id, provider, handle, person, last, at, unread, draft }`; **`message`**:
+  `{ id, conversation, provider, mine, text, at, state: sending|sent|delivered|failed|received, read,
+  parts }`.
+- **The old rows** (`contact`, the log, SMS conversations by number) migrate once at start into the
+  new models, the old files kept as `.bak`, as the contacts' first migration did.
+
+### The services (`shell/src`)
+
+- **`people.ts`**: the records, links and persons; sources as modules with `pull()` (and `push()` for
+  two-way): `phone`, `vcf` (import and export, vCard 3.0/4.0 with emails, photos, birthdays, notes),
+  `sim` (through ModemManager if the modem exposes its phonebook, else not offered), `carddav`
+  (PROPFIND/REPORT sync of address books, its password in carlOS's password store). Lookup by handle
+  for every other service (who is calling, who wrote).
+- **`calls.ts`**, the broker: providers implement `{ id, dial(handle), answer(id), hangup(id),
+  hold(id), dtmf(id, digits), onState(fn) }`; the modem is the first. The broker owns the one call
+  (then waiting and hold), the ringtone and vibration, the **audio route** (earpiece, speaker, headset
+  and Bluetooth through WirePlumber's profiles, the q6voice path on the Xiaomi), proximity, the log,
+  and the events (`call`, `callLog`, declared).
+- **`messages.ts`**: providers implement `{ id, send(handle, text, parts), onMessage(fn),
+  onState(fn) }`; SMS is the first, **pushed** from ModemManager's signals (as calls are), the 30 s
+  poll kept only as a safety net. Conversations per provider; events `message`, `conversation`.
+- **App providers** (WhatsApp first): an app with `calls:provide` or `messages:provide` reports
+  through the carlOS API, and the broker treats it as one more provider.
+
+### The system's surfaces (the shell)
+
+- **The call screen**, as today, for every provider, with the route (earpiece, speaker, headset),
+  hold, and a second call's waiting.
+- **The picker** (`people.pick`): a sheet over the asking app, search and the list, the fields asked
+  for named ("Notes wants a phone number").
+- **The composer** (`messages.compose`, `sms:` links): a sheet with the recipient, the provider when
+  there is a choice, the text, Send.
+- **The dialer confirm** (`calls.dial`, `tel:` links): the number and the person, Call.
+- **Notices and the lock**: a message notice names the person; missed calls on the lock; search finds
+  people.
+
+### The three apps (`apps/people`, `apps/phone`, `apps/messages`)
+
+System apps like Files and Music, on the carlOS API's new level, reading the person's data as live
+rows with their system grants (`people:all`, `calls:all`, `messages:all`, privileged, for system apps
+only, as `files:all` is).
+
+- **People**: pivots all, favourites, recent (phone) or a nav pane (desktop); the jump list; a
+  person's page: picture and name, every handle with its action (call by the modem or a provider, text,
+  mail), the history (calls and messages across providers), link and unlink, edit, share as vCard,
+  favourite; the Me card; accounts (CardDAV, the SIM, imports) in its settings.
+- **Phone**: favourites, recents (every provider, grouped by person), the keypad with matches, a
+  call's details.
+- **Messages**: conversations (every provider, marked), a conversation with its bubbles, states and
+  a draft kept, the composer with the picker, new message.
+
+Designed first, as boards beside the existing mobile ones (`design/mobile`), phone and desktop, in
+carlOS's Metro: People's hub, a person, edit, Phone's recents and keypad, a conversation, the
+picker and the composer sheets, the call screen's route and waiting.
+
+### The carlOS API's level 4
+
+The table above, with: `people.pick`, `calls.dial`, `messages.compose` (no permission, the person
+acts); `people` rows (`people:read`), `people.save` (`people:write`, the app's own source);
+`calls.report`, `calls.on` (`calls:provide`); `messages.deliver`, `messages.onSend` (`messages:provide`);
+`people:all`, `calls:all`, `messages:all` for system apps. `tel:`, `sms:`, `mailto:` from the Browser
+and from apps open the dialer confirm, the composer, or the mail app.
+
+## The plan
+
+Each phase ends tested, committed and tried in the browser's demo; the phone where only the phone
+can tell.
+
+1. **People's model and services**: the new models, E.164, the migration, sources (phone, vCard 3/4
+   in and out, CardDAV, the SIM), lookup by handle; the demo backend's people. *Verified*: unit tests
+   on the normaliser, the migration from today's rows, vCard round trips, a CardDAV sync against a
+   local test server, the SIM read on the phone.
+2. **Calls and messages as brokers**: providers' interfaces, the modem as the first of each, SMS
+   pushed, the call log event, the audio route, names in notices, missed calls on the lock, people in
+   search. *Verified*: unit tests with fakes; SMS and a call on the phone.
+3. **The design boards** for the three apps and the system's sheets.
+4. **The carlOS API's level 4** and the system's sheets (picker, composer, dialer confirm), `tel:`,
+   `sms:` and `mailto:` links. *Verified*: browser tests per method, the reference regenerated.
+5. **People, Phone and Messages as apps** on level 4, the shell's views of them gone, the call screen
+   kept. *Verified*: each app's tests, `apps/check --sizes --sleep`, the demo, the phone.
+6. **WhatsApp as a messages provider** through its adapter: reading chats and messages, sending after
+   the person confirms, the checks that say when it no longer understands the page. *Verified*: tests
+   on saved pages of WhatsApp Web; live with the person's own account.
+7. **Calls with sound** on the Xiaomi (the spike: a call placed and taken, the q6voice route, the
+   earpiece and the speaker), with the person and a second phone.
+
+Calls between carlOS phones stay designed for, not built.
 
 ## Decided
 
