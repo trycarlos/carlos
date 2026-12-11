@@ -2,7 +2,7 @@
  * @file Where the app's stores connect. Inside carlOS the shell serves the `person`, `record` and
  * `link` rows over the host API's channel (`connectHost`). A tab opened on its own has the host
  * API's stand-in, which serves no store frames, so the app keeps its rows in the generated worker's
- * memory stores instead; `src/seed.dev.js` fills them with demo people.
+ * memory stores instead; `src/seed.js` fills them with demo people.
  */
 import { connectHost } from "@carlos/host/stores";
 

@@ -5,6 +5,8 @@ export default {
     search: "Buscar pessoas",
     jump: "Ir para a letra",
     jumpTo: "Ir para {letter}",
+    jumpTitle: "lista de letras",
+    jumpNone: "Ainda não há pessoas.",
     empty: "Nenhuma pessoa ainda. Crie uma ou importe um .vcf nas Configurações.",
     emptySearch: "Nenhuma pessoa corresponde à busca.",
     filter: {

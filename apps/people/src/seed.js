@@ -1,17 +1,19 @@
 /**
- * @file Demo people for `light serve` and the tests. `light build` leaves this file out, so carlOS
- * always reads the shell's own `person`, `record` and `link` rows.
+ * @file Demo people for a tab opened on its own. The build seeds the generated worker's memory
+ * stores with these, so `light serve` and the production copy show the demo people. Inside carlOS
+ * the app reads the shell's own `person`, `record` and `link` rows instead, and this file is not
+ * used.
  */
 
 const now = Date.UTC(2026, 11, 8, 10, 0, 0);
 
 /** @type {import("../src/lib/people.js").Person[]} */
 const people = [
-  { id: "p-jane", name: "Jane Doe", sortName: "Doe Jane", picture: "", favorite: true, birthday: "1990-03-14", notes: "Prefers WhatsApp.", me: true, createdAt: now, updatedAt: now },
-  { id: "p-bruno", name: "Bruno Lima", sortName: "Lima Bruno", picture: "", favorite: false, birthday: "", notes: "", me: false, createdAt: now, updatedAt: now },
-  { id: "p-camila", name: "Camila Rocha", sortName: "Rocha Camila", picture: "", favorite: true, birthday: "", notes: "", me: false, createdAt: now, updatedAt: now },
+  { id: "p-jane", name: "Jane Doe", sortName: "Jane Doe", picture: "", favorite: true, birthday: "1990-03-14", notes: "Prefers WhatsApp.", me: true, createdAt: now, updatedAt: now },
+  { id: "p-bruno", name: "Bruno Lima", sortName: "Bruno Lima", picture: "", favorite: false, birthday: "", notes: "", me: false, createdAt: now, updatedAt: now },
+  { id: "p-camila", name: "Camila Rocha", sortName: "Camila Rocha", picture: "", favorite: true, birthday: "", notes: "", me: false, createdAt: now, updatedAt: now },
   { id: "p-dentist", name: "Dentist", sortName: "Dentist", picture: "", favorite: false, birthday: "", notes: "", me: false, createdAt: now, updatedAt: now },
-  { id: "p-ana", name: "Ana Souza", sortName: "Souza Ana", picture: "", favorite: false, birthday: "1988-07-02", notes: "Allergic to shellfish.", me: false, createdAt: now, updatedAt: now },
+  { id: "p-ana", name: "Ana Souza", sortName: "Ana Souza", picture: "", favorite: false, birthday: "1988-07-02", notes: "Allergic to shellfish.", me: false, createdAt: now, updatedAt: now },
 ];
 
 /** @type {import("../src/lib/people.js").RecordRow[]} */

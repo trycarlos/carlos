@@ -1,7 +1,7 @@
 # People
 
 People is carlOS's contacts as a framed system app: the hub with all and favourites, Me first and
-the rest grouped by letter, a letter jump list and search; a person's page with Call, Text and Mail;
+the rest grouped by letter under tappable letter tiles that open a jump list, and search; a person's page with Call, Text and Mail;
 new and edit; the records a person is made of, with Link and Unlink; and Settings' import and
 export. It is a Light app of kind `light`, `system: true`, `api: 4`, asking for `people:all`.
 
@@ -14,13 +14,14 @@ The shell keeps the rows. Inside carlOS the app reads `person`, `record` and `li
 (`@carlos/host/stores`), so a change the backend makes appears at once; every write goes through
 the level 4 `people.*` calls (`create`, `update`, `remove`, `favorite`, `setMe`, `link`, `unlink`,
 `import`, `export`). In a plain tab the generated worker's memory stores hold the demo rows from
-`src/seed.dev.js`, which `light serve` and the tests load and `light build` leaves out.
+`src/seed.js`, which the build loads into the worker in a tab; inside carlOS the app reads only the shell's rows.
 
 ## Routes
 
 | Route | Screen |
 |---|---|
-| `/` | The hub: pivots, search, jump list, Me, groups by letter |
+| `/` | The hub: pivots, search, Me, groups by letter |
+| `/jump` | The jump list: every letter as a square, the empty ones dimmed |
 | `/person/:id` | A person: picture or initial, numbers with Call and Text, mail, birthday, notes |
 | `/person/:id/edit` | Edit that person |
 | `/new` | A new person |
@@ -37,11 +38,12 @@ the level 4 `people.*` calls (`create`, `update`, `remove`, `favorite`, `setMe`,
 | `src/lib/people.js` | Letters, groups, search, contacts, the edit card, routes and vCards |
 | `src/models/` | The `person`, `record` and `link` models from `@carlos/models` |
 | `src/views/people-hub.js` | The hub |
+| `src/views/people-jump.js` | The jump list of letter squares |
 | `src/views/people-person.js` | A person |
 | `src/views/people-edit.js` | New and edit |
 | `src/views/people-sources.js` | Linked records, Link and Unlink |
 | `src/views/people-settings.js` | Accounts, import, export and the SIM note |
-| `src/seed.dev.js` | The demo people a tab shows |
+| `src/seed.js` | The demo people a tab shows |
 | `src/locales/en.js`, `src/locales/pt.js` | The app's words |
 
 ## Build and check

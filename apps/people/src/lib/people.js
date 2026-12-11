@@ -99,6 +99,35 @@ export const contactsOf = (id, records) => {
 export const numberIn = (value) => value.replace(/^tel:/i, "").trim();
 
 /**
+ * A number written the way a person reads it: `+55 21 5550-0164`, a national number as
+ * `21 5550-0164`, and anything else grouped in threes from the right.
+ * @param {string} value
+ * @returns {string}
+ */
+export const formatNumber = (value) => {
+  const raw = String(value ?? "").trim();
+  const digits = raw.replace(/[^0-9]/g, "");
+  if (digits.length === 0) return raw;
+  const plus = raw.startsWith("+");
+  if (plus && digits.startsWith("55")) {
+    const national = digits.slice(2);
+    if (national.length === 10) return "+55 " + national.slice(0, 2) + " " + national.slice(2, 6) + "-" + national.slice(6);
+    if (national.length === 11) return "+55 " + national.slice(0, 2) + " " + national.slice(2, 7) + "-" + national.slice(7);
+  }
+  if (!plus && digits.length === 10) return digits.slice(0, 2) + " " + digits.slice(2, 6) + "-" + digits.slice(6);
+  if (!plus && digits.length === 11) return digits.slice(0, 2) + " " + digits.slice(2, 7) + "-" + digits.slice(7);
+  if (digits.length <= 7) return raw;
+  const groups = [];
+  let rest = digits;
+  while (rest.length > 3) {
+    groups.unshift(rest.slice(-3));
+    rest = rest.slice(0, -3);
+  }
+  groups.unshift(rest);
+  return (plus ? "+" : "") + groups.join(" ");
+};
+
+/**
  * The one line under a name: its first number, else its first mail address, else "".
  * @param {string} id
  * @param {RecordRow[]} records
@@ -107,7 +136,7 @@ export const numberIn = (value) => value.replace(/^tel:/i, "").trim();
 export const summaryOf = (id, records) => {
   const contacts = contactsOf(id, records);
   const tel = contacts.handles[0];
-  if (tel !== undefined) return tel.label ? tel.label + " · " + numberIn(tel.value) : numberIn(tel.value);
+  if (tel !== undefined) return tel.label ? tel.label + " · " + formatNumber(numberIn(tel.value)) : formatNumber(numberIn(tel.value));
   const email = contacts.emails[0];
   return email === undefined ? "" : email.value;
 };

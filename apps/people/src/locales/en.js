@@ -5,6 +5,8 @@ export default {
     search: "Search people",
     jump: "Jump to letter",
     jumpTo: "Jump to {letter}",
+    jumpTitle: "jump list",
+    jumpNone: "No people yet.",
     empty: "No people yet. Make one, or import a .vcf in Settings.",
     emptySearch: "No people match that search.",
     filter: {

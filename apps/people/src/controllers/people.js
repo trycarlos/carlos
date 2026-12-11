@@ -41,6 +41,8 @@ class People extends Controller {
   query = signal("");
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   notice = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  jump = signal("");
   ready = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<number>} */
   width = signal(env.width);
@@ -96,6 +98,23 @@ class People extends Controller {
   /** @param {string} value */
   setQuery(value) {
     this.query.value = value;
+  }
+
+  /**
+   * Ask the hub to open at a letter: clear the pivot and search first so its group is there.
+   * @param {string} letter
+   */
+  jumpTo(letter) {
+    this.filter.value = "all";
+    this.query.value = "";
+    this.jump.value = letter;
+  }
+
+  /** The letter the hub should scroll to, clearing it so it is taken once. @returns {string} */
+  takeJump() {
+    const letter = this.jump.value;
+    this.jump.value = "";
+    return letter;
   }
 
   /** @param {string} value */

@@ -129,7 +129,7 @@ class PeopleEdit extends View.props({
     if (this.editing && person === null)
       return html`<div class="pl-app"><header class="pl-head"><div class="pl-eyebrow">${t("people.eyebrow")}</div></header>
         <div class="pl-scroll"><lc-empty-state description=${t("people.person.missing")}></lc-empty-state></div>
-        <carlos-command-bar variant=${people.compact.value ? "band" : "bar"} .items=${[{ id: "cancel", icon: "x", short: t("people.command.cancel"), long: t("people.command.cancel") }]}
+        <carlos-command-bar .items=${[{ id: "cancel", icon: "x", short: t("people.command.cancel"), long: t("people.command.cancel") }]}
           @command=${() => this._cancel()}></carlos-command-bar></div>`;
     return html`<div class="pl-app">
       <header class="pl-head pl-person-head">
@@ -150,7 +150,7 @@ class PeopleEdit extends View.props({
         <lc-textarea id="pe-notes" rows="4" .value=${this.notes.value} @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => { this.notes.value = event.detail.value; }}></lc-textarea>
         ${this.problem.value.length > 0 ? html`<div class="pe-problem">${this.problem.value}</div>` : nothing}
       </div>
-      <carlos-command-bar variant=${people.compact.value ? "band" : "bar"} .items=${this.commandItems()}
+      <carlos-command-bar .items=${this.commandItems()}
         @command=${(/** @type {CustomEvent<CommandEvent>} */ event) => this._command(event.detail)}></carlos-command-bar>
     </div>`;
   }

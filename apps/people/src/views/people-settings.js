@@ -48,14 +48,14 @@ class PeopleSettings extends View {
         <div class="pl-subtitle">${t("people.settings.subtitle")}</div>
       </header>
       <div class="pl-scroll">
-        <div class="pl-letter">${t("people.settings.accounts")}</div>
+        <div class="pl-section">${t("people.settings.accounts")}</div>
         ${accounts.map((source) => key(source, html`<lc-list-row static label=${sourceLabel(source)} hint=${t("people.settings.accountHint", { count: people.records.value.filter((record) => record.source === source).length })}>
           <lc-icon slot="leading" name="globe" size="18"></lc-icon>
         </lc-list-row>`))}
         <lc-list-row disabled label=${t("people.settings.addAccount")} hint=${t("people.settings.addAccountHint")}>
           <lc-icon slot="leading" name="plus" size="18"></lc-icon>
         </lc-list-row>
-        <div class="pl-letter">${t("people.settings.files")}</div>
+        <div class="pl-section">${t("people.settings.files")}</div>
         <div class="pl-form-block">
           <label class="pe-label-text" for="pp-path">${t("people.settings.importPath")}</label>
           <div class="pl-import-row">

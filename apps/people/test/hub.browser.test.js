@@ -19,7 +19,7 @@ describe("People in a tab", () => {
       button.click();
 
       await page.find("people-person .pl-bigname");
-      await page.shows("+552155500177");
+      await page.shows("+55 21 5550-0177");
       assert.equal(document.querySelector("people-hub"), null);
     } finally {
       await page.stop();

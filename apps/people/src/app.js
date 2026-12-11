@@ -26,5 +26,5 @@ export default defineApp({
   focusOnNavigate: false,
   worker: true,
   stores,
-  theme: lightThemeOf(themeOf("night")),
+  theme: lightThemeOf(themeOf("night", { accent: "#6a00ff" })),
 });

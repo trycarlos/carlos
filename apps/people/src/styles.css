@@ -47,7 +47,10 @@ body {
 }
 
 :where(people-root) .pl-eyebrow {
-  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: var(--font-eyebrow-tracking, 0.08em);
   text-transform: uppercase;
   color: var(--text-secondary, #9ca3af);
@@ -72,21 +75,27 @@ body {
 
 :where(people-root) .pl-subtitle {
   margin-top: 4px;
-  font: var(--font-caption, 400 13px/1.4 inherit);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--text-secondary, #9ca3af);
 }
 
 :where(people-root) .pl-pivots {
   --lc-segmented-track-background: transparent;
   --lc-segmented-track-padding: 0;
-  --lc-segmented-gap: 0;
-  --lc-segmented-option-padding: 0 2px;
-  --lc-segmented-option-min-height: 40px;
-  --lc-segmented-font-size: 28px;
+  --lc-segmented-gap: 24px;
+  --lc-segmented-option-flex: none;
+  --lc-segmented-option-padding: 0;
+  --lc-segmented-option-min-height: auto;
+  --lc-segmented-font-size: 34px;
   --lc-segmented-font-weight: 300;
+  --lc-segmented-line-height: 1.1;
   --lc-segmented-selected-font-weight: 300;
+  --lc-segmented-text-transform: lowercase;
   --lc-segmented-color: var(--text-muted, #6b7280);
-  --lc-segmented-hover-color: var(--text-color, #eef0f4);
+  --lc-segmented-hover-color: var(--text-muted, #6b7280);
   --lc-segmented-hover-background: transparent;
   --lc-segmented-selected-background: transparent;
   --lc-segmented-selected-color: var(--text-color, #eef0f4);
@@ -98,31 +107,6 @@ body {
   --lc-search-border-radius: 0;
   --lc-search-color: var(--text-color, #eef0f4);
   margin-top: 10px;
-}
-
-:where(people-root) .pl-jump {
-  display: grid;
-  grid-template-columns: repeat(13, minmax(0, 1fr));
-  gap: 2px;
-  margin-top: 10px;
-}
-
-:where(people-root) .pl-jump-letter {
-  min-width: 0;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  background: var(--color-pane, #16181f);
-  color: var(--text-color, #eef0f4);
-  font: 500 12px/1 inherit;
-  text-transform: lowercase;
-  cursor: pointer;
-}
-
-:where(people-root) .pl-jump-letter.dim {
-  background: transparent;
-  color: var(--text-muted, #6b7280);
-  cursor: default;
 }
 
 :where(people-root) .pl-scroll {
@@ -138,32 +122,97 @@ body {
   place-items: center;
   width: 40px;
   height: 40px;
-  margin: 16px var(--layout-margin, 16px) 4px;
+  margin: 12px var(--layout-margin, 16px) 4px;
+  padding: 0;
+  border: 0;
   background: var(--color-primary, #6a00ff);
   color: var(--color-on-primary, #fff);
-  font: 300 22px/1 var(--font-family-base, inherit);
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
   text-transform: lowercase;
+  cursor: pointer;
 }
 
 :where(people-root) .pl-group {
   scroll-margin-top: 8px;
 }
 
-:where(people-root) .pl-me-group .pl-letter {
-  width: auto;
-  padding: 0 10px;
-  text-transform: none;
-  font-size: 15px;
-  letter-spacing: 0.04em;
+:where(people-root) .pl-section {
+  margin: 16px var(--layout-margin, 16px) 4px;
+  color: var(--text-secondary, #9ca3af);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:where(people-root) .pj-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px var(--layout-margin, 16px) 0;
+}
+
+:where(people-root) .pj-letter {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: var(--color-primary, #6a00ff);
+  color: var(--color-on-primary, #fff);
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:where(people-root) .pj-letter.dim {
+  background: var(--color-pane, #16181f);
+  color: var(--text-muted, #6b7280);
+  cursor: default;
+}
+
+:where(people-root) .pj-note {
+  margin: 18px var(--layout-margin, 16px) 0;
+  color: var(--text-secondary, #9ca3af);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 :where(people-root) lc-list-row {
-  --lc-list-row-padding: 0 16px;
-  --lc-list-row-label-size: 17px;
+  --lc-list-row-padding: 8px var(--layout-margin, 16px);
+  --lc-list-row-background: transparent;
+  --lc-list-row-label-size: 20px;
   --lc-list-row-label-font-weight: 300;
   --lc-list-row-hint-size: 13px;
   --lc-list-row-hint-color: var(--text-secondary, #9ca3af);
   --lc-list-row-border-radius: 0;
+}
+
+:where(people-root) lc-list-row lc-avatar[size="lg"] {
+  --lc-avatar-size: 48px;
+}
+
+:where(people-root) {
+  --lc-avatar-swatch-0: #60a917;
+  --lc-avatar-swatch-1: #fa6800;
+  --lc-avatar-swatch-2: #6a00ff;
+  --lc-avatar-swatch-3: #008a00;
+  --lc-avatar-swatch-4: #f0a30a;
+  --lc-avatar-swatch-5: #00aba9;
+  --lc-avatar-swatch-6: #1ba1e2;
+  --lc-avatar-swatch-7: #d80073;
+  --lc-avatar-color: #ffffff;
+  --lc-avatar-border: 0;
+  --lc-avatar-shadow: none;
 }
 
 :where(people-root) .pl-me-tag {
@@ -171,19 +220,28 @@ body {
   padding: 3px 8px;
   background: var(--color-primary-soft, rgba(106, 0, 255, 0.24));
   color: var(--text-accent, #c4a6ff);
-  font: 600 11px/1 inherit;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 :where(people-root) .pl-bigname {
   margin: 6px var(--layout-margin, 16px) 0;
-  font: 300 34px/1.1 var(--font-family-base, inherit);
+  font-family: inherit;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.1;
 }
 
 :where(people-root) .pl-edit-title {
   margin: 2px 0 0;
-  font: 300 30px/1.1 var(--font-family-base, inherit);
+  font-family: inherit;
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 1.1;
 }
 
 :where(people-root) lc-avatar.pl-photo {
@@ -222,14 +280,20 @@ body {
 }
 
 :where(people-root) .pl-contact-title {
-  font: 300 19px/1.2 var(--font-family-base, inherit);
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.2;
 }
 
 :where(people-root) .pl-contact-sub {
   overflow: hidden;
   margin-top: 2px;
   color: var(--text-secondary, #9ca3af);
-  font: var(--font-caption, 400 13px/1.35 inherit);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -247,7 +311,10 @@ body {
   border-radius: 0;
   background: var(--color-raised, #262a35);
   color: var(--text-color, #eef0f4);
-  font: var(--font-label, 600 13px/1 inherit);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -271,7 +338,10 @@ body {
 
 :where(people-root) .pl-fact-label {
   color: var(--text-secondary, #9ca3af);
-  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -285,7 +355,10 @@ body {
   padding: 12px 14px;
   background: var(--color-raised, #262a35);
   color: var(--text-secondary, #9ca3af);
-  font: var(--font-caption, 400 13px/1.45 inherit);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 :where(people-root) .pl-link-row {
@@ -319,7 +392,10 @@ body {
 :where(people-root) .pe-label-text {
   margin-top: 10px;
   color: var(--text-secondary, #9ca3af);
-  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -336,18 +412,21 @@ body {
   border: 0;
   background: transparent;
   color: var(--text-accent, #c4a6ff);
-  font: var(--font-label, 600 13px/1 inherit);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
 }
 
 :where(people-root) .pe-list-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 :where(people-root) .pe-list-row .pe-label {
-  flex: 0 0 84px;
+  flex: 0 0 92px;
 }
 
 :where(people-root) .pe-list-row .pe-value {
@@ -359,7 +438,7 @@ body {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
+  width: 36px;
   height: 44px;
   border: 0;
   background: var(--color-raised, #262a35);
@@ -372,7 +451,10 @@ body {
   padding: 10px 12px;
   background: var(--color-danger, #e5484d);
   color: var(--color-on-danger, #000);
-  font: var(--font-label, 600 13px/1.35 inherit);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 :where(people-root) .pl-form-block {

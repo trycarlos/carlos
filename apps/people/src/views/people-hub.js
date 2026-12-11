@@ -1,13 +1,14 @@
 /**
- * @file People's hub: the all and favourites pivots, the search, the letter jump list, Me first and
- * the rest grouped by letter. A tap opens a person; the command bar makes one and reaches Settings.
+ * @file People's hub: the all and favourites pivots, the search, Me first and the rest grouped by
+ * letter, each letter tile opening the jump list. A tap opens a person; the command bar makes one
+ * and reaches Settings.
  */
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { navigate } from "@lightstart/app/web";
 import people from "../controllers/people.js";
-import { groupByLetter, LETTERS, meOf, personRoute, summaryOf } from "../lib/people.js";
+import { groupByLetter, letterOf, meOf, personRoute, summaryOf } from "../lib/people.js";
 
 /** @typedef {{ id: string }} CommandEvent */
 
@@ -24,10 +25,23 @@ class PeopleHub extends View {
     navigate(personRoute(id));
   }
 
-  /** @param {string} letter */
-  _jump(letter) {
+  _openJump() {
+    navigate("/jump");
+  }
+
+  _takeJump() {
+    const letter = people.takeJump();
+    if (letter.length === 0) return;
     const group = this.$('.pl-group[data-letter="' + letter + '"]');
     if (group instanceof HTMLElement) group.scrollIntoView({ block: "start" });
+  }
+
+  firstUpdated() {
+    this._takeJump();
+  }
+
+  updated() {
+    this._takeJump();
   }
 
   /** @param {CommandEvent} detail */
@@ -39,7 +53,7 @@ class PeopleHub extends View {
   /** @param {import("../lib/people.js").Person} person @param {import("../lib/people.js").RecordRow[]} records */
   _row(person, records) {
     return key(person.id, html`<lc-list-row label=${person.name} hint=${summaryOf(person.id, records)} @select=${() => this._open(person.id)}>
-      <lc-avatar slot="leading" shape="square" size="md" .name=${person.name} .src=${person.picture}></lc-avatar>
+      <lc-avatar slot="leading" shape="square" size="lg" .name=${person.name.trim().charAt(0).toUpperCase()} .src=${person.picture}></lc-avatar>
       ${person.favorite ? html`<lc-icon slot="trailing" name="star" size="17"></lc-icon>` : nothing}
     </lc-list-row>`);
   }
@@ -50,37 +64,32 @@ class PeopleHub extends View {
     const me = meOf(visible);
     const rest = me === null ? visible : visible.filter((person) => person.id !== me.id);
     const groups = groupByLetter(rest);
-    const letters = new Set(groups.map((group) => group.letter));
     const empty = visible.length === 0;
     return html`<div class="pl-app">
       <header class="pl-head">
         <div class="pl-eyebrow">${t("people.eyebrow")}</div>
-        <lc-segmented class="pl-pivots" block size="lg" .options=${[{ value: "all", label: t("people.filter.all") }, { value: "favourites", label: t("people.filter.favourites") }]} .value=${people.filter.value}
+        <lc-segmented class="pl-pivots" size="lg" .options=${[{ value: "all", label: t("people.filter.all") }, { value: "favourites", label: t("people.filter.favourites") }]} .value=${people.filter.value}
           @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => people.setFilter(event.detail.value)}></lc-segmented>
         <lc-search class="pl-search" inline placeholder=${t("people.search")} .query=${people.query.value}
           @search-input=${(/** @type {CustomEvent<string>} */ event) => people.setQuery(event.detail)}></lc-search>
-        <div class="pl-jump" role="navigation" aria-label=${t("people.jump")}>
-          ${LETTERS.map((letter) => html`<button type="button" class=${letters.has(letter) ? "pl-jump-letter" : "pl-jump-letter dim"} ?disabled=${!letters.has(letter)} aria-label=${t("people.jumpTo", { letter })} @click=${() => this._jump(letter)}>${letter.toLowerCase()}</button>`)}
-        </div>
       </header>
       <div class="pl-scroll">
         ${empty
           ? html`<lc-empty-state description=${people.query.value.trim().length > 0 ? t("people.emptySearch") : t("people.empty")}></lc-empty-state>`
           : html`${me === null
               ? nothing
-              : html`<section class="pl-group pl-me-group" data-letter="me">
-                  <div class="pl-letter">${t("people.me")}</div>
+              : html`<section class="pl-group pl-me-group" data-letter=${letterOf(me)}>
                   <lc-list-row label=${me.name} hint=${summaryOf(me.id, records)} @select=${() => this._open(me.id)}>
-                    <lc-avatar slot="leading" shape="square" size="md" .name=${me.name} .src=${me.picture}></lc-avatar>
+                    <lc-avatar slot="leading" shape="square" size="lg" .name=${me.name.trim().charAt(0).toUpperCase()} .src=${me.picture}></lc-avatar>
                     <span slot="trailing" class="pl-me-tag">${t("people.me")}</span>
                   </lc-list-row>
                 </section>`}
             ${groups.map((group) => key(group.letter, html`<section class="pl-group" data-letter=${group.letter}>
-              <div class="pl-letter">${group.letter.toLowerCase()}</div>
+              <button type="button" class="pl-letter" aria-label=${t("people.jumpTo", { letter: group.letter })} @click=${() => this._openJump()}>${group.letter.toLowerCase()}</button>
               ${group.people.map((person) => this._row(person, records))}
             </section>`))}`}
       </div>
-      <carlos-command-bar variant=${people.compact.value ? "band" : "bar"} .items=${this.commandItems()}
+      <carlos-command-bar .items=${this.commandItems()}
         @command=${(/** @type {CustomEvent<CommandEvent>} */ event) => this._command(event.detail)}></carlos-command-bar>
     </div>`;
   }
