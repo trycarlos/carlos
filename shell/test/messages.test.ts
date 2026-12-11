@@ -7,7 +7,7 @@ import { defineApp } from "@lightstart/app";
 import { openServedStore } from "@lightstart/app/serve";
 import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
-import { Messages, RunResult, messagesService, type Run } from "../src/messages.ts";
+import { Messages, RunResult, messagesService, type Incoming, type MessageProvider, type Run } from "../src/messages.ts";
 import { Args } from "../host/service.ts";
 
 const result = (stdout: string, code = 0, stderr = ""): RunResult => new RunResult(code, stdout, stderr, false);
@@ -77,8 +77,8 @@ describe("messages", () => {
       const messages = new Messages({ dir, run: fake.run, clock });
       const list = await messages.conversations();
       assert.deepEqual(list, [
-        { number: "+15551230001", last: "My reply", at: Date.parse("2026-11-22T12:00:00Z"), unread: 1 },
-        { number: "+15551230002", last: "Second number", at: Date.parse("2026-11-22T11:00:00Z"), unread: 1 },
+        { number: "+15551230001", last: "My reply", at: Date.parse("2026-11-22T12:00:00Z"), unread: 1, provider: "sms", handle: "tel:+15551230001", person: "", draft: "" },
+        { number: "+15551230002", last: "Second number", at: Date.parse("2026-11-22T11:00:00Z"), unread: 1, provider: "sms", handle: "tel:+15551230002", person: "", draft: "" },
       ]);
       assert.deepEqual(
         (await messages.conversation("+15551230001")).map((message) => [message.text, message.mine, message.read]),
@@ -307,6 +307,77 @@ describe("messages", () => {
       assert.ok(elapsed < 180, "two concurrent calls took " + String(elapsed) + " ms, about one call's two waits");
     });
   });
+
+  it("creates a <provider>:<handle> conversation from a registered provider's message", async () => {
+    await withStore(async (dir) => {
+      const hear = { deliver: null as ((message: Incoming) => void) | null };
+      const sent: { handle: string; text: string }[] = [];
+      const fake: MessageProvider = {
+        id: "chat",
+        send: async (handle, text) => {
+          sent.push({ handle, text });
+          return { id: "out-1", state: "sent" };
+        },
+        start: (onMessage) => {
+          hear.deliver = onMessage;
+          return () => {
+            hear.deliver = null;
+          };
+        },
+      };
+      const messages = new Messages({ dir, run: async () => result("", 1), clock });
+      messages.addProvider(fake);
+      assert.ok(hear.deliver !== null);
+      hear.deliver?.({ provider: "chat", handle: "friend-1", text: "Hello", at: 5, id: "in-1" });
+      await delay(20);
+      const list = await messages.conversations();
+      assert.equal(list[0]?.number, "chat:friend-1");
+      assert.equal(list[0]?.provider, "chat");
+      assert.equal(list[0]?.handle, "friend-1");
+      const thread = await messages.conversation("chat:friend-1");
+      assert.equal(thread[0]?.text, "Hello");
+      assert.equal(thread[0]?.provider, "chat");
+
+      assert.deepEqual(await messages.send("chat:friend-1", "Back"), { ok: true, error: "" });
+      assert.deepEqual(sent, [{ handle: "friend-1", text: "Back" }]);
+      messages.removeProvider("chat");
+      assert.equal(hear.deliver, null);
+    });
+  });
+
+  it("takes a pushed SMS from the watch without waiting for the poll", async () => {
+    await withStore(async (dir) => {
+      let pushed = false;
+      const heard = { trigger: null as (() => void) | null };
+      const watch = (changed: () => void): (() => void) => {
+        heard.trigger = changed;
+        return () => {
+          heard.trigger = null;
+        };
+      };
+      const run: Run = async (_command, args) => {
+        if (args[0] === "-L") return result(listed(MODEM));
+        if (args[0] === "-m" && args.includes("--messaging-list-sms")) return result(messaging(pushed ? [SMS1] : []));
+        if (args[0] === "-s" && args[1] === SMS1) {
+          return result(detail({ number: "+15551230001", text: "Pushed", timestamp: "2026-11-22T10:00:00Z", pdu: "deliver", state: "received" }));
+        }
+        return result("", 1, "unexpected arguments");
+      };
+      const emitted: string[] = [];
+      const messages = new Messages({ dir, run, clock, watch, emitMessage: (message) => emitted.push(message.text) });
+      messages.start();
+      await delay(20);
+      assert.deepEqual(emitted, []);
+      pushed = true;
+      heard.trigger?.();
+      await delay(20);
+      assert.deepEqual(emitted, ["Pushed"]);
+      const list = await messages.conversations();
+      assert.equal(list[0]?.number, "+15551230001");
+      assert.equal(list[0]?.provider, "sms");
+      messages.stop();
+    });
+  });
 });
 
 describe("messages.jsonl", () => {
@@ -319,7 +390,7 @@ describe("messages.jsonl", () => {
       ].join("\n") + "\n");
       const messages = new Messages({ dir, run: async () => result("", 1), clock });
       await messages.open();
-      assert.deepEqual(await messages.conversations(), [{ number: "+15551230001", last: "Hi", at: 200, unread: 1 }]);
+      assert.deepEqual(await messages.conversations(), [{ number: "+15551230001", last: "Hi", at: 200, unread: 1, provider: "sms", handle: "tel:+15551230001", person: "", draft: "" }]);
       assert.equal(existsSync(join(dir, "messages.jsonl")), false);
       assert.equal(existsSync(join(dir, "messages.jsonl.bak")), true);
     });
@@ -333,7 +404,7 @@ describe("messages service", () => {
       const service = messagesService(new Messages({ dir, run: fake.run, clock }));
       assert.equal(service.name, "messages");
       assert.deepEqual(service.methods.map((entry) => entry.name), ["messagesAvailable"]);
-      assert.deepEqual(service.events, []);
+      assert.deepEqual(service.events, ["message", "conversation"]);
       assert.equal(await service.methods[0]?.invoke(new Args([])), true);
     });
   });

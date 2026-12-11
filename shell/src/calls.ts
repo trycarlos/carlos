@@ -1,23 +1,120 @@
 /**
- * @file Phone calls over ModemManager: the current call, the log carlOS keeps because the modem
- * forgets (the `call` model, its last 500; the old `calls.json` is brought in once), and the phone's
- * audio routes. mmcli is run the way messages.ts runs it, with a replaceable
- * runner; a D-Bus monitor says when to look again, so a call is not found by polling. Without a
- * modem or mmcli every answer is empty and nothing throws. Numbers are never written to a log.
+ * @file Phone calls: the broker that owns the one current call, its ringtone and log, and the
+ * providers that make calls (the modem first). The `call` model keeps the log the modem forgets
+ * (its last 500; the old `calls.json` is brought in once). A provider pushes its call state; the
+ * broker routes answer, hangup and tones to the provider that holds the call, and the audio route
+ * goes through WirePlumber. Numbers are never written to a log.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import type { CallAudio, CallInfo, CallLogEntry, CallsState } from "../contract.ts";
-import { parseJson, recordOf } from "../host/check.ts";
+import { recordOf } from "../host/check.ts";
 import callModel from "@carlos/models/call.ts";
 import { readJson } from "../host/json-file.ts";
 import { run as hostRun } from "../host/run.ts";
 import type { Runner as Run } from "../host/run.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
+import { ModemCallProvider, handleOf } from "./providers/modem-call.ts";
 
 export { RunResult } from "../host/run.ts";
 export type { Runner as Run, RunOptions } from "../host/run.ts";
+export { stateOf } from "./providers/modem-call.ts";
+
+/** A call as a provider reports it: its own id, the handle, and the state the page names. */
+export interface ProviderCall {
+  provider: string;
+  id: string;
+  handle: string;
+  direction: CallInfo["direction"];
+  state: CallInfo["state"];
+}
+
+/** One source of calls: the modem, a SIP stack, or an app that reports its own. */
+export interface CallProvider {
+  id: string;
+  dial(handle: string): Promise<string>;
+  answer(id: string): Promise<void>;
+  hangup(id: string): Promise<void>;
+  hold?(id: string): Promise<void>;
+  dtmf?(id: string, digits: string): Promise<void>;
+  start(onState: (state: ProviderCall) => void): () => void;
+  /** Ask the provider to look now, when it can; the modem polls its calls this way. */
+  refresh?(): Promise<void>;
+}
+
+/** The two routes a call can take; headsets and Bluetooth follow WirePlumber too. */
+export type CallRoute = "earpiece" | "speaker";
+
+/** Where a call's sound goes, through WirePlumber's default sink. */
+export interface CallRouter {
+  route(target: CallRoute): Promise<boolean>;
+  routes(): Promise<CallRoute[]>;
+}
+
+const ROUTE_WORDS: Record<CallRoute, RegExp> = {
+  earpiece: /earpiece|receiver|handset|voice/,
+  speaker: /speaker|loudspeaker|built-in|analog|line out/,
+};
+
+interface Sink {
+  id: string;
+  name: string;
+}
+
+/** The sinks `wpctl status` lists, with the section's tree drawing stripped. */
+const sinksOf = (text: string): Sink[] => {
+  const sinks: Sink[] = [];
+  let inside = false;
+  for (const raw of text.split("\n")) {
+    if (/Sinks:\s*$/.test(raw)) {
+      inside = true;
+      continue;
+    }
+    if (inside && /(Sources|Filters|Streams|Clients|Devices):\s*$/.test(raw)) {
+      inside = false;
+      continue;
+    }
+    if (!inside) continue;
+    const match = /^\s*[│|├└─*\s]*(\d+)\.\s*(.*?)\s*$/.exec(raw);
+    if (match === null) continue;
+    const id = match[1];
+    const name = match[2].replace(/\s*\[.*$/, "").trim();
+    if (id !== undefined && name.length > 0) sinks.push({ id, name });
+  }
+  return sinks;
+};
+
+/** The audio route through WirePlumber: the default sink is the one the call hears and speaks on. */
+export class WpctlRoutes implements CallRouter {
+  run: Run;
+
+  constructor(run: Run) {
+    this.run = run;
+  }
+
+  private async sinks(): Promise<Sink[]> {
+    const listed = await this.run("wpctl", ["status"]);
+    return listed.code === 0 ? sinksOf(listed.stdout) : [];
+  }
+
+  async route(target: CallRoute): Promise<boolean> {
+    const sinks = await this.sinks();
+    const sink = sinks.find((entry) => ROUTE_WORDS[target].test(entry.name.toLowerCase()));
+    if (sink === undefined) return false;
+    const set = await this.run("wpctl", ["set-default", sink.id]);
+    return set.code === 0;
+  }
+
+  async routes(): Promise<CallRoute[]> {
+    const sinks = await this.sinks();
+    const found: CallRoute[] = [];
+    for (const target of ["earpiece", "speaker"] as CallRoute[]) {
+      if (sinks.some((entry) => ROUTE_WORDS[target].test(entry.name.toLowerCase()))) found.push(target);
+    }
+    return found;
+  }
+}
 
 /** What calls need of the contacts: a name for a number. */
 export interface NameBook {
@@ -39,6 +136,10 @@ export interface CallsOptions {
   clock?: () => number;
   /** Starts the D-Bus monitor; it calls `changed` when a call event arrives. */
   watch?: (changed: () => void) => void;
+  /** The providers to start with; the modem alone when omitted. */
+  providers?: CallProvider[];
+  /** Where calls' audio goes; WirePlumber through `run` when omitted. */
+  router?: CallRouter;
   /** Rings (true) or stops ringing (false). */
   ring?: (on: boolean) => void;
   /** Whether the phone's voice device exists. */
@@ -92,27 +193,6 @@ const defaultRing = ((): ((on: boolean) => void) => {
   };
 })();
 
-/** The D-Bus monitor: any Call event says to look at the modem again; a lost monitor comes back. */
-const defaultWatch = (changed: () => void): void => {
-  const start = (): void => {
-    let child: ChildProcess;
-    try {
-      child = spawn("gdbus", ["monitor", "--system", "--dest", "org.freedesktop.ModemManager1"], {
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch {
-      setTimeout(start, 2000);
-      return;
-    }
-    child.stdout?.on("data", (chunk: Buffer) => {
-      if (chunk.toString().includes("Call")) changed();
-    });
-    child.on("error", () => setTimeout(start, 2000));
-    child.on("exit", () => setTimeout(start, 2000));
-  };
-  start();
-};
-
 /**
  * The audio controls for a call, the phone's only route (the loudspeaker): the q6voice path opened
  * by q6voiced, then the codec's playback and capture mixers. Kept in one place, on and off.
@@ -143,23 +223,6 @@ const NUMBER = /^[0-9+\-()*# ]{1,32}$/;
 
 const stringOf = (value: unknown): string => (typeof value === "string" ? value : "");
 
-const callPathOf = (text: string): string => {
-  const match = /\/org\/freedesktop\/ModemManager1\/Call\/\d+/.exec(text);
-  return match === null ? "" : match[0];
-};
-
-/** ModemManager's call state, as the page names it. */
-export const stateOf = (value: string): CallInfo["state"] => {
-  if (value === "ringing-in" || value === "waiting") return "ringing";
-  if (value === "active") return "active";
-  if (value === "held") return "held";
-  if (value === "terminated") return "ended";
-  if (value === "dialing" || value === "ringing-out") return "dialing";
-  return "dialing";
-};
-
-const directionOf = (value: string): CallInfo["direction"] => (value.startsWith("out") ? "out" : "in");
-
 const entryOf = (value: unknown): CallLogEntry | null => {
   const record = recordOf(value);
   if (record === null) return null;
@@ -168,6 +231,9 @@ const entryOf = (value: unknown): CallLogEntry | null => {
   if (id.length === 0 || number.length === 0) return null;
   return {
     id,
+    provider: stringOf(record["provider"]) || "modem",
+    handle: stringOf(record["handle"]) || handleOf(number),
+    person: stringOf(record["person"]),
     number,
     name: stringOf(record["name"]),
     direction: record["direction"] === "out" ? "out" : "in",
@@ -186,6 +252,8 @@ const sameCall = (left: CallInfo | null, right: CallInfo | null): boolean => {
   if (left === null || right === null) return left === right;
   return (
     left.id === right.id &&
+    left.provider === right.provider &&
+    left.person === right.person &&
     left.number === right.number &&
     left.name === right.name &&
     left.direction === right.direction &&
@@ -195,13 +263,6 @@ const sameCall = (left: CallInfo | null, right: CallInfo | null): boolean => {
   );
 };
 
-interface SeenCall {
-  path: string;
-  number: string;
-  direction: CallInfo["direction"];
-  state: CallInfo["state"];
-}
-
 export class Calls {
   run: Run;
   dir: string;
@@ -210,17 +271,19 @@ export class Calls {
   lookup: CallLookup | null;
   ring: (on: boolean) => void;
   voiceDevice: () => boolean;
+  private router: CallRouter;
   private emitCall: (call: CallInfo | null) => void;
   private emitLog: (log: CallLogEntry[]) => void;
+  private providers: CallProvider[];
+  private stops: Map<string, () => void>;
   private call: CallInfo | null;
+  private currentHandle: string;
   private muted: boolean;
   private audioOn: boolean;
   private lastState: CallInfo["state"] | null;
   private emitted: boolean;
   private emittedCall: CallInfo | null;
-  private running: Promise<void> | null;
-  private pending: boolean;
-  private debounce: ReturnType<typeof setTimeout> | null;
+  private work: Promise<void>;
 
   constructor(options: CallsOptions) {
     this.run = options.run ?? hostRun;
@@ -230,27 +293,59 @@ export class Calls {
     this.lookup = options.lookup ?? null;
     this.ring = options.ring ?? defaultRing;
     this.voiceDevice = options.voiceDevice ?? (() => existsSync("/proc/asound/card0/pcm6p"));
+    this.router = options.router ?? new WpctlRoutes(this.run);
     this.emitCall = options.emitCall ?? (() => {});
     this.emitLog = options.emitLog ?? (() => {});
+    this.providers = [];
+    this.stops = new Map();
     this.call = null;
+    this.currentHandle = "";
     this.muted = false;
     this.audioOn = false;
     this.lastState = null;
     this.emitted = false;
     this.emittedCall = null;
-    this.running = null;
-    this.pending = false;
-    this.debounce = null;
-    (options.watch ?? defaultWatch)(() => this.schedule());
+    this.work = Promise.resolve();
+    const providers = options.providers ?? [new ModemCallProvider({ run: this.run, watch: options.watch })];
+    for (const provider of providers) this.addProvider(provider);
   }
 
-  /** The caller's name from People, else the old contacts cache, else "". */
-  private async nameOf(number: string): Promise<string> {
-    if (this.lookup !== null) {
-      const found = await this.lookup.lookup(number);
-      if (found !== null) return found.name;
+  /** Add a provider and let it push its calls; adding the same id twice keeps the first. */
+  addProvider(provider: CallProvider): void {
+    if (this.providers.some((entry) => entry.id === provider.id)) return;
+    this.providers.push(provider);
+    this.stops.set(provider.id, provider.start((state) => this.handleState(state)));
+  }
+
+  /** Stop listening to a provider; its current call, if any, is forgotten. */
+  removeProvider(id: string): void {
+    const stop = this.stops.get(id);
+    if (stop !== undefined) stop();
+    this.stops.delete(id);
+    this.providers = this.providers.filter((entry) => entry.id !== id);
+    if (this.call !== null && this.call.provider === id) {
+      this.call = null;
+      this.currentHandle = "";
+      this.emitCurrent();
     }
-    return this.contacts.nameFor(number);
+  }
+
+  private providerOf(id: string): CallProvider | undefined {
+    return this.providers.find((entry) => entry.id === id);
+  }
+
+  /** A provider's call changed; apply the states in the order they came. */
+  private handleState(state: ProviderCall): void {
+    this.work = this.work.then(() => this.apply(state)).catch(() => undefined);
+  }
+
+  /** The caller's person and name from People, else the old contacts cache, else "". */
+  private async infoOf(handle: string, number: string): Promise<{ person: string; name: string }> {
+    if (this.lookup !== null) {
+      const found = await this.lookup.lookup(handle);
+      if (found !== null) return { person: found.person, name: found.name };
+    }
+    return { person: "", name: this.contacts.nameFor(number) };
   }
 
   private file(): string {
@@ -268,7 +363,18 @@ export class Calls {
       for (const item of list) {
         const entry = entryOf(item);
         if (entry === null || kept >= LOG_SIZE) continue;
-        await callModel.add({ id: entry.id, number: entry.number, name: entry.name, direction: entry.direction, missed: entry.missed, at: entry.at, seconds: entry.seconds });
+        await callModel.add({
+          id: entry.id,
+          provider: entry.provider,
+          handle: entry.handle,
+          person: entry.person,
+          number: entry.number,
+          name: entry.name,
+          direction: entry.direction,
+          missed: entry.missed,
+          at: entry.at,
+          seconds: entry.seconds,
+        });
         kept += 1;
       }
     }
@@ -289,19 +395,11 @@ export class Calls {
     return entries;
   }
 
-  private schedule(): void {
-    if (this.debounce !== null) clearTimeout(this.debounce);
-    this.debounce = setTimeout(() => {
-      this.debounce = null;
-      void this.refresh();
-    }, 150);
-  }
-
   private audioState(): CallAudio {
     return { available: this.voiceDevice(), speaker: true, muted: this.muted };
   }
 
-  /** The current call, the log and the audio; it does not ask the modem. */
+  /** The current call, the log and the audio; it does not ask a provider. */
   async state(): Promise<CallsState> {
     return {
       current: this.call === null ? null : copyCall(this.call),
@@ -335,8 +433,9 @@ export class Calls {
     this.emitLog(await this.logEntries());
   }
 
-  /** A call is over: ring and audio off, one log entry, then the modem's call is deleted. */
+  /** A call is over: ring and audio off, one log entry, then the page sees no call. */
   private async finish(call: CallInfo, now: number): Promise<void> {
+    const handle = this.currentHandle.length > 0 ? this.currentHandle : handleOf(call.number);
     this.ring(false);
     if (this.audioOn) {
       this.audioOn = false;
@@ -344,27 +443,83 @@ export class Calls {
     }
     this.muted = false;
     this.lastState = null;
-    const current = this.call !== null && this.call.id === call.id;
-    if (current) this.call = null;
+    const current = this.call !== null && this.call.id === call.id && this.call.provider === call.provider;
+    if (current) {
+      this.call = null;
+      this.currentHandle = "";
+    }
     if (current && call.startedAt > 0) {
       const missed = call.direction === "in" && call.answeredAt === 0;
       const seconds = call.answeredAt > 0 ? Math.max(0, Math.round((now - call.answeredAt) / 1000)) : 0;
       const entry: CallLogEntry = {
         id: call.id + "@" + String(call.startedAt),
+        provider: call.provider,
+        handle,
+        person: call.person,
         number: call.number,
-        name: await this.nameOf(call.number),
+        name: call.name,
         direction: call.direction,
         missed,
         at: call.startedAt,
         seconds,
       };
-      await callModel.add({ id: entry.id, number: entry.number, name: entry.name, direction: entry.direction, missed: entry.missed, at: entry.at, seconds: entry.seconds });
+      await callModel.add({
+        id: entry.id,
+        provider: entry.provider,
+        handle: entry.handle,
+        person: entry.person,
+        number: entry.number,
+        name: entry.name,
+        direction: entry.direction,
+        missed: entry.missed,
+        at: entry.at,
+        seconds: entry.seconds,
+      });
       const beyond = await callModel.getAll({ order: [{ field: "at", direction: "desc" }], offset: LOG_SIZE });
       for (const row of beyond) await callModel.remove(String(row["id"]));
       await this.emitLogNow();
     }
-    await this.run("mmcli", ["-m", "any", "--voice-delete-call=" + call.id]);
     this.emitCurrent();
+  }
+
+  /** One provider call state becomes the broker's current call and its effects. */
+  private async apply(state: ProviderCall): Promise<void> {
+    const now = this.clock();
+    if (state.state === "ended") {
+      const call = this.call;
+      if (call !== null && call.id === state.id && call.provider === state.provider) await this.finish(call, now);
+      await this.effects();
+      return;
+    }
+    const previous = this.call;
+    if (previous !== null && !(previous.id === state.id && previous.provider === state.provider)) {
+      await this.finish(previous, now);
+    }
+    const number = state.handle.startsWith("tel:") ? state.handle.slice(4) : state.handle;
+    const who = await this.infoOf(state.handle, number);
+    this.currentHandle = state.handle;
+    const current = this.call;
+    if (current !== null && current.id === state.id && current.provider === state.provider) {
+      current.number = number;
+      current.name = who.name;
+      current.person = who.person;
+      current.direction = state.direction;
+      if (state.state === "active" && current.answeredAt === 0) current.answeredAt = now;
+      current.state = state.state;
+    } else {
+      this.call = {
+        id: state.id,
+        provider: state.provider,
+        person: who.person,
+        number,
+        name: who.name,
+        direction: state.direction,
+        state: state.state,
+        startedAt: now,
+        answeredAt: state.state === "active" ? now : 0,
+      };
+    }
+    await this.effects();
   }
 
   /** Ring, audio and the page follow the call's state as it changes. */
@@ -382,136 +537,56 @@ export class Calls {
     this.emitCurrent();
   }
 
-  private async syncOnce(): Promise<void> {
-    const now = this.clock();
-    const listed = await this.run("mmcli", ["-m", "any", "--voice-list-calls", "-J"]);
-    const paths: string[] = [];
-    if (listed.code === 0) {
-      // mmcli prints the list under one flat key, {"modem.voice.call": [paths]}; a nested
-      // modem.voice.calls is read too.
-      const document = recordOf(parseJson(listed.stdout));
-      const flat = document === null ? undefined : document["modem.voice.call"];
-      const modem = document === null ? null : recordOf(document["modem"]);
-      const voice = modem === null ? null : recordOf(modem["voice"]);
-      const nested = voice === null ? undefined : voice["calls"];
-      const calls: unknown[] = Array.isArray(flat) ? flat : Array.isArray(nested) ? nested : [];
-      for (const item of calls) if (typeof item === "string") paths.push(item);
-    }
-    const seen: SeenCall[] = [];
-    for (const path of paths) {
-      const shown = await this.run("mmcli", ["-o", path, "-J"]);
-      if (shown.code !== 0) continue;
-      const document = recordOf(parseJson(shown.stdout));
-      if (document === null) continue;
-      const body = recordOf(document["call"]);
-      if (body === null) continue;
-      const properties = recordOf(body["properties"]) ?? body;
-      const number = stringOf(properties["number"]);
-      const direction = directionOf(stringOf(properties["direction"]));
-      const state = stateOf(stringOf(properties["state"]));
-      seen.push({ path, number, direction, state });
-    }
-
-    const previous = this.call;
-    const match = previous === null ? undefined : seen.find((item) => item.path === previous.id);
-    if (previous !== null && (match === undefined || match.state === "ended")) {
-      await this.finish(previous, now);
-    }
-
-    const live = seen.filter((item) => item.state !== "ended");
-    const primary = live[0];
-    if (primary === undefined) {
-      if (this.call !== null) await this.finish(this.call, now);
-      await this.effects();
-      return;
-    }
-
-    const current = this.call;
-    if (current !== null && current.id === primary.path) {
-      current.number = primary.number;
-      current.name = await this.nameOf(primary.number);
-      current.direction = primary.direction;
-      if (primary.state === "active" && current.answeredAt === 0) current.answeredAt = now;
-      current.state = primary.state;
-    } else {
-      if (current !== null) await this.finish(current, now);
-      this.call = {
-        id: primary.path,
-        number: primary.number,
-        name: await this.nameOf(primary.number),
-        direction: primary.direction,
-        state: primary.state,
-        startedAt: now,
-        answeredAt: primary.state === "active" ? now : 0,
-      };
-    }
-    await this.effects();
-  }
-
-  /** Ask the modem about the calls; overlapping calls share the work. */
+  /** Ask every provider to look now, then let the states it reported apply. */
   async refresh(): Promise<void> {
-    if (this.running !== null) {
-      this.pending = true;
-      await this.running;
-      if (this.pending) {
-        this.pending = false;
-        await this.refresh();
-      }
-      return;
+    for (const provider of [...this.providers]) {
+      if (provider.refresh !== undefined) await provider.refresh();
     }
-    const work = (async () => {
-      do {
-        this.pending = false;
-        await this.syncOnce();
-      } while (this.pending);
-    })();
-    this.running = work;
-    try {
-      await work;
-    } finally {
-      if (this.running === work) this.running = null;
-    }
+    await this.work;
   }
 
-  /** Place a call; an invalid number answers a call that never started. */
+  /** Place a call through the first provider; an invalid number answers a call that never started. */
   async dial(raw: string): Promise<CallInfo> {
     const number = raw.trim();
+    const provider = this.providers[0];
     const empty: CallInfo = {
       id: "",
+      provider: provider === undefined ? "modem" : provider.id,
+      person: "",
       number,
-      name: await this.nameOf(number),
+      name: "",
       direction: "out",
       state: "ended",
       startedAt: this.clock(),
       answeredAt: 0,
     };
     if (!NUMBER.test(number) || !/[0-9]/.test(number)) return empty;
+    if (provider === undefined) return empty;
     // One call at a time: a second tap while one is dialling or on would make another, which the
     // modem refuses (DeviceInUse) and which ends the first.
     if (this.call !== null && this.call.state !== "ended") return copyCall(this.call);
-    // The modem gets the digits alone (and a leading +, * and #): spaces, dashes and brackets are
-    // only for reading.
-    const dialled = number.replace(/[ ()\-]/g, "");
-    const created = await this.run("mmcli", ["-m", "any", "--voice-create-call=number=" + dialled]);
-    const path = created.code === 0 ? callPathOf(created.stdout) : "";
-    if (path.length > 0) await this.run("mmcli", ["-o", path, "--start"]);
+    await provider.dial(handleOf(number));
     await this.refresh();
     return this.call === null ? empty : copyCall(this.call);
   }
 
-  /** Answer the ringing call. */
+  /** Answer the ringing call through its provider. */
   async answer(): Promise<void> {
     const call = this.call;
     if (call === null || call.state !== "ringing") return;
-    await this.run("mmcli", ["-o", call.id, "--accept"]);
+    const provider = this.providerOf(call.provider);
+    if (provider === undefined) return;
+    await provider.answer(call.id);
     await this.refresh();
   }
 
-  /** Hang up the current call; a ringing one is declined. */
+  /** Hang up the current call through its provider; a ringing one is declined. */
   async hangup(): Promise<void> {
     const call = this.call;
     if (call === null) return;
-    await this.run("mmcli", ["-o", call.id, "--hangup"]);
+    const provider = this.providerOf(call.provider);
+    if (provider === undefined) return;
+    await provider.hangup(call.id);
     await this.refresh();
   }
 
@@ -520,7 +595,19 @@ export class Calls {
     if (!/^[0-9*#]+$/.test(digits)) return;
     const call = this.call;
     if (call === null) return;
-    for (const digit of digits) await this.run("mmcli", ["-o", call.id, "--send-dtmf=" + digit]);
+    const provider = this.providerOf(call.provider);
+    if (provider === undefined || provider.dtmf === undefined) return;
+    await provider.dtmf(call.id, digits);
+  }
+
+  /** Send the call's sound to the earpiece or the speaker; false when there is no such sink. */
+  async route(target: CallRoute): Promise<boolean> {
+    return this.router.route(target);
+  }
+
+  /** The routes WirePlumber offers for this call now. */
+  async routes(): Promise<CallRoute[]> {
+    return this.router.routes();
   }
 
   /** Mute or unmute the uplink; the loudspeaker stays the only route. */
@@ -548,5 +635,5 @@ export const callsService = (calls: Calls): Service =>
       asyncMethod("sendTones", ["string"], (args) => calls.sendTones(args.str(0))),
       asyncMethod("setCallAudio", ["boolean", "boolean"], (args) => calls.setAudio(args.bool(0), args.bool(1))),
     ],
-    events: ["call"],
+    events: ["call", "callLog"],
   });

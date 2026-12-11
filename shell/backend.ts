@@ -141,7 +141,12 @@ const route = (service: string, name: string, value: unknown): void => {
 // every caller and sender the other services see.
 const people = new People({ dir: stateDir, home });
 // carlOS's own copy of the SMS the modem holds lives in the state folder.
-const messages = new Messages({ dir: stateDir, lookup: people });
+const messages = new Messages({
+  dir: stateDir,
+  lookup: people,
+  emitMessage: (message) => route("messages", "message", message),
+  emitConversation: (conversation) => route("messages", "conversation", conversation),
+});
 // Contacts and the call log live there too, and a call's changes push events to the page.
 const contacts = new Contacts({ dir: stateDir, home, people });
 const calls = new Calls({

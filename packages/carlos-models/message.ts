@@ -10,6 +10,8 @@ const message = defineModel("message", {
   mine: T.boolean({ defaultValue: false }),
   state: T.string({ defaultValue: "" }),
   read: T.boolean({ defaultValue: false }),
+  /** Which provider the message came through; rows from before providers were SMS. */
+  provider: T.string({ defaultValue: "sms" }),
 });
 
 /** A text message, sent or received, by its id (what it is: the number, the time and a hash of the text); kept by the backend (shell/src/messages.ts) from the modem. */

@@ -4,6 +4,9 @@ import type { ModelRow } from "@lightstart/light/model";
 
 const call = defineModel("call", {
   $store: "device",
+  provider: T.string({ defaultValue: "modem" }),
+  handle: T.string({ defaultValue: "" }),
+  person: T.string({ defaultValue: "" }),
   number: T.string({ defaultValue: "" }),
   name: T.string({ defaultValue: "" }),
   direction: T.string({ defaultValue: "out" }),

@@ -365,6 +365,8 @@ export interface Message {
   /** "received", "sent", "sending", "failed", ... as ModemManager says. */
   state: string;
   read: boolean;
+  /** Which provider the message came through ("sms", an app's id). */
+  provider?: string;
 }
 
 /** A conversation's summary for the list. */
@@ -374,6 +376,14 @@ export interface Conversation {
   last: string;
   at: number;
   unread: number;
+  /** Which provider the conversation belongs to. */
+  provider?: string;
+  /** The other side in the system's handle grammar. */
+  handle?: string;
+  /** The person People links the handle to. */
+  person?: string;
+  /** What the person typed and did not send yet. */
+  draft?: string;
 }
 
 /** What sending an SMS answered: whether it went, and why not when it did not. */
@@ -398,6 +408,10 @@ export interface Contact {
 export interface CallInfo {
   /** ModemManager's call object path. */
   id: string;
+  /** The provider that holds the call: "modem" first. */
+  provider: string;
+  /** The person People matched, or "" when unknown. */
+  person: string;
   number: string;
   /** From the contacts, or "" when unknown. */
   name: string;
@@ -411,6 +425,12 @@ export interface CallInfo {
 
 export interface CallLogEntry {
   id: string;
+  /** The provider that made the call; old rows without it read as "modem". */
+  provider: string;
+  /** The handle: `tel:+…`, `sip:…` or an app's. */
+  handle: string;
+  /** The person People matched, or "" when unknown. */
+  person: string;
   number: string;
   name: string;
   direction: "in" | "out";
@@ -1094,6 +1114,12 @@ export interface Events {
   reminder: ReminderEvent;
   /** The current call whenever it changes, null when there is none. */
   call: CallInfo | null;
+  /** A message that arrived or was sent, kept by the messages broker. */
+  message: Message;
+  /** A conversation whose last message, names or unread count changed. */
+  conversation: Conversation;
+  /** The call log after an entry is added, newest first. */
+  callLog: CallLogEntry[];
   /**
    * The home's topics, for Metro's Start: an offer an app makes (null for none), the week's
    * running, whether there is a Workshop. Only the demo sends them today; a tile without one is a

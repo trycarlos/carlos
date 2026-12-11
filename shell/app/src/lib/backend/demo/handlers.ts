@@ -539,10 +539,14 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     );
   };
   const contactName = (number: string): string => contactFor(number)?.name ?? "";
+  const callHandle = (number: string): string => "tel:" + number.replace(/[ ()\-]/g, "");
   const callSeeds = env.data.calls;
   let phoneLog: CallLogEntry[] = callSeeds
     .map((seed) => ({
       id: nextId("call-"),
+      provider: "modem",
+      handle: callHandle(seed.number),
+      person: "",
       number: seed.number,
       name: contactName(seed.number),
       direction: seed.direction,
@@ -557,7 +561,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("calls", () => Promise.resolve({ current: phoneCall, log: phoneLog.map((entry) => ({ ...entry })), audio: { ...phoneAudio } } satisfies CallsState));
   app.handle("dial", (args: unknown[]) => {
     const number = str(args, 0);
-    phoneCall = { id: "call-live", number, name: contactName(number), direction: "out", state: "dialing", startedAt: now(), answeredAt: 0 };
+    phoneCall = { id: "call-live", provider: "modem", person: "", number, name: contactName(number), direction: "out", state: "dialing", startedAt: now(), answeredAt: 0 };
     app.emit("call", phoneCall);
     return Promise.resolve({ ...phoneCall });
   });
@@ -1169,7 +1173,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       const contact = contactFor(contactId);
       if (contact === undefined) return null;
       const number = contact.numbers[0]?.number ?? contactId;
-      phoneCall = { id: nextId("call-in-"), number, name: contact.name, direction: "in", state: "ringing", startedAt: now(), answeredAt: 0 };
+      phoneCall = { id: nextId("call-in-"), provider: "modem", person: "", number, name: contact.name, direction: "in", state: "ringing", startedAt: now(), answeredAt: 0 };
       app.emit("call", phoneCall);
       return { ...phoneCall };
     },

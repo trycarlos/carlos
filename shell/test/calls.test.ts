@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { Calls, RunResult, callsService, stateOf, type Run } from "../src/calls.ts";
+import { Calls, RunResult, callsService, stateOf, type CallProvider, type ProviderCall, type Run } from "../src/calls.ts";
 import { Args } from "../host/service.ts";
 import type { CallInfo } from "../contract.ts";
 
@@ -196,7 +196,10 @@ describe("calls", () => {
       assert.deepEqual(first.log, [
         {
           id: INCOMING + "@1000",
-          number: "+55 21 5550-0121",
+          provider: "modem",
+          handle: "tel:+552155500121",
+          person: "",
+          number: "+552155500121",
           name: "Mae",
           direction: "in",
           missed: true,
@@ -312,7 +315,7 @@ describe("calls", () => {
       assert.ok(watcher.changed !== null);
       if (watcher.changed !== null) watcher.changed();
       await delay(250);
-      assert.equal((await calls.state()).current?.number, "+55 21 5550-0126");
+      assert.equal((await calls.state()).current?.number, "+552155500126");
     });
   });
 
@@ -397,6 +400,88 @@ describe("calls", () => {
       assert.deepEqual(logs, [1]);
     });
   });
+
+  it("lets a provider ring, routes answer and hangup to it, and logs its call", async () => {
+    await withDir(async (dir) => {
+      const handled: string[] = [];
+      const control: { emit: ((state: ProviderCall) => void) | null } = { emit: null };
+      const provider: CallProvider = {
+        id: "app",
+        dial: (handle) => {
+          handled.push("dial " + handle);
+          return Promise.resolve("app-2");
+        },
+        answer: (id) => {
+          handled.push("answer " + id);
+          return Promise.resolve();
+        },
+        hangup: (id) => {
+          handled.push("hangup " + id);
+          control.emit?.({ provider: "app", id, handle: "tel:+15550001111", direction: "in", state: "ended" });
+          return Promise.resolve();
+        },
+        start: (onState) => {
+          control.emit = onState;
+          return () => {
+            control.emit = null;
+          };
+        },
+      };
+      const calls = new Calls({
+        dir,
+        providers: [provider],
+        clock: () => 1000,
+        lookup: { lookup: () => Promise.resolve({ person: "person-1", name: "Bea", picture: "" }) },
+      });
+      control.emit?.({ provider: "app", id: "app-1", handle: "tel:+15550001111", direction: "in", state: "ringing" });
+      await calls.refresh();
+      const ringing = (await calls.state()).current;
+      assert.equal(ringing?.provider, "app");
+      assert.equal(ringing?.person, "person-1");
+      assert.equal(ringing?.name, "Bea");
+      assert.equal(ringing?.number, "+15550001111");
+
+      await calls.answer();
+      await calls.hangup();
+      assert.deepEqual(handled, ["answer app-1", "hangup app-1"]);
+      const log = (await calls.state()).log;
+      assert.equal(log.length, 1);
+      assert.equal(log[0]?.provider, "app");
+      assert.equal(log[0]?.handle, "tel:+15550001111");
+      assert.equal(log[0]?.person, "person-1");
+      assert.equal(log[0]?.number, "+15550001111");
+    });
+  });
+
+  it("picks a route's sink from wpctl status and answers false when there is none", async () => {
+    await withDir(async (dir) => {
+      const runs: { command: string; args: string[] }[] = [];
+      let status = [
+        "Audio",
+        " \u251c\u2500 Sinks:",
+        " \u2502  *   44. Speaker",
+        " \u2502      45. Earpiece",
+      ].join("\n");
+      const run: Run = async (command, args) => {
+        runs.push({ command, args });
+        if (command !== "wpctl") return result("", 1, "unexpected command");
+        if (args[0] === "status") return result(status);
+        if (args[0] === "set-default") return result("");
+        return result("", 1);
+      };
+      const calls = new Calls({ dir, providers: [], run, clock: () => 1000 });
+      assert.deepEqual(await calls.routes(), ["earpiece", "speaker"]);
+      assert.equal(await calls.route("speaker"), true);
+      assert.deepEqual(runs.filter((entry) => entry.command === "wpctl").map((entry) => entry.args), [
+        ["status"],
+        ["status"],
+        ["set-default", "44"],
+      ]);
+      status = ["Audio", " \u251c\u2500 Sinks:", " \u2502  *   44. Speaker"].join("\n");
+      assert.equal(await calls.route("earpiece"), false);
+      assert.deepEqual(await calls.routes(), ["speaker"]);
+    });
+  });
 });
 
 describe("calls service", () => {
@@ -413,7 +498,7 @@ describe("calls service", () => {
         "sendTones",
         "setCallAudio",
       ]);
-      assert.deepEqual(service.events, ["call"]);
+      assert.deepEqual(service.events, ["call", "callLog"]);
       assert.deepEqual(await service.methods[5]?.invoke(new Args([false, true])), {
         available: false,
         speaker: true,
