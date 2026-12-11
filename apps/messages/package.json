@@ -1,0 +1,43 @@
+{
+  "name": "messages",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "light serve --watch",
+    "build": "light build",
+    "test": "light test test/*.test.*",
+    "test:e2e": "node --test test/*.e2e.*",
+    "check": "light check",
+    "lint": "light lint",
+    "typecheck": "light typecheck",
+    "verify": "light verify"
+  },
+  "dependencies": {
+    "@lightstart/light": "link:../../../light/packages/light",
+    "@lightstart/components": "link:../../../light/packages/components",
+    "@lightstart/app": "link:../../../light/packages/app",
+    "@lightstart/highlight": "link:../../../light/packages/highlight",
+    "@lightstart/i18n": "link:../../../light/packages/i18n",
+    "@lightstart/markdown": "link:../../../light/packages/markdown",
+    "@lightstart/router": "link:../../../light/packages/router",
+    "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@carlos/host": "link:../../packages/carlos-host",
+    "@carlos/models": "link:../../packages/carlos-models",
+    "@carlos/ui": "link:../../packages/carlos-ui"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "^1.2.157",
+    "@types/node": "^26.6.5",
+    "@stylistic/eslint-plugin": "^2.13.0",
+    "eslint": "^9.17.0",
+    "eslint-plugin-lit": "^2.3.1",
+    "globals": "^15.14.0",
+    "playwright": "^1.58.2",
+    "typescript": "^6.0.3",
+    "@lightstart/cli": "link:../../../light/packages/cli",
+    "@lightstart/create": "link:../../../light/packages/create",
+    "@lightstart/dev": "link:../../../light/packages/dev",
+    "@lightstart/build": "link:../../../light/packages/build",
+    "@lightstart/server": "link:../../../light/packages/server"
+  }
+}

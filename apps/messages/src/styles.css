@@ -1,0 +1,507 @@
+@import "../.light/components.css";
+
+/* Messages: a teal system app in Metro's square grammar. The conversations newest first, each with
+   its provider's mark; a conversation's runs of bubbles, theirs on the raised surface and mine in
+   teal, one time under each run; a command bar. On a wide window the list stays beside the open
+   conversation. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background, #0b0e14);
+  color: var(--text-color, #eef0f4);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(app-container) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(messages-root) {
+  display: block;
+  height: 100%;
+  --messages-accent: var(--color-primary, #00aba9);
+  --messages-on-accent: var(--color-on-primary, #fff);
+  --messages-raised: var(--color-raised, #20242c);
+  --messages-pane: var(--color-pane, #151920);
+  --messages-line: rgba(255, 255, 255, 0.08);
+}
+
+:where(messages-list, messages-conversation, messages-new) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas-background, #0b0e14);
+  color: var(--text-color, #eef0f4);
+}
+
+:where(messages-conversation, messages-conversation *).messages-app.wide {
+  flex-direction: row;
+}
+
+:where(messages-conversation, messages-conversation *).messages-sidebar-embed,
+:where(messages-new, messages-new *).messages-sidebar-embed {
+  flex: none;
+  width: 320px;
+  min-width: 0;
+  border-right: 1px solid var(--messages-line, rgba(255, 255, 255, 0.08));
+  overflow: hidden;
+}
+
+:where(messages-conversation, messages-conversation *).messages-sidebar-embed messages-list,
+:where(messages-new, messages-new *).messages-sidebar-embed messages-list {
+  height: 100%;
+}
+
+/* The head: the eyebrow and title, and the list's own New button. */
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-head {
+  flex: none;
+  padding: 4px var(--layout-margin, 16px) 8px;
+}
+
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-eyebrow {
+  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  letter-spacing: var(--font-eyebrow-tracking, 0.08em);
+  text-transform: uppercase;
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-headrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-title,
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-number {
+  margin-top: 2px;
+  font: 300 30px/1.1 var(--font-family-base, inherit);
+  text-transform: lowercase;
+}
+
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-newbtn,
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-back,
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--messages-raised, #20242c);
+  color: var(--text-color, #eef0f4);
+  cursor: pointer;
+}
+
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-send {
+  background: var(--messages-accent);
+  color: var(--messages-on-accent);
+}
+
+/* The list. */
+:where(messages-list, messages-list *).messages-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: 1px solid var(--messages-line, rgba(255, 255, 255, 0.08));
+  padding-bottom: var(--layout-navbar-clear, 0px);
+}
+
+:where(messages-list, messages-list *).messages-thread {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 12px var(--layout-margin, 16px);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--messages-line, rgba(255, 255, 255, 0.08));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(messages-list, messages-list *).messages-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  color: #fff;
+  font: 600 18px/1 inherit;
+}
+
+:where(messages-list, messages-list *).messages-thread-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+:where(messages-list, messages-list *).messages-thread-top,
+:where(messages-list, messages-list *).messages-thread-bottom {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+:where(messages-list, messages-list *).messages-thread-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-label, 600 15px/1.2 inherit);
+}
+
+:where(messages-list, messages-list *).messages-thread-time {
+  flex: none;
+  font: var(--font-caption, 400 12px/1.2 inherit);
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(messages-list, messages-list *).messages-thread-time.unread {
+  color: var(--messages-accent);
+  font-weight: 700;
+}
+
+:where(messages-list, messages-list *).messages-provider {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--messages-line, rgba(255, 255, 255, 0.14));
+  border-radius: 0;
+  font: 600 10px/1.4 inherit;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(messages-list, messages-list *).messages-thread-last {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-caption, 400 13px/1.35 inherit);
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(messages-list, messages-list *).messages-unread {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 0;
+  background: var(--messages-accent);
+  color: var(--messages-on-accent);
+  font: 700 12px/20px inherit;
+  text-align: center;
+}
+
+/* A conversation. */
+:where(messages-conversation, messages-conversation *).messages-conversation {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas-background, #0b0e14);
+}
+
+:where(messages-new, messages-new *).messages-conversation {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas-background, #0b0e14);
+}
+
+:where(messages-conversation, messages-conversation *, messages-new, messages-new *).messages-conv-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px var(--layout-margin, 16px) 10px;
+  border-bottom: 1px solid var(--messages-line, rgba(255, 255, 255, 0.08));
+}
+
+:where(messages-conversation, messages-conversation *, messages-new, messages-new *).messages-conv-title {
+  min-width: 0;
+}
+
+:where(messages-conversation, messages-conversation *).messages-number {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 24px;
+  text-transform: none;
+}
+
+:where(messages-conversation, messages-conversation *).messages-back {
+  flex: none;
+}
+
+:where(messages-conversation, messages-conversation *).messages-bubbles {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px var(--layout-margin, 16px) 12px;
+}
+
+:where(messages-conversation, messages-conversation *).messages-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 82%;
+}
+
+:where(messages-conversation, messages-conversation *).messages-group.them {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+:where(messages-conversation, messages-conversation *).messages-group.me {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+:where(messages-conversation, messages-conversation *).messages-line {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 4px;
+  max-width: 100%;
+}
+
+:where(messages-conversation, messages-conversation *).messages-bubble {
+  padding: 9px 12px;
+  border-radius: 0;
+  background: var(--messages-raised, #20242c);
+  color: var(--text-color, #eef0f4);
+  font: var(--font-body, 400 15px/1.35 inherit);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+:where(messages-conversation, messages-conversation *).messages-group.me .messages-bubble {
+  background: var(--messages-accent);
+  color: var(--messages-on-accent);
+}
+
+:where(messages-conversation, messages-conversation *).messages-group-time {
+  font: var(--font-caption, 400 11px/1.2 inherit);
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(messages-conversation, messages-conversation *).messages-state {
+  font: var(--font-caption, 400 11px/1.2 inherit);
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(messages-conversation, messages-conversation *).messages-retry {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--messages-accent);
+  font: 600 12px/1.4 inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:where(messages-conversation, messages-conversation *, messages-new, messages-new *).messages-error {
+  flex: none;
+  padding: 4px var(--layout-margin, 16px);
+  color: var(--color-crimson, #c8553d);
+  font: var(--font-caption, 400 13px/1.35 inherit);
+}
+
+:where(messages-conversation, messages-conversation *, messages-new, messages-new *).messages-compose {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--layout-margin, 16px);
+  border-top: 1px solid var(--messages-line, rgba(255, 255, 255, 0.08));
+  background: var(--messages-pane, #151920);
+}
+
+:where(messages-conversation, messages-conversation *, messages-new, messages-new *).messages-compose .messages-input {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(messages-conversation, messages-conversation *).messages-btn {
+  flex: 1;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--messages-raised, #20242c);
+  color: var(--text-color, #eef0f4);
+  font: var(--font-label, 600 14px/1 inherit);
+  cursor: pointer;
+}
+
+:where(messages-conversation, messages-conversation *).messages-btn.primary {
+  background: var(--messages-accent);
+  color: var(--messages-on-accent);
+}
+
+:where(messages-conversation, messages-conversation *).messages-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* New message. */
+:where(messages-new, messages-new *).messages-new-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px var(--layout-margin, 16px);
+}
+
+:where(messages-new, messages-new *).messages-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:where(messages-new, messages-new *).messages-field-label {
+  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary, #9aa0aa);
+}
+
+:where(messages-new, messages-new *).messages-to-row {
+  display: flex;
+  gap: 8px;
+}
+
+:where(messages-new, messages-new *).messages-to-row .messages-input {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(messages-new, messages-new *).messages-pick {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--messages-raised, #20242c);
+  color: var(--text-color, #eef0f4);
+  font: var(--font-label, 600 13px/1 inherit);
+  cursor: pointer;
+}
+
+:where(messages-new, messages-new *).messages-picked {
+  font: var(--font-caption, 400 13px/1.35 inherit);
+  color: var(--messages-accent);
+}
+
+:where(messages-new, messages-new *).messages-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:where(messages-new, messages-new *).messages-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--messages-line, rgba(255, 255, 255, 0.08));
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(messages-new, messages-new *).messages-choice-name {
+  font: var(--font-label, 600 14px/1.2 inherit);
+}
+
+:where(messages-new, messages-new *).messages-choice-tel {
+  font: var(--font-caption, 400 12px/1.3 inherit);
+  color: var(--text-secondary, #9aa0aa);
+}
+
+/* Pointer niceties: a row or button lights under the pointer and keeps a keyboard ring. */
+@media (hover: hover) {
+  :where(messages-list, messages-list *) .messages-thread:hover,
+  :where(messages-conversation, messages-conversation *) .messages-newbtn:hover,
+  :where(messages-conversation, messages-conversation *) .messages-back:hover,
+  :where(messages-new, messages-new *) .messages-pick:hover {
+    background: var(--messages-raised, #20242c);
+  }
+}
+
+:where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *) button:focus-visible {
+  outline: 2px solid var(--messages-accent);
+  outline-offset: -2px;
+}
+
+/* On a phone the conversation is the whole screen; Back sits at its head and the list is gone. */
+:where(messages-conversation, messages-conversation *).messages-sidebar-embed,
+:where(messages-new, messages-new *).messages-sidebar-embed {
+  display: none;
+}
+
+:root:not([data-size="compact"]) :where(messages-conversation, messages-conversation *).messages-sidebar-embed,
+:root:not([data-size="compact"]) :where(messages-new, messages-new *).messages-sidebar-embed {
+  display: block;
+}
+
+:root:not([data-size="compact"]) :where(messages-conversation, messages-conversation *).messages-back,
+:root:not([data-size="compact"]) :where(messages-new, messages-new *).messages-back {
+  display: none;
+}
+
+:root:not([data-size="compact"]) :where(messages-conversation, messages-conversation *).messages-bubbles {
+  padding: 20px 24px 12px;
+}
+
+:root:not([data-size="compact"]) :where(messages-conversation, messages-conversation *).messages-conv-head,
+:root:not([data-size="compact"]) :where(messages-conversation, messages-conversation *).messages-compose {
+  padding-left: 24px;
+  padding-right: 24px;
+}

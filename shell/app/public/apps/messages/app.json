@@ -1,0 +1,35 @@
+{
+  "kind": "light",
+  "id": "messages",
+  "name": "Messages",
+  "description": "Text conversations from every provider, in one place.",
+  "icon": {
+    "name": "app-messages"
+  },
+  "color": "#00aba9",
+  "categories": [
+    "Communication"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 520,
+    "height": 820,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "messages:all",
+    "people:all"
+  ],
+  "needs": [
+    "modem"
+  ],
+  "api": 4,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}
