@@ -5,7 +5,7 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
-import { FRAME_READY } from "../lib/frame.js";
+import { FRAME_READY, schemeLine } from "../lib/frame.js";
 import { frameGo, runInFrames } from "../attach/frame.js";
 import { typeCode } from "../attach/type.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
@@ -32,7 +32,7 @@ import { META_CODE, hrefOf } from "./carlos-browser-frame.js";
  * What the frames host tells the Browser: a frame's load, its page's words, a window it asked
  * for, a request it blocked, and the address it reports.
  * @typedef {{
- *   type: "start" | "load" | "failed" | "console" | "new-window" | "permission" | "blocked" | "meta" | "log" | "outside" | "identity",
+ *   type: "start" | "load" | "failed" | "console" | "new-window" | "permission" | "blocked" | "meta" | "log" | "outside" | "identity" | "scheme",
  *   id?: string,
  *   href?: string,
  *   event?: Event,
@@ -144,6 +144,12 @@ class BrowserFrames extends View.props({
     const message = typeof ev.message === "string" ? ev.message : ev.consoleMessage?.message;
     if (message === FRAME_READY) {
       this.$emit("carlos-browser-frames", { type: "start", id: detail.id });
+      return;
+    }
+    const tab = this.tabs.find((entry) => entry.id === detail.id);
+    const scheme = tab === undefined ? null : schemeLine(tab.token, message);
+    if (scheme !== null) {
+      this.$emit("carlos-browser-frames", { type: "scheme", id: detail.id, href: scheme.link });
       return;
     }
     if (typeof message === "string") this.$emit("carlos-browser-frames", { type: "console", id: detail.id, message });

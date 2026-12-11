@@ -7,7 +7,11 @@ import { html, nothing } from "@lightstart/light/html";
 import browser from "../controllers/browser.js";
 import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
+import notifications from "../controllers/notifications.js";
+import { compose, confirmDial } from "../controllers/people-sheets.js";
+import { t } from "@lightstart/i18n";
 import { handlePermission, newWindowRequest } from "../lib/frame.js";
+import { parseSchemeLink } from "../lib/people-sheets.js";
 import { hostOf } from "../lib/browser.js";
 
 /** @import { TabstripEvent } from "./carlos-browser-tabstrip.js" */
@@ -131,7 +135,8 @@ class BrowserApp extends View {
     else if (detail.type === "load") browser.loaded(id, detail.href ?? "");
     else if (detail.type === "failed") browser.failed(id, detail.event);
     else if (detail.type === "console") browser.frameMessage(id, detail.message ?? "");
-    else if (detail.type === "new-window") void this._newWindow(/** @type {Event} */ (detail.event));
+    else if (detail.type === "new-window") void this._newWindow(/** @type {Event} */ (detail.event), id);
+    else if (detail.type === "scheme") void this._openScheme(detail.href ?? "", id);
     else if (detail.type === "permission") handlePermission(/** @type {Event} */ (detail.event), (level, text) => browser.log(level, text));
     else if (detail.type === "blocked") browser.blockRequest(id, detail.host ?? "");
     else if (detail.type === "meta") browser.setMeta(id, detail.title ?? "", detail.icon ?? "");
@@ -140,9 +145,13 @@ class BrowserApp extends View {
     else if (detail.type === "identity") browser.reportIdentity(/** @type {(code: string) => unknown} */ (detail.run));
   }
 
-  /** @param {Event} event */
-  async _newWindow(event) {
+  /** @param {Event} event @param {string} id */
+  async _newWindow(event, id) {
     const { url: winner, attach } = newWindowRequest(event);
+    if (parseSchemeLink(winner) !== null) {
+      await this._openScheme(winner, id);
+      return;
+    }
     if (attach !== null) {
       const popupTab = browser.createAttachedTab();
       await this.$requestUpdate();
@@ -165,6 +174,35 @@ class BrowserApp extends View {
     }
     browser.log("warn", "newwindow has no attach; opening " + winner + " detached");
     if (winner.length > 0) browser.openTab(winner);
+  }
+
+  /**
+   * A site's tel:/sms:/mailto: link: call through the dial sheet, message through the composer, or
+   * say that this phone has no mail app.
+   * @param {string} href
+   * @param {string} id
+   * @returns {Promise<boolean>}
+   */
+  async _openScheme(href, id) {
+    const parsed = parseSchemeLink(href);
+    if (parsed === null) return false;
+    const tab = browser.tabs.value.find((entry) => entry.id === id) ?? browser.activeTab();
+    const app = tab === null ? "" : hostOf(tab.url);
+    if (parsed.kind === "tel") {
+      await confirmDial({ app, handle: parsed.number });
+      return true;
+    }
+    if (parsed.kind === "sms") {
+      await compose({ app, to: parsed.number, text: parsed.body });
+      return true;
+    }
+    notifications.notify({
+      app: "browser",
+      appName: t("phone.eyebrow"),
+      title: t("phone.systemSheets.mailUnavailable"),
+      text: parsed.address,
+    });
+    return true;
   }
 
   render() {

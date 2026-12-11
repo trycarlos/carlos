@@ -6,7 +6,7 @@ import browser from "../controllers/browser.js";
 import windows from "../controllers/windows.js";
 import { hasControlledFrame, noMenuScripts } from "../attach/frame.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { accessScripts, fieldScripts } from "../lib/frame.js";
+import { accessScripts, fieldScripts, linkScript } from "../lib/frame.js";
 import { pullScripts } from "../lib/pull-script.js";
 import { hostOf } from "../lib/browser.js";
 
@@ -180,6 +180,13 @@ class BrowserFrame extends View.props({
       const added = frame.addContentScripts([{
         name: "carlos-shortcuts",
         js: { code: shortcutScript(tab.token) },
+        urlPatterns: ["http://*/*", "https://*/*"],
+        runAt: "document-start",
+        allFrames: true,
+        matchAboutBlank: true,
+      }, {
+        name: "carlos-links",
+        js: { code: linkScript(tab.token) },
         urlPatterns: ["http://*/*", "https://*/*"],
         runAt: "document-start",
         allFrames: true,

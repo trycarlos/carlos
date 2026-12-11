@@ -227,6 +227,23 @@ class Messages extends Controller {
     return false;
   }
 
+  /**
+   * Sends a message to a number for another app's sheet; true when it sent.
+   * @param {string} number
+   * @param {string} text
+   * @returns {Promise<boolean>}
+   */
+  async sendTo(number, text) {
+    const clean = String(number).trim();
+    if (clean.length === 0) return false;
+    try {
+      const result = await act("messages.send", { number: clean, text });
+      return result !== null && result.ok === true;
+    } catch {
+      return false;
+    }
+  }
+
   /** The Phone's Text row: the app comes forward on that number's conversation. @param {string} number */
   openNumber(number) {
     windows.open("messages");
