@@ -1,0 +1,56 @@
+export default {
+  phone: {
+    eyebrow: "Phone",
+    pivot: {
+      recents: "recents",
+      people: "people",
+      keypad: "keypad",
+    },
+    pivotLabel: "Phone",
+    call: {
+      outgoing: "Outgoing",
+      incoming: "Incoming",
+      missed: "Missed",
+      call: "Call",
+      callBack: "Call back",
+      more: "More",
+    },
+    provider: {
+      modem: "Phone",
+      app: "{name} call",
+    },
+    recents: {
+      empty: "No calls yet.",
+      yesterday: "Yesterday",
+      details: "Call details",
+      remove: "Remove from recents",
+      count: "{count} calls",
+    },
+    people: {
+      favourites: "Favourites",
+      all: "People",
+      empty: "No people with a number yet.",
+      open: "Open in People",
+      call: "Call",
+    },
+    keypad: {
+      call: "Call",
+      backspace: "Backspace",
+      matches: "Matching people",
+      more: "{count} more",
+    },
+    details: {
+      title: "Call details",
+      number: "Number",
+      direction: "Direction",
+      provider: "Provider",
+      when: "When",
+      duration: "Duration",
+      calls: "Calls",
+      callBack: "Call back",
+      remove: "Remove from recents",
+      close: "Close",
+      open: "Open in People",
+    },
+  },
+};

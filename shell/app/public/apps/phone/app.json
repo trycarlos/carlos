@@ -1,0 +1,35 @@
+{
+  "kind": "light",
+  "id": "phone",
+  "name": "Phone",
+  "description": "Call, redial and keep your people close: recents, favourites and a keypad.",
+  "icon": {
+    "name": "app-phone"
+  },
+  "color": "#60a917",
+  "categories": [
+    "Phone"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 420,
+    "height": 820,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "calls:all",
+    "people:all"
+  ],
+  "needs": [
+    "modem"
+  ],
+  "api": 4,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}

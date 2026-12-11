@@ -1,0 +1,56 @@
+export default {
+  phone: {
+    eyebrow: "Telefone",
+    pivot: {
+      recents: "recentes",
+      people: "pessoas",
+      keypad: "teclado",
+    },
+    pivotLabel: "Telefone",
+    call: {
+      outgoing: "Efetuada",
+      incoming: "Recebida",
+      missed: "Perdida",
+      call: "Ligar",
+      callBack: "Ligar de volta",
+      more: "Mais",
+    },
+    provider: {
+      modem: "Telefone",
+      app: "Chamada {name}",
+    },
+    recents: {
+      empty: "Nenhuma chamada ainda.",
+      yesterday: "Ontem",
+      details: "Detalhes da chamada",
+      remove: "Remover dos recentes",
+      count: "{count} chamadas",
+    },
+    people: {
+      favourites: "Favoritos",
+      all: "Pessoas",
+      empty: "Nenhuma pessoa com número ainda.",
+      open: "Abrir em Pessoas",
+      call: "Ligar",
+    },
+    keypad: {
+      call: "Ligar",
+      backspace: "Apagar",
+      matches: "Pessoas encontradas",
+      more: "mais {count}",
+    },
+    details: {
+      title: "Detalhes da chamada",
+      number: "Número",
+      direction: "Direção",
+      provider: "Provedor",
+      when: "Quando",
+      duration: "Duração",
+      calls: "Chamadas",
+      callBack: "Ligar de volta",
+      remove: "Remover dos recentes",
+      close: "Fechar",
+      open: "Abrir em Pessoas",
+    },
+  },
+};

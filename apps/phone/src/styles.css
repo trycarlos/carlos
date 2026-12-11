@@ -1,0 +1,550 @@
+@import "../.light/components.css";
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background);
+  color: var(--text-color);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(html) button:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}
+
+:where(phone-root, phone-root *).phone-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  background: var(--canvas-background);
+  color: var(--text-color);
+}
+
+:where(phone-root, phone-root *).phone-head {
+  flex: none;
+  padding: 10px 20px 0;
+}
+
+:where(phone-root, phone-root *).phone-eyebrow {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+:where(phone-root, phone-root *).phone-pivots {
+  display: flex;
+  gap: 18px;
+  margin: 4px 0 8px;
+  overflow-x: auto;
+}
+
+:where(phone-root, phone-root *).phone-pivots .pivot {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: clamp(28px, 8vw, 34px);
+  font-weight: 300;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-pivots .pivot.on {
+  color: var(--color-lime);
+}
+
+:where(phone-root, phone-root *).phone-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+:where(phone-root, phone-root *).phone-app[data-view="keypad"] .phone-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:where(phone-root, phone-root *).phone-spacer {
+  flex: 1;
+}
+
+/* Recents and people rows: square avatars, light names, a rule between rows. */
+:where(phone-root, phone-root *).phone-recents,
+:where(phone-root, phone-root *).phone-people,
+:where(phone-root, phone-root *).phone-matches {
+  display: flex;
+  flex-direction: column;
+}
+
+:where(phone-root, phone-root *).phone-call,
+:where(phone-root, phone-root *).phone-person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-call:hover,
+:where(phone-root, phone-root *).phone-person:hover {
+  background: var(--color-hover);
+}
+
+:where(phone-root, phone-root *).phone-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+:where(phone-root, phone-root *).phone-avatar.unknown {
+  background: var(--color-surface);
+  color: var(--text-secondary);
+}
+
+:where(phone-root, phone-root *).phone-avatar lc-icon {
+  width: 22px;
+  height: 22px;
+}
+
+:where(phone-root, phone-root *).phone-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(phone-root, phone-root *).phone-who {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.2;
+}
+
+:where(phone-root, phone-root *).phone-who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(phone-root, phone-root *).phone-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+:where(phone-root, phone-root *).phone-who.missed {
+  color: var(--color-crimson);
+}
+
+:where(phone-root, phone-root *).phone-how {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+:where(phone-root, phone-root *).phone-provider {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:where(phone-root, phone-root *).phone-provider.modem {
+  background: var(--color-surface);
+  color: var(--text-secondary);
+}
+
+:where(phone-root, phone-root *).phone-provider.app {
+  background: var(--color-lime);
+  color: var(--color-on-lime);
+}
+
+:where(phone-root, phone-root *).phone-time {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+:where(phone-root, phone-root *).phone-dial,
+:where(phone-root, phone-root *).phone-more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--color-lime);
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-more {
+  color: var(--text-secondary);
+}
+
+:where(phone-root, phone-root *).phone-dial lc-icon,
+:where(phone-root, phone-root *).phone-more lc-icon {
+  width: 20px;
+  height: 20px;
+}
+
+:where(phone-root, phone-root *).phone-section {
+  padding: 14px 20px 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* People: the name is a button that opens People; the row and the dial call. */
+:where(phone-root, phone-root *).phone-person-name {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.2;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-person-name.static {
+  cursor: default;
+}
+
+:where(phone-root, phone-root *).phone-person-name:hover {
+  color: var(--color-lime);
+}
+
+:where(phone-root, phone-root *).phone-person-number {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The keypad: the number large and light, square keys, lime Call. */
+:where(phone-root, phone-root *).phone-keypad {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+:where(phone-root, phone-root *).phone-dialnum {
+  min-height: 58px;
+  padding: 10px 20px 0;
+  font-size: 38px;
+  font-weight: 200;
+  letter-spacing: 1px;
+  line-height: 1.2;
+  text-align: center;
+  word-break: break-all;
+}
+
+:where(phone-root, phone-root *).phone-matches {
+  max-height: 34vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--border-color);
+}
+
+:where(phone-root, phone-root *).phone-dialpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 10px 20px 0;
+}
+
+:where(phone-root, phone-root *).phone-key {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  height: 58px;
+  border: 0;
+  background: var(--color-raised);
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-key small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+}
+
+:where(phone-root, phone-root *).phone-key:active {
+  background: var(--color-hover);
+}
+
+:where(phone-root, phone-root *).phone-dialgo {
+  display: flex;
+  gap: 4px;
+  padding: 4px 20px 16px;
+}
+
+:where(phone-root, phone-root *).phone-callbtn {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 56px;
+  border: 0;
+  background: var(--color-lime);
+  color: var(--color-on-lime);
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-callbtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:where(phone-root, phone-root *).phone-back {
+  display: grid;
+  place-items: center;
+  width: 32%;
+  height: 56px;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-callbtn lc-icon,
+:where(phone-root, phone-root *).phone-back lc-icon {
+  width: 22px;
+  height: 22px;
+}
+
+:where(phone-root, phone-root *).phone-dialnum + .phone-spacer {
+  min-height: 12px;
+}
+
+/* A call's details: a sheet from the bottom on a phone, a centred panel on a desktop. */
+:where(phone-root, phone-root *).phone-details-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(6, 7, 12, 0.6);
+}
+
+:where(phone-root, phone-root *).phone-details {
+  width: 100%;
+  max-width: 460px;
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+  background: var(--color-pane);
+  color: var(--text-color);
+  box-shadow: var(--shadow-3);
+}
+
+:where(phone-root, phone-root *).phone-details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:where(phone-root, phone-root *).phone-details-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+:where(phone-root, phone-root *).phone-details-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-details-close lc-icon {
+  width: 20px;
+  height: 20px;
+}
+
+:where(phone-root, phone-root *).phone-details-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0 12px;
+}
+
+:where(phone-root, phone-root *).phone-details-name {
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1.15;
+}
+
+:where(phone-root, phone-root *).phone-details-number {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+:where(phone-root, phone-root *).phone-details-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+:where(phone-root, phone-root *).phone-details-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+}
+
+:where(phone-root, phone-root *).phone-details-rows dt {
+  color: var(--text-secondary);
+}
+
+:where(phone-root, phone-root *).phone-details-rows dd {
+  margin: 0;
+  text-align: right;
+}
+
+:where(phone-root, phone-root *).phone-details-calls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+}
+
+:where(phone-root, phone-root *).phone-details-call {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+:where(phone-root, phone-root *).phone-details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+:where(phone-root, phone-root *).phone-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--color-raised);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:where(phone-root, phone-root *).phone-btn.primary {
+  background: var(--color-lime);
+  color: var(--color-on-lime);
+}
+
+:where(phone-root, phone-root *).phone-btn.danger {
+  background: var(--color-crimson);
+  color: #ffffff;
+}
+
+:where(phone-root, phone-root *) lc-empty-state {
+  --lc-empty-state-padding: 24px 20px;
+  --lc-empty-state-desc-size: 14px;
+  --lc-empty-state-desc-line-height: 1.45;
+}
+
+:where(html)[data-size="compact"] :where(phone-root, phone-root *).phone-body {
+  padding-bottom: 8px;
+}
+
+@media (min-width: 600px) {
+  :where(phone-root, phone-root *).phone-details-backdrop {
+    align-items: center;
+  }
+
+  :where(phone-root, phone-root *).phone-details {
+    max-height: 80vh;
+    box-shadow: var(--shadow-4);
+  }
+
+  :where(phone-root, phone-root *).phone-head {
+    padding: 14px 24px 0;
+  }
+
+  :where(phone-root, phone-root *).phone-call,
+  :where(phone-root, phone-root *).phone-person {
+    padding: 0 24px;
+  }
+
+  :where(phone-root, phone-root *).phone-section {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  :where(phone-root, phone-root *).phone-dialpad {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  :where(phone-root, phone-root *).phone-dialgo {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
