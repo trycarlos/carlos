@@ -1,6 +1,6 @@
 # People, calls and messages
 
-**Status: proposal, for review (2026-12-11).** Nothing here is built. What carlOS's Phone, People and
+**Status: decided, not built (2026-12-11).** Nothing here is built. What carlOS's Phone, People and
 Messages should be, as one system that the three apps, other apps, the network and Carlos all use.
 
 ## What exists
@@ -68,7 +68,7 @@ audio. The apps are views over them.
 - **A conversation belongs to one provider** (SMS with Ana, Ana on an app), so nothing breaks when a
   provider changes; the **person's page shows them all**, and Messages lists the providers that
   join it, each marked.
-- **Providers**: SMS first, MMS next (mmsd-tng), then apps.
+- **Providers**: SMS first, MMS next (mmsd-tng), then WhatsApp through its adapter.
 - **Pushed, not polled**: a new message is an event the backend sends.
 
 ## The carlOS API (a new level)
@@ -116,14 +116,30 @@ Files and Music did), so another app can stand in for one, as on Android.
    holes above fixed (the log event, names in notices, the lock's missed calls, people in search).
 3. **People as an app**, with its design; Phone and Messages redrawn on the model.
 4. **The API**: pickers, dial, compose, links; then contacts read and write.
-5. **Providers**: SIP or Matrix as the first one beyond the modem; then apps.
+5. **Providers**: WhatsApp through its adapter as the first beyond the modem; then SIP or Matrix.
 
-## Decisions to take
+## Decided
 
-1. **Conversations**: one per provider with the person's page joining them (proposed), or one per
-   person merging every provider (Windows Phone 7's)?
-2. **Providers beyond the modem**: designed in now and built later (proposed), or SMS and cellular
-   only for now?
-3. **The apps**: out of the shell as apps of their own on the API (proposed), or kept as shell views?
-4. **Default apps**: may a third-party app replace Phone or Messages (Android's roles)?
-5. **Sources**: CardDAV (Nextcloud, Fastmail, iCloud) and Google, and when?
+1. **A conversation belongs to one provider**, each marked; a person's page joins them.
+2. **The first provider beyond the modem is WhatsApp**, through WhatsApp Web: the installed site in
+   its frame, driven by carlOS's adapter (the content script the Store already injects into it,
+   `apps/whatsapp/extension/`). The adapter reads its chats and messages and hands them to the
+   messages service as a provider, and sends by filling WhatsApp Web's own composer and pressing
+   send after the person confirms; later its calls report to the call broker. The provider API is
+   built for it, so SIP or Matrix fit the same doors afterwards. What it costs:
+   - it breaks when WhatsApp Web changes its page, so the adapter carries checks that say plainly
+     when it no longer understands the page, rather than guessing;
+   - it needs the site kept awake to hear new messages (a sleep exemption, with its memory said in
+     the task manager);
+   - WhatsApp's terms forbid automated and unofficial access, and accounts that send in bulk are
+     banned: the adapter acts only as the person does, one message at a time, never in bulk;
+   - its messages stay WhatsApp's end to end: the keys stay in WhatsApp Web's own storage in its
+     frame, and carlOS keeps only what the person's phone shows.
+3. **Phone, People and Messages become apps of their own** on the new API level; the stores, the
+   call screen, the composer sheet and the picker stay the system's.
+4. **Sources**: this phone, `.vcf` import, **CardDAV** (Nextcloud, Fastmail, iCloud) and the **SIM**'s
+   contacts (through ModemManager).
+
+## Still open
+
+- **Default apps**: whether a third-party app may replace Phone or Messages (Android's roles).
