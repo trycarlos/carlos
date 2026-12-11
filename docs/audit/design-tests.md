@@ -44,5 +44,4 @@
   - no colour literal in CSS;
   - no `data-size` selector outside a tag's own stylesheet;
   - no `addEventListener` for pointer gestures in views (a mixin instead);
-  - no view over 250 lines;
   - no collection method on the backend's `serve` table.
