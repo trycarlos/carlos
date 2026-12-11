@@ -120,6 +120,7 @@ const motifs = {
   cookie: () => `<circle cx="50" cy="50" r="22" fill="#d9a066"/>${[[42, 42], [57, 45], [47, 58], [60, 58], [40, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#4b2e1e"/>`).join("")}`,
   hextris: () => `<path d="M50 30l17.3 10v20L50 70 32.7 60V40z" fill="#2c3e50"/>${[["#e74c3c", "M50 22l24 14-4 2.3L50 26.6z"], ["#f1c40f", "M74 36v28l-4-2.3V38.3z"], ["#3498db", "M50 78L26 64l4-2.3 20 11.6z"], ["#2ecc71", "M26 64V36l4 2.3v23.4z"]].map(([c, d]) => `<path d="${d}" fill="${c}"/>`).join("")}`,
   truco: () => `${card(24, 36, -16, "4", "♣", false)}${card(39, 32, 0, "7", "♥", true)}${card(54, 36, 16, "A", "♠", false)}`,
+  solitaire: () => `${card(21, 22, 0, "A", "♠", false)}${card(39, 22, 0, "K", "♥", true)}${card(39, 36, 0, "Q", "♣", false)}${card(57, 22, 0, "9", "♦", true)}${card(57, 36, 0, "8", "♠", false)}${card(57, 50, 0, "7", "♥", true)}`,
   "mustache-run": () => `<rect x="-200" y="70" width="500" height="200" fill="#1b3f8f"/><rect x="66" y="56" width="10" height="14" fill="#f4ecd8"/><rect x="84" y="62" width="8" height="8" fill="#f4ecd8"/>${mustacheMark(40, 48, 0.15, "#f4ecd8")}<path d="M14 56h8M10 50h10M16 44h6" stroke="#f4ecd8" stroke-width="2" stroke-linecap="round" opacity=".55"/>`,
   quadrado: () => {
     const c = ["#0050ef", "#fa6800", "#f4f4f2", "#d80073", "#f4f4f2", "#60a917", "#f0a30a", "#f4f4f2", "#6a00ff", "#f4f4f2", "#1ba1e2", "#a20025", "#f4f4f2", "#008a00", "#f4f4f2", "#f0a30a"];
@@ -131,6 +132,7 @@ const motifs = {
 // (made with the Games API: saves, resume, its live tile, friends from Messages, the controls and
 // haptics). `live` is what its tile can honestly show; web games show only what an adapter reads.
 export const games = [
+  { id: "solitaire", name: "Solitaire", host: "carlOS games", kind: "carlos", cat: "cards", bg: "#0b4f8a", line: "Klondike: draw one or three, and bring every card home.", players: "1 player · offline", live: { ey: "In progress", big: "31 of 52 home", sub: "12 won" } },
   { id: "truco", name: "Truco", host: "carlOS games", kind: "carlos", cat: "cards", bg: "#0b6b3a", line: "The Brazilian card game, with the people in your Messages.", players: "2 or 4 · with friends", live: { ey: "Your turn", big: "Bruno called truco", sub: "11 × 9" } },
   { id: "mustache-run", name: "Mustache Run", host: "carlOS games", kind: "carlos", cat: "action", bg: "#2457c5", line: "Run, jump, keep the moustache on. One thumb, or a controller.", players: "1 player · controller", live: { ey: "Ana beat you", big: "5,030 m", sub: "you 4,812" } },
   { id: "quadrado", name: "Quadrado", host: "carlOS games", kind: "carlos", cat: "puzzle", bg: "#1e2433", line: "One puzzle a day: fill the square with Start's colours.", players: "1 player · daily", live: { ey: "Today", big: "Not played", sub: "streak 23 days" } },

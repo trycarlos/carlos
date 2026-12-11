@@ -40,7 +40,7 @@ body { background: ${INK}; }
 .gb .top .who b { display: block; font: 350 20px/1.2 var(--font); }
 .gb .top .caption { display: flex; align-items: center; gap: 6px; }
 .gb .top .right { text-align: right; }
-.gb .btns { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
+.gb .btns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 14px; }
 .gb .btns span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 84px; background: var(--raised); font: var(--type-caption); text-align: center; }
 .gb .btns span.go { background: var(--accent); color: #fff; }
 .gb .btns span.on svg { color: var(--accent); }
@@ -69,7 +69,7 @@ ${statusBar({ style: "background:transparent;color:#fff;position:relative;z-inde
   <div class="c-acts"><span class="resume">${playFill}Resume</span><span class="sq">${icon("info", 20)}</span></div>
   <div class="c-ey" style="margin:22px 0 10px">Ready to play</div>
   <div class="c-row">${cover("celeste", 96, { on: true, ready: true })}${cover("mustache-run", 96, { ready: true })}${cover("truco", 96, { ready: true })}${cover("tetrio", 96)}</div>
-  <div class="c-ey" style="margin:18px 0 10px">New on the web this week</div>
+  <div class="c-ey" style="margin:18px 0 10px">New this week</div>
   <div class="c-row">${["geoguessr", "skribbl", "slither", "hextris", "cookie", "alchemy"].map((id) => cover(id, 64, { label: false })).join("")}</div>
 </div>
 <div style="height:16px"></div>${navbar()}`, "");
@@ -92,7 +92,7 @@ const landscape = `<div style="position:absolute;inset:0;background:${INK}">${ar
 const btn = (i, label, cls = "", sub = "") => `<span class="${cls}">${gicon(i, 24)}${label}${sub ? `<small>${sub}</small>` : ""}</span>`;
 const gamebar = `<div class="gb-game">${art("mustache-run", { pad: -18, lift: -9, style: "position:absolute;inset:0" })}<div class="gb-hud">2,140 m<small>best 4,812 m</small></div></div><div class="gb-scrim"></div>
 <div class="gb"><div class="top">${art("mustache-run", { w: "40px", h: "40px", pad: 6, style: "flex:none" })}<div class="who"><b>Mustache Run</b><span class="caption">${gicon("saved", 14)}Paused · saved 12 s ago</span></div><div class="right"><div style="font:350 20px/1.2 var(--font)">14:32</div><div class="caption">82 % · about 2 h of play</div></div></div>
-<div class="btns">${btn("play", "Resume", "go")}${btn("screenshot", "Screenshot")}${btn("record", "Last 30 s")}${btn("moon", "Do not disturb", "on", "On")}${btn("dpad", "Controls")}${btn("users", "Invite")}${btn("x", "Quit")}</div><div class="grip"></div></div>
+<div class="btns">${btn("play", "Resume", "go")}${btn("screenshot", "Screenshot")}${btn("moon", "Do not disturb", "on", "On")}${btn("dpad", "Controls")}${btn("users", "Invite")}${btn("x", "Quit")}</div><div class="grip"></div></div>
 <div class="hints" style="position:absolute;right:24px;bottom:20px"><span><span class="pb">B</span>Back to the game</span></div>`;
 
 const qr = (id, ago, cost, costIcon, { next = false } = {}) => `<div class="qr${next ? " next" : ""}">${art(id, { pad: -22, style: "position:absolute;inset:0" })}<span class="cost">${gicon(costIcon, 14)}${cost}</span><div class="txt"><div class="nm">${game(id).name}</div><div class="caption" style="color:rgba(255,255,255,.8)">${ago}</div></div></div>`;
@@ -107,9 +107,9 @@ ${qr("tetrio", "Suspended 3 h ago", "Closes next · 260 MB", "web", { next: true
 export default (B) => ({
   title: "B · The console",
   date: "Dec 6",
-  note: "Games opens as a console: the game in focus fills the screen with its art, and everything works with a thumb or a controller, in portrait, on its side, or on a television through a dock. Games are kept suspended and resume at once; a game bar opens over any game. It is the most spectacular and the most ready for a controller and a big screen. It leaves Metro's calm chrome for art, and needs good art for every game, which the web doesn't always give: Games uses the manifest's screenshots and icons, then the page's preview image, else the game's colour and its name.",
+  note: "Games opens as a console: the game in focus fills the screen with its art, and everything works with a thumb or a controller, in portrait, on its side, or on a television through a dock. Games are kept suspended and resume at once; a game bar opens over any game. It is the most spectacular and the most ready for a controller and a big screen. It leaves Metro's calm chrome for art, and needs good art for every game: each game's own icon and screenshots, as the catalogue carries them.",
   boards: [
-    B("ConsoleHome.dc.html", "The launcher: the game in focus, then the row", home, "The art of the game in focus reaches the top edge, under a status bar gone transparent. Its state leads (suspended 20 minutes ago, ready), then the name at nearly Display size and one button, Resume. Ready to play is the row the thumb or the controller moves along: the focused cover carries the accent frame, a green square marks a suspended game. Under it what is new on the web this week.", { css }),
+    B("ConsoleHome.dc.html", "The launcher: the game in focus, then the row", home, "The art of the game in focus reaches the top edge, under a status bar gone transparent. Its state leads (suspended 20 minutes ago, ready), then the name at nearly Display size and one button, Resume. Ready to play is the row the thumb or the controller moves along: the focused cover carries the accent frame, a green square marks a suspended game. Under it what is new in the catalogue this week.", { css }),
     B("ConsoleLandscape.dc.html", "On its side, or on a television", landscape, "The same launcher with the phone turned or docked: the art fills the screen, the words sit on the left over a scrim, the row runs along the bottom. With a controller connected, each action shows its button (A Resume, Y Details, the bumpers browse, Menu opens the game bar). The navigation bar is hidden here; a swipe from the bottom edge brings it back.", { css, w: 844, h: 390 }),
     B("ConsoleGameBar.dc.html", "The game bar, over a game", gamebar, "Pulled down from the top edge, or the controller's home button: the game holds still under a scrim and the bar is a solid panel with level 3's shadow. Mustache Run is made for carlOS, so it was told to pause and says when it last saved, and it can invite a friend. A web game gets the same bar without Saved and Invite; its pause freezes the frame instead of telling the game.", { css, w: 844, h: 390 }),
     B("ConsoleResume.dc.html", "Quick resume: what is held, and what it costs", resume, "Each suspended game is its frozen last frame. What each costs is said on it: a game made for carlOS saves, so closing it costs nothing and it comes back where it was; a web game stays in memory, so its size shows, and the oldest says it closes next. Reached from a long press on Resume or the controller's home button held.", { css }),

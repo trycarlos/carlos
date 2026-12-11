@@ -31,6 +31,12 @@
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -175,6 +181,40 @@
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -899,7 +939,6 @@ body { background: #15132b; }
 .chk span { display: flex; align-items: center; gap: 8px; font: var(--type-caption); color: var(--text); }
 .chk svg { color: #3ddc84; }
 .chk .no svg { color: var(--text3); }
-.lb { position: relative; display: flex; align-items: flex-end; padding: 0 0 6px 8px; background: #102a43; color: #fff; font: var(--type-label); overflow: hidden; }
 /* Kept: today's games, then what you kept, then what you played and didn't. */
 .sec { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 16px 8px; }
 .sec .caption { color: var(--text3); }

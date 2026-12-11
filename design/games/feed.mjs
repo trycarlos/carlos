@@ -58,7 +58,6 @@ body { background: #15132b; }
 .chk span { display: flex; align-items: center; gap: 8px; font: var(--type-caption); color: var(--text); }
 .chk svg { color: #3ddc84; }
 .chk .no svg { color: var(--text3); }
-.lb { position: relative; display: flex; align-items: flex-end; padding: 0 0 6px 8px; background: #102a43; color: #fff; font: var(--type-label); overflow: hidden; }
 /* Kept: today's games, then what you kept, then what you played and didn't. */
 .sec { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 16px 8px; }
 .sec .caption { color: var(--text3); }
@@ -94,12 +93,11 @@ const playing = screen(`<div class="fc" style="background:#15132b"></div>
 <div class="combo">TRIPLE<small>B2B × 3</small></div>
 <div class="handle"></div>`, "nobar");
 
-const lbArt = `<svg viewBox="0 0 176 85" width="176" height="85" style="position:absolute;inset:0"><path d="M0 50 L56 50 L56 36" stroke="#ffd166" stroke-width="3" fill="none"/><path d="M56 36 L140 16" stroke="#ffd166" stroke-width="3" stroke-dasharray="6 5" fill="none"/><rect x="140" y="9" width="14" height="14" fill="#06d6a0"/><rect x="36" y="38" width="10" height="12" fill="#ef476f"/></svg>`;
 const sheet = screen(`${card()}<div class="scrim"></div>
 <div class="sheet" style="padding:0 20px var(--navbar-clear)"><div class="grip"></div>
-<div class="title">Keep Lightbridge</div><div class="caption" style="margin:6px 0 14px">From the web, not reviewed. carlOS opened it and checked:</div>
-<div class="chk"><span>${icon("check", 16)}Works with touch</span><span>${icon("check", 16)}Fills the screen</span><span>${icon("check", 16)}Works offline</span><span>${gicon("bolt", 16)}3 trackers blocked</span><span class="no">${icon("info", 16)}Saves on this phone only</span><span class="no">${icon("info", 16)}Asks for nothing yet</span></div>
-<div style="display:grid;grid-template-columns:176px 1fr;gap:12px;align-items:center;margin-bottom:6px"><div class="lb" style="height:85px">${lbArt}<span style="position:relative">Lightbridge</span></div><div class="caption">Its tile on Start. lightbridge.itch.io · 4.2 MB kept for offline</div></div>
+<div class="title">Keep TETR.IO</div><div class="caption" style="margin:6px 0 14px">A web game in carlOS's catalogue, reviewed and tried on a Redmi Note 9 Pro Max on 4 December:</div>
+<div class="chk"><span>${icon("check", 16)}Works with touch</span><span>${icon("check", 16)}Fills the screen</span><span>${icon("check", 16)}A controller works</span><span>${gicon("bolt", 16)}3 trackers blocked</span><span class="no">${icon("info", 16)}Saves on this phone only</span><span class="no">${icon("info", 16)}Online only</span></div>
+<div style="display:grid;grid-template-columns:176px 1fr;gap:12px;align-items:center;margin-bottom:6px"><div style="display:grid;grid-template-columns:repeat(2,85px);grid-auto-rows:85px;gap:6px">${gtile("tetrio", { size: "s2" })}</div><div class="caption">Its tile on Start. tetr.io</div></div>
 ${optRow("Pin to Start", "Its tile, beside your apps", true)}
 ${optRow("Fill the screen", "The bar hides; swipe up from the edge for it", true)}
 ${optRow("Sound off until I tap", "", true)}
@@ -117,9 +115,9 @@ ${today("wordle", "Solved in 3 · streak 12", true)}
 <div class="trow">${art("slither", { w: "48px", h: "48px", pad: 8, style: "flex:none" })}<div class="grow"><div>slither.io</div><div class="caption">Played 6 min yesterday, from the feed</div></div>${button("Keep")}</div>
 <div class="grow"></div>${navbar()}`);
 
-const end = screen(`${statusBar()}<div class="end"><div class="eyebrow" style="margin-bottom:14px">Games · this week</div><div class="big">That's this week's thirty.</div><div class="caption" style="margin-top:12px;font:var(--type-body);color:var(--text2)">New games come on Monday. Until then, the web is all yours.</div>
+const end = screen(`${statusBar()}<div class="end"><div class="eyebrow" style="margin-bottom:14px">Games · this week</div><div class="big">That's this week's thirty.</div><div class="caption" style="margin-top:12px;font:var(--type-body);color:var(--text2)">New games come on Monday.</div>
 <div class="stat"><div><b>11</b><span class="caption">played</span></div><div><b>2</b><span class="caption">kept</span></div><div><b>38 min</b><span class="caption">in the feed</span></div></div>
-<div class="col">${button("Search the web for games", { primary: true, touch: true, icon: "search" })}${button("Your games", { touch: true })}</div></div>${navbar()}`);
+<div class="col">${button("Search games", { primary: true, touch: true, icon: "search" })}${button("Your games", { touch: true })}</div></div>${navbar()}`);
 
 export default (B) => ({
   title: "C · The feed",
@@ -128,8 +126,8 @@ export default (B) => ({
   boards: [
     B("FeedCard.dc.html", "The feed: one game, live, Play or Keep", feed, "The preview is the game itself, muted, running once the finger has rested on the card for a moment; until then a still. Why it is here leads (because you kept 2048), then the name, the line, the kind and what it plays with. Play and Keep are the two answers. The count says where you are in the week's thirty: the feed has an end.", { css }),
     B("FeedPlaying.dc.html", "Play: the card grows into the game", playing, "The card grows into the game from where it was (origin motion), the status and navigation bars give way, and one strip of the system's stays at the top: the game's name, Keep, and X back to the same place in the feed. A swipe up from the edge handle brings the bar back.", { css, }),
-    B("FeedKeep.dc.html", "Keep: a game found on the web", sheet, "Lightbridge came from a search of the web, not from the catalogue, so the sheet says so and says what carlOS found when it opened the game: touch, full screen, offline, trackers blocked, and the limits of a web game (saves on this phone only). A web game asks nothing at install; the camera or microphone are asked when it needs them, as in the browser.", { css }),
+    B("FeedKeep.dc.html", "Keep: what it gets, and what was found when it was tried", sheet, "Every game in the feed is in carlOS's catalogue, so the sheet says when and where it was tried and what that found: touch, full screen, a controller, the trackers blocked, and a web game's limits (saves on this phone only, online only). A web game asks nothing at install; the camera or microphone are asked when it needs them, as in the browser.", { css }),
     B("FeedKept.dc.html", "Kept: today, your games, and what you played", kept, "The other place is what you kept: today's games first, done or not, then the tiles exactly as Start shows them, then what you played from the feed and didn't keep, a tap away from keeping. Nothing here was installed without a Keep.", { css }),
-    B("FeedEnd.dc.html", "The end of the week's feed", end, "The feed stops at thirty and says so, with what the week was in three numbers. Search goes to the web; there is no endless next.", { css }),
+    B("FeedEnd.dc.html", "The end of the week's feed", end, "The feed stops at thirty and says so, with what the week was in three numbers. Search looks through the whole catalogue; there is no endless next.", { css }),
   ],
 });

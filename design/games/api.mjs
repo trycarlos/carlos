@@ -104,7 +104,7 @@ const controls = `<div style="position:absolute;inset:0">${art("mustache-run", {
 const rows = [
   ["Install as an app", "Yes: a tile, a window, no address bar", "Yes"],
   ["Full screen, the bar hidden", "Yes", "Yes"],
-  ["The game bar", "Screenshot, record, Do not disturb, quit", "The same, with Saved and Invite"],
+  ["The game bar", "Screenshot, Do not disturb, quit", "The same, with Saved and Invite"],
   ["Controller", "The web's Gamepad API", "The same, its buttons mapped by carlOS"],
   ["Pause", "Freezes the frame", "The game is told, and saves"],
   ["Saves", "The site's storage, on this phone", "Files › Games, kept through a reinstall"],
@@ -118,7 +118,7 @@ const rows = [
   ["Offline", "If it is a PWA that caches", "Always: it is a bundle of files"],
 ];
 const compare = `<div class="doc"><div class="eyebrow">Games · the API</div><div class="headline" style="margin-top:4px">two kinds of game</div>
-<div class="intro">Every web game works, because carlOS is the web. A game made for carlOS speaks the Games API, part of the host API over @lightstart/rpc, each call needing what was granted at install.</div>
+<div class="intro">Every game in Games is in carlOS's catalogue, reviewed and tried on a phone. A web game works because carlOS is the web; a game made for carlOS also speaks the Games API, part of the host API over @lightstart/rpc, each call needing what was granted at install.</div>
 <div class="tbl"><div class="h"></div><div class="h">Web game · any site or PWA</div><div class="h c">Made for carlOS</div>${rows.map(([r, w, c], i) => `<div class="r${i % 2 ? "" : " odd"}">${r}</div><div class="w${i % 2 ? "" : " odd"}">${w}</div><div class="c${i % 2 ? "" : " odd"}">${c}</div>`).join("")}</div>
 <div class="code"><span class="cm">// A sketch, not the final API.</span>
 const games = await host.games();                <span class="cm">// granted at install</span>
@@ -139,6 +139,6 @@ export default (B) => ({
     B("ApiInvite.dc.html", "An invite is a message; a turn is a notification", invite, "Bruno's invite is a card in the conversation: the game's art, what it is, Play. No account: the game opens straight into the match. Later his turn arrives as a banner with the game's own answers (accept, raise to six, fold), played without opening anything.", { css }),
     B("ApiInstall.dc.html", "Install: what a game made for carlOS asks", install, "The sheet names each thing the game uses, as a switch, in plain words: saves, people from Messages (never the messages), turns as notifications, vibration. Each can be changed later. Size, offline and where it was reviewed close it.", { css }),
     B("ApiControls.dc.html", "Touch controls, drawn by carlOS", controls, "A game declares its buttons; carlOS draws them the same way in every game, translucent squares over the corners, and a vibration on each press. Hold one to move or resize it, and the layout is kept per game. With a controller connected they go away and the buttons map to it.", { css, w: 844, h: 390 }),
-    B("GamesArt.dc.html", "The art: every game's tile", artSheet(), "Each game in the catalogue gets its colour and a flat motif, drawn by carlOS, so a shelf reads as one system. A game found on the web uses its manifest's icon and screenshots, else its colour and its name.", {}),
+    B("GamesArt.dc.html", "The games' tiles", artSheet(), "Every game's tile as these boards draw it: its colour and a picture standing in for the game's own icon, which the catalogue carries as it does for any app.", {}),
   ],
 });

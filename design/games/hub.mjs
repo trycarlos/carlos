@@ -53,7 +53,7 @@ const css = `
 .ach { display: flex; gap: 6px; margin-top: 10px; }
 .ach span { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; background: var(--raised); font: var(--type-caption); }
 .ach span svg { color: #f0a30a; }
-/* Search: the catalogue first, honest about having nothing; then the web, unreviewed but checked. */
+/* Search: the catalogue's games, and only those. */
 .srow { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 16px; }
 .srow .mk { display: grid; place-items: center; width: 48px; height: 48px; flex: none; color: #fff; font: 300 24px/1 var(--font); }
 .srow .grow .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -73,10 +73,10 @@ ${sec("Your games", "14")}
 <div class="grow"></div>${navbar()}`);
 
 const discover = screen(`${statusBar()}${head(["play", "discover", "friends"], 1)}
-<div style="padding:10px 16px 0">${field({ text: "Search games and the web", touch: true })}</div>
+<div style="padding:10px 16px 0">${field({ text: "Search games", touch: true })}</div>
 <div class="feat">${art("celeste", { align: "xMaxYMid", pad: 2 })}<div class="txt"><div class="eyebrow" style="color:#fff;opacity:.8">This week</div><div class="nm">Celeste Classic</div><div class="caption" style="color:#fff">The mountain that became Celeste, in 128 pixels. Best with a controller.</div></div></div>
 ${sec("Play now · nothing to install")}<div class="grid">${["slither", "tetrio", "geoguessr", "skribbl"].map((id) => gtile(id)).join("")}</div>
-${sec("Made for carlOS")}<div class="grid">${["truco", "mustache-run", "quadrado"].map((id) => gtile(id)).join("")}<div class="make">${icon("plus", 22)}<span>Make one</span></div></div>
+${sec("Made for carlOS")}<div class="grid">${["solitaire", "truco", "mustache-run", "quadrado"].map((id) => gtile(id)).join("")}</div>
 ${sec("Quiet ones · offline")}<div class="grid">${["adarkroom", "paperclips", "alchemy", "hextris"].map((id) => gtile(id)).join("")}</div>
 <div class="grow"></div>${navbar()}`);
 
@@ -106,15 +106,13 @@ ${fact("bell", "Your turn, on its tile", "And a notification when Bruno plays.")
 ${fact("shield", "Tested", "Redmi Note 9 Pro Max · 4 December · works")}
 <div class="grow"></div>${navbar()}`);
 
-const webRow = (letter, color, name, host, checked) => `<div class="srow"><span class="mk" style="background:${color}">${letter}</span><div class="grow"><div>${name}</div><div class="caption">${host} · ${checked}</div></div>${button("Play")}</div>`;
-const search = screen(`${statusBar()}<div style="padding:4px 16px 0">${field({ value: "tower", touch: true })}</div>
-${sec("From the catalogue")}<div class="empty">Nothing in the catalogue yet.</div>
-${sec("From the web · not reviewed")}
-${webRow("P", "#b23a48", "Paper Towers", "itch.io", "touch · 2 trackers blocked")}
-${webRow("L", "#2d6a4f", "Lanterns TD", "itch.io", "touch · full screen")}
-${webRow("B", "#7b2cbf", "Bastion Bloom", "bastionbloom.com", "needs a keyboard")}
-<div class="srow"><span class="mk" style="background:var(--raised);color:var(--text)">${icon("search", 20)}</span><div class="grow"><div>tower</div><div class="caption">Search the web for games</div></div></div>
-<div class="grow"></div>${keyboard(["tower", "towers", "tower defense"])}${navbar({ keyboard: true })}`);
+const found = (id, act) => { const g = game(id); return `<div class="srow">${gmark(id, 48)}<div class="grow"><div>${g.name}</div><div class="caption">${g.kind === "carlos" ? "Made for carlOS" : "Web game"} · ${g.players}</div></div>${button(act, { primary: act === "Play" })}</div>`; };
+const search = screen(`${statusBar()}<div style="padding:4px 16px 0">${field({ value: "cards", touch: true })}</div>
+${sec("Games")}
+${found("solitaire", "Play")}
+${found("truco", "Install")}
+<div class="empty" style="margin-top:14px">Every game here is in carlOS's catalogue: reviewed, and tried on a phone.</div>
+<div class="grow"></div>${keyboard(["cards", "card", "cardinal"])}${navbar({ keyboard: true })}`);
 
 export default (B) => ({
   title: "A · The hub",
@@ -122,9 +120,9 @@ export default (B) => ({
   note: "Games is one Metro hub, the heir of Windows Phone's Xbox hub: three pivots under the eyebrow. Play is what you have, as live tiles, with the last game to continue on top. Discover is shelves, each a row of tiles exactly as Start will show them. Friends are the people already in Messages, with no account to make. It is the closest to carlOS: the same pivots, tiles and rows as Files or the Store, so nothing new to learn. The cost is spectacle: the art is a tile's worth, and a game is picked the way an app is.",
   boards: [
     B("HubPlay.dc.html", "Play: what waits, the last game, your games", play, "What waits leads, in one sentence. Continue is the last game played, its art across the width with where it stopped (a thin line for how far into the run) and one button back into it. Your games are live tiles: what a game made for carlOS sends (your turn in Truco, today's Quadrado), what Lichess's adapter reads (your move), and for the rest their art and name.", { css }),
-    B("HubDiscover.dc.html", "Discover: this week, then shelves", discover, "The week's pick in its own art, then shelves. Play now is the web's strength said plainly: these open at once, with nothing to install. Made for carlOS ends with Make one, which opens the Workshop: a game is an app the system can make too.", { css }),
+    B("HubDiscover.dc.html", "Discover: this week, then shelves", discover, "The week's pick in its own art, then shelves. Play now is the web's strength said plainly: these open at once, with nothing to install.", { css }),
     B("HubFriends.dc.html", "Friends: the people in Messages who play", friends, "An invite is a message, so it waits here and in Messages alike. Each person says what they did last and offers the one thing to do back. The week's board is only your friends, never the world. No account: friends are contacts, seen only by games made for carlOS, and only the ones you pick.", { css }),
     B("HubGame.dc.html", "A game's page: Truco, made for carlOS", page, "The game's colour runs from the top edge, as the Store's pages do, with its art large. Play is the only button: a game made for carlOS installs as it opens (3.1 MB), and Remove is a long press away. Progress comes from the game through the API. The facts say what it gets and what it never sees.", { css }),
-    B("HubSearch.dc.html", "Search: the catalogue first, then the web", search, "Search says when the catalogue has nothing, then brings the web. A web result isn't reviewed, so it plays in a tab first; the system has opened it and says what it found: touch works, full screen, trackers blocked, or that it needs a keyboard. Keep, from the tab's More, makes it an app.", { css }),
+    B("HubSearch.dc.html", "Search: the catalogue's games", search, "Search finds games in carlOS's catalogue, and only there: every game in Games is vetted, reviewed and tried on a phone. Solitaire is installed, so it plays; Truco is not yet, so it installs.", { css }),
   ],
 });

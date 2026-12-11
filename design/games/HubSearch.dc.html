@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-size="compact"><head>
 <meta charset="utf-8">
-<title>Search: the catalogue first, then the web</title>
+<title>Search: the catalogue's games</title>
 <style>
 /* Generated from design/system/tokens.mjs (theme night); do not edit. */
 :root {
@@ -30,6 +30,12 @@
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -174,6 +180,40 @@
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -905,7 +945,7 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
 .ach { display: flex; gap: 6px; margin-top: 10px; }
 .ach span { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; background: var(--raised); font: var(--type-caption); }
 .ach span svg { color: #f0a30a; }
-/* Search: the catalogue first, honest about having nothing; then the web, unreviewed but checked. */
+/* Search: the catalogue's games, and only those. */
 .srow { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 16px; }
 .srow .mk { display: grid; place-items: center; width: 48px; height: 48px; flex: none; color: #fff; font: 300 24px/1 var(--font); }
 .srow .grow .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -918,6 +958,71 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
 }
 :where(.carlos-sheet, carlos-sheet):not([open]) {
   display: none;
+}
+.on-layer {
+  --layer-text-fallback: var(--text-color);
+  --layer-text-secondary-fallback: var(--text-secondary);
+  --layer-text-muted-fallback: var(--text-muted);
+  --layer-primary-fallback: var(--color-primary);
+  --layer-on-primary-fallback: var(--color-on-primary);
+  --layer-surface-fallback: var(--color-surface);
+  --layer-chrome-fallback: var(--color-chrome);
+  --layer-raised-fallback: var(--color-raised);
+  --layer-field-fallback: var(--color-field);
+  --layer-hover-fallback: var(--color-hover);
+  --layer-border-fallback: var(--border-color);
+  --layer-lc-switch-thumb-checked-fallback: var(--lc-switch-thumb-checked-background);
+  background: var(--color-layer, var(--color-chrome));
+  color: var(--color-layer-text, var(--layer-text-fallback));
+}
+.on-layer *:not(.on-layer) {
+  --text-color: var(--color-layer-text, var(--layer-text-fallback));
+  --text-secondary: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --text-muted: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --color-primary: var(--color-layer-primary, var(--layer-primary-fallback));
+  --color-on-primary: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --color-surface: var(--color-layer-quiet, var(--layer-surface-fallback));
+  --color-chrome: var(--color-layer-quiet, var(--layer-chrome-fallback));
+  --color-raised: var(--color-layer-quiet, var(--layer-raised-fallback));
+  --color-field: var(--color-layer-quiet, var(--layer-field-fallback));
+  --color-hover: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --border-color: var(--color-layer-quiet, var(--layer-border-fallback));
+  --lc-switch-track-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-switch-checked-track-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-switch-thumb-background: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-switch-thumb-checked-background: var(--color-on-layer-primary, var(--layer-lc-switch-thumb-checked-fallback));
+  --lc-segmented-track-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-segmented-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-segmented-hover-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-segmented-hover-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-segmented-selected-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-segmented-selected-color: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --lc-input-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-input-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-input-placeholder-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-input-focus-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-search-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-search-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-search-icon-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-search-placeholder: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-button-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-button-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-button-default-hover-background: var(--color-layer-quiet, var(--layer-chrome-fallback));
+  --lc-button-primary-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-button-primary-border-color: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-button-primary-color: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --lc-button-primary-hover-background: var(--color-layer-primary, var(--color-primary-light));
+  --lc-button-primary-hover-border-color: var(--color-layer-primary, var(--color-primary-light));
+  --lc-slider-fill-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-slider-track-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-empty-state-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-list-row-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-list-row-hint-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-list-row-meta-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-list-row-hover-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-setting-row-background: var(--color-layer-quiet, var(--layer-raised-fallback));
+  --lc-setting-row-label-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-setting-row-description-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
 }
 :where(.carlos-sheet, carlos-sheet) [part~=carlos-sheet-overlay] {
   position: absolute;
@@ -943,7 +1048,7 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
   margin: var(--carlos-sheet-margin, 0);
   padding: var(--carlos-sheet-padding, 20px);
   overflow-y: auto;
-  background: var(--carlos-sheet-background, var(--color-chrome));
+  background: var(--carlos-sheet-background, var(--color-layer, var(--color-chrome)));
   border-radius: var(--carlos-sheet-border-radius, 0);
   box-shadow: var(--carlos-sheet-shadow, var(--shadow-4));
   animation: var(--carlos-sheet-animation, none);
@@ -1341,6 +1446,23 @@ carlos-app-mark .store-glyph-text {
 /* packages/carlos-ui/status-bar/status-bar.css */
 :where(carlos-status-bar) {
   display: contents;
+  --carlos-status-bar-using: #00a300;
+}
+[data-size=compact] :where(carlos-status-bar) .using {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+[data-size=compact] :where(carlos-status-bar) .using.camera,
+[data-size=compact] :where(carlos-status-bar) .using.microphone {
+  background: var(--carlos-status-bar-using);
+}
+[data-size=compact] :where(carlos-status-bar) .using.location {
+  background: var(--color-primary);
+}
+[data-size=compact] :where(carlos-status-bar) .using.other {
+  background: var(--text-secondary);
 }
 [data-size=compact] :where(carlos-status-bar) .statusbar-state {
   display: flex;
@@ -1750,6 +1872,109 @@ carlos-app-mark .store-glyph-text {
 :where(carlos-taskbar) .clock-date {
   font-variant-numeric: tabular-nums;
 }
+:where(carlos-taskbar) .tray-status,
+:where(carlos-taskbar) .tray-notify {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 4px;
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .tray-status:hover,
+:where(carlos-taskbar) .tray-notify:hover {
+  color: var(--text-color);
+  background: var(--color-hover);
+}
+:where(carlos-taskbar) .tray-status[hidden] {
+  display: none;
+}
+:where(carlos-taskbar) .tray-net {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+:where(carlos-taskbar) .tray-net .bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+:where(carlos-taskbar) .tray-net .bars i {
+  width: 3px;
+  background: currentColor;
+  opacity: 0.35;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(1) {
+  height: 3px;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(2) {
+  height: 5px;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(3) {
+  height: 7px;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(4) {
+  height: 9px;
+}
+:where(carlos-taskbar) .tray-net .bars i.on {
+  opacity: 1;
+}
+:where(carlos-taskbar) .tray-net .tech {
+  font: 600 10px/1 var(--font-family-base);
+  letter-spacing: 0.02em;
+}
+:where(carlos-taskbar) .tray-net.data-off {
+  opacity: 0.45;
+}
+:where(carlos-taskbar) .tray-vol {
+  display: flex;
+  align-items: center;
+}
+:where(carlos-taskbar) .tray-batt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px/1 var(--font-family-base);
+  font-variant-numeric: tabular-nums;
+}
+:where(carlos-taskbar) .tray-batt lc-icon {
+  width: 14px;
+  height: 14px;
+}
+:where(carlos-taskbar) .tray-batt .gauge {
+  position: relative;
+  width: 18px;
+  height: 9px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+:where(carlos-taskbar) .tray-batt .gauge i {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  max-width: 14px;
+  background: currentColor;
+}
+:where(carlos-taskbar) .tray-batt.charging .gauge i {
+  background: var(--color-primary);
+}
+:where(carlos-taskbar) .tray-batt.low .gauge i {
+  background: var(--color-danger);
+}
+:where(carlos-taskbar) .tray-notify {
+  position: relative;
+}
+:where(carlos-taskbar) .tray-notify .badge {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 10px/15px var(--font-family-base);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 
 /* packages/carlos-ui/window/window.css */
 :where(carlos-window).fwin {
@@ -1762,6 +1987,7 @@ carlos-app-mark .store-glyph-text {
   pointer-events: auto;
 }
 :where(carlos-window) .titlebar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1770,6 +1996,27 @@ carlos-app-mark .store-glyph-text {
   background: var(--color-chrome);
   font: var(--font-label);
   touch-action: none;
+}
+:where(carlos-window).fwin.focused .titlebar {
+  background: var(--color-raised);
+}
+:where(carlos-window).fwin.focused .titlebar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--color-primary);
+}
+:where(carlos-window).fwin.focused .titlebar.tabbar {
+  background: var(--color-bar);
+}
+:where(carlos-window).fwin:not(.focused) .titlebar-title {
+  color: var(--text-muted);
+}
+:where(carlos-window).fwin.focused .cap-btn {
+  color: var(--text-color);
 }
 :where(carlos-window) .titlebar.tabbar {
   padding-left: 0;
@@ -1794,6 +2041,8 @@ carlos-app-mark .store-glyph-text {
   flex: 1;
 }
 :where(carlos-window) .caption {
+  position: relative;
+  z-index: 8;
   display: flex;
   height: 100%;
   flex: none;
@@ -1841,12 +2090,26 @@ carlos-app-mark .store-glyph-text {
   position: absolute;
   z-index: 6;
 }
+:where(carlos-window) .rz-l {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  cursor: ew-resize;
+}
 :where(carlos-window) .rz-r {
   top: 0;
   right: 0;
   bottom: 0;
   width: 7px;
   cursor: ew-resize;
+}
+:where(carlos-window) .rz-t {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  cursor: ns-resize;
 }
 :where(carlos-window) .rz-b {
   left: 0;
@@ -1855,11 +2118,32 @@ carlos-app-mark .store-glyph-text {
   height: 7px;
   cursor: ns-resize;
 }
+:where(carlos-window) .rz-tl,
+:where(carlos-window) .rz-tr,
+:where(carlos-window) .rz-bl,
+:where(carlos-window) .rz-br {
+  z-index: 7;
+  width: 14px;
+  height: 14px;
+}
+:where(carlos-window) .rz-tl {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+:where(carlos-window) .rz-tr {
+  right: 0;
+  top: 0;
+  cursor: nesw-resize;
+}
+:where(carlos-window) .rz-bl {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+}
 :where(carlos-window) .rz-br {
   right: 0;
   bottom: 0;
-  width: 14px;
-  height: 14px;
   cursor: nwse-resize;
 }
 [data-size=compact] :where(carlos-window).fwin .win-content {
@@ -1890,6 +2174,13 @@ carlos-app-mark .store-glyph-text {
 }
 [data-size=compact] :where(carlos-window).fwin .titlebar {
   display: none;
+}
+:where(carlos-windows) .snap-preview {
+  position: absolute;
+  z-index: 9000;
+  background: var(--color-primary);
+  opacity: 0.22;
+  pointer-events: none;
 }
 
 /* packages/carlos-ui/nav-bar/nav-bar.css */
@@ -4041,6 +4332,7 @@ lc-button {
   border: var(--lc-button-border-width, var(--border-width, 0)) solid var(--lc-button-border-color, transparent);
 }
 
+:where(.lc-icon,lc-icon)[name="arrow-right"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 12h14m-7-7l7 7l-7 7'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="chevron-right"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18l6-6l-6-6'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="cloud"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="download"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m7 10l5 5l5-5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -4145,15 +4437,15 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="search"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='m21 21l-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="settings"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0a2.34 2.34 0 0 0 3.319 1.915a2.34 2.34 0 0 1 2.33 4.033a2.34 2.34 0 0 0 0 3.831a2.34 2.34 0 0 1-2.33 4.033a2.34 2.34 0 0 0-3.319 1.915a2.34 2.34 0 0 1-4.659 0a2.34 2.34 0 0 0-3.32-1.915a2.34 2.34 0 0 1-2.33-4.033a2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="shield"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="sun"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="terminal"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 19h8M4 17l6-6l-6-6'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="volume"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="x"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[size="14"]{--lc-icon-size:14px}
 :where(.lc-icon,lc-icon)[size="17"]{--lc-icon-size:17px}
 :where(.lc-icon,lc-icon)[size="18"]{--lc-icon-size:18px}
 :where(.lc-icon,lc-icon)[size="20"]{--lc-icon-size:20px}
-:where(.lc-icon,lc-icon)[size="22"]{--lc-icon-size:22px}
-:where(.lc-icon,lc-icon)[size="24"]{--lc-icon-size:24px}
-:where(.lc-icon,lc-icon)[size="48"]{--lc-icon-size:48px}
+:where(.lc-icon,lc-icon)[size="28"]{--lc-icon-size:28px}
 
 :root {
   --name: carlos-night;
@@ -4216,6 +4508,40 @@ lc-button {
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -4520,6 +4846,7 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
       <span class="time" part="carlos-status-bar-time"><!--$-->14:32<!--/--></span>
       <span class="statusbar-state" part="carlos-status-bar-state">
         <!--$--><!--/-->
+        <!--$--><!--/-->
         <!--$--><span part="carlos-status-bar-signal" class="signal">
           <span class="bars" part="carlos-status-bar-bars"><!--$--><!--$--><i class="on"></i><!--/--><!--$--><i class="on"></i><!--/--><!--$--><i class="on"></i><!--/--><!--$--><i class=""></i><!--/--><!--/--></span>
           <span class="tech" part="carlos-status-bar-tech"><!--$-->4G<!--/--></span>
@@ -4535,17 +4862,16 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
           <span class="gauge" part="carlos-status-bar-gauge"><i style="width: 82%;"></i></span>
         </span><!--/-->
       </span>
-    <!--/r--></carlos-status-bar></div><div style="padding:4px 16px 0"><span class="fieldadd"><lc-search size="lg" query="tower" icon-position="left" class="lc-search"><!--$r-->
+    <!--/r--></carlos-status-bar></div><div style="padding:4px 16px 0"><span class="fieldadd"><lc-search size="lg" query="cards" icon-position="left" class="lc-search"><!--$r-->
       <div class="search-wrapper" part="lc-search-field">
         <lc-icon name="search" class="search-icon lc-icon"><!--$r--><!--/r--></lc-icon>
-        <input type="search" class="search-input" autocomplete="off" role="combobox" placeholder="Search..." aria-expanded="false" value="tower">
+        <input type="search" class="search-input" autocomplete="off" role="combobox" placeholder="Search..." aria-expanded="false" value="cards">
         <!--$--><!--/-->
         <!--$--><!--/-->
       </div>
     <!--/r--></lc-search></span></div>
-<div class="sec"><span class="eyebrow">From the catalogue</span></div><div class="empty">Nothing in the catalogue yet.</div>
-<div class="sec"><span class="eyebrow">From the web · not reviewed</span></div>
-<div class="srow"><span class="mk" style="background:#b23a48">P</span><div class="grow"><div>Paper Towers</div><div class="caption">itch.io · touch · 2 trackers blocked</div></div><lc-button icon-size="md" tooltip-position="top" size="md" class="lc-link lc-button"><!--$r-->
+<div class="sec"><span class="eyebrow">Games</span></div>
+<div class="srow"><div class="art-box" style="width:48px;height:48px;background:#0b4f8a;flex:none"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"><g transform="rotate(0 32 54)"><rect x="21" y="22" width="22" height="32" fill="#fbf8f0"></rect><text x="24" y="31" font-size="8" font-weight="700" fill="#15171c" font-family="Selawik, sans-serif">A</text><text x="32" y="44" font-size="13" text-anchor="middle" fill="#15171c">♠</text></g><g transform="rotate(0 50 54)"><rect x="39" y="22" width="22" height="32" fill="#fbf8f0"></rect><text x="42" y="31" font-size="8" font-weight="700" fill="#c8102e" font-family="Selawik, sans-serif">K</text><text x="50" y="44" font-size="13" text-anchor="middle" fill="#c8102e">♥</text></g><g transform="rotate(0 50 68)"><rect x="39" y="36" width="22" height="32" fill="#fbf8f0"></rect><text x="42" y="45" font-size="8" font-weight="700" fill="#15171c" font-family="Selawik, sans-serif">Q</text><text x="50" y="58" font-size="13" text-anchor="middle" fill="#15171c">♣</text></g><g transform="rotate(0 68 54)"><rect x="57" y="22" width="22" height="32" fill="#fbf8f0"></rect><text x="60" y="31" font-size="8" font-weight="700" fill="#c8102e" font-family="Selawik, sans-serif">9</text><text x="68" y="44" font-size="13" text-anchor="middle" fill="#c8102e">♦</text></g><g transform="rotate(0 68 68)"><rect x="57" y="36" width="22" height="32" fill="#fbf8f0"></rect><text x="60" y="45" font-size="8" font-weight="700" fill="#15171c" font-family="Selawik, sans-serif">8</text><text x="68" y="58" font-size="13" text-anchor="middle" fill="#15171c">♠</text></g><g transform="rotate(0 68 82)"><rect x="57" y="50" width="22" height="32" fill="#fbf8f0"></rect><text x="60" y="59" font-size="8" font-weight="700" fill="#c8102e" font-family="Selawik, sans-serif">7</text><text x="68" y="72" font-size="13" text-anchor="middle" fill="#c8102e">♥</text></g></svg></div><div class="grow"><div>Solitaire</div><div class="caption">Made for carlOS · 1 player · offline</div></div><lc-button primary="" icon-size="md" tooltip-position="top" size="md" class="lc-link lc-button"><!--$r-->
         <button part="lc-link-anchor" name="" aria-disabled="false" type="button">
           <!--$-->
       <!--$--><!--/-->
@@ -4555,28 +4881,18 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
     <!--/-->
         </button>
       <!--/r--></lc-button></div>
-<div class="srow"><span class="mk" style="background:#2d6a4f">L</span><div class="grow"><div>Lanterns TD</div><div class="caption">itch.io · touch · full screen</div></div><lc-button icon-size="md" tooltip-position="top" size="md" class="lc-link lc-button"><!--$r-->
+<div class="srow"><div class="art-box" style="width:48px;height:48px;background:#0b6b3a;flex:none"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"><g transform="rotate(-16 35 68)"><rect x="24" y="36" width="22" height="32" fill="#fbf8f0"></rect><text x="27" y="45" font-size="8" font-weight="700" fill="#15171c" font-family="Selawik, sans-serif">4</text><text x="35" y="58" font-size="13" text-anchor="middle" fill="#15171c">♣</text></g><g transform="rotate(0 50 64)"><rect x="39" y="32" width="22" height="32" fill="#fbf8f0"></rect><text x="42" y="41" font-size="8" font-weight="700" fill="#c8102e" font-family="Selawik, sans-serif">7</text><text x="50" y="54" font-size="13" text-anchor="middle" fill="#c8102e">♥</text></g><g transform="rotate(16 65 68)"><rect x="54" y="36" width="22" height="32" fill="#fbf8f0"></rect><text x="57" y="45" font-size="8" font-weight="700" fill="#15171c" font-family="Selawik, sans-serif">A</text><text x="65" y="58" font-size="13" text-anchor="middle" fill="#15171c">♠</text></g></svg></div><div class="grow"><div>Truco</div><div class="caption">Made for carlOS · 2 or 4 · with friends</div></div><lc-button icon-size="md" tooltip-position="top" size="md" class="lc-link lc-button"><!--$r-->
         <button part="lc-link-anchor" name="" aria-disabled="false" type="button">
           <!--$-->
       <!--$--><!--/-->
-      <slot data-assigned="">Play</slot>
+      <slot data-assigned="">Install</slot>
       <!--$--><!--/-->
       <!--$--><!--/-->
     <!--/-->
         </button>
       <!--/r--></lc-button></div>
-<div class="srow"><span class="mk" style="background:#7b2cbf">B</span><div class="grow"><div>Bastion Bloom</div><div class="caption">bastionbloom.com · needs a keyboard</div></div><lc-button icon-size="md" tooltip-position="top" size="md" class="lc-link lc-button"><!--$r-->
-        <button part="lc-link-anchor" name="" aria-disabled="false" type="button">
-          <!--$-->
-      <!--$--><!--/-->
-      <slot data-assigned="">Play</slot>
-      <!--$--><!--/-->
-      <!--$--><!--/-->
-    <!--/-->
-        </button>
-      <!--/r--></lc-button></div>
-<div class="srow"><span class="mk" style="background:var(--raised);color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></span><div class="grow"><div>tower</div><div class="caption">Search the web for games</div></div></div>
-<div class="grow"></div><div class="keys"><div class="sugg"><span>tower</span><span>towers</span><span>tower defense</span></div><div class="kr"><span class="k">q</span><span class="k">w</span><span class="k">e</span><span class="k">r</span><span class="k">t</span><span class="k">y</span><span class="k">u</span><span class="k">i</span><span class="k">o</span><span class="k">p</span></div><div class="kr in"><span class="k">a</span><span class="k">s</span><span class="k">d</span><span class="k">f</span><span class="k">g</span><span class="k">h</span><span class="k">j</span><span class="k">k</span><span class="k">l</span></div><div class="kr"><span class="k w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l7 8h-4v7H9v-7H5z"></path></svg></span><span class="k">z</span><span class="k">x</span><span class="k">c</span><span class="k">v</span><span class="k">b</span><span class="k">n</span><span class="k">m</span><span class="k w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H9l-6 6 6 6h12z"></path><path d="M13 9.5l5 5M18 9.5l-5 5"></path></svg></span></div><div class="kr"><span class="k w">&amp;123</span><span class="k">,</span><span class="k sp">space</span><span class="k">.</span><span class="k go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 6v7H6"></path><path d="M10 9l-4 4 4 4"></path></svg></span></div></div><nav class="navbar" aria-label="Navigation"><carlos-nav-bar keyboard="" class="carlos-nav-bar"><!--$r-->
+<div class="empty" style="margin-top:14px">Every game here is in carlOS's catalogue: reviewed, and tried on a phone.</div>
+<div class="grow"></div><div class="keys"><div class="sugg"><span>cards</span><span>card</span><span>cardinal</span></div><div class="kr"><span class="k">q</span><span class="k">w</span><span class="k">e</span><span class="k">r</span><span class="k">t</span><span class="k">y</span><span class="k">u</span><span class="k">i</span><span class="k">o</span><span class="k">p</span></div><div class="kr in"><span class="k">a</span><span class="k">s</span><span class="k">d</span><span class="k">f</span><span class="k">g</span><span class="k">h</span><span class="k">j</span><span class="k">k</span><span class="k">l</span></div><div class="kr"><span class="k w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l7 8h-4v7H9v-7H5z"></path></svg></span><span class="k">z</span><span class="k">x</span><span class="k">c</span><span class="k">v</span><span class="k">b</span><span class="k">n</span><span class="k">m</span><span class="k w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H9l-6 6 6 6h12z"></path><path d="M13 9.5l5 5M18 9.5l-5 5"></path></svg></span></div><div class="kr"><span class="k w">&amp;123</span><span class="k">,</span><span class="k sp">space</span><span class="k">.</span><span class="k go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 6v7H6"></path><path d="M10 9l-4 4 4 4"></path></svg></span></div></div><nav class="navbar" aria-label="Navigation"><carlos-nav-bar keyboard="" class="carlos-nav-bar"><!--$r-->
       <button type="button" part="carlos-nav-bar-back" data-nav="back" aria-label="Close the keyboard"><lc-icon name="os-nav-down" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M4.5 8h15L12 19z" fill="currentColor" stroke-linejoin="round"></path>
 </svg>

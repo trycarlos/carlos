@@ -10,11 +10,11 @@ Games is one Metro hub, the heir of Windows Phone's Xbox hub: three pivots under
 - HubDiscover: Discover: this week, then shelves
 - HubFriends: Friends: the people in Messages who play
 - HubGame: A game's page: Truco, made for carlOS
-- HubSearch: Search: the catalogue first, then the web
+- HubSearch: Search: the catalogue's games
 
 ## B · The console · Dec 6
 
-Games opens as a console: the game in focus fills the screen with its art, and everything works with a thumb or a controller, in portrait, on its side, or on a television through a dock. Games are kept suspended and resume at once; a game bar opens over any game. It is the most spectacular and the most ready for a controller and a big screen. It leaves Metro's calm chrome for art, and needs good art for every game, which the web doesn't always give: Games uses the manifest's screenshots and icons, then the page's preview image, else the game's colour and its name.
+Games opens as a console: the game in focus fills the screen with its art, and everything works with a thumb or a controller, in portrait, on its side, or on a television through a dock. Games are kept suspended and resume at once; a game bar opens over any game. It is the most spectacular and the most ready for a controller and a big screen. It leaves Metro's calm chrome for art, and needs good art for every game: each game's own icon and screenshots, as the catalogue carries them.
 
 - ConsoleHome: The launcher: the game in focus, then the row
 - ConsoleLandscape: On its side, or on a television
@@ -27,7 +27,7 @@ On the web a game is one tap away, with nothing to download, and only the web ca
 
 - FeedCard: The feed: one game, live, Play or Keep
 - FeedPlaying: Play: the card grows into the game
-- FeedKeep: Keep: a game found on the web
+- FeedKeep: Keep: what it gets, and what was found when it was tried
 - FeedKept: Kept: today, your games, and what you played
 - FeedEnd: The end of the week's feed
 
@@ -40,4 +40,4 @@ Whichever concept is chosen, a game made for carlOS reaches past Games: its tile
 - ApiInvite: An invite is a message; a turn is a notification
 - ApiInstall: Install: what a game made for carlOS asks
 - ApiControls: Touch controls, drawn by carlOS
-- GamesArt: The art: every game's tile
+- GamesArt: The games' tiles

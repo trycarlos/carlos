@@ -31,6 +31,12 @@
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -175,6 +181,40 @@
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -915,8 +955,8 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
 </head>
 <body class="">
 <div class="doc"><div class="eyebrow">Games · the API</div><div class="headline" style="margin-top:4px">two kinds of game</div>
-<div class="intro">Every web game works, because carlOS is the web. A game made for carlOS speaks the Games API, part of the host API over @lightstart/rpc, each call needing what was granted at install.</div>
-<div class="tbl"><div class="h"></div><div class="h">Web game · any site or PWA</div><div class="h c">Made for carlOS</div><div class="r odd">Install as an app</div><div class="w odd">Yes: a tile, a window, no address bar</div><div class="c odd">Yes</div><div class="r">Full screen, the bar hidden</div><div class="w">Yes</div><div class="c">Yes</div><div class="r odd">The game bar</div><div class="w odd">Screenshot, record, Do not disturb, quit</div><div class="c odd">The same, with Saved and Invite</div><div class="r">Controller</div><div class="w">The web's Gamepad API</div><div class="c">The same, its buttons mapped by carlOS</div><div class="r odd">Pause</div><div class="w odd">Freezes the frame</div><div class="c odd">The game is told, and saves</div><div class="r">Saves</div><div class="w">The site's storage, on this phone</div><div class="c">Files › Games, kept through a reinstall</div><div class="r odd">Back after closing</div><div class="w odd">From the start, unless the site saved</div><div class="c odd">Where you were</div><div class="r">Live tile</div><div class="w">Its art and name; an adapter may read a turn (Lichess)</div><div class="c">What the game sends: your turn, a streak</div><div class="r odd">Friends</div><div class="w odd">The site's own accounts</div><div class="c odd">People from Messages, the ones you pick</div><div class="r">Turns as notifications</div><div class="w">If the site asks, as a site</div><div class="c">As the game, on the lock screen's rules</div><div class="r odd">Touch controls</div><div class="w odd">The page's own</div><div class="c odd">Drawn by carlOS, moved where you like</div><div class="r">Vibration</div><div class="w">The web's vibrate, if allowed</div><div class="c">Named effects through feedbackd</div><div class="r odd">Progress</div><div class="w odd">On the site's own pages</div><div class="c odd">On its page in Games</div><div class="r">Offline</div><div class="w">If it is a PWA that caches</div><div class="c">Always: it is a bundle of files</div></div>
+<div class="intro">Every game in Games is in carlOS's catalogue, reviewed and tried on a phone. A web game works because carlOS is the web; a game made for carlOS also speaks the Games API, part of the host API over @lightstart/rpc, each call needing what was granted at install.</div>
+<div class="tbl"><div class="h"></div><div class="h">Web game · any site or PWA</div><div class="h c">Made for carlOS</div><div class="r odd">Install as an app</div><div class="w odd">Yes: a tile, a window, no address bar</div><div class="c odd">Yes</div><div class="r">Full screen, the bar hidden</div><div class="w">Yes</div><div class="c">Yes</div><div class="r odd">The game bar</div><div class="w odd">Screenshot, Do not disturb, quit</div><div class="c odd">The same, with Saved and Invite</div><div class="r">Controller</div><div class="w">The web's Gamepad API</div><div class="c">The same, its buttons mapped by carlOS</div><div class="r odd">Pause</div><div class="w odd">Freezes the frame</div><div class="c odd">The game is told, and saves</div><div class="r">Saves</div><div class="w">The site's storage, on this phone</div><div class="c">Files › Games, kept through a reinstall</div><div class="r odd">Back after closing</div><div class="w odd">From the start, unless the site saved</div><div class="c odd">Where you were</div><div class="r">Live tile</div><div class="w">Its art and name; an adapter may read a turn (Lichess)</div><div class="c">What the game sends: your turn, a streak</div><div class="r odd">Friends</div><div class="w odd">The site's own accounts</div><div class="c odd">People from Messages, the ones you pick</div><div class="r">Turns as notifications</div><div class="w">If the site asks, as a site</div><div class="c">As the game, on the lock screen's rules</div><div class="r odd">Touch controls</div><div class="w odd">The page's own</div><div class="c odd">Drawn by carlOS, moved where you like</div><div class="r">Vibration</div><div class="w">The web's vibrate, if allowed</div><div class="c">Named effects through feedbackd</div><div class="r odd">Progress</div><div class="w odd">On the site's own pages</div><div class="c odd">On its page in Games</div><div class="r">Offline</div><div class="w">If it is a PWA that caches</div><div class="c">Always: it is a bundle of files</div></div>
 <div class="code"><span class="cm">// A sketch, not the final API.</span>
 const games = await host.games();                <span class="cm">// granted at install</span>
 await games.save({ hand: 3, score: [11, 9] });    <span class="cm">// Files › Games › Truco</span>
