@@ -296,7 +296,7 @@ const MUTE_CONTROL = "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3";
 
 /**
  * Whether the sound card has the call's voice stream: a playback PCM named VoiceMMode1, which the
- * q6voice kernel adds after the card's MultiMedia front ends (pcm3p on the Redmi Note 9 Pro Max).
+ * q6voice kernel adds after the card's MultiMedia front ends (pcm6p on the Redmi Note 9 Pro Max).
  * Found by its name, so its number may change with the card's links.
  */
 export const hasVoicePcm = (card = "/proc/asound/card0"): boolean => {
