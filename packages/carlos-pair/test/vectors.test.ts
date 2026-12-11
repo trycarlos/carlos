@@ -1,9 +1,9 @@
 /**
- * @file Replays the official Noise test vectors for `Noise_XX_25519_AESGCM_SHA256` and
- * `Noise_KK_25519_AESGCM_SHA256`, checking every handshake ciphertext, the handshake hash and the
- * transport messages after split.
+ * @file Replays the official Noise test vectors for `Noise_XX_25519_AESGCM_SHA256`,
+ * `Noise_KK_25519_AESGCM_SHA256` and `Noise_IK_25519_AESGCM_SHA256`, checking every handshake
+ * ciphertext, the handshake hash and the transport messages after split.
  *
- * The vectors are the psk-free entries for those two protocol names, copied from
+ * The vectors are the psk-free entries for those three protocol names, copied from
  * https://raw.githubusercontent.com/haskell-cryptography/cacophony/master/vectors/cacophony.txt
  */
 
@@ -51,11 +51,12 @@ const hex = (value: Bytes): string => Buffer.from(value).toString("hex");
 const patternOf = (vector: Vector): HandshakePattern => {
   if (vector.protocol_name.includes("_XX_")) return "XX";
   if (vector.protocol_name.includes("_KK_")) return "KK";
+  if (vector.protocol_name.includes("_IK_")) return "IK";
   throw new Error(`unexpected protocol ${vector.protocol_name}`);
 };
 
 describe("Noise vectors", () => {
-  assert.equal(file.vectors.length, 2);
+  assert.equal(file.vectors.length, 3);
 
   for (const vector of file.vectors) {
     it(vector.protocol_name, async () => {

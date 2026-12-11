@@ -31,4 +31,17 @@ export {
   sessionResponder,
 } from "./pair.ts";
 export type { KnownStatics, MessageChannel, PairResult, Session } from "./pair.ts";
+export {
+  newPairSecret,
+  pairLink,
+  parsePairLink,
+  qrPairInitiator,
+  qrPairResponder,
+} from "./qr.ts";
+export type {
+  PairLink,
+  QrAccept,
+  QrPairInitiatorResult,
+  QrPairResponderResult,
+} from "./qr.ts";
 export type { Bytes } from "./bytes.ts";

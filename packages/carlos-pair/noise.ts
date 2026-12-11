@@ -22,11 +22,12 @@ export interface KeyPair {
 }
 
 /** The handshake patterns this package implements. */
-export type HandshakePattern = "XX" | "KK";
+export type HandshakePattern = "XX" | "KK" | "IK";
 
 const PROTOCOL_NAMES: Record<HandshakePattern, string> = {
   XX: "Noise_XX_25519_AESGCM_SHA256",
   KK: "Noise_KK_25519_AESGCM_SHA256",
+  IK: "Noise_IK_25519_AESGCM_SHA256",
 };
 
 interface PatternDefinition {
@@ -45,6 +46,11 @@ const PATTERNS: Record<HandshakePattern, PatternDefinition> = {
     initiatorPreMessage: ["s"],
     responderPreMessage: ["s"],
     messages: [["e", "es", "ss"], ["e", "ee", "se"]],
+  },
+  IK: {
+    initiatorPreMessage: [],
+    responderPreMessage: ["s"],
+    messages: [["e", "es", "s", "ss"], ["e", "ee", "se"]],
   },
 };
 
@@ -265,7 +271,7 @@ export class SymmetricState {
     this.#h = await sha256(concat(this.#h, data));
   }
 
-  /** Mixes a pre-shared key's material, as section 9 defines; unused by XX and KK. */
+  /** Mixes a pre-shared key's material, as section 9 defines; unused by XX, KK and IK. */
   async mixKeyAndHash(inputKeyMaterial: Bytes): Promise<void> {
     const [chainingKey, tempHash, tempKey] = await hkdf(this.#ck, inputKeyMaterial, 3);
     this.#ck = chainingKey;
@@ -333,7 +339,7 @@ function rawOrThrow<T>(value: T | undefined | null, what: string): T {
   return value;
 }
 
-/** A Noise HandshakeState for XX or KK. */
+/** A Noise HandshakeState for XX, KK or IK. */
 export class HandshakeState {
   #symmetric = new SymmetricState();
   #pattern: HandshakePattern;

@@ -10,6 +10,9 @@ runs in Chromium (the phone's page) and in Node (the host). There are no runtime
   each side learn the other's static public key without either being known first. Both then show a
   six-digit code; the person compares them. A machine in the middle runs its own XX with each side,
   so the handshake hashes differ; the nonces below keep it from steering the two codes together.
+- **Pairing by a QR code**, instead of the code compared by hand: `Noise_IK_25519_AESGCM_SHA256`
+  with the prologue `"carlOS qr pair 1"`. The phone knows the host's static key from the link before
+  it sends anything, and proves it saw the one-time secret in its first encrypted payload.
 - **A conversation**, after pairing: `Noise_KK_25519_AESGCM_SHA256` with the prologue
   `"carlOS session 1"`. Both static keys are already known, so one round trip authenticates both
   sides, and the split keys encrypt the transport.
@@ -58,6 +61,47 @@ session with `unknown phone`.
 `knownStatics` is a `Map` (or plain object) from phone id to the phone's raw 32-byte static public
 key.
 
+## Pairing by a QR code
+
+The host shows a QR code and the phone reads it with its camera, so neither an address is typed nor
+a code compared. The linked text is exactly:
+
+```
+carlos-pair:1?a=<address>&k=<host public key>&s=<secret>&n=<host name>
+```
+
+`address` is the host's `http://` URL, percent-encoded in the query. `k` is the host's raw 32-byte
+static public key in base64url without padding. `s` is the one-time secret, 16 random bytes, also
+base64url without padding; `newPairSecret()` makes one. `n` is the host's name, percent-encoded.
+`pairLink` builds this text and `parsePairLink` reads it, answering null for anything else: another
+scheme or version, a key that is not 32 bytes, a secret that is not 16 bytes, or an address that is
+not `http://`.
+
+The handshake is IK, section 7.5 of the spec, with the prologue `"carlOS qr pair 1"`:
+
+```
+<- s
+...
+-> e, es, s, ss
+<- e, ee, se
+```
+
+The host's static key is the responder pre-message the phone already has from the link. The phone
+sends its ephemeral key, mixes `es`, then encrypts its own static key and mixes `ss`; its payload is
+the 16-byte secret followed by its name as UTF-8, at most 60 bytes. The host reads that, calls
+`accept(secret, phoneName)` once, and only if the secret matches the one it showed does it reply.
+Its reply carries UTF-8 JSON `{ "phone": <id the host gave>, "host": <host name> }`. A null answer
+throws before the host writes anything, so a phone with the wrong secret waits for a reply that
+never comes. `qrPairInitiator` and `qrPairResponder` run the two roles over the usual
+`MessageChannel`.
+
+What this protects: the camera is the trusted channel, so the phone authenticates the host's real
+key before sending, and a machine in the middle with a different key cannot read the first message
+at all. The secret travels encrypted, never in clear, and proves the phone saw the code; the host
+keeps it one-time and short-lived and enforces that by accepting it once, then forgetting it. What
+it does not protect is the QR code itself being replaced before the phone scans it: that, like any
+out-of-band channel, rests on the person showing and scanning the real screen.
+
 ## Transport framing
 
 After `split`, a `Session` has two `Channel`s: this side's `send` and `receive`. Each is one
@@ -91,14 +135,17 @@ either side forgetting the other.
 
 ## Layout
 
-- `noise.ts`: `CipherState`, `SymmetricState`, `HandshakeState`, XX and KK, and the key helpers.
+- `noise.ts`: `CipherState`, `SymmetricState`, `HandshakeState`, XX, KK and IK, and the key helpers.
 - `pair.ts`: pairing, the code, sessions, `Channel`, and the base64 helpers.
+- `qr.ts`: the pairing link and the IK pairing by a QR code.
 - `bytes.ts`: byte and base64 primitives.
 - `index.ts`: the package's exports.
-- `test/vectors.json`: the psk-free cacophony vectors for the two protocol names.
+- `test/vectors.json`: the psk-free cacophony vectors for the three protocol names.
 - `test/vectors.test.ts`: replays every handshake and transport message byte for byte.
 - `test/pair.test.ts`: pairing, a machine in the middle, KK sessions, replay and tamper refusal,
   unknown phones, and the counter window.
+- `test/qr.test.ts`: the link format and its refusals, a full IK pairing, a refused secret, a wrong
+  host key, and the secret travelling encrypted.
 
 ## Running it
 
