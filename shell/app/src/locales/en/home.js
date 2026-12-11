@@ -62,6 +62,7 @@ export default {
     inbox: "Inbox",
     add: "Add",
     apps: "Apps",
+    people: "People",
     fromStore: "From the store",
     goTo: "Go to",
     openInBrowser: "Open in a browser",

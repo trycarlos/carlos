@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { looksLikeAddress, readTask } from "../src/lib/search.js";
+import { looksLikeAddress, peopleResults, readTask } from "../src/lib/search.js";
 
 describe("looksLikeAddress", () => {
   it("takes hosts, localhost, IPs and schemes", () => {
@@ -27,5 +27,32 @@ describe("readTask", () => {
 
   it("takes a 24-hour time", () => {
     assert.deepEqual(readTask("call Ana friday 18:30"), { title: "Call Ana", caption: "Friday · 18:30 · a task" });
+  });
+});
+
+describe("peopleResults", () => {
+  const persons = [
+    { id: "p1", name: "Ana Souza", favorite: true },
+    { id: "p2", name: "Bruno", favorite: false },
+  ];
+  const records = [
+    { person: "p1", handles: [{ kind: "tel", value: "tel:+552155500100", label: "mobile" }] },
+    { person: "p1", handles: [{ kind: "mailto", value: "mailto:ana@example.com", label: "home" }] },
+    { person: "p2", handles: [{ kind: "tel", value: "tel:+551155550120", label: "work" }] },
+  ];
+
+  it("matches a person's name", () => {
+    assert.deepEqual(peopleResults(persons, records, "ana"), [
+      { id: "p1", name: "Ana Souza", numbers: [{ number: "+552155500100", kind: "mobile" }], favorite: true },
+    ]);
+  });
+
+  it("matches the digits of a phone number from the records", () => {
+    assert.deepEqual(peopleResults(persons, records, "5550-120").map((person) => person.name), ["Bruno"]);
+  });
+
+  it("shows nobody for a query with no words or digits", () => {
+    assert.deepEqual(peopleResults(persons, records, "   "), []);
+    assert.deepEqual(peopleResults(persons, records, "zzz"), []);
   });
 });

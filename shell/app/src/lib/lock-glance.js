@@ -3,7 +3,7 @@
  * their marks, the weather and the wallpaper, filtered by the person's privacy choices.
  */
 
-/** @import { Installed, TasksState } from "../../../contract.ts" */
+/** @import { CallLogEntry, Installed, TasksState } from "../../../contract.ts" */
 /** @import { HubSummary } from "./hub.js" */
 /** @import { Weather } from "./weather.js" */
 /** @import { LockPrivacy } from "./lock-lines.js" */
@@ -21,6 +21,7 @@ import { inkOn, markOf } from "./mark.js";
  *   today: GlanceToday | null,
  *   projects: GlanceProject[],
  *   hub: { total: number, apps: { count: number, mark: GlanceMark }[] },
+ *   calls: { count: number, latest: string },
  *   weather: { temp: number, icon: string, place: string } | null,
  *   wallpaper: string,
  * }} LockGlance
@@ -29,6 +30,8 @@ import { inkOn, markOf } from "./mark.js";
  *   tasks: TasksState,
  *   weather: Weather | null,
  *   hub: HubSummary,
+ *   calls?: readonly CallLogEntry[],
+ *   callsSeenAt?: number,
  *   installed: readonly Installed[],
  *   wallpaper: string,
  *   privacy: LockPrivacy,
@@ -77,6 +80,16 @@ export const lockGlance = (input) => {
               : null,
         };
   const weather = input.weather;
+  const seenAt = input.callsSeenAt ?? 0;
+  /** @type {CallLogEntry | null} */
+  let missed = null;
+  let missedCount = 0;
+  for (const entry of input.calls ?? []) {
+    if (!entry.missed || entry.at <= seenAt) continue;
+    missedCount += 1;
+    if (missed === null || entry.at > missed.at) missed = entry;
+  }
+  const latestCall = missed === null ? "" : input.privacy.messages === "names" ? (missed.name.length > 0 ? missed.name : missed.number) : missed.number;
 
   return {
     person: { name: input.person.name, picture: input.person.picture },
@@ -91,6 +104,7 @@ export const lockGlance = (input) => {
       total: hub.total,
       apps: hub.apps.map((app) => ({ count: app.count, mark: markFor(app.id, input.installed, input.icons ?? "/.carlos/icons/") })),
     },
+    calls: { count: missedCount, latest: latestCall },
     weather:
       input.privacy.weather && weather !== null
         ? { temp: weather.temp, icon: weather.icon, place: weather.place }

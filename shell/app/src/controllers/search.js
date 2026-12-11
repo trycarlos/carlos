@@ -8,12 +8,16 @@ import start from "./start.js";
 import store from "./store.js";
 import system from "./system.js";
 import windows from "./windows.js";
+import phone from "./phone.js";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
+import personModel from "../models/person.js";
 import project from "../models/project.js";
-import { readTask } from "../lib/search.js";
+import recordModel from "../models/record.js";
+import { peopleResults, readTask } from "../lib/search.js";
 
 /** @import { App } from "../../../contract.ts" */
+/** @import { SearchContact, SearchPerson, SearchRecord } from "../lib/search.js" */
 
 /** @typedef {{ id: string, name: string, color: string }} SearchProject */
 
@@ -24,6 +28,12 @@ class Search extends Controller {
   selected = signal(/** @type {string | null} */ (null));
   /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/project.js").Project>} */
   projectRows = liveRows(this, project, () => ({ order: "created" }));
+  /** @type {import("@lightstart/light/model/binder").LiveRows<SearchPerson>} */
+  personRows = /** @type {import("@lightstart/light/model/binder").LiveRows<SearchPerson>} */ (/** @type {unknown} */ (liveRows(this, personModel, () => ({}))));
+  /** @type {import("@lightstart/light/model/binder").LiveRows<SearchRecord>} */
+  recordRows = /** @type {import("@lightstart/light/model/binder").LiveRows<SearchRecord>} */ (/** @type {unknown} */ (liveRows(this, recordModel, () => ({}))));
+  /** @type {import("@lightstart/light/signals").Computed<SearchContact[]>} */
+  people = computed(() => peopleResults(this.personRows.value, this.recordRows.value, this.query.value));
   /** @type {import("@lightstart/light/signals").Computed<SearchProject[]>} */
   projects = computed(() => this.projectRows.value.map((entry) => ({ id: String(entry.id), name: entry.name, color: entry.color })));
   /** @type {(() => void) | null} */
@@ -74,6 +84,13 @@ class Search extends Controller {
   launch(id) {
     this.close();
     start.launch(id);
+  }
+
+  /** A person found by search: Phone opens on their page. @param {SearchContact} contact */
+  openPerson(contact) {
+    this.close();
+    windows.open("phone");
+    phone.openPerson(contact);
   }
 
   /**

@@ -107,6 +107,7 @@ class SearchView extends View {
         ${this.chips()}
       </div>
       ${entries.length === 0 ? nothing : html`<div class="search-eyebrow">${t("home.search.apps")}</div>${this.cells(entries)}`}
+      ${search.people.value.length === 0 ? nothing : html`<div class="search-eyebrow">${t("home.search.people")}</div>${search.people.value.map((person) => row("user", person.name, person.numbers[0]?.number ?? "", () => search.openPerson(person)))}`}
       ${catalogue.length === 0 ? nothing : html`<div class="search-eyebrow">${t("home.search.fromStore")}</div>${catalogue.map((app) => this._storeRow(app))}`}
       ${looksLikeAddress(query) ? html`<div class="search-eyebrow">${t("home.search.goTo")}</div>${row("globe", query, t("home.search.openInBrowser"), () => search.go(query))}` : nothing}
       <div class="search-eyebrow">${t("home.search.web")}</div>${row("search", query, t("home.search.web"), () => search.go(query))}

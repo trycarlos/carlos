@@ -8,6 +8,19 @@
 import { t } from "@lightstart/i18n";
 
 /**
+ * A person as the search reads them, and one of their records' cards.
+ * @typedef {{ id: string, name: string, favorite?: boolean }} SearchPerson
+ * @typedef {{ person: string, handles?: readonly { kind?: string, value?: string, label?: string }[] }} SearchRecord
+ * @typedef {{ id: string, name: string, numbers: { number: string, kind: string }[], favorite: boolean }} SearchContact
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+const textOf = (value) => (typeof value === "string" ? value : "");
+
+/**
  * A dictionary word, or the English it ships with when the page has no dictionary yet.
  * @param {string} key
  * @param {string} english
@@ -114,4 +127,38 @@ export const readTask = (text) => {
   if (time !== null) parts.push(time);
   const task = word("home.search.task", "a task");
   return { title, caption: parts.length > 0 ? parts.join(" · ") + " · " + task : task };
+};
+
+/**
+ * The people a search shows, as Phone's contact shape: a person whose name has the words, or
+ * whose records' telephone handles have the query's digits.
+ * @param {readonly SearchPerson[]} persons
+ * @param {readonly SearchRecord[]} records
+ * @param {string} search
+ * @returns {SearchContact[]}
+ */
+export const peopleResults = (persons, records, search) => {
+  const value = search.trim().toLowerCase();
+  if (value.length === 0) return [];
+  const digits = value.replace(/[^0-9]/g, "");
+  /** @type {SearchContact[]} */
+  const found = [];
+  for (const person of persons) {
+    /** @type {{ number: string, kind: string }[]} */
+    const numbers = [];
+    for (const record of records) {
+      if (record.person !== person.id) continue;
+      for (const handle of record.handles ?? []) {
+        if (handle.kind !== "tel") continue;
+        const number = textOf(handle.value).replace(/^tel:/, "").trim();
+        if (number.length === 0 || numbers.some((entry) => entry.number.replace(/[^0-9]/g, "") === number.replace(/[^0-9]/g, ""))) continue;
+        const label = textOf(handle.label);
+        numbers.push({ number, kind: label === "mobile" || label === "home" || label === "work" ? label : "other" });
+      }
+    }
+    const byName = person.name.toLowerCase().includes(value);
+    const byDigits = digits.length > 0 && numbers.some((entry) => entry.number.replace(/[^0-9]/g, "").includes(digits));
+    if (byName || byDigits) found.push({ id: person.id, name: person.name, numbers, favorite: person.favorite === true });
+  }
+  return found;
 };

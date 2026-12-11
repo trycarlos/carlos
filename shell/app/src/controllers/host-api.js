@@ -477,6 +477,8 @@ class HostApi extends Controller {
       tasks: tasks.state.value,
       weather: weather.current.value,
       hub: hub.summary.value,
+      calls: start.missedRows.value,
+      callsSeenAt: preferences.saved.value?.callsSeenAt ?? 0,
       installed: apps.installed.value,
       wallpaper: "/.carlos/wallpapers/" + backgroundFile(appearance.background.value),
       privacy: lockLook.privacy.value,

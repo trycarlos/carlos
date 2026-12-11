@@ -17,6 +17,17 @@ describe("hub", () => {
     assert.deepEqual(summary.senders, ["Bruno", "+55 11 5555-0101", "Ana"]);
   });
 
+  it("names an SMS's sender when People knows the number", () => {
+    const summary = summarize([{ number: "+55 11 5555-0101", name: "Ana", last: "see you", at: 3000, unread: 1 }], new Map());
+    assert.equal(summary.latest?.from, "Ana");
+    assert.deepEqual(summary.senders, ["Ana"]);
+  });
+
+  it("falls back to the number when the conversation has no name", () => {
+    const summary = summarize([{ number: "+55 11 5555-0101", name: "", last: "see you", at: 3000, unread: 1 }], new Map());
+    assert.equal(summary.latest?.from, "+55 11 5555-0101");
+  });
+
   it("has nothing to show with nothing", () => {
     assert.deepEqual(summarize([], new Map()), { total: 0, latest: null, apps: [], senders: [] });
   });

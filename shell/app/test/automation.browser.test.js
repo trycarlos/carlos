@@ -92,6 +92,7 @@ describe("the automation hooks", () => {
       "keyboard:function",
       "lock:function",
       "minimize:function",
+      "mode:function",
       "notify:function",
       "open:function",
       "power:function",

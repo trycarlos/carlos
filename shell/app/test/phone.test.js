@@ -24,9 +24,9 @@ const contacts = [
 
 /** @type {CallLogEntry[]} */
 const log = [
-  { id: "1", number: "+55 21 5550-0100", name: "Ana Souza", direction: "in", missed: true, at: 3, seconds: 0 },
-  { id: "2", number: "+55 21 5550-0100", name: "Ana Souza", direction: "in", missed: true, at: 2, seconds: 0 },
-  { id: "3", number: "+55 11 5555-0120", name: "Bruno", direction: "out", missed: false, at: 1, seconds: 12 },
+  { id: "1", provider: "modem", handle: "tel:+552155500100", person: "", number: "+55 21 5550-0100", name: "Ana Souza", direction: "in", missed: true, at: 3, seconds: 0 },
+  { id: "2", provider: "modem", handle: "tel:+552155500100", person: "", number: "+55 21 5550-0100", name: "Ana Souza", direction: "in", missed: true, at: 2, seconds: 0 },
+  { id: "3", provider: "modem", handle: "tel:+551155550120", person: "", number: "+55 11 5555-0120", name: "Bruno", direction: "out", missed: false, at: 1, seconds: 12 },
 ];
 
 test("the keypad formats a number in 21 5550-01", () => {
@@ -77,7 +77,7 @@ test("a call's elapsed time is mm:ss, then h:mm:ss", () => {
 
 test("the call screen's state text follows the call", () => {
   /** @type {CallInfo} */
-  const base = { id: "c", number: "123", name: "", direction: "out", state: "dialing", startedAt: 0, answeredAt: 0 };
+  const base = { id: "c", provider: "modem", person: "", number: "123", name: "", direction: "out", state: "dialing", startedAt: 0, answeredAt: 0 };
   assert.equal(callStateText(base, 0), "Calling…");
   assert.equal(callStateText({ ...base, state: "ringing" }, 0), "Incoming call");
   assert.equal(callStateText({ ...base, state: "ended" }, 0), "Call ended");

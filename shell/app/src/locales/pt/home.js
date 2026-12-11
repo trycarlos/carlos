@@ -62,6 +62,7 @@ export default {
     inbox: "Caixa de entrada",
     add: "Adicionar",
     apps: "Aplicativos",
+    people: "Pessoas",
     fromStore: "Da loja",
     goTo: "Ir para",
     openInBrowser: "Abrir no navegador",
