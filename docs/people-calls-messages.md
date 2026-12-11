@@ -134,7 +134,7 @@ Files and Music did), so another app can stand in for one, as on Android.
   `me` marks the owner's card. The person is what the apps show; its handles and records hang off it.
 - **`record`**: one source's card as it came: `{ id, source, sourceId, person, name, handles: [{ kind,
   value, label }], emails, picture, birthday, notes, etag, updatedAt }`. `source` is `phone` (made here),
-  `vcf`, `sim`, `carddav:<account>` or `app:<id>`. The phone's own source is written by People; the
+  `vcf`, `carddav:<account>` or `app:<id>`. The phone's own source is written by People; the
   others only by their sync. A record never loses data to a link.
 - **`link`**: which records make a person, by a shared handle (the same `tel:` in E.164) or by hand;
   an unlink is a row too (`kind: "apart"`), so the next sync does not join them again.
@@ -153,7 +153,7 @@ Files and Music did), so another app can stand in for one, as on Android.
 
 - **`people.ts`**: the records, links and persons; sources as modules with `pull()` (and `push()` for
   two-way): `phone`, `vcf` (import and export, vCard 3.0/4.0 with emails, photos, birthdays, notes),
-  `sim` (through ModemManager if the modem exposes its phonebook, else not offered), `carddav`
+  `carddav`
   (PROPFIND/REPORT sync of address books, its password in carlOS's password store). Lookup by handle
   for every other service (who is calling, who wrote).
 - **`calls.ts`**, the broker: providers implement `{ id, dial(handle), answer(id), hangup(id),
@@ -212,9 +212,9 @@ Each phase ends tested, committed and tried in the browser's demo; the phone whe
 can tell.
 
 1. **People's model and services**: the new models, E.164, the migration, sources (phone, vCard 3/4
-   in and out, CardDAV, the SIM), lookup by handle; the demo backend's people. *Verified*: unit tests
-   on the normaliser, the migration from today's rows, vCard round trips, a CardDAV sync against a
-   local test server, the SIM read on the phone.
+   in and out, CardDAV), lookup by handle; the demo backend's people. *Verified*: unit tests on the
+   normaliser, the migration from today's rows, vCard round trips, a CardDAV sync against a local test
+   server.
 2. **Calls and messages as brokers**: providers' interfaces, the modem as the first of each, SMS
    pushed, the call log event, the audio route, names in notices, missed calls on the lock, people in
    search. *Verified*: unit tests with fakes; SMS and a call on the phone.
@@ -250,8 +250,11 @@ Calls between carlOS phones stay designed for, not built.
      frame, and carlOS keeps only what the person's phone shows.
 3. **Phone, People and Messages become apps of their own** on the new API level; the stores, the
    call screen, the composer sheet and the picker stay the system's.
-4. **Sources**: this phone, `.vcf` import, **CardDAV** (Nextcloud, Fastmail, iCloud) and the **SIM**'s
-   contacts (through ModemManager).
+4. **Sources**: this phone, `.vcf` import and **CardDAV** (Nextcloud, Fastmail, iCloud). The **SIM**'s
+   contacts were wanted but are out of reach: ModemManager has no phonebook, and `qmicli`'s
+   phonebook commands give only its capabilities and the emergency numbers (checked on the Xiaomi,
+   ModemManager 1.25.95); only raw AT commands with ModemManager in debug mode would read them. An old
+   phone's contacts come in as a vCard.
 
 ## Still open
 
