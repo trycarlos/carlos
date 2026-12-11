@@ -1,0 +1,409 @@
+@import "../.light/components.css";
+
+/* People: Metro's square corners, solid colours and light large type; the hub's pivots and jump
+   letters, a person's numbers with Call and Text, the editor's fields and the settings' sources. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background, #0c0e15);
+  color: var(--text-color, #eef0f4);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(app-container) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(people-root) {
+  display: block;
+  height: 100%;
+}
+
+:where(people-root) .pl-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas-background, #0c0e15);
+  color: var(--text-color, #eef0f4);
+}
+
+:where(people-root) .pl-head {
+  flex: none;
+  padding: 4px var(--layout-margin, 16px) 0;
+}
+
+:where(people-root) .pl-person-head {
+  position: relative;
+}
+
+:where(people-root) .pl-eyebrow {
+  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  letter-spacing: var(--font-eyebrow-tracking, 0.08em);
+  text-transform: uppercase;
+  color: var(--text-secondary, #9ca3af);
+}
+
+:where(people-root) .pl-back {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 0 6px -8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+:where(people-root) .pl-back:hover {
+  background: var(--color-hover, #2b2f39);
+}
+
+:where(people-root) .pl-subtitle {
+  margin-top: 4px;
+  font: var(--font-caption, 400 13px/1.4 inherit);
+  color: var(--text-secondary, #9ca3af);
+}
+
+:where(people-root) .pl-pivots {
+  --lc-segmented-track-background: transparent;
+  --lc-segmented-track-padding: 0;
+  --lc-segmented-gap: 0;
+  --lc-segmented-option-padding: 0 2px;
+  --lc-segmented-option-min-height: 40px;
+  --lc-segmented-font-size: 28px;
+  --lc-segmented-font-weight: 300;
+  --lc-segmented-selected-font-weight: 300;
+  --lc-segmented-color: var(--text-muted, #6b7280);
+  --lc-segmented-hover-color: var(--text-color, #eef0f4);
+  --lc-segmented-hover-background: transparent;
+  --lc-segmented-selected-background: transparent;
+  --lc-segmented-selected-color: var(--text-color, #eef0f4);
+  margin-top: 2px;
+}
+
+:where(people-root) .pl-search {
+  --lc-search-background: var(--color-field, #101218);
+  --lc-search-border-radius: 0;
+  --lc-search-color: var(--text-color, #eef0f4);
+  margin-top: 10px;
+}
+
+:where(people-root) .pl-jump {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 10px;
+}
+
+:where(people-root) .pl-jump-letter {
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: var(--color-pane, #16181f);
+  color: var(--text-color, #eef0f4);
+  font: 500 12px/1 inherit;
+  text-transform: lowercase;
+  cursor: pointer;
+}
+
+:where(people-root) .pl-jump-letter.dim {
+  background: transparent;
+  color: var(--text-muted, #6b7280);
+  cursor: default;
+}
+
+:where(people-root) .pl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: var(--layout-navbar-clear, 0px);
+}
+
+:where(people-root) .pl-letter {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 16px var(--layout-margin, 16px) 4px;
+  background: var(--color-primary, #6a00ff);
+  color: var(--color-on-primary, #fff);
+  font: 300 22px/1 var(--font-family-base, inherit);
+  text-transform: lowercase;
+}
+
+:where(people-root) .pl-group {
+  scroll-margin-top: 8px;
+}
+
+:where(people-root) .pl-me-group .pl-letter {
+  width: auto;
+  padding: 0 10px;
+  text-transform: none;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+
+:where(people-root) lc-list-row {
+  --lc-list-row-padding: 0 16px;
+  --lc-list-row-label-size: 17px;
+  --lc-list-row-label-font-weight: 300;
+  --lc-list-row-hint-size: 13px;
+  --lc-list-row-hint-color: var(--text-secondary, #9ca3af);
+  --lc-list-row-border-radius: 0;
+}
+
+:where(people-root) .pl-me-tag {
+  flex: none;
+  padding: 3px 8px;
+  background: var(--color-primary-soft, rgba(106, 0, 255, 0.24));
+  color: var(--text-accent, #c4a6ff);
+  font: 600 11px/1 inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+:where(people-root) .pl-bigname {
+  margin: 6px var(--layout-margin, 16px) 0;
+  font: 300 34px/1.1 var(--font-family-base, inherit);
+}
+
+:where(people-root) .pl-edit-title {
+  margin: 2px 0 0;
+  font: 300 30px/1.1 var(--font-family-base, inherit);
+}
+
+:where(people-root) lc-avatar.pl-photo {
+  --lc-avatar-size: 96px;
+  margin: 12px var(--layout-margin, 16px) 14px;
+  --lc-avatar-border: 0;
+  --lc-avatar-shadow: none;
+  font-size: 40px;
+}
+
+:where(people-root) .pl-contact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px var(--layout-margin, 16px);
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+}
+
+:where(people-root) .pl-kind {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: var(--color-primary, #6a00ff);
+  color: var(--color-on-primary, #fff);
+}
+
+:where(people-root) .pl-kind-mail {
+  background: var(--color-mauve, #76608a);
+}
+
+:where(people-root) .pl-contact-text {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(people-root) .pl-contact-title {
+  font: 300 19px/1.2 var(--font-family-base, inherit);
+}
+
+:where(people-root) .pl-contact-sub {
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--text-secondary, #9ca3af);
+  font: var(--font-caption, 400 13px/1.35 inherit);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(people-root) .pl-contact-acts {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+:where(people-root) .pl-act {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-raised, #262a35);
+  color: var(--text-color, #eef0f4);
+  font: var(--font-label, 600 13px/1 inherit);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:where(people-root) .pl-act.primary {
+  background: var(--color-primary, #6a00ff);
+  color: var(--color-on-primary, #fff);
+}
+
+:where(people-root) .pl-act:active {
+  transform: scale(0.97);
+}
+
+:where(people-root) .pl-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px var(--layout-margin, 16px);
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+}
+
+:where(people-root) .pl-fact-label {
+  color: var(--text-secondary, #9ca3af);
+  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:where(people-root) .pl-notes {
+  white-space: pre-wrap;
+}
+
+:where(people-root) .pl-note {
+  margin: 14px var(--layout-margin, 16px) 0;
+  padding: 12px 14px;
+  background: var(--color-raised, #262a35);
+  color: var(--text-secondary, #9ca3af);
+  font: var(--font-caption, 400 13px/1.45 inherit);
+}
+
+:where(people-root) .pl-link-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px var(--layout-margin, 16px);
+  border: 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(people-root) .pl-pick {
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+:where(people-root) .pe-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px var(--layout-margin, 16px) 20px;
+}
+
+:where(people-root) .pe-label-text {
+  margin-top: 10px;
+  color: var(--text-secondary, #9ca3af);
+  font: var(--font-eyebrow, 600 11px/1.2 inherit);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:where(people-root) .pe-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+:where(people-root) .pe-add {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-accent, #c4a6ff);
+  font: var(--font-label, 600 13px/1 inherit);
+  cursor: pointer;
+}
+
+:where(people-root) .pe-list-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:where(people-root) .pe-list-row .pe-label {
+  flex: 0 0 84px;
+}
+
+:where(people-root) .pe-list-row .pe-value {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(people-root) .pe-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: var(--color-raised, #262a35);
+  color: var(--text-secondary, #9ca3af);
+  cursor: pointer;
+}
+
+:where(people-root) .pe-problem {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--color-danger, #e5484d);
+  color: var(--color-on-danger, #000);
+  font: var(--font-label, 600 13px/1.35 inherit);
+}
+
+:where(people-root) .pl-form-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 var(--layout-margin, 16px) 8px;
+}
+
+:where(people-root) .pl-import-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:where(people-root) .pl-import-row lc-input {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(people-root) .pl-pivots,
+:where(people-root) lc-list-row,
+:where(people-root) lc-input,
+:where(people-root) lc-search,
+:where(people-root) lc-textarea,
+:where(people-root) .pl-act {
+  border-radius: 0;
+}
+
+:where(people-root) button:focus-visible,
+:where(people-root) lc-list-row [part~=lc-list-row-row]:focus-visible {
+  outline: 2px solid var(--color-primary, #6a00ff);
+  outline-offset: -2px;
+}

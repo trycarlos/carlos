@@ -1,0 +1,31 @@
+{
+  "kind": "light",
+  "id": "people",
+  "name": "People",
+  "description": "The people you know, their numbers and mail, and the records they come from.",
+  "icon": {
+    "name": "app-people"
+  },
+  "color": "#6a00ff",
+  "categories": [
+    "Contacts"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 900,
+    "height": 700,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "people:all"
+  ],
+  "api": 4,
+  "system": true,
+  "version": "1.0.0",
+  "tested": []
+}
