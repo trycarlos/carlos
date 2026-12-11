@@ -10,7 +10,7 @@ import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { navigate } from "@lightstart/app/web";
 import messages from "../controllers/messages.js";
-import { formatTime, groupMessages, idFromParam, providerLabel } from "../lib/messages.js";
+import { formatNumber, formatTime, groupMessages, idFromParam, providerLabel } from "../lib/messages.js";
 
 const ConversationProps = View.props({
   id: T.string({ defaultValue: "" }),
@@ -127,7 +127,7 @@ class MessagesConversation extends ConversationBase {
           <button class="messages-back" type="button" aria-label=${t("messages.back")} title=${t("messages.back")} @click=${() => navigate("/")}><lc-icon name="os-left"></lc-icon></button>
           <div class="messages-conv-title">
             <div class="messages-eyebrow">${provider}</div>
-            <div class="messages-number">${name}</div>
+            <div class="messages-number">${formatNumber(name)}</div>
           </div>
         </div>
         <div class="messages-bubbles">

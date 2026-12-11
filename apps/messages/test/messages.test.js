@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { conversationIdForHandle, conversationRoute, draftOf, groupMessages, idFromParam, nameFor, peopleIndex, providerLabel } from "../src/lib/messages.js";
+import { conversationIdForHandle, conversationRoute, draftOf, formatNumber, groupMessages, idFromParam, nameFor, peopleIndex, providerKind, providerLabel } from "../src/lib/messages.js";
 
 /** @typedef {{ id: string, number: string, text: string, at: number, mine: boolean, state: string, read: boolean, provider: string }} Message */
 /** @typedef {{ id: string, number: string, name: string, last: string, at: number, unread: number, provider: string, handle: string, person: string, draft: string }} Conversation */
@@ -64,5 +64,25 @@ describe("the draft and the route", () => {
     assert.equal(providerLabel("sms"), "SMS");
     assert.equal(providerLabel("app:whatsapp"), "WhatsApp");
     assert.equal(providerLabel("telegram"), "Telegram");
+  });
+});
+
+describe("a number written for reading", () => {
+  it("splits a +55 number into country, area and subscriber", () => {
+    assert.equal(formatNumber("+5511999990003"), "+55 11 99999-0003");
+    assert.equal(formatNumber("+551133334444"), "+55 11 3333-4444");
+  });
+
+  it("groups anything else in threes and leaves words alone", () => {
+    assert.equal(formatNumber("+14155552671"), "+14 155 552 671");
+    assert.equal(formatNumber("Ana Souza"), "Ana Souza");
+  });
+});
+
+describe("a provider's mark", () => {
+  it("tells WhatsApp, SMS and the rest apart", () => {
+    assert.equal(providerKind("app:whatsapp"), "whatsapp");
+    assert.equal(providerKind("sms"), "sms");
+    assert.equal(providerKind("telegram"), "other");
   });
 });

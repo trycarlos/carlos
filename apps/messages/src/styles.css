@@ -28,7 +28,7 @@ body {
   display: block;
   height: 100%;
   --messages-accent: var(--color-primary, #00aba9);
-  --messages-on-accent: var(--color-on-primary, #fff);
+  --messages-on-accent: #fff;
   --messages-raised: var(--color-raised, #20242c);
   --messages-pane: var(--color-pane, #151920);
   --messages-line: rgba(255, 255, 255, 0.08);
@@ -75,8 +75,8 @@ body {
 }
 
 :where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-eyebrow {
-  font: var(--font-eyebrow, 600 11px/1.2 inherit);
-  letter-spacing: var(--font-eyebrow-tracking, 0.08em);
+  font: 600 11px/1.2 "Noto Sans", system-ui, sans-serif;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-secondary, #9aa0aa);
 }
@@ -91,7 +91,7 @@ body {
 :where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-title,
 :where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-number {
   margin-top: 2px;
-  font: 300 30px/1.1 var(--font-family-base, inherit);
+  font: 300 34px/1.1 "Noto Sans", system-ui, sans-serif;
   text-transform: lowercase;
 }
 
@@ -150,7 +150,7 @@ body {
   height: 44px;
   border-radius: 0;
   color: #fff;
-  font: 600 18px/1 inherit;
+  font: 600 18px/1 "Noto Sans", system-ui, sans-serif;
 }
 
 :where(messages-list, messages-list *).messages-thread-main {
@@ -166,22 +166,23 @@ body {
 :where(messages-list, messages-list *).messages-thread-bottom {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 :where(messages-list, messages-list *).messages-thread-name {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--font-label, 600 15px/1.2 inherit);
+  font: 400 15px/1.35 "Noto Sans", system-ui, sans-serif;
 }
 
 :where(messages-list, messages-list *).messages-thread-time {
   flex: none;
-  font: var(--font-caption, 400 12px/1.2 inherit);
+  margin-left: auto;
+  font: 400 12px/1.2 "Noto Sans", system-ui, sans-serif;
   color: var(--text-secondary, #9aa0aa);
 }
 
@@ -192,12 +193,35 @@ body {
 
 :where(messages-list, messages-list *).messages-provider {
   flex: none;
-  padding: 1px 5px;
-  border: 1px solid var(--messages-line, rgba(255, 255, 255, 0.14));
-  border-radius: 0;
-  font: 600 10px/1.4 inherit;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  color: #fff;
+}
+
+:where(messages-list, messages-list *).messages-provider.sms {
+  background: var(--messages-accent);
+}
+
+:where(messages-list, messages-list *).messages-provider.whatsapp {
+  background: #128c4a;
+}
+
+:where(messages-list, messages-list *).messages-provider.other {
+  background: var(--messages-raised, #20242c);
+}
+
+:where(messages-list, messages-list *).messages-provider .lc-icon,
+:where(messages-list, messages-list *).messages-provider svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+
+:where(messages-list, messages-list *).messages-provider-label {
+  flex: none;
+  font: 400 12px/1.35 "Noto Sans", system-ui, sans-serif;
   color: var(--text-secondary, #9aa0aa);
 }
 
@@ -207,7 +231,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--font-caption, 400 13px/1.35 inherit);
+  font: 400 13px/1.35 "Noto Sans", system-ui, sans-serif;
   color: var(--text-secondary, #9aa0aa);
 }
 
@@ -219,7 +243,7 @@ body {
   border-radius: 0;
   background: var(--messages-accent);
   color: var(--messages-on-accent);
-  font: 700 12px/20px inherit;
+  font: 600 11px/20px "Noto Sans", system-ui, sans-serif;
   text-align: center;
 }
 
@@ -253,6 +277,10 @@ body {
 
 :where(messages-conversation, messages-conversation *, messages-new, messages-new *).messages-conv-title {
   min-width: 0;
+}
+
+:where(messages-conversation, messages-conversation *).messages-conv-head .messages-eyebrow {
+  text-transform: none;
 }
 
 :where(messages-conversation, messages-conversation *).messages-number {
@@ -308,7 +336,7 @@ body {
   border-radius: 0;
   background: var(--messages-raised, #20242c);
   color: var(--text-color, #eef0f4);
-  font: var(--font-body, 400 15px/1.35 inherit);
+  font: 400 15px/1.35 "Noto Sans", system-ui, sans-serif;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -319,7 +347,7 @@ body {
 }
 
 :where(messages-conversation, messages-conversation *).messages-group-time {
-  font: var(--font-caption, 400 11px/1.2 inherit);
+  font: 400 12px/1.2 "Noto Sans", system-ui, sans-serif;
   color: var(--text-secondary, #9aa0aa);
 }
 

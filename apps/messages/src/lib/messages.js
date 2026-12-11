@@ -65,6 +65,40 @@ export const avatarColour = (value) => {
 export const digitsOf = (value) => String(value).replace(/[^0-9]/g, "");
 
 /**
+ * A number written for reading: a +55 number as the country, the area and the subscriber
+ * (`+55 11 99999-0003`), anything else grouped in threes; text that is not a number is left as it is.
+ * @param {string} value
+ * @returns {string}
+ */
+export const formatNumber = (value) => {
+  const text = String(value ?? "").trim();
+  if (text.length === 0 || !/^[+()\d\s-]+$/.test(text)) return text;
+  const digits = digitsOf(text);
+  if (digits.length === 0) return text;
+  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
+    const country = digits.slice(0, 2);
+    const area = digits.slice(2, 4);
+    const rest = digits.slice(4);
+    const split = rest.length === 9 ? 5 : 4;
+    return "+" + country + " " + area + " " + rest.slice(0, split) + "-" + rest.slice(split);
+  }
+  const sign = text.startsWith("+") ? "+" : "";
+  return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+};
+
+/**
+ * The kind of a provider, for its mark: "whatsapp", "sms", or "other".
+ * @param {string} provider
+ * @returns {"whatsapp" | "sms" | "other"}
+ */
+export const providerKind = (provider) => {
+  const value = String(provider || "sms").toLowerCase();
+  if (value.includes("whatsapp")) return "whatsapp";
+  if (value === "sms" || value.endsWith(":sms")) return "sms";
+  return "other";
+};
+
+/**
  * A provider's mark as the list writes it: SMS, WhatsApp, or the app's own name.
  * @param {string} provider
  * @returns {string}

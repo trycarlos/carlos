@@ -9,7 +9,7 @@ import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { navigate } from "@lightstart/app/web";
 import messages from "../controllers/messages.js";
-import { conversationRoute } from "../lib/messages.js";
+import { conversationRoute, formatNumber } from "../lib/messages.js";
 
 /** @import { PickedPerson } from "../lib/messages.js" */
 
@@ -47,8 +47,8 @@ class MessagesNew extends View {
     return html`<div class="messages-choices">
       <div class="messages-eyebrow">${t("messages.new.people")}</div>
       ${choices.map((who) => key(who.id, html`<button type="button" class="messages-choice" @click=${() => messages.pick(who)}>
-        <span class="messages-choice-name">${who.name.length > 0 ? who.name : who.tels[0] ?? ""}</span>
-        <span class="messages-choice-tel">${who.tels[0] ?? ""}</span>
+        <span class="messages-choice-name">${who.name.length > 0 ? who.name : formatNumber(who.tels[0] ?? "")}</span>
+        <span class="messages-choice-tel">${formatNumber(who.tels[0] ?? "")}</span>
       </button>`))}
     </div>`;
   }

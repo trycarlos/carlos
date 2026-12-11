@@ -8,7 +8,7 @@ import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { navigate } from "@lightstart/app/web";
 import messages from "../controllers/messages.js";
-import { avatarChar, avatarColour, conversationRoute, formatTime, providerLabel } from "../lib/messages.js";
+import { avatarChar, avatarColour, conversationRoute, formatNumber, formatTime, providerKind, providerLabel } from "../lib/messages.js";
 
 class MessagesList extends View {
   commandItems() {
@@ -35,7 +35,6 @@ class MessagesList extends View {
         <div class="messages-eyebrow">${t("messages.eyebrow")}</div>
         <div class="messages-headrow">
           <div class="messages-title">${t("messages.title")}</div>
-          <button class="messages-newbtn" type="button" aria-label=${t("messages.command.new")} title=${t("messages.command.new")} @click=${() => navigate("/new")}><lc-icon name="os-plus"></lc-icon></button>
         </div>
       </div>
       <div class="messages-scroll">
@@ -47,11 +46,14 @@ class MessagesList extends View {
                 <span class="messages-avatar" style=${"background:" + avatarColour(name)}>${avatarChar(name)}</span>
                 <span class="messages-thread-main">
                   <span class="messages-thread-top">
-                    <span class="messages-thread-name">${name}</span>
+                    <span class="messages-thread-name">${formatNumber(name)}</span>
+                    <span class=${"messages-provider " + providerKind(entry.provider)} aria-label=${providerLabel(entry.provider)}>
+                      ${providerKind(entry.provider) === "whatsapp" ? html`<lc-icon name="os-whatsapp"></lc-icon>` : html`<lc-icon name="os-sms"></lc-icon>`}
+                    </span>
+                    <span class="messages-provider-label">${providerLabel(entry.provider)}</span>
                     <span class=${"messages-thread-time" + (entry.unread > 0 ? " unread" : "")}>${formatTime(entry.at)}</span>
                   </span>
                   <span class="messages-thread-bottom">
-                    <span class="messages-provider">${providerLabel(entry.provider)}</span>
                     <span class="messages-thread-last">${entry.last}</span>
                     ${entry.unread > 0 ? html`<span class="messages-unread">${entry.unread}</span>` : nothing}
                   </span>
