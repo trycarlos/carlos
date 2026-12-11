@@ -56,13 +56,18 @@ export const sizeIn = (mode, width) => {
   return size === "compact" ? "medium" : size;
 };
 
-/** The most a phone's layout is enlarged: a tablet, or a desktop pinned to the phone's mode, is a big phone whose layout grows wider past twice the phone's rather than larger. */
+/** The most a phone's layout is enlarged when the cap applies: a tablet, or a desktop pinned to the phone's mode, is a big phone whose layout grows wider past twice the phone's rather than larger. A handset is not capped, so a panel the session did not scale does not shrink the interface. */
 export const MAX_PHONE_ZOOM = 2;
 
 /**
  * @param {"compact" | "medium" | "expanded"} size
  * @param {number} width the window's width in CSS pixels
  * @param {number} [layout] the width the page lays itself out at (the text size's)
+ * @param {boolean} [capped] whether the enlargement stops at MAX_PHONE_ZOOM (anything but a handset, and nothing known about the machine)
  * @returns {number}
  */
-export const zoomFor = (size, width, layout = PHONE_WIDTH) => (size === "compact" && width > 430 ? Math.min(width / layout, MAX_PHONE_ZOOM) : 1);
+export const zoomFor = (size, width, layout = PHONE_WIDTH, capped = true) => {
+  if (size !== "compact" || width <= 430) return 1;
+  const zoom = width / layout;
+  return capped ? Math.min(zoom, MAX_PHONE_ZOOM) : zoom;
+};

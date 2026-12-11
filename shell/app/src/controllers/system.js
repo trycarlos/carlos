@@ -39,7 +39,7 @@ class System extends Controller {
   reducedMotion = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<boolean>} */
   controlledFrames = signal(false);
-  zoom = computed(() => zoomFor(this.size.value, this.width.value, layoutWidthOf(appearance.textSize.value)));
+  zoom = computed(() => zoomFor(this.size.value, this.width.value, layoutWidthOf(appearance.textSize.value), device.now("form")?.chassis !== "handset"));
 
   constructor() {
     super("system");

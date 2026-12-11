@@ -35,4 +35,11 @@ describe("the phone's size and text size", () => {
     assert.equal(zoomFor("compact", 1280), 2, "a tablet in the phone's mode is a big phone, at most twice");
     assert.equal(sizeOf(540), "compact");
   });
+
+  it("caps the enlargement only when the machine is not a handset", () => {
+    assert.equal(zoomFor("compact", 1280, PHONE_WIDTH, true), 2, "a tablet, or nothing known, is capped");
+    assert.equal(zoomFor("compact", 1280, PHONE_WIDTH, false), 1280 / PHONE_WIDTH, "a handset grows with its panel");
+    assert.equal(zoomFor("compact", 540, PHONE_WIDTH, false), 1.5, "under the cap the two agree");
+    assert.equal(zoomFor("expanded", 1920, PHONE_WIDTH, false), 1, "a desktop is still not zoomed");
+  });
 });
