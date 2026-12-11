@@ -153,10 +153,10 @@ pmb chroot -- true
 pmb index
 
 # pmbootstrap reads the UI's recipe from pmaports (its options choose the init system); the package
-# itself comes from the local repository above.
+# itself comes from the local repository above. The recipe is the shim: carlos-phone, with the
+# repository's key and its files, comes from there like every other package.
 rm -rf "$work/cache_git/pmaports/main/postmarketos-ui-carlos"
 cp -R "$here/packaging/apk/postmarketos-ui-carlos" "$work/cache_git/pmaports/main/"
-cp "$here/keys/carlos-packages.rsa.pub" "$work/cache_git/pmaports/main/postmarketos-ui-carlos/"
 
 echo "building carlOS $version for $phone ($device)"
 pmb -y zap

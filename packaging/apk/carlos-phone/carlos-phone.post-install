@@ -1,4 +1,8 @@
 #!/bin/sh
+# On a phone upgrading from postmarketos-ui-carlos, this package is a fresh install (the shim
+# keeps its name), so this runs where that package's post-upgrade did and does all the old
+# post-install did again: every step below is idempotent. The old package's pre-deinstall, which
+# would remove the repository line and the D-Bus file, does not run on an upgrade.
 # carlOS's package repository, for the Alpine release this system is built on (postmarketOS v26.06
 # is Alpine 3.24), unless one of its addresses is already listed.
 release=$(cut -d. -f1,2 /etc/alpine-release)

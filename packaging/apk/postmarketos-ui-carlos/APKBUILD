@@ -1,53 +1,24 @@
 # Contributor: carlOS <packages@trycarlos.dev>
 # Maintainer: carlOS <packages@trycarlos.dev>
 #
-# What pmbootstrap installs to build carlOS's images (phones and virtual machines): pmbootstrap
-# takes a system's look from a package named postmarketos-ui-NAME, so `pmbootstrap init` offers "carlos". The phone starts in
-# carlOS, with no login screen (carlos-autologin), on OpenRC, and enables the services a phone needs
-# (enable-services), with mobile data, a clock that is right from the start and UPower's suspend at a
-# critical battery, lets the phone sleep (carlos-sleep, elogind's sleep hook: the ADSP's FastRPC daemons
-# stopped, or a suspend crashed the ADSP and took the sound card until a reboot; a Qualcomm Bluetooth
-# controller's driver detached, or a crashed controller failed every suspend), and keeps the modem
-# registered over sleep (ModemManager started with quick suspend and resume, through a D-Bus
-# activation file its install scripts copy to /usr/local/share/dbus-1).
-# It also trusts carlOS's package repository (its public key and its line in /etc/apk/repositories), so `apk upgrade` keeps carlOS current.
+# A door to carlos-phone. pmbootstrap takes an image's interface from a package named
+# postmarketos-ui-NAME, and every carlOS phone has this one in its world, so it stays, empty but
+# for its dependency, while carlos-phone holds what carlOS's images are built from (its depends,
+# install scripts, trigger, sources and files; packaging/README.md).
 pkgname=postmarketos-ui-carlos
 pkgver=0.1.0
-pkgrel=23
-pkgdesc="carlOS, a Linux distribution for phones and PCs: what its images are built from (experimental)"
+pkgrel=24
+pkgdesc="carlOS, a Linux distribution for phones and PCs: the interface postmarketOS's images are built from (a door to carlos-phone)"
 url="https://trycarlos.dev"
 arch="noarch"
 license="MIT"
-# polkit-elogind by name, as postmarketOS's own interfaces have it: ModemManager asks for polkit, and
-# only a direct request makes the solver take the elogind build that carlos needs.
-# bluez from boot: the phone's Bluetooth chip (a WCN399x) crashed a minute after its setup when no
-# Bluetooth stack drove it; with bluetoothd running it powers up and scans on most boots (on some its
-# first command still times out and it crashes; carlos-sleep keeps that from blocking suspend).
-# carlos-sleep-inhibitor and carlos-xfs-growfs: stand-ins for the two postmarketOS dependencies that
-# brought Python (sleep-inhibitor, and xfsprogs-extra for the initramfs's xfs_growfs).
-# carlos-base in place of postmarketos-base-ui and postmarketos-base-ui-networkmanager: carlOS's own
-# base, with only the services and files a phone uses (packaging/README.md).
-depends="bluez bluez-openrc carlos carlos-autologin carlos-base carlos-bootsplash carlos-sleep-inhibitor carlos-xfs-growfs chrony modemmanager pipewire-spa-bluez polkit-elogind upower"
-install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
-triggers="$pkgname.trigger=/etc/init.d"
-source="carlos-packages.rsa.pub enable-services mobile-data.nmconnection 50-carlos-chrony carlos-clock.initd carlos-upower.initd carlos-gnss.initd carlos-sleep
-	org.freedesktop.ModemManager1.service"
-# feedbackd: the ringtone's vibration reaches the motor through its group.
+depends="carlos-phone"
+# What pmbootstrap reads from a UI package: the ringtone's vibration reaches the motor through
+# feedbackd's group, and sample music is recommended for a fresh phone (apk del removes it).
 _pmb_groups="feedbackd"
-# Sample music for Music on a fresh phone: pmbootstrap installs it in images, and it can be removed
-# with apk del (a dependency would take carlOS with it).
 _pmb_recommends="carlos-sample-music"
 options="!check pmb:drm"
 
 package() {
-	install -Dm644 "$srcdir"/carlos-packages.rsa.pub "$pkgdir"/etc/apk/keys/carlos-packages.rsa.pub
-	install -Dm755 "$srcdir"/enable-services "$pkgdir"/usr/lib/carlos/enable-services
-	install -Dm600 "$srcdir"/mobile-data.nmconnection "$pkgdir"/etc/NetworkManager/system-connections/mobile-data.nmconnection
-	install -Dm755 "$srcdir"/50-carlos-chrony "$pkgdir"/usr/lib/NetworkManager/dispatcher.d/50-carlos-chrony
-	install -Dm755 "$srcdir"/carlos-clock.initd "$pkgdir"/etc/init.d/carlos-clock
-	install -Dm755 "$srcdir"/carlos-upower.initd "$pkgdir"/etc/init.d/carlos-upower
-	install -Dm755 "$srcdir"/carlos-gnss.initd "$pkgdir"/etc/init.d/carlos-gnss
-	install -Dm755 "$srcdir"/carlos-sleep "$pkgdir"/usr/libexec/elogind/system-sleep/carlos-sleep
-	install -Dm644 "$srcdir"/org.freedesktop.ModemManager1.service \
-		"$pkgdir"/usr/share/carlos/dbus-1/org.freedesktop.ModemManager1.service
+	mkdir -p "$pkgdir"
 }

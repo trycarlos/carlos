@@ -256,6 +256,32 @@ blocklist=""
 for list in "$prefix/share/carlos/blocklist.hosts" /usr/share/carlos/blocklist.hosts; do
   if [ -f "$list" ]; then blocklist="--blocklist $list"; break; fi
 done
+# The built-in panel, wherever the kernel names it (not always DSI-1): the first connected DSI
+# connector under /sys/class/drm, its name the part after cardN-, and its mode from the connector's
+# modes file. Scaled so the logical screen is 540 pixels wide: Chromium will not make an installed
+# app's window narrower than 500, so the shell gets 540 and zooms its page back to the phone's 360
+# (shell/app/src/lib/size.js). No DSI panel (a PC, a virtual machine) leaves the output and touch
+# alone, as before.
+panel=""
+scale=""
+panel_conf=""
+touch_conf=""
+for status in /sys/class/drm/card*-DSI-*/status; do
+  [ -f "$status" ] || continue
+  [ "$(cat "$status")" = connected ] || continue
+  connector=${status%/status}
+  mode=$(sed -n '1p' "$connector/modes" 2>/dev/null)
+  width=${mode%x*}
+  case $width in ''|*[!0-9]*) continue ;; esac
+  panel=$(printf '%s\n' "${connector##*/}" | sed 's/^card[0-9]*-//')
+  scale=$(awk -v w="$width" 'BEGIN { printf "%.3f", w / 540 }')
+  break
+done
+if [ -n "$panel" ]; then
+  panel_conf="output $panel scale $scale"
+  touch_conf="input type:touch map_to_output $panel"
+fi
+
 config=$XDG_RUNTIME_DIR/carlos-sway.conf
 # A key the backend should know of: the script names it in carlos-key ("volume", or "screenshot"
 # and the file), then SIGUSR2 (shell/backend.ts). BusyBox's pkill -x compares the whole command
@@ -396,10 +422,9 @@ input type:touchpad {
   middle_emulation enabled
 }
 $keyboard_conf
-# The phone's 1080x2400 panel (DSI-1) as 540x1200 logical pixels: Chromium won't make an installed
-# app's window narrower than 500, so the shell gets 540 and zooms its page to the phone's 360
-# (shell/app/src/lib/size.js). Any other screen (a PC, a virtual machine) stays at its own size.
-output DSI-1 scale 2
+# The phone's panel, found above, as a 540-pixel-wide logical screen: its 1080-wide mode gives 2,
+# a 720-wide one 1.333. Any other screen (a PC, a virtual machine) stays at its own size.
+$panel_conf
 # Behind the shell's window, and before it opens, the boot splash's cobalt: from Plymouth to the
 # lock screen the screen never turns another colour.
 output * bg #2457c5 solid_color
@@ -574,7 +599,7 @@ esac
 KEY
   chmod +x "$power"
   cat >> "$config" <<CONF
-input type:touch map_to_output DSI-1
+$touch_conf
 bindsym --locked --no-repeat XF86PowerOff exec $power press
 bindsym --locked --release XF86PowerOff exec $power release
 CONF

@@ -115,7 +115,7 @@ version by hand; carlOS's own pieces are what has a one-tap way back.
 
 ## Channels
 
-carlOS's repository is added by `postmarketos-ui-carlos` as
+carlOS's repository is added by `carlos-phone` as
 
 ```
 https://packages.trycarlos.dev/alpine/v3.24/carlos

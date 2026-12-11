@@ -58,8 +58,10 @@ tag `nixos-final`.
   `carlos-base` (the OpenRC services and files a phone's base needs, in place of postmarketOS's
   base layers, with BusyBox syslogd's rotated log instead of logbookd and carlOS's own firewall),
   `carlos-sample-music` (three free albums in `/usr/share/carlos/music`, to try Music), the device package
-  `carlos-xiaomi-excalibur`, `postmarketos-ui-carlos`, and `tqftpserv` (a newer one for Qualcomm
-  modems). They are built and signed in an Alpine VM on the Mac (`scripts/pmb-vm`,
+  `carlos-xiaomi-excalibur`, `carlos-phone` (what an image is built from: the services a phone
+  needs, mobile data, the sleep hook and the repository key), `postmarketos-ui-carlos` (the name
+  pmbootstrap takes an image's interface from, a shim that only depends on `carlos-phone`), and
+  `tqftpserv` (a newer one for Qualcomm modems). They are built and signed in an Alpine VM on the Mac (`scripts/pmb-vm`,
   `scripts/build-packages`) and published by `scripts/publish-packages` to packages.trycarlos.dev,
   one repository per Alpine release.
 - **Images**: a phone's image (`scripts/phone-image`, pmbootstrap in the Alpine VM) and VM images

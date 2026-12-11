@@ -88,10 +88,10 @@ pmb chroot -- true
 pmb index
 
 # pmbootstrap reads the UI's recipe from pmaports (its options choose systemd), even though the
-# package itself comes from the local repository above: carlOS's goes in main/, untracked.
+# package itself comes from the local repository above: carlOS's shim goes in main/, untracked;
+# carlos-phone, with the repository's key and its files, comes from the repository.
 rm -rf "$work/cache_git/pmaports/main/postmarketos-ui-carlos"
 cp -R "$(dirname "$0")/../packaging/apk/postmarketos-ui-carlos" "$work/cache_git/pmaports/main/"
-cp "$(dirname "$0")/../keys/carlos-packages.rsa.pub" "$work/cache_git/pmaports/main/postmarketos-ui-carlos/"
 
 pin=${CARLOS_VM_PIN:-}
 case $pin in *[!0-9]*) echo "CARLOS_VM_PIN must be digits: it is the lock screen's PIN" >&2; exit 2 ;; esac

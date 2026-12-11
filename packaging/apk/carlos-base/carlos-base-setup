@@ -1,7 +1,7 @@
 #!/bin/sh
 # /usr/lib/carlos/carlos-base-setup: puts the runlevels the way carlOS's base needs them, at install
 # and at upgrade (apk runs post-install only on a first install, so both call this and it is safe to
-# run again). Each service is enabled here and nowhere else: postmarketos-ui-carlos's enable-services
+# run again). Each service is enabled here and nowhere else: carlos-phone's enable-services
 # no longer adds NetworkManager, which is this package's.
 #
 # carlOS logs through BusyBox syslogd to a rotated file (not postmarketOS's logbookd, an SQLite

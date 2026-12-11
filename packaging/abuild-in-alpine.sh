@@ -27,7 +27,7 @@ bw /bin/sh -euc '
   key=$(ls /work/*.rsa)
   cp "$key.pub" /etc/apk/keys/
   export PACKAGER="carlOS <packages@trycarlos.dev>" PACKAGER_PRIVKEY="$key" REPODEST=/work/repo SRCDEST=/work/src
-  cp "$key.pub" /work/carlos/postmarketos-ui-carlos/
+  cp "$key.pub" /work/carlos/carlos-phone/
   for target in aarch64 x86_64; do
     [ -f /work/src/carlos-*-$target.tar.gz ] || { echo "no tarball for $target" >&2; exit 1; }
     for pkg in $(ls /work/carlos); do
