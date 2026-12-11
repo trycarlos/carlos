@@ -71,6 +71,24 @@ audio. The apps are views over them.
 - **Providers**: SMS first, MMS next (mmsd-tng), then WhatsApp through its adapter.
 - **Pushed, not polled**: a new message is an event the backend sends.
 
+### Later: calls between carlOS phones
+
+Designed for, not built yet. A provider like the modem, named `carlos`, so the broker, the call
+screen, the audio and the log are the same; a person's page offers calling by phone or by carlOS.
+
+- **Identity**: two people pair their phones once (a QR code, or a contact card that carries it), and
+  each keeps the other's public key, a `carlos:` handle beside `tel:`. The handshake is the Noise one
+  `@carlos/pair` already does for pairing the phone with the AI host.
+- **The doorbell**: a phone asleep in a pocket is not on the network, but its modem hears SMS. The
+  caller sends a short invitation by SMS, signed with its key and carrying what the connection needs;
+  the other phone wakes, checks the key, and rings. No carlOS server.
+- **The media**: WebRTC between the two, encrypted end to end (DTLS-SRTP), each side checking the
+  other's key from the pairing. On the same Wi-Fi it goes direct; behind a mobile carrier's NAT it
+  often needs a relay (TURN).
+- **Still open**: the doorbell (SMS, a text per call on some plans, or a push service, which needs a
+  server) and the relay (the person's own computer, the one that hosts Carlos; one carlOS runs; or
+  direct only). Video and messages over the same pairing can come after.
+
 ## The carlOS API (a new level)
 
 What an app may do, from least to most trusted:
