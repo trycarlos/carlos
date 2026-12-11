@@ -11,27 +11,39 @@ import {
   encodeBase64,
   exportPublicKey,
   generateKeyPair,
+  newPairSecret,
   pairInitiator,
+  pairLink,
+  parsePairLink,
+  qrPairInitiator,
+  type Bytes,
   type KeyPair,
 } from "@carlos/pair";
 import { createHost, type Host } from "../server.ts";
 import { PairingWindow, PhoneStore } from "../pairing.ts";
 import { loadOrCreateHostKey } from "../keys.ts";
 import { FakeAgents } from "./fake.ts";
-import { PairPhone } from "./phone.ts";
+import { PairPhone, QrPairPhone } from "./phone.ts";
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface Setup {
   host: Host;
   phones: PhoneStore;
+  pairing: PairingWindow;
   hostKey: KeyPair;
   dir: string;
   resolveCode: (code: string) => void;
   cleanup: () => Promise<void>;
 }
 
-const setup = async (options?: { open?: boolean; pairingTtlMs?: number; neverCodes?: boolean }): Promise<Setup> => {
+const setup = async (options?: {
+  open?: boolean;
+  pairingTtlMs?: number;
+  neverCodes?: boolean;
+  qrSecret?: Bytes;
+  windowMs?: number;
+}): Promise<Setup> => {
   const dir = mkdtempSync(join(tmpdir(), "carlos-ai-host-pair-"));
   const hostKey = await loadOrCreateHostKey(dir);
   const phones = new PhoneStore(join(dir, "phones.json"));
@@ -45,7 +57,8 @@ const setup = async (options?: { open?: boolean; pairingTtlMs?: number; neverCod
     hostName: "test-host",
     askCode: () => (options?.neverCodes === true ? new Promise<string>(() => undefined) : code),
     pairingTtlMs: options?.pairingTtlMs,
-    windowMs: 300_000,
+    windowMs: options?.windowMs ?? 300_000,
+    qrSecret: options?.qrSecret,
     say: () => undefined,
   });
   if (options?.open !== false) pairing.open();
@@ -60,7 +73,7 @@ const setup = async (options?: { open?: boolean; pairingTtlMs?: number; neverCod
     await host.close();
     rmSync(dir, { recursive: true, force: true });
   };
-  return { host, phones, hostKey, dir, resolveCode, cleanup };
+  return { host, phones, pairing, hostKey, dir, resolveCode, cleanup };
 };
 
 const pair = async (host: Host, name: string, phoneKey?: KeyPair): Promise<{ channel: PairPhone; code: string; phoneKey: KeyPair }> => {
@@ -144,6 +157,98 @@ test("a pairing that waits past three minutes is refused", async () => {
     await sleep(80);
     const answer = await status(setupState.host, paired.channel.pairingId);
     assert.equal(answer["state"], "refused");
+    assert.equal(setupState.phones.list().length, 0);
+  } finally {
+    await setupState.cleanup();
+  }
+});
+
+const qrPair = async (
+  base: string,
+  hostKey: Bytes,
+  secret: Bytes,
+  name: string,
+  phoneKey?: KeyPair,
+): Promise<{ result: Awaited<ReturnType<typeof qrPairInitiator>>; phoneKey: KeyPair }> => {
+  const key = phoneKey ?? (await generateKeyPair());
+  const result = await qrPairInitiator(key, hostKey, secret, name, new QrPairPhone(base));
+  return { result, phoneKey: key };
+};
+
+test("a QR pairing stores the phone and the link parses to the host", async () => {
+  const secret = newPairSecret();
+  const setupState = await setup({ qrSecret: secret });
+  try {
+    const hostPublic = await exportPublicKey(setupState.hostKey.publicKey);
+    const paired = await qrPair(setupState.host.url, hostPublic, secret, "Pixel");
+
+    assert.equal(paired.result.host, "test-host");
+    assert.ok(paired.result.phone.length > 0);
+    assert.deepEqual(paired.result.remoteStatic, hostPublic);
+
+    const phones = setupState.phones.list();
+    assert.equal(phones.length, 1);
+    assert.equal(phones[0]?.name, "Pixel");
+    assert.equal(phones[0]?.id, paired.result.phone);
+    assert.equal(phones[0]?.publicKey, encodeBase64(await exportPublicKey(paired.phoneKey.publicKey)));
+
+    const link = pairLink({
+      address: setupState.host.url,
+      hostKey: hostPublic,
+      secret,
+      hostName: "test-host",
+    });
+    const parsed = parsePairLink(link);
+    assert.notEqual(parsed, null);
+    assert.equal(parsed?.address, setupState.host.url);
+    assert.deepEqual(parsed?.hostKey, hostPublic);
+    assert.deepEqual(parsed?.secret, secret);
+  } finally {
+    await setupState.cleanup();
+  }
+});
+
+test("the same QR secret a second time is refused", async () => {
+  const secret = newPairSecret();
+  const setupState = await setup({ qrSecret: secret });
+  try {
+    const hostPublic = await exportPublicKey(setupState.hostKey.publicKey);
+    await qrPair(setupState.host.url, hostPublic, secret, "Pixel");
+    await assert.rejects(
+      () => qrPair(setupState.host.url, hostPublic, secret, "Pixel"),
+      /403/,
+    );
+    assert.equal(setupState.phones.list().length, 1);
+  } finally {
+    await setupState.cleanup();
+  }
+});
+
+test("a wrong QR secret is refused", async () => {
+  const secret = newPairSecret();
+  const setupState = await setup({ qrSecret: secret });
+  try {
+    const hostPublic = await exportPublicKey(setupState.hostKey.publicKey);
+    await assert.rejects(
+      () => qrPair(setupState.host.url, hostPublic, newPairSecret(), "Pixel"),
+      /403/,
+    );
+    assert.equal(setupState.phones.list().length, 0);
+  } finally {
+    await setupState.cleanup();
+  }
+});
+
+test("a QR secret after the window closes is refused", async () => {
+  const secret = newPairSecret();
+  const setupState = await setup({ qrSecret: secret, windowMs: 40 });
+  try {
+    const hostPublic = await exportPublicKey(setupState.hostKey.publicKey);
+    await sleep(80);
+    await assert.rejects(
+      () => qrPair(setupState.host.url, hostPublic, secret, "Pixel"),
+      /403/,
+    );
     assert.equal(setupState.phones.list().length, 0);
   } finally {
     await setupState.cleanup();

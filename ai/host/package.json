@@ -11,6 +11,7 @@
   "dependencies": {
     "@lightstart/agents": "link:../../../light/packages/agents",
     "@lightstart/lib": "link:../../../light/packages/lib",
+    "@lightstart/qr": "link:../../../light/packages/qr",
     "@carlos/pair": "link:../../packages/carlos-pair"
   },
   "devDependencies": {

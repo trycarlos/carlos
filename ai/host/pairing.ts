@@ -1,8 +1,10 @@
 /**
- * @file The pairing window: three HTTP requests drive `pairResponder` over a `MessageChannel`, the
- * six-digit code the person types on the host is checked in constant time, and a match stores the
- * phone in `phones.json` (written atomically, mode 0600). The window closes after one success or
- * five minutes, and a pairing that has not finished in three is refused.
+ * @file The pairing window: the code pairing's three HTTP requests drive `pairResponder` over a
+ * `MessageChannel`, the six-digit code the person types on the host is checked in constant time,
+ * and a match stores the phone in `phones.json` (written atomically, mode 0600). One request also
+ * drives `qrPairResponder`: the one-time secret printed in the QR code is compared in constant
+ * time and spent on the one pairing it allows. The window closes after one success or five
+ * minutes, and a code pairing that has not finished in three is refused.
  */
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -10,7 +12,9 @@ import { dirname } from "node:path";
 import {
   decodeBase64,
   encodeBase64,
+  newPairSecret,
   pairResponder,
+  qrPairResponder,
   type Bytes,
   type KeyPair,
   type PairResult,
@@ -45,6 +49,8 @@ export interface PairingOptions {
   pairingTtlMs?: number;
   /** How long the pairing window stays open (default five minutes). */
   windowMs?: number;
+  /** The one-time secret to show, instead of a fresh one (tests). */
+  qrSecret?: Bytes;
   /** Where messages for the person go (default standard output). */
   say?: (message: string) => void;
 }
@@ -67,6 +73,13 @@ const MAX_NAME = 60;
 
 /** Compare two secrets without letting their contents or lengths steer the time taken. */
 const sameSecret = (a: string, b: string): boolean => {
+  const left = createHash("sha256").update(a).digest();
+  const right = createHash("sha256").update(b).digest();
+  return timingSafeEqual(left, right);
+};
+
+/** Compare two byte secrets in constant time, whatever their contents or lengths. */
+const sameBytes = (a: Bytes, b: Bytes): boolean => {
   const left = createHash("sha256").update(a).digest();
   const right = createHash("sha256").update(b).digest();
   return timingSafeEqual(left, right);
@@ -143,8 +156,10 @@ export class PairingWindow {
   private readonly askCode: (phoneName: string) => Promise<string>;
   private readonly pairingTtlMs: number;
   private readonly windowMs: number;
+  private readonly injectedSecret: Bytes | undefined;
   private readonly say: (message: string) => void;
   private readonly pairings = new Map<string, ActivePairing>();
+  private secretBytes: Bytes | null = null;
   private opened = false;
   private windowTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -155,6 +170,7 @@ export class PairingWindow {
     this.askCode = options.askCode;
     this.pairingTtlMs = options.pairingTtlMs ?? PAIRING_TTL_MS;
     this.windowMs = options.windowMs ?? WINDOW_MS;
+    this.injectedSecret = options.qrSecret;
     this.say =
       options.say ??
       ((message: string): void => {
@@ -167,20 +183,27 @@ export class PairingWindow {
     return this.opened;
   }
 
+  /** The QR pairing secret while it is unspent and the window is open, else null. */
+  get qrSecret(): Bytes | null {
+    return this.opened ? this.secretBytes : null;
+  }
+
   /** Open the window now, closing the pairings already waiting and starting the five minutes. */
   open(): void {
     this.closeWaiting();
     this.opened = true;
+    this.secretBytes = this.injectedSecret ?? newPairSecret();
     if (this.windowTimer !== null) clearTimeout(this.windowTimer);
     this.windowTimer = setTimeout(() => this.closeWindow(), this.windowMs);
     this.windowTimer.unref();
   }
 
-  /** Answer one of the four pairing requests. */
+  /** Answer one of the pairing requests. */
   async handle(path: string, body: Record<string, unknown>): Promise<PairingReply> {
     if (path === "/v2/pair/1") return this.first(body);
     if (path === "/v2/pair/2") return this.second(body);
     if (path === "/v2/pair/3") return this.third(body);
+    if (path === "/v2/pair/qr") return this.qr(body);
     if (path === "/v2/pair/status") return this.status(body);
     return { status: 404, body: { ok: false, message: "not found" } };
   }
@@ -265,6 +288,63 @@ export class PairingWindow {
     }
   }
 
+  private async qr(body: Record<string, unknown>): Promise<PairingReply> {
+    if (!this.opened || this.secretBytes === null) {
+      return { status: 403, body: { ok: false, message: "not pairing" } };
+    }
+    let message: Bytes;
+    try {
+      message = decodeBase64(field(body, "m"));
+    } catch {
+      return { status: 400, body: { ok: false, message: "the message is not base64" } };
+    }
+
+    const accepted: { pending: { id: string; name: string } | null } = { pending: null };
+    const channel = new HttpChannel();
+    const completion = qrPairResponder(
+      this.hostKey,
+      async (secret, phoneName) => {
+        const shown = this.secretBytes;
+        if (!this.opened || shown === null) return null;
+        if (!sameBytes(secret, shown)) return null;
+        if (phoneName.length === 0 || phoneName.length > MAX_NAME) return null;
+        const id = randomUUID();
+        accepted.pending = { id, name: phoneName };
+        this.secretBytes = null;
+        return { phone: id, host: this.hostName };
+      },
+      channel,
+    );
+    completion.catch((error: unknown) => channel.fail(error instanceof Error ? error : new Error(String(error))));
+    channel.push(message);
+
+    let reply: Bytes;
+    try {
+      reply = await channel.take();
+    } catch (error: unknown) {
+      return { status: 403, body: { ok: false, message: error instanceof Error ? error.message : "the pairing was refused" } };
+    }
+    let finished;
+    try {
+      finished = await completion;
+    } catch (error: unknown) {
+      return { status: 403, body: { ok: false, message: error instanceof Error ? error.message : "the pairing was refused" } };
+    }
+    const pending = accepted.pending;
+    if (pending === null) {
+      return { status: 403, body: { ok: false, message: "the pairing was refused" } };
+    }
+    this.phones.add({
+      id: pending.id,
+      name: pending.name,
+      publicKey: encodeBase64(finished.remoteStatic),
+      pairedAt: new Date().toISOString(),
+    });
+    this.say("Paired with " + pending.name + ".");
+    this.closeWindow();
+    return { status: 200, body: { m: encodeBase64(reply) } };
+  }
+
   private status(body: Record<string, unknown>): PairingReply {
     const pairing = this.pairings.get(field(body, "pairing"));
     if (pairing === undefined) return { status: 404, body: { ok: false, message: "no such pairing" } };
@@ -333,6 +413,7 @@ export class PairingWindow {
 
   private closeWindow(): void {
     this.opened = false;
+    this.secretBytes = null;
     if (this.windowTimer !== null) {
       clearTimeout(this.windowTimer);
       this.windowTimer = null;

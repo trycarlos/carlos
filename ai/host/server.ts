@@ -114,7 +114,7 @@ const readBody = (req: IncomingMessage, res: ServerResponse): Promise<{ value: u
     });
   });
 
-const PAIRING_PATHS = new Set(["/v2/pair/1", "/v2/pair/2", "/v2/pair/3", "/v2/pair/status"]);
+const PAIRING_PATHS = new Set(["/v2/pair/1", "/v2/pair/2", "/v2/pair/3", "/v2/pair/qr", "/v2/pair/status"]);
 
 /** Start the host (at `options.port`, or a port the system picks when it is 0). */
 export const createHost = async (options: HostOptions): Promise<Host> => {

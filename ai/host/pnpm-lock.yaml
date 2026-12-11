@@ -17,6 +17,9 @@ importers:
       '@lightstart/lib':
         specifier: link:../../../light/packages/lib
         version: link:../../../light/packages/lib
+      '@lightstart/qr':
+        specifier: link:../../../light/packages/qr
+        version: link:../../../light/packages/qr
     devDependencies:
       '@types/node':
         specifier: ^26.6.5

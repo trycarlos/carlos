@@ -55,6 +55,35 @@ export class PairPhone implements MessageChannel {
   }
 }
 
+/** A phone's QR pairing channel: one IK message in, one reply out, over `/v2/pair/qr`. */
+export class QrPairPhone implements MessageChannel {
+  private readonly base: string;
+  private readonly incoming: Bytes[] = [];
+
+  constructor(base: string) {
+    this.base = base;
+  }
+
+  async send(bytes: Bytes): Promise<void> {
+    const response = await fetch(this.base + "/v2/pair/qr", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ m: encodeBase64(bytes) }),
+    });
+    const answer = jsonOf(await response.text());
+    if (response.status !== 200 || typeof answer["m"] !== "string") {
+      throw new Error("the pairing request failed: " + response.status + " " + String(answer["message"]));
+    }
+    this.incoming.push(decodeBase64(answer["m"]));
+  }
+
+  async receive(): Promise<Bytes> {
+    const next = this.incoming.shift();
+    if (next === undefined) throw new Error("the phone has no message");
+    return next;
+  }
+}
+
 /** A phone's session channel: the KK handshake is one `/v2/session` request. */
 export class SessionPhone implements MessageChannel {
   private readonly base: string;

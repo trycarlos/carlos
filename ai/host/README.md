@@ -56,8 +56,14 @@ after one successful pairing or five minutes):
 node main.ts --lan --pair
 ```
 
-On the phone, Settings › AI › Pair a computer, then type the address the host printed. The phone
-and the host show a six-digit code; type the phone's on the computer when the host asks:
+It prints the home-network addresses, then a QR code of a one-time pairing link and the same link
+as text. On the phone, Settings › AI › Pair a computer, scan the code (or paste the link); the host
+prints `Paired with Pixel.` The link is good for one pairing inside the window. `--pair` needs
+`--lan`, because a phone cannot reach `127.0.0.1`.
+
+Without a camera, the address and a typed code still work. Type the address the host printed and
+let the phone and the host show a six-digit code, then type the phone's on the computer when the
+host asks:
 
 ```
 Phone 'Pixel' wants to pair. Type the code it shows: 123456
@@ -74,10 +80,11 @@ node main.ts forget <id>   # remove one
 ```
 
 Neither command starts the server. The protocol is "The wire, version 2" in
-[`docs/ai.md`](../../docs/ai.md#the-wire-version-2): pairing is Noise XX, a conversation Noise KK,
-and each turn, result, cancel and close is sealed with the session's keys. What it protects: the
-requests, the answers, the phone's tools and their results, and the host's agents, which no one
-else on the network can drive. It does not hide that the phone talks to the computer, or how much.
+[`docs/ai.md`](../../docs/ai.md#the-wire-version-2): pairing is Noise IK when the phone scans the
+QR code (Noise XX with a typed code), a conversation Noise KK, and each turn, result, cancel and
+close is sealed with the session's keys. What it protects: the requests, the answers, the phone's
+tools and their results, and the host's agents, which no one else on the network can drive. It does
+not hide that the phone talks to the computer, or how much.
 
 With `--lan` the v2 endpoints answer on the home network, while the v1 endpoints (the token, for a
 page on this computer) answer only requests from `127.0.0.1` or `::1`, refusing anything else with

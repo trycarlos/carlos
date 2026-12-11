@@ -14,7 +14,8 @@
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowJs": true
   },
   "include": ["main.ts", "server.ts", "sessions.ts", "factory.ts", "turn.ts", "channel.ts", "keys.ts", "pairing.ts", "secure.ts", "test"]
 }

@@ -2,14 +2,17 @@
  * @file The AI host's entry point: read the port and the `--lan`/`--pair` flags from the command
  * line, take the bearer token from the environment or `~/.config/carlos-ai-host/token` (created
  * once, mode 0600), load the host's static key, and start the server. With `--lan` it also prints
- * the home-network addresses; with `--pair` it opens the pairing window. The `phones` and `forget`
- * commands list and remove paired phones without starting the server. No key or token is printed.
+ * the home-network addresses; with `--pair` it opens the pairing window and prints the QR code of
+ * a one-time pairing link. The `phones` and `forget` commands list and remove paired phones without
+ * starting the server. No key or token is printed.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { createInterface, type Interface } from "node:readline";
+import { exportPublicKey, pairLink } from "@carlos/pair";
+import { encode, toTerminal } from "@lightstart/qr";
 import { createHost, type Host } from "./server.ts";
 import { SERVER_NAME, startHostAgent } from "./factory.ts";
 import { defaultConfigDir, loadOrCreateHostKey } from "./keys.ts";
@@ -119,11 +122,18 @@ const homeAddresses = (): string[] => {
 };
 
 const serve = async (command: ServeCommand): Promise<void> => {
+  if (command.pair && !command.lan) {
+    throw new Error("--pair needs --lan: a phone cannot reach 127.0.0.1");
+  }
   const fromEnvironment = process.env["CARLOS_AI_HOST_TOKEN"];
   const token = fromEnvironment !== undefined && fromEnvironment.length > 0 ? fromEnvironment : tokenFileToken();
   const name = hostname();
   const hostKey = await loadOrCreateHostKey(CONFIG_DIR);
   const phones = phoneStore();
+  const addresses = command.lan ? homeAddresses() : [];
+  if (command.pair && addresses.length === 0) {
+    throw new Error("--pair needs a home-network address, and none was found");
+  }
 
   let readline: Interface | null = null;
   const askCode = (phoneName: string): Promise<string> =>
@@ -156,12 +166,27 @@ const serve = async (command: ServeCommand): Promise<void> => {
   });
 
   process.stdout.write("carlOS AI host listening on " + host.url + "\n");
-  if (command.lan) {
-    for (const address of homeAddresses()) {
-      process.stdout.write("home network: http://" + address + ":" + String(host.port) + "\n");
-    }
+  for (const address of addresses) {
+    process.stdout.write("home network: http://" + address + ":" + String(host.port) + "\n");
   }
   process.stdout.write("token file: " + TOKEN_FILE + "\n");
+
+  if (command.pair) {
+    const address = addresses[0];
+    const secret = pairing.qrSecret;
+    if (address === undefined || secret === null) {
+      throw new Error("--pair needs a home-network address and an open window");
+    }
+    const link = pairLink({
+      address: "http://" + address + ":" + String(host.port),
+      hostKey: await exportPublicKey(hostKey.publicKey),
+      secret,
+      hostName: name,
+    });
+    process.stdout.write("\n" + toTerminal(encode(link), { margin: 2 }) + "\n");
+    process.stdout.write("Or paste this link on the phone:\n" + link + "\n");
+    process.stdout.write("Scan it in Settings › AI › Pair a computer.\n");
+  }
 
   const stop = async (): Promise<void> => {
     if (readline !== null) readline.close();
