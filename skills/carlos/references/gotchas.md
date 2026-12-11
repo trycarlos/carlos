@@ -77,7 +77,7 @@ Pitfalls, one line each, with the fix and, where there is one, a link to the gui
 - **Chatty takes SMS off the modem, even from the login screen.** Its daemon autostarts in the Phrog login screen's session too and moves messages into `/var/lib/greetd/.purple/…`; mask it for the `greetd` user. [`guides/your-own-session.md`](guides/your-own-session.md#the-login-screen-runs-chatty-too)
 - **`mmcli -J` lists use flat keys** (`"modem.messaging.sms"`, `"modem.voice.call"`), and SMS timestamps can end in `-03`, which `Date.parse` rejects. [`guides/qualcomm-modem-debugging.md`](guides/qualcomm-modem-debugging.md)
 - **greetd's autologin runs once per boot.** To restart your session, remove `/run/greetd.run` before restarting greetd, or you land on the login screen. [`guides/your-own-session.md`](guides/your-own-session.md#restarting-the-session)
-- **Call audio needs `q6voiced`, which isn't installed.** Calls connect but audio is unverified.
+- **Call audio needs q6voice in the kernel, `q6voiced`, and the plain uplink chain.** postmarketOS's sm7125 kernel has no q6voice; with it, the voice stream only opens while a route reaches it (switch the routes on before the call is active), and the default single-mic echo canceller (`VoiceMMode1 TX Topology` 0x10F71) sends silence without the phone's calibration: set 0x10F70 (none).
 
 ## Ubuntu Touch and ad blocking
 
