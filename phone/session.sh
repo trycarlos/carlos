@@ -192,20 +192,30 @@ fit=$XDG_RUNTIME_DIR/carlos-fit
 cat > "$fit" <<'FIT'
 #!/bin/sh
 fit() {
-  size=$(swaymsg -r -t get_outputs 2>/dev/null | awk '
-    /"name":/ {
-      if (name != "" && active) { if (first == "") first = w " " h; if (focused) sel = w " " h }
-      name = $0; active = 0; focused = 0; w = 0; h = 0; inrect = 0
+  outputs=$(swaymsg -r -t get_outputs 2>/dev/null)
+  # Each output's own keys sit one level inside the list (its rect before its name, so the reading
+  # goes by depth, not by order): the focused output's rect, else the first active one's.
+  size=$(printf '%s\n' "$outputs" | awk '
+    function flush() {
+      if (active && w > 0) { if (first == "") first = w " " h; if (focused) sel = w " " h }
+      active = 0; focused = 0; w = 0; h = 0; inrect = 0
     }
-    /"active": true/ { active = 1 }
-    /"focused": true/ { focused = 1 }
-    /"rect": \{/ { inrect = 1 }
-    inrect && /"width":/ { match($0, /"width": *[0-9]+/); v = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", v); w = v }
-    inrect && /"height":/ { match($0, /"height": *[0-9]+/); v = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", v); h = v; inrect = 0 }
-    END {
-      if (name != "" && active) { if (first == "") first = w " " h; if (focused) sel = w " " h }
-      print (sel != "" ? sel : first)
-    }')
+    {
+      d = depth
+      if (d == 2 && $0 ~ /"rect": *\{/) inrect = 1
+      else if (d == 2 && $0 ~ /"active": *true/) active = 1
+      else if (d == 2 && $0 ~ /"focused": *true/) focused = 1
+      else if (inrect && d == 3 && $0 ~ /"width":/) { v = $0; gsub(/[^0-9]/, "", v); w = v }
+      else if (inrect && d == 3 && $0 ~ /"height":/) { v = $0; gsub(/[^0-9]/, "", v); h = v }
+      for (i = 1; i <= length($0); i++) {
+        ch = substr($0, i, 1)
+        if (ch == "{" || ch == "[") depth++
+        else if (ch == "}" || ch == "]") { depth--; if (depth == 2) inrect = 0; if (depth == 1) flush() }
+      }
+    }
+    END { print (sel != "" ? sel : first) }')
+  # Should that ever read nothing, the first rect in the list, as before several outputs were known.
+  [ -n "$size" ] || size=$(printf '%s\n' "$outputs" | awk '/"rect": \{/ { r = 1 } r && /"width":/ { gsub(/[^0-9]/, "", $2); w = $2 } r && /"height":/ { gsub(/[^0-9]/, "", $2); print w, $2; exit }')
   set -- $size
   [ $# -eq 2 ] && [ "$1" -gt 0 ] || return 1
   rule="floating enable, border none, resize set $1 px $(($2 + 25)) px, move absolute position 0 -25"
