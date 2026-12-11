@@ -110,6 +110,7 @@ const amixer = (control: string, value: string): { command: string; args: string
 });
 
 const AUDIO_ON = [
+  amixer("VoiceMMode1 TX Topology", "69488"),
   amixer("TERT_MI2S_RX Voice Mixer VoiceMMode1", "1"),
   amixer("VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "1"),
   amixer("TX DEC0 MUX", "SWR_MIC"),
@@ -297,6 +298,21 @@ describe("calls", () => {
       await calls.refresh();
       assert.deepEqual(amixerRuns(fake), AUDIO_OFF.concat([]));
       assert.deepEqual((await calls.state()).audio, { available: true, speaker: true, muted: false });
+    });
+  });
+
+  it("routes the audio while a call still rings, before q6voiced opens the voice stream", async () => {
+    await withDir(async (dir) => {
+      const fake = fakeModem({ [INCOMING]: { number: "+55 21 5550-0127", direction: "in", state: "ringing-in" } });
+      const calls = new Calls({ dir, run: fake.run, watch: () => {}, ring: () => {}, clock: () => 7500, voiceDevice: () => true });
+      await calls.refresh();
+      assert.equal((await calls.state()).current?.state, "ringing");
+      assert.deepEqual(amixerRuns(fake), AUDIO_ON);
+
+      fake.runs.length = 0;
+      fake.setState(INCOMING, "active");
+      await calls.refresh();
+      assert.deepEqual(amixerRuns(fake), []);
     });
   });
 

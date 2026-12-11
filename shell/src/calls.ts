@@ -271,9 +271,15 @@ const defaultRing = ((): ((on: boolean) => void) => {
 
 /**
  * The audio controls for a call, the phone's only route (the loudspeaker): the q6voice path opened
- * by q6voiced, then the codec's playback and capture mixers. Kept in one place, on and off.
+ * by q6voiced, then the codec's playback and capture mixers. Kept in one place, on and off. They go
+ * on as soon as there is a call, before it is answered: q6voiced opens the voice stream the moment
+ * the call is active, and the stream refuses to open while no route reaches it. The uplink's DSP
+ * chain is the plain one (VPM_TX_NONE): the single-mic echo canceller the driver picks by default
+ * needs the phone's calibration, which carlOS does not have, and without it sends silence. The chain
+ * is read when the voice session starts, so it is set with the routes.
  */
 const AUDIO_ON: [string, string][] = [
+  ["VoiceMMode1 TX Topology", "69488"],
   ["TERT_MI2S_RX Voice Mixer VoiceMMode1", "1"],
   ["VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "1"],
   ["TX DEC0 MUX", "SWR_MIC"],
@@ -647,7 +653,7 @@ export class Calls {
     const after = call === null ? null : call.state;
     if (call !== null && after === "ringing" && call.direction === "in" && before !== "ringing") this.ring(true);
     if (before === "ringing" && after !== "ringing") this.ring(false);
-    if (after === "active" && before !== "active" && !this.audioOn && this.voiceDevice()) {
+    if (after !== null && after !== "ended" && !this.audioOn && this.voiceDevice()) {
       this.audioOn = true;
       await this.audioSetOn();
     }
