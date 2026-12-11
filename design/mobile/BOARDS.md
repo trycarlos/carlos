@@ -189,3 +189,20 @@ One of the lock screens, chosen in Settings. The boot splash's cobalt and cream 
 - LockMustachePrivate: What it may show: counts only
 - LockMustacheMusic: Playing: the song, how far it is, and its controls
 - SettingsLock: Settings: the lock screen's look, and what it shows
+
+## People, calls and messages · Dec 11
+
+People is an app of its own, and Phone and Messages name people through it. A person is no longer a row: it is records from sources (this phone, a .vcf import, a CardDAV account, an app like WhatsApp) linked into one card, with handles in E.164 and a Me card for the owner. Phone keeps lime and Messages teal; People takes the system accent for its own marks, and every provider keeps a colour of its own: calls lime, SMS teal, WhatsApp green. A conversation belongs to one provider, so a person with both shows two conversations and a history that mixes them. The picker, composer and dialer confirm are the shell's sheets, the same over any app.
+
+- People: People: the hub, Me first, then everyone under their letter
+- PeopleJump: People: the jump list, every letter
+- Person: A person: every handle, and the history across providers
+- PersonSources: A person's linked records, and how to unlink one
+- PersonEdit: Editing a person
+- PeopleAccounts: People's accounts, imports and exports
+- PhoneRecents: Phone: recents grouped by person, with the provider
+- PhoneKeypadMatch: Phone: the keypad finds people as you type
+- MessagesProviders: Messages: SMS and WhatsApp in one list, each marked
+- PickPerson: The people picker, a system sheet over Files
+- ComposeSheet: The system composer, from another app
+- DialConfirm: A site's tel: link asks before it calls

@@ -726,6 +726,90 @@
       "w": 390,
       "h": 844,
       "title": "Settings: the lock screen's look, and what it shows"
+    },
+    "People.dc.html": {
+      "x": 0,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "People: the hub, Me first, then everyone under their letter"
+    },
+    "PeopleJump.dc.html": {
+      "x": 510,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "People: the jump list, every letter"
+    },
+    "Person.dc.html": {
+      "x": 1020,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "A person: every handle, and the history across providers"
+    },
+    "PersonSources.dc.html": {
+      "x": 1530,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "A person's linked records, and how to unlink one"
+    },
+    "PersonEdit.dc.html": {
+      "x": 2040,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "Editing a person"
+    },
+    "PeopleAccounts.dc.html": {
+      "x": 2550,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "People's accounts, imports and exports"
+    },
+    "PhoneRecents.dc.html": {
+      "x": 3060,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: recents grouped by person, with the provider"
+    },
+    "PhoneKeypadMatch.dc.html": {
+      "x": 3570,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: the keypad finds people as you type"
+    },
+    "MessagesProviders.dc.html": {
+      "x": 4080,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "Messages: SMS and WhatsApp in one list, each marked"
+    },
+    "PickPerson.dc.html": {
+      "x": 4590,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "The people picker, a system sheet over Files"
+    },
+    "ComposeSheet.dc.html": {
+      "x": 5100,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "The system composer, from another app"
+    },
+    "DialConfirm.dc.html": {
+      "x": 5610,
+      "y": 26825,
+      "w": 390,
+      "h": 844,
+      "title": "A site's tel: link asks before it calls"
     }
   },
   "order": [
@@ -831,7 +915,19 @@
     "LockMustachePin.dc.html",
     "LockMustachePrivate.dc.html",
     "LockMustacheMusic.dc.html",
-    "SettingsLock.dc.html"
+    "SettingsLock.dc.html",
+    "People.dc.html",
+    "PeopleJump.dc.html",
+    "Person.dc.html",
+    "PersonSources.dc.html",
+    "PersonEdit.dc.html",
+    "PeopleAccounts.dc.html",
+    "PhoneRecents.dc.html",
+    "PhoneKeypadMatch.dc.html",
+    "MessagesProviders.dc.html",
+    "PickPerson.dc.html",
+    "ComposeSheet.dc.html",
+    "DialConfirm.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -1672,6 +1768,91 @@
       "y": 26068,
       "w": 390,
       "text": "Lock screens are looks over one lock: the same PIN, the same waking, the same lines of what waits, each drawing them its own way. Mustache, the splash's; Glance, Start locked over the wallpaper; Time, the clock alone on black, kind to the battery. Under them, what any of them may show."
+    },
+    "band-17": {
+      "x": 0,
+      "y": 26529,
+      "text": "People, calls and messages · Dec 11",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-17-note": {
+      "x": 0,
+      "y": 26609,
+      "w": 900,
+      "text": "People is an app of its own, and Phone and Messages name people through it. A person is no longer a row: it is records from sources (this phone, a .vcf import, a CardDAV account, an app like WhatsApp) linked into one card, with handles in E.164 and a Me card for the owner. Phone keeps lime and Messages teal; People takes the system accent for its own marks, and every provider keeps a colour of its own: calls lime, SMS teal, WhatsApp green. A conversation belongs to one provider, so a person with both shows two conversations and a history that mixes them. The picker, composer and dialer confirm are the shell's sheets, the same over any app."
+    },
+    "People": {
+      "x": 0,
+      "y": 27699,
+      "w": 390,
+      "text": "The Me card leads, then every person under a lime letter: the jump list's letters in the list itself (the next board is the whole list). A row's second line is the number, or WhatsApp when that is where the person writes; the pivots are all, favourites and recent."
+    },
+    "PeopleJump": {
+      "x": 510,
+      "y": 27699,
+      "w": 390,
+      "text": "The jump list as Windows Phone had it: a square per letter, the ones with people lime and the empty ones dimmed. A tap goes to that letter in the list; it is the quick way through a long address book."
+    },
+    "Person": {
+      "x": 1020,
+      "y": 27699,
+      "w": 390,
+      "text": "One card for every way to reach Ana: call mobile, text, WhatsApp and mail, each with its handle. The history mixes calls and messages from every provider, each row marked with where it came from; Edit, Favourite, Share (a vCard) and More are the commands."
+    },
+    "PersonSources": {
+      "x": 1530,
+      "y": 27699,
+      "w": 390,
+      "text": "The records this person is made of, each with its source and its Unlink. This phone's record is the one People writes; Google comes over CardDAV, the .vcf was imported once, and WhatsApp's record comes from its adapter. Link another person joins a record by hand; a later sync never undoes an unlink."
+    },
+    "PersonEdit": {
+      "x": 2040,
+      "y": 27699,
+      "w": 390,
+      "text": "The person's own record, editable: first and last name, each number with its label (mobile, home, work) and Add number, the email, the birthday and the notes. Save is the command bar's first command; changes go into this phone's source, never into another source's record."
+    },
+    "PeopleAccounts": {
+      "x": 2550,
+      "y": 27699,
+      "w": 390,
+      "text": "People's settings: the CardDAV account and when it last synced, Add account, Import a .vcf and Export all. The line at the foot is honest about the SIM: its phonebook is out of reach, so an old phone's contacts come in as a vCard."
+    },
+    "PhoneRecents": {
+      "x": 3060,
+      "y": 27699,
+      "w": 390,
+      "text": "Recents are grouped by person, not by number: the count says how many calls, the small marks say which providers (calls in lime, WhatsApp in green), and a missed call is crimson. The phone on the right calls the person back; a tap opens their card."
+    },
+    "PhoneKeypadMatch": {
+      "x": 3570,
+      "y": 27699,
+      "w": 390,
+      "text": "The digits typed so far, and above the keys the people whose numbers or names match them (the keys' letters count too). The number is +55 E.164 underneath; the matches are people, so a tap opens the card rather than dialling a stranger."
+    },
+    "MessagesProviders": {
+      "x": 4080,
+      "y": 27699,
+      "w": 390,
+      "text": "One list over every provider: each conversation is marked SMS (teal) or WhatsApp (green), and a person with both shows two conversations, one per provider. The same people come from People, so the name is the person, not the number."
+    },
+    "PickPerson": {
+      "x": 4590,
+      "y": 27699,
+      "w": 390,
+      "text": "An app with no contact permission opens the system's picker: a sheet over the dimmed app with a search field and the people. Only the person picked is shared with the asking app, here Files, and only the field it asked for (a phone number); nothing else leaves People."
+    },
+    "ComposeSheet": {
+      "x": 5100,
+      "y": 27699,
+      "w": 390,
+      "text": "messages.compose from an app opens the shell's composer as a sheet: To is a person chip, the provider is a choice (SMS or WhatsApp) when both can reach them, the text is there, and Send is the person's, never the app's. SMS sends from this phone; WhatsApp goes through its adapter."
+    },
+    "DialConfirm": {
+      "x": 5610,
+      "y": 27699,
+      "w": 390,
+      "text": "A tel: link from a site opens the shell's dialer confirm, a small sheet naming the number and, when the number is known, the person. Cancel is the same size as Call, because a link must never place a call on its own."
     }
   },
   "designSystems": []
