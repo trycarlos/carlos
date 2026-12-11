@@ -21,6 +21,7 @@ import { AiRelay } from "./src/ai-relay.ts";
 import { Security } from "./src/security.ts";
 import { Messages } from "./src/messages.ts";
 import { Contacts } from "./src/contacts.ts";
+import { People } from "./src/people.ts";
 import { Calls } from "./src/calls.ts";
 import { Tasks } from "./src/tasks.ts";
 import { Store } from "./src/store.ts";
@@ -136,13 +137,16 @@ const route = (service: string, name: string, value: unknown): void => {
   host.emitter(service, (event, payload) => app.emit(event, payload))(name, value);
 };
 
+// The persons, their records and the page's old contact view live in the state folder, and name
+// every caller and sender the other services see.
+const people = new People({ dir: stateDir, home });
 // carlOS's own copy of the SMS the modem holds lives in the state folder.
-const messages = new Messages({ dir: stateDir });
+const messages = new Messages({ dir: stateDir, lookup: people });
 // Contacts and the call log live there too, and a call's changes push events to the page.
-const contacts = new Contacts({ dir: stateDir, home });
+const contacts = new Contacts({ dir: stateDir, home, people });
 const calls = new Calls({
   dir: stateDir,
-  contacts,
+  lookup: people,
   emitCall: (call) => route("calls", "call", call),
   emitLog: (log) => route("calls", "callLog", log),
 });

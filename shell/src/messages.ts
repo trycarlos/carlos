@@ -19,11 +19,18 @@ import { defineService, method, type Service } from "../host/service.ts";
 export { RunResult } from "../host/run.ts";
 export type { Runner as Run, RunOptions } from "../host/run.ts";
 
+/** Who a handle belongs to, looked up when a conversation is summarized. */
+export interface MessageLookup {
+  lookup(handle: string): Promise<{ person: string; name: string; picture: string } | null>;
+}
+
 export interface MessagesOptions {
   /** The directory the old store (`messages.jsonl`) lives in. */
   dir: string;
   run?: Run;
   clock?: () => number;
+  /** People, which names the other side from its records. */
+  lookup?: MessageLookup;
 }
 
 /** Digits, an optional leading +, and 3 to 20 digits in all. */
@@ -82,6 +89,7 @@ export class Messages {
   run: Run;
   dir: string;
   clock: () => number;
+  lookup: MessageLookup | null;
   private seen: Set<string>;
   private timer: ReturnType<typeof setInterval> | null = null;
 
@@ -89,6 +97,7 @@ export class Messages {
     this.run = options.run ?? hostRun;
     this.dir = options.dir;
     this.clock = options.clock ?? (() => Date.now());
+    this.lookup = options.lookup ?? null;
     this.seen = new Set();
   }
 
@@ -159,9 +168,10 @@ export class Messages {
       if (exists) await conversationModel.remove(number);
       return;
     }
-    const row = { number, last: last.text.split("\n")[0] ?? "", at: last.at, unread: thread.filter((message) => !message.read).length };
+    const found = this.lookup === null ? null : await this.lookup.lookup(number);
+    const row = { number, name: found === null ? "" : found.name, last: last.text.split("\n")[0] ?? "", at: last.at, unread: thread.filter((message) => !message.read).length };
     if (exists) await conversationModel.edit(number, row);
-    else await conversationModel.add({ id: number, number: row.number, last: row.last, at: row.at, unread: row.unread });
+    else await conversationModel.add({ id: number, number: row.number, name: row.name, last: row.last, at: row.at, unread: row.unread });
   }
 
   private async unique(base: string): Promise<string> {

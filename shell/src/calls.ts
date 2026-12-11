@@ -24,10 +24,17 @@ export interface NameBook {
   nameFor(number: string): string;
 }
 
+/** Who a handle belongs to, looked up when a call starts or is logged. */
+export interface CallLookup {
+  lookup(handle: string): Promise<{ person: string; name: string; picture: string } | null>;
+}
+
 export interface CallsOptions {
   /** The directory the old log (`calls.json`) lives in. */
   dir: string;
   contacts?: NameBook;
+  /** People, which names the caller from its records; preferred over the old contacts cache. */
+  lookup?: CallLookup;
   run?: Run;
   clock?: () => number;
   /** Starts the D-Bus monitor; it calls `changed` when a call event arrives. */
@@ -200,6 +207,7 @@ export class Calls {
   dir: string;
   clock: () => number;
   contacts: NameBook;
+  lookup: CallLookup | null;
   ring: (on: boolean) => void;
   voiceDevice: () => boolean;
   private emitCall: (call: CallInfo | null) => void;
@@ -219,6 +227,7 @@ export class Calls {
     this.dir = options.dir;
     this.clock = options.clock ?? (() => Date.now());
     this.contacts = options.contacts ?? { nameFor: () => "" };
+    this.lookup = options.lookup ?? null;
     this.ring = options.ring ?? defaultRing;
     this.voiceDevice = options.voiceDevice ?? (() => existsSync("/proc/asound/card0/pcm6p"));
     this.emitCall = options.emitCall ?? (() => {});
@@ -233,6 +242,15 @@ export class Calls {
     this.pending = false;
     this.debounce = null;
     (options.watch ?? defaultWatch)(() => this.schedule());
+  }
+
+  /** The caller's name from People, else the old contacts cache, else "". */
+  private async nameOf(number: string): Promise<string> {
+    if (this.lookup !== null) {
+      const found = await this.lookup.lookup(number);
+      if (found !== null) return found.name;
+    }
+    return this.contacts.nameFor(number);
   }
 
   private file(): string {
@@ -334,7 +352,7 @@ export class Calls {
       const entry: CallLogEntry = {
         id: call.id + "@" + String(call.startedAt),
         number: call.number,
-        name: this.contacts.nameFor(call.number),
+        name: await this.nameOf(call.number),
         direction: call.direction,
         missed,
         at: call.startedAt,
@@ -411,7 +429,7 @@ export class Calls {
     const current = this.call;
     if (current !== null && current.id === primary.path) {
       current.number = primary.number;
-      current.name = this.contacts.nameFor(primary.number);
+      current.name = await this.nameOf(primary.number);
       current.direction = primary.direction;
       if (primary.state === "active" && current.answeredAt === 0) current.answeredAt = now;
       current.state = primary.state;
@@ -420,7 +438,7 @@ export class Calls {
       this.call = {
         id: primary.path,
         number: primary.number,
-        name: this.contacts.nameFor(primary.number),
+        name: await this.nameOf(primary.number),
         direction: primary.direction,
         state: primary.state,
         startedAt: now,
@@ -461,7 +479,7 @@ export class Calls {
     const empty: CallInfo = {
       id: "",
       number,
-      name: this.contacts.nameFor(number),
+      name: await this.nameOf(number),
       direction: "out",
       state: "ended",
       startedAt: this.clock(),

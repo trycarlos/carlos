@@ -27,14 +27,17 @@ const withStore = async (run: (store: Store) => Promise<void>): Promise<void> =>
     mkdirSync(dir, { recursive: true });
     await run({ root, home, dir });
   } finally {
+    for (const contacts of open.splice(0)) contacts.close();
     await models_.close();
     rmSync(root, { recursive: true, force: true });
   }
 };
 
 /** Contacts over the models, opened (the old file brought in, the rows read). */
+const open: Contacts[] = [];
 const opened = async (dir: string, home: string): Promise<Contacts> => {
   const contacts = new Contacts({ dir, home });
+  open.push(contacts);
   await contacts.open();
   return contacts;
 };
@@ -78,8 +81,8 @@ describe("contacts", () => {
       assert.equal(answer.added, 1);
       assert.equal(answer.contacts[0]?.name, "José Silva");
       assert.deepEqual(answer.contacts[0]?.numbers, [
-        { number: "+55 21 5550-0101", kind: "mobile" },
-        { number: "+55 21 5550-0102", kind: "home" },
+        { number: "+552155500101", kind: "mobile" },
+        { number: "+552155500102", kind: "home" },
       ]);
     });
   });
@@ -125,7 +128,7 @@ describe("contacts", () => {
     });
   });
 
-  it("merges a card's new numbers into the contact with the same name", async () => {
+  it("merges a card's new numbers into the contact with the same number", async () => {
     await withStore(async ({ home, dir }) => {
       const contacts = await opened(dir, home);
       await contactModel.add({ name: "Alice", numbers: [{ number: "+55 21 5550-0110", kind: "mobile" }], favorite: false });
