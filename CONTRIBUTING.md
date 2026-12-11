@@ -52,6 +52,13 @@ Check every image before adding it: the status bar, the notifications and the ap
 
 Contributions made with an AI assistant are welcome: helping people do this with one is what this repository is for. What counts is the same as for any contribution: you ran it on a real phone, you read what you submit, and you can answer questions about it.
 
+The history names people only. Before you open a pull request, remove what an assistant adds by itself:
+
+- `Co-authored-by:`, `Generated with …` and similar lines in commit messages (`git commit --amend`, or `git rebase -i` for several commits);
+- the assistant's name in the branch name (`git branch -m <new-name>` before you push) and in the pull request's title and description.
+
+Better, tell your assistant not to add them.
+
 The projects this builds on have their own rules. postmarketOS forbids contributions made with generative AI, so anything you post there is yours to write. [Communities and AI](skills/carlos/references/guides/communities-and-ai.md) lists each project's policy.
 
 ## License
