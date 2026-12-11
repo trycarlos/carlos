@@ -309,6 +309,7 @@ describe("the permission broker end to end", () => {
       assert.equal(ready, true, "the page is up");
       const cdp = app.cdp;
       assert.ok(cdp !== null, "the DevTools connection is up");
+      await app.evaluate("window.__shell.mode('phone')");
       await cdp.send("Emulation.setDeviceMetricsOverride", { width: 400, height: 860, deviceScaleFactor: 1, mobile: false }, app.sessionId ?? undefined);
       const compact = await waitFor(async () => (await app.evaluate("window.__shell.size() === 'compact'")) === true, 10000);
       assert.equal(compact, true, "the shell is at a phone's width");

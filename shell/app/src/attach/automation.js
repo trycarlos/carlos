@@ -42,6 +42,7 @@ import windows from "../controllers/windows.js";
  *   setWeather: (value: WeatherInput) => void,
  *   home: () => void,
  *   size: () => "compact" | "medium" | "expanded",
+ *   mode: (value: "auto" | "phone" | "desktop") => void,
  *   windows: () => WindowState[],
  *   minimize: (app: string) => void,
  *   focus: (app: string) => void,
@@ -97,6 +98,7 @@ export const attachAutomation = () => {
       },
       home: () => windows.home(),
       size: () => system.size.value,
+      mode: (value) => system.setModeChoice(value),
       windows: () => windows.list.value.map((win) => ({
         id: win.id,
         minimized: win.minimized,

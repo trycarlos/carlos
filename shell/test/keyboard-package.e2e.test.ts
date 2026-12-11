@@ -114,6 +114,7 @@ describe("a keyboard package end to end", () => {
 
       const up = await waitFor(async () => (await app.evaluate("typeof window.__shell === 'object'")) === true, 20000);
       assert.equal(up, true, "the automation hooks are up");
+      await app.evaluate("window.__shell.mode('phone')");
       await cdp.send("Emulation.setDeviceMetricsOverride", { width: 400, height: 860, deviceScaleFactor: 1, mobile: false }, app.sessionId ?? undefined);
       const hooks = await waitFor(async () => (await app.evaluate("window.__shell.size() === 'compact'")) === true, 10000);
       t.diagnostic("viewport: " + JSON.stringify(await app.evaluate("({ width: innerWidth, size: window.__shell.size(), session: " + JSON.stringify(app.sessionId) + " })")));
