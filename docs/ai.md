@@ -193,6 +193,17 @@ it too. On "paired" the host has stored `{ id, name, publicKey (base64), pairedA
 `~/.config/carlos-ai-host/phones.json` (mode 0600), and the phone keeps the host's public key, the
 address, the host's name and its id.
 
+Pairing by a QR code (preferred; the three requests above stay for a phone without a camera's way
+in): `--pair` makes a one-time secret (`newPairSecret`), prints the QR code of
+`pairLink({ address, hostKey, secret, hostName })` in the terminal (`@lightstart/qr`'s `toTerminal`)
+and the same link as text, and keeps the secret for the window (5 minutes, one pairing). The phone
+reads the link (`parsePairLink`), then runs `qrPairInitiator` against `qrPairResponder`:
+- `POST /v2/pair/qr` `{ m: <IK message 1> }` → `{ m: <IK message 2> }`, or 403
+  `{ ok: false, message }` when no window is open, or the secret is wrong, used or expired.
+The host's `accept` compares the secret in constant time and spends it; on success it stores the
+phone as the code pairing does and prints "Paired with <name>."; the phone keeps the link's address
+and host key, the host's name and the phone id from the answer.
+
 A conversation (paired phones only):
 - `POST /v2/session` `{ m: <KK message 1, payload = the phone's id> }` → `{ session: <random id>, m: <KK message 2> }`
   The host runs `sessionResponder` with its known phones; an unknown phone answers 403.
