@@ -4,7 +4,7 @@
  * show, and polls `/v2/pair/status` until the host accepts or refuses. Only the injected `fetch`
  * and `@carlos/pair`'s WebCrypto are used, so the same code runs in the page and in Node.
  */
-import { decodeBase64, encodeBase64, pairInitiator } from "@carlos/pair";
+import { decodeBase64, encodeBase64, pairInitiator, parsePairLink, qrPairInitiator } from "@carlos/pair";
 import type { Bytes, KeyPair, MessageChannel } from "@carlos/pair";
 import type { Fetch } from "./models.ts";
 
@@ -25,6 +25,17 @@ export interface PairWithHostOptions {
   /** The host's base address, e.g. "http://192.168.1.20:8765". */
   url: string;
   /** The phone's name, which the host keeps (at most sixty characters). */
+  name: string;
+  /** The phone's static X25519 key pair; the private key may be non-extractable. */
+  staticKey: KeyPair;
+  fetch: Fetch;
+}
+
+/** What pairing by a QR link needs. */
+export interface PairWithLinkOptions {
+  /** The link the phone read, `carlos-pair:1?a=…&k=…&s=…&n=…`. */
+  link: string;
+  /** The phone's name, which the host keeps (at most sixty bytes). */
   name: string;
   /** The phone's static X25519 key pair; the private key may be non-extractable. */
   staticKey: KeyPair;
@@ -219,5 +230,66 @@ export const pairWithHost = async (options: PairWithHostOptions): Promise<Pairin
         await wait(1000, signal);
       }
     },
+  };
+};
+
+/**
+ * Pairs with the AI host by a QR link: reads the host's address, key and one-time secret from the
+ * link, runs `qrPairInitiator`'s IK handshake over one `/v2/pair/qr` request, and resolves with
+ * what the phone keeps, the same shape `waitUntilPaired` gives. Only the injected `fetch` and
+ * `@carlos/pair`'s WebCrypto are used.
+ */
+export const pairWithLink = async (options: PairWithLinkOptions): Promise<PairedHost> => {
+  const link = parsePairLink(options.link);
+  if (link === null) throw new Error("This is not a carlOS pairing code.");
+
+  const exchange = createPairChannel();
+
+  const post = async (path: string, body: unknown): Promise<Record<string, unknown>> => {
+    let response: Response;
+    try {
+      response = await options.fetch(endpoint(link.address, path), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch (error) {
+      throw new Error(`The computer could not be reached: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    let answer: Record<string, unknown> = {};
+    try {
+      answer = recordOf(await response.json());
+    } catch {
+      answer = {};
+    }
+    if (!response.ok) {
+      const message = typeof answer["message"] === "string" ? answer["message"] : "The computer refused the pairing.";
+      throw new Error(message);
+    }
+    return answer;
+  };
+
+  const driven = (async (): Promise<void> => {
+    const first = await exchange.takeSent();
+    const answer = await post("/v2/pair/qr", { m: encodeBase64(first) });
+    if (typeof answer["m"] !== "string") throw new Error("The computer's answer is malformed.");
+    exchange.deliver(decodeBase64(answer["m"]));
+  })().catch((error: unknown) => {
+    exchange.fail(error instanceof Error ? error : new Error(String(error)));
+  });
+
+  let result;
+  try {
+    result = await qrPairInitiator(options.staticKey, link.hostKey, link.secret, options.name, exchange.channel);
+  } catch (error) {
+    throw error instanceof Error ? error : new Error(String(error));
+  }
+  await driven;
+
+  return {
+    hostKey: encodeBase64(link.hostKey),
+    hostName: result.host,
+    phoneId: result.phone,
+    url: link.address,
   };
 };

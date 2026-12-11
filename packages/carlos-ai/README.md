@@ -22,7 +22,10 @@ rule, the models and the loop.
 - `pairing.ts`: `pairWithHost({ url, name, staticKey, fetch })` runs the phone's Noise XX side over
   the three `/v2/pair/*` requests, answers `{ code, waitUntilPaired(signal?) }`, and polls
   `/v2/pair/status` until the host accepts, then resolves with `{ hostKey, hostName, phoneId, url }`
-  (or rejects with a plain message when it refuses or expires).
+  (or rejects with a plain message when it refuses or expires). `pairWithLink({ link, name,
+  staticKey, fetch })` reads a `carlos-pair:1` QR link and runs the phone's Noise IK side over one
+  `/v2/pair/qr` request, resolving with the same `{ hostKey, hostName, phoneId, url }` (or rejecting
+  with the link's or the host's message).
 - `loop.ts`: `runTurn({ text, model, tools, env, locked, confirm })` streams `heard`, `step`,
   `confirm`, `text`, `done` (with the turn's last `undo`) and `error`.
 
