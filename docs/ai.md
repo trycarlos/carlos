@@ -327,9 +327,16 @@ others are (`design/GUIDELINES.md`), with the interactions as canvases that can 
 - Small local models fail where a request takes two calls; tools shaped as a person speaks (a name,
   not a number to look up) help them, and the distillation in "The task suite" is what is left.
 
-**Next:** the pairing (decided: "Pairing", under "The AI host"), then the backend's relay and Carlos
-on the phone through the host, with Parakeet for speech; a Clock, so alarms and timers exist; the
-distillation.
+**On the phone, 2026-12-11:** a development build (`phone/dev`'s way, 65aa6ca) paired with the
+laptop's host over the home network (Settings › AI, the address, the code typed on the computer),
+then "set the brightness to 40 percent" went through the backend's relay, the sealed wire and
+Claude, and the phone's backlight read 40% (1638 of 4095) 3.5 s after the request. Speech is not
+wired on the phone yet: the face offered its text field.
+
+**Next:** pairing by a QR code instead of an address and a typed code (the host shows it in the
+terminal with `@lightstart/qr`, the phone's camera reads it: the address, the host's public key and a
+one-time secret, so nothing is typed and the host is known before the first byte); Parakeet for
+speech on the phone through the backend; a Clock, so alarms and timers exist; the distillation.
 
 ## Open questions
 
