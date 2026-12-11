@@ -28,7 +28,7 @@ API_FLOOR = 1
 SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music")
 # The capabilities only a system app may use; `calls` and `store` join this tuple as their
 # namespaces come (the same names as shell/app/src/lib/permissions.js PRIVILEGED).
-PRIVILEGED = ("terminal", "files:all")
+PRIVILEGED = ("terminal", "files:all", "people:all", "calls:all", "messages:all")
 NEEDS = ("camera", "modem", "touch", "keyboard")
 GAME_PLAYERS = ("1", "2", "2-4", "online", "daily")
 GAME_CONTROLS = ("touch", "keyboard", "controller")
@@ -46,6 +46,14 @@ KNOWN_USES = (
     "files:all",
     "contacts:read",
     "contacts:write",
+    "people:read",
+    "people:write",
+    "people:provide",
+    "people:all",
+    "calls:provide",
+    "calls:all",
+    "messages:provide",
+    "messages:all",
     "photos:read",
     "photos:write",
     "media",

@@ -345,6 +345,23 @@ describe("messages", () => {
     });
   });
 
+  it("keeps an app's message and forwards a send back to it", async () => {
+    await withStore(async (dir) => {
+      const forwarded: unknown[] = [];
+      const messages = new Messages({ dir, run: async () => result("", 1), clock, forwardToApp: (app, request) => forwarded.push({ app, ...request }) });
+      await messages.deliver("chat", { id: "in-1", handle: "friend-1", text: "Hello", at: 5 });
+      const list = await messages.conversations();
+      assert.equal(list[0]?.number, "app:chat:friend-1");
+      assert.equal(list[0]?.provider, "app:chat");
+      assert.equal(list[0]?.last, "Hello");
+      assert.deepEqual(await messages.send("app:chat:friend-1", "Back"), { ok: true, error: "" });
+      assert.deepEqual(forwarded, [{ app: "chat", action: "send", id: "app:chat:1", handle: "friend-1", text: "Back" }]);
+      const thread = await messages.conversation("app:chat:friend-1");
+      assert.equal(thread[thread.length - 1]?.text, "Back");
+      assert.equal(thread[thread.length - 1]?.mine, true);
+    });
+  });
+
   it("takes a pushed SMS from the watch without waiting for the poll", async () => {
     await withStore(async (dir) => {
       let pushed = false;
@@ -404,7 +421,7 @@ describe("messages service", () => {
       const service = messagesService(new Messages({ dir, run: fake.run, clock }));
       assert.equal(service.name, "messages");
       assert.deepEqual(service.methods.map((entry) => entry.name), ["messagesAvailable"]);
-      assert.deepEqual(service.events, ["message", "conversation"]);
+      assert.deepEqual(service.events, ["message", "conversation", "messageProvider"]);
       assert.equal(await service.methods[0]?.invoke(new Args([])), true);
     });
   });

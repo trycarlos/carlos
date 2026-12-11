@@ -31,6 +31,15 @@ export interface CarlosActions {
   "calls.refresh": { payload: null; result: null };
   /** The cards of a .vcf under the home added to the contacts. */
   "contacts.import": { payload: { path: string }; result: { added: number } };
+  /** An app's card saved into its own source, `app:<app>`. */
+  "people.save": { payload: { app: string; record: { id?: string; name: string; tels: string[]; emails: string[] } }; result: null };
+  /** An app reports one of its calls, which the broker draws. */
+  "calls.report": {
+    payload: { app: string; call: { id: string; handle: string; direction: "in" | "out"; state: "ringing" | "dialing" | "active" | "held" | "ended" } };
+    result: null;
+  };
+  /** An app delivers a message, which the broker keeps. */
+  "messages.deliver": { payload: { app: string; message: { id: string; handle: string; text: string; at: number } }; result: null };
   /** An app installed (its bundle or phone layout fetched first), with what it may do. */
   "apps.install": { payload: { app: Record<string, unknown>; choice: Record<string, unknown> }; result: null };
   /** What an installed app may do changed. */
@@ -68,6 +77,9 @@ export const ACTION_NAMES: ActionName[] = [
   "messages.send",
   "calls.refresh",
   "contacts.import",
+  "people.save",
+  "calls.report",
+  "messages.deliver",
   "apps.install",
   "apps.update",
   "apps.upgrade",

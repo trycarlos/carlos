@@ -31,6 +31,7 @@ import {
   levelOf,
   messageCode,
   newToken,
+  pickRows,
   readChannelFrame,
   readGameProgress,
   readGameSave,
@@ -207,6 +208,13 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("games.progressRead"), null);
     assert.equal(capabilityOf("tile.set"), "tile");
     assert.equal(capabilityOf("system.vibrate"), "vibrate");
+    assert.equal(capabilityOf("people.pick"), null);
+    assert.equal(capabilityOf("people.rows"), "people:read");
+    assert.equal(capabilityOf("people.save"), "people:write");
+    assert.equal(capabilityOf("calls.dial"), null);
+    assert.equal(capabilityOf("calls.report"), "calls:provide");
+    assert.equal(capabilityOf("messages.compose"), null);
+    assert.equal(capabilityOf("messages.deliver"), "messages:provide");
   });
 
   it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {
@@ -244,9 +252,10 @@ describe("the host API's methods and capabilities", () => {
       "music.scan",
     ]);
     const level3 = new Set(["window.setTitle", "files.move", "files.copy", "games.save", "games.load", "games.progress", "games.progressRead", "tile.set", "system.vibrate"]);
-    assert.equal(API_LEVEL, 3);
+    const level4 = new Set(["people.pick", "people.rows", "people.save", "calls.dial", "calls.report", "messages.compose", "messages.deliver"]);
+    assert.equal(API_LEVEL, 4);
     assert.equal(API_FLOOR, 1);
-    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
+    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
@@ -260,7 +269,12 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(refusal({ name: "Notes", api: 3 }, "window.setTitle"), null);
     assert.equal(refusal({ name: "Notes", api: 2 }, "games.save"), "Notes must name api 3 to use games.save");
     assert.equal(refusal({ name: "Notes", api: 3 }, "games.save"), null);
+    for (const method of level4) {
+      assert.equal(refusal({ name: "Notes", api: 3 }, method), "Notes must name api 4 to use " + method, method);
+      assert.equal(refusal({ name: "Notes", api: 4 }, method), null, method);
+    }
     assert.equal(LEVELS[3].released, "0.4.1");
+    assert.equal(LEVELS[4].released, null);
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
@@ -573,6 +587,38 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("window.setTitle", [7]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
     assert.equal(argumentError("window.setTitle", []), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
     assert.equal(argumentError("window.setTitle", ["a", "b"]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
+  });
+
+  it("checks the people, calls and messages of level 4, and returns only the fields the sheet gave", () => {
+    assert.equal(argumentError("people.pick", [{ fields: ["name", "tels"], multiple: true }]), null);
+    assert.equal(argumentError("people.pick", [{}]), null);
+    assert.equal(argumentError("people.pick", []), "people.pick takes one object");
+    assert.equal(argumentError("people.pick", [{ fields: ["name", "photo"] }]), "people.pick's fields are any of name, tels, emails");
+    assert.equal(argumentError("people.pick", [{ multiple: "yes" }]), "people.pick's multiple must be a boolean");
+    assert.equal(argumentError("people.rows", []), null);
+    assert.equal(argumentError("people.rows", [1]), "people.rows takes no arguments");
+    assert.equal(argumentError("people.save", [{ name: "Ana", tels: ["+5511"], emails: ["ana@example.com"] }]), null);
+    assert.equal(argumentError("people.save", []), "people.save takes one object");
+    assert.equal(argumentError("people.save", [{ name: "Ana", tels: [7] }]), "people.save's tels are at most " + String(8) + " strings");
+    assert.equal(argumentError("calls.dial", [{ handle: "+5511" }]), null);
+    assert.equal(argumentError("calls.dial", []), "calls.dial takes one object");
+    assert.equal(argumentError("calls.dial", [{ handle: "" }]), "calls.dial needs a handle of 1 to 300 characters");
+    assert.equal(argumentError("calls.report", [{ id: "c1", handle: "+5511", direction: "in", state: "ringing" }]), null);
+    assert.equal(argumentError("calls.report", [{ id: "c1", handle: "+5511", direction: "up", state: "ringing" }]), "calls.report's direction is in or out");
+    assert.equal(argumentError("calls.report", [{ id: "c1", handle: "+5511", direction: "in", state: "sleeping" }]), "calls.report's state is one of ringing, dialing, active, held, ended");
+    assert.equal(argumentError("messages.compose", [{ to: "+5511", text: "Hi" }]), null);
+    assert.equal(argumentError("messages.compose", []), "messages.compose takes one object");
+    assert.equal(argumentError("messages.deliver", [{ id: "m1", handle: "ana", text: "Hi", at: 1 }]), null);
+    assert.equal(argumentError("messages.deliver", [{ id: "m1", handle: "ana", text: "Hi" }]), null);
+    assert.equal(argumentError("messages.deliver", [{ handle: "ana", text: "Hi" }]), "messages.deliver needs an id");
+
+    const picked = [
+      { name: "Ana", tels: ["+5511"], emails: ["ana@example.com"] },
+      { name: "Bea", tels: ["+5522"], emails: ["bea@example.com"] },
+    ];
+    assert.deepEqual(pickRows(picked, ["name", "tels"]), [{ name: "Ana", tels: ["+5511"] }, { name: "Bea", tels: ["+5522"] }]);
+    assert.deepEqual(pickRows(picked, ["name", "emails"]), [{ name: "Ana", emails: ["ana@example.com"] }, { name: "Bea", emails: ["bea@example.com"] }]);
+    assert.deepEqual(pickRows([], ["name"]), []);
   });
 
   it("lets every other method take no arguments", () => {

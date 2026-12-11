@@ -43,6 +43,80 @@ export interface CallProvider {
   refresh?(): Promise<void>;
 }
 
+/** What an app reports of one of its calls, the broker drawing the screen. */
+export interface AppCallReport {
+  id: string;
+  handle: string;
+  direction: CallInfo["direction"];
+  state: CallInfo["state"];
+}
+
+/** How a provider app is asked to act: the app's id, the action and what it needs. */
+export interface CallRequest {
+  action: "dial" | "answer" | "hangup" | "hold" | "dtmf";
+  id: string;
+  handle?: string;
+  digits?: string;
+}
+
+/** Sends a call request to the app that provides it, through the page. */
+export type CallForward = (app: string, request: CallRequest) => void;
+
+/** An app's calls, as the broker's provider: the broker draws them, the app acts. */
+class AppCallProvider implements CallProvider {
+  id: string;
+  private app: string;
+  private forward: CallForward;
+  private onState: ((state: ProviderCall) => void) | null;
+  private next: number;
+
+  constructor(app: string, forward: CallForward) {
+    this.app = app;
+    this.id = "app:" + app;
+    this.forward = forward;
+    this.onState = null;
+    this.next = 0;
+  }
+
+  dial(handle: string): Promise<string> {
+    this.next += 1;
+    const id = this.id + ":" + String(this.next);
+    this.forward(this.app, { action: "dial", id, handle });
+    return Promise.resolve(id);
+  }
+
+  answer(id: string): Promise<void> {
+    this.forward(this.app, { action: "answer", id });
+    return Promise.resolve();
+  }
+
+  hangup(id: string): Promise<void> {
+    this.forward(this.app, { action: "hangup", id });
+    return Promise.resolve();
+  }
+
+  hold(id: string): Promise<void> {
+    this.forward(this.app, { action: "hold", id });
+    return Promise.resolve();
+  }
+
+  dtmf(id: string, digits: string): Promise<void> {
+    this.forward(this.app, { action: "dtmf", id, digits });
+    return Promise.resolve();
+  }
+
+  start(onState: (state: ProviderCall) => void): () => void {
+    this.onState = onState;
+    return () => {
+      this.onState = null;
+    };
+  }
+
+  report(call: AppCallReport): void {
+    this.onState?.({ provider: this.id, id: call.id, handle: call.handle, direction: call.direction, state: call.state });
+  }
+}
+
 /** The two routes a call can take; headsets and Bluetooth follow WirePlumber too. */
 export type CallRoute = "earpiece" | "speaker";
 
@@ -146,6 +220,8 @@ export interface CallsOptions {
   voiceDevice?: () => boolean;
   emitCall?: (call: CallInfo | null) => void;
   emitLog?: (log: CallLogEntry[]) => void;
+  /** How an app provider is asked to act; the page relays it to the app's frame. */
+  forwardToApp?: CallForward;
 }
 
 /**
@@ -275,6 +351,8 @@ export class Calls {
   private emitCall: (call: CallInfo | null) => void;
   private emitLog: (log: CallLogEntry[]) => void;
   private providers: CallProvider[];
+  private appProviders: Map<string, AppCallProvider>;
+  private forwardToApp: CallForward;
   private stops: Map<string, () => void>;
   private call: CallInfo | null;
   private currentHandle: string;
@@ -296,7 +374,9 @@ export class Calls {
     this.router = options.router ?? new WpctlRoutes(this.run);
     this.emitCall = options.emitCall ?? (() => {});
     this.emitLog = options.emitLog ?? (() => {});
+    this.forwardToApp = options.forwardToApp ?? (() => {});
     this.providers = [];
+    this.appProviders = new Map();
     this.stops = new Map();
     this.call = null;
     this.currentHandle = "";
@@ -315,6 +395,21 @@ export class Calls {
     if (this.providers.some((entry) => entry.id === provider.id)) return;
     this.providers.push(provider);
     this.stops.set(provider.id, provider.start((state) => this.handleState(state)));
+  }
+
+  /**
+   * An app's report of one of its calls: the first report adds it as a provider (`app:<id>`), and
+   * the broker draws the call and its screen as it does the modem's.
+   */
+  async report(app: string, call: AppCallReport): Promise<void> {
+    let provider = this.appProviders.get(app);
+    if (provider === undefined) {
+      provider = new AppCallProvider(app, this.forwardToApp);
+      this.appProviders.set(app, provider);
+      this.addProvider(provider);
+    }
+    provider.report(call);
+    await this.work;
   }
 
   /** Stop listening to a provider; its current call, if any, is forgotten. */
@@ -635,5 +730,5 @@ export const callsService = (calls: Calls): Service =>
       asyncMethod("sendTones", ["string"], (args) => calls.sendTones(args.str(0))),
       asyncMethod("setCallAudio", ["boolean", "boolean"], (args) => calls.setAudio(args.bool(0), args.bool(1))),
     ],
-    events: ["call", "callLog"],
+    events: ["call", "callLog", "callProvider"],
   });

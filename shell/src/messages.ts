@@ -39,6 +39,60 @@ export interface MessageProvider {
   start(onMessage: (m: Incoming) => void): () => void;
 }
 
+/** A message an app delivers to the broker. */
+export interface AppMessage {
+  id: string;
+  handle: string;
+  text: string;
+  at: number;
+}
+
+/** How a provider app is asked to send: the app's id and what the person wrote. */
+export interface MessageRequest {
+  action: "send";
+  id: string;
+  handle: string;
+  text: string;
+}
+
+/** Sends a message request to the app that provides it, through the page. */
+export type MessageForward = (app: string, request: MessageRequest) => void;
+
+/** An app's conversation, as the broker's provider: the person writes, the app sends. */
+class AppMessageProvider implements MessageProvider {
+  id: string;
+  private app: string;
+  private forward: MessageForward;
+  private onMessage: ((message: Incoming) => void) | null;
+  private next: number;
+
+  constructor(app: string, forward: MessageForward) {
+    this.app = app;
+    this.id = "app:" + app;
+    this.forward = forward;
+    this.onMessage = null;
+    this.next = 0;
+  }
+
+  send(handle: string, text: string): Promise<{ id: string; state: "sent" | "failed" }> {
+    this.next += 1;
+    const id = this.id + ":" + String(this.next);
+    this.forward(this.app, { action: "send", id, handle, text });
+    return Promise.resolve({ id, state: "sent" });
+  }
+
+  start(onMessage: (message: Incoming) => void): () => void {
+    this.onMessage = onMessage;
+    return () => {
+      this.onMessage = null;
+    };
+  }
+
+  deliver(message: AppMessage): void {
+    this.onMessage?.({ provider: this.id, handle: message.handle, text: message.text, at: message.at, id: message.id });
+  }
+}
+
 /** A provider the broker can also read on demand (SMS reads the modem); its rows may carry `mine`. */
 interface ReadableProvider extends MessageProvider {
   sync(): Promise<(Incoming & { mine?: boolean })[]>;
@@ -63,6 +117,8 @@ export interface MessagesOptions {
   pollMs?: number;
   emitMessage?: (message: Message) => void;
   emitConversation?: (conversation: Conversation) => void;
+  /** How an app provider is asked to send; the page relays it to the app's frame. */
+  forwardToApp?: MessageForward;
 }
 
 const stringOf = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -120,6 +176,8 @@ export class Messages {
   private emitMessage: (message: Message) => void;
   private emitConversation: (conversation: Conversation) => void;
   private providers: Map<string, MessageProvider>;
+  private appProviders: Map<string, AppMessageProvider>;
+  private forwardToApp: MessageForward;
   private stops: Map<string, () => void>;
   private sms: SmsProvider;
   private smsStarted: boolean;
@@ -131,7 +189,9 @@ export class Messages {
     this.lookup = options.lookup ?? null;
     this.emitMessage = options.emitMessage ?? (() => {});
     this.emitConversation = options.emitConversation ?? (() => {});
+    this.forwardToApp = options.forwardToApp ?? (() => {});
     this.providers = new Map();
+    this.appProviders = new Map();
     this.stops = new Map();
     this.smsStarted = false;
     this.sms = new SmsProvider({
@@ -152,6 +212,19 @@ export class Messages {
     this.removeProvider(provider.id);
     this.providers.set(provider.id, provider);
     this.stops.set(provider.id, provider.start((message) => this.receive(message)));
+  }
+
+  /**
+   * An app's message: the first delivers it as a provider (`app:<id>`), and the broker keeps it as
+   * any other conversation and pushes it to the page.
+   */
+  async deliver(app: string, message: AppMessage): Promise<void> {
+    if (!this.appProviders.has(app)) {
+      const provider = new AppMessageProvider(app, this.forwardToApp);
+      this.appProviders.set(app, provider);
+      this.addProvider(provider);
+    }
+    await this.receive({ provider: "app:" + app, handle: message.handle, text: message.text, at: message.at, id: message.id });
   }
 
   /** Unregister a provider and stop its subscription. */
@@ -383,5 +456,5 @@ export const messagesService = (messages: Messages): Service =>
     methods: [
       method("messagesAvailable", [], () => messages.available()),
     ],
-    events: ["message", "conversation"],
+    events: ["message", "conversation", "messageProvider"],
   });

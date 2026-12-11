@@ -1,7 +1,12 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 3,
+  "API_LEVEL": 4,
   "capabilities": {
+    "calls:provide": {
+      "kind": "install",
+      "level": 4,
+      "privileged": false
+    },
     "camera": {
       "kind": "asked",
       "level": 2,
@@ -22,6 +27,11 @@
       "level": 2,
       "privileged": false
     },
+    "messages:provide": {
+      "kind": "install",
+      "level": 4,
+      "privileged": false
+    },
     "music:read": {
       "kind": "asked",
       "level": 2,
@@ -30,6 +40,16 @@
     "notifications": {
       "kind": "install",
       "level": 1,
+      "privileged": false
+    },
+    "people:read": {
+      "kind": "asked",
+      "level": 4,
+      "privileged": false
+    },
+    "people:write": {
+      "kind": "asked",
+      "level": 4,
       "privileged": false
     },
     "photos:read": {
@@ -87,6 +107,15 @@
       ],
       "level": 3
     },
+    "calls.on": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
     "lock.pin": {
       "kinds": [
         "lockscreen"
@@ -98,6 +127,15 @@
         "lockscreen"
       ],
       "level": 1
+    },
+    "messages.onSend": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
     },
     "stores.event": {
       "kinds": [
@@ -132,11 +170,15 @@
     "MAX_ALBUM_IDS": 60,
     "MAX_BODY": 300,
     "MAX_CAMERA_ID": 100,
+    "MAX_FIELD": 40,
+    "MAX_FIELDS": 8,
     "MAX_FILE_BATCH": 500,
     "MAX_FILE_NAME": 255,
     "MAX_GAME_SAVE": 262144,
+    "MAX_HANDLE": 300,
     "MAX_MEDIA_TRACKS": 1000,
     "MAX_MEDIA_TRACK_ID": 200,
+    "MAX_MESSAGE": 4096,
     "MAX_PATH": 4096,
     "MAX_PHOTO_NAME": 255,
     "MAX_PHOTO_NAMES": 60,
@@ -171,6 +213,26 @@
         "light"
       ],
       "level": 2
+    },
+    "calls.dial": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "calls.report": {
+      "capability": "calls:provide",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
     },
     "camera.list": {
       "capability": "camera",
@@ -584,6 +646,26 @@
       ],
       "level": 2
     },
+    "messages.compose": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "messages.deliver": {
+      "capability": "messages:provide",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
     "music.covers": {
       "capability": "music:read",
       "kinds": [
@@ -613,6 +695,36 @@
         "light"
       ],
       "level": 1
+    },
+    "people.pick": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.rows": {
+      "capability": "people:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.save": {
+      "capability": "people:write",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
     },
     "photos.delete": {
       "capability": "photos:write",

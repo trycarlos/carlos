@@ -1120,6 +1120,10 @@ export interface Events {
   conversation: Conversation;
   /** The call log after an entry is added, newest first. */
   callLog: CallLogEntry[];
+  /** The page relays a call request from the broker to the app whose provider it is. */
+  callProvider: { app: string; action: "dial" | "answer" | "hangup" | "hold" | "dtmf"; id: string; handle?: string; digits?: string };
+  /** The page relays a send from the broker to the app whose provider it is. */
+  messageProvider: { app: string; action: "send"; id: string; handle: string; text: string };
   /**
    * The home's topics, for Metro's Start: an offer an app makes (null for none), the week's
    * running, whether there is a Workshop. Only the demo sends them today; a tile without one is a

@@ -25,6 +25,8 @@ export const BACKEND_EVENTS = [
   "installed",
   "reminder",
   "call",
+  "callProvider",
+  "messageProvider",
   "suggested",
   "runs",
   "workshop",

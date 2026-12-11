@@ -32,7 +32,7 @@ import { client, mirror, relay } from "@lightstart/rpc";
 /** @typedef {{ title: string, artist: string, playing: boolean, position: number, duration: number, at: number }} Music */
 
 /** The occurrences carlOS reports to an app, relayed rather than mirrored. */
-const RELAYED = ["lock.pin", "lock.wake", "terminal.data", "terminal.exit", "stores.event"];
+const RELAYED = ["lock.pin", "lock.wake", "terminal.data", "terminal.exit", "stores.event", "calls.on", "messages.onSend"];
 
 /** The shape each mirrored value must have before it reaches a signal. @type {Record<string, (value: unknown) => boolean>} */
 const CHECKS = {

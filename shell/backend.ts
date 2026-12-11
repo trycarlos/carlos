@@ -140,10 +140,21 @@ const route = (service: string, name: string, value: unknown): void => {
 // The persons, their records and the page's old contact view live in the state folder, and name
 // every caller and sender the other services see.
 const people = new People({ dir: stateDir, home });
+// An app that provides messages or calls is asked to act through the page, which relays the
+// occurrence to its frame.
+// What the person does in an app provider's call or conversation goes back to that app, through
+// the page, which relays it to the app's frame.
+const forwardToApp =
+  (service: string, event: string) =>
+  (appId: string, value: unknown): void => {
+    const record = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+    route(service, event, { app: appId, ...record });
+  };
 // carlOS's own copy of the SMS the modem holds lives in the state folder.
 const messages = new Messages({
   dir: stateDir,
   lookup: people,
+  forwardToApp: forwardToApp("messages", "messageProvider") as import("./src/messages.ts").MessageForward,
   emitMessage: (message) => route("messages", "message", message),
   emitConversation: (conversation) => route("messages", "conversation", conversation),
 });
@@ -152,6 +163,7 @@ const contacts = new Contacts({ dir: stateDir, home, people });
 const calls = new Calls({
   dir: stateDir,
   lookup: people,
+  forwardToApp: forwardToApp("calls", "callProvider") as import("./src/calls.ts").CallForward,
   emitCall: (call) => route("calls", "call", call),
   emitLog: (log) => route("calls", "callLog", log),
 });
@@ -252,7 +264,7 @@ watchPower(() => void device.refresh(["battery"]));
 
 /** carlOS's actions, the device's and the contract's methods (the services' on the app), one serve table. */
 const servedActions = (): Record<string, (payload: unknown) => unknown> => {
-  const table = carlosActions({ tasks, photos, music, messages, calls, contacts, store });
+  const table = carlosActions({ tasks, photos, music, messages, calls, contacts, people, store });
   const deviceActions = device.actions();
   for (const name of Object.keys(deviceActions)) {
     const action = deviceActions[name];

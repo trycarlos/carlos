@@ -5,6 +5,7 @@
  * (mirrors owned here) and hears the lock's occurrences (relayed events).
  */
 import { Controller } from "@lightstart/light/controller/class";
+import { liveRows } from "@lightstart/light/model/binder";
 import { effect, event, signal } from "@lightstart/light/signals";
 import { modelChanged } from "@lightstart/light/model/events";
 import { worker } from "@lightstart/app/web/worker";
@@ -18,10 +19,17 @@ import {
   capabilityOf,
   messageCode,
   newToken,
+  pickRows,
+  readCallReport,
   readChannelFrame,
+  readCompose,
+  readDial,
   readGameProgress,
   readGameSave,
+  readMessageDeliver,
   readNotify,
+  readPeopleSave,
+  readPick,
   readRpcFrame,
   readTile,
   refusal,
@@ -38,7 +46,11 @@ import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
 import { lockLines } from "../lib/lock-lines.js";
 import { lockMusic, musicChanged, expectedPosition, SEEK_SLACK } from "../lib/lock-music.js";
+import { act } from "../lib/actions.js";
+import personModel from "../models/person.js";
+import recordModel from "../models/record.js";
 import appearance from "./appearance.js";
+import { compose, confirmDial, pickPeople } from "./people-sheets.js";
 import system from "./system.js";
 import apps from "./apps.js";
 import boot, { CAP_MS } from "./boot.js";
@@ -81,7 +93,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -126,6 +138,9 @@ const mediaChanged = (sent, next) => {
 class HostApi extends Controller {
   /** The heights a home keeps clear at the top and the bottom: the status bar's and the navigation bar's, which float over it (carlos-root reads them from the page). @type {Signal<{ top: number, bottom: number }>} */
   insets = signal({ top: 44, bottom: 62 });
+  /** The persons and records `people.rows` serves, kept live for the apps that read them. */
+  personRows = liveRows(this, personModel, () => ({}));
+  recordRows = liveRows(this, recordModel, () => ({}));
   /** @type {Map<string, HostSession>} */
   _sessions = new Map();
   /** The values a session may follow, owned here; a session is told one when it says hello. @type {Record<string, Signal<unknown>>} */
@@ -192,6 +207,11 @@ class HostApi extends Controller {
     watch("system.battery", () => device.now("battery"));
     watch("system.theme", () => systemThemeOf(look.theme.value));
     watch("media.now", () => this._mediaNowValue(), (last, next) => mediaChanged(/** @type {Record<string, unknown> | null} */ (last), /** @type {Record<string, unknown> | null} */ (next)));
+
+    const callRequests = backend().on("callProvider", (value) => this._providerRequest(value, "calls"));
+    const messageRequests = backend().on("messageProvider", (value) => this._providerRequest(value, "messages"));
+    this.$own(callRequests);
+    this.$own(messageRequests);
 
     const rowChanges = modelChanged.on((change) => {
       for (const session of this._sessions.values()) {
@@ -303,6 +323,12 @@ class HostApi extends Controller {
       });
       session.stops.push({ dispose: () => visibility.dispose() });
     }
+    if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 4) {
+      const calls = /** @type {Emitter<unknown>} */ (event());
+      const messages = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), calls, messages };
+      session.stops.push(relay(port, { "calls.on": calls, "messages.onSend": messages }));
+    }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
@@ -325,6 +351,20 @@ class HostApi extends Controller {
     for (const stop of session.stops) try {
       stop.dispose();
     } catch {}
+  }
+
+  /**
+   * Relays one provider request from the broker to the app whose session it names.
+   * @param {unknown} value
+   * @param {"calls" | "messages"} which
+   */
+  _providerRequest(value, which) {
+    if (typeof value !== "object" || value === null) return;
+    const app = /** @type {Record<string, unknown>} */ (value).app;
+    if (typeof app !== "string") return;
+    const session = this._sessions.get(app);
+    const emitter = which === "calls" ? session?.events?.calls : session?.events?.messages;
+    emitter?.emit(value);
   }
 
   /** @returns {HostSession[]} */
@@ -471,6 +511,34 @@ class HostApi extends Controller {
     };
   }
 
+  /** The persons as rows, each with only its name, telephone numbers and mail addresses. */
+  _peopleRowsValue() {
+    const records = this.recordRows.value;
+    return {
+      people: this.personRows.value.map((person) => {
+        /** @type {string[]} */
+        const tels = [];
+        /** @type {string[]} */
+        const emails = [];
+        for (const record of records) {
+          if (String(record.person ?? "") !== String(person.id)) continue;
+          const handles = Array.isArray(record.handles) ? record.handles : [];
+          for (const handle of handles) {
+            if (typeof handle !== "object" || handle === null || handle.kind !== "tel") continue;
+            const value = String(handle.value ?? "").replace(/^tel:/, "").trim();
+            if (value.length > 0 && !tels.includes(value)) tels.push(value);
+          }
+          const list = Array.isArray(record.emails) ? record.emails : [];
+          for (const email of list) {
+            const value = typeof email === "string" ? email : typeof email === "object" && email !== null ? String(email.value ?? "") : "";
+            if (value.length > 0 && !emails.includes(value)) emails.push(value);
+          }
+        }
+        return { name: String(person.name ?? ""), tels, emails };
+      }),
+    };
+  }
+
   _glanceValue() {
     return lockGlance({
       person: { name: person.name.value, picture: person.picture.value },
@@ -527,7 +595,9 @@ class HostApi extends Controller {
       this._log(session, method, "not in a preview");
       throw new Error("not in a preview");
     }
-    const capability = capabilityOf(method);
+    const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
+    // An app that provides people saves without being asked again: its records go to its own source.
+    const capability = method === "people.save" && granted.includes("people:provide") ? "people:provide" : capabilityOf(method);
     if (capability !== null && !(await permissions.request({ app: session.record.id, permission: capability }))) {
       const denied = session.record.name + " may not use " + capability;
       this._log(session, method, denied);
@@ -759,7 +829,58 @@ class HostApi extends Controller {
       value = null;
     } else if (method === "music.covers") value = await player.coverList(/** @type {string[]} */ (args[0]));
     else if (method === "music.scan") value = await player.scan();
-    else if (method === "system.battery") value = device.now("battery");
+    else if (method === "people.rows") value = this._peopleRowsValue();
+    else if (method === "people.pick") {
+      const read = readPick(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const people = await pickPeople({ app: session.record, fields: read.value.fields, multiple: read.value.multiple });
+      value = { people: pickRows(people, read.value.fields) };
+    } else if (method === "people.save") {
+      const read = readPeopleSave(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await act("people.save", { app: session.record.id, record: read.value });
+      value = null;
+    } else if (method === "calls.dial") {
+      const read = readDial(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      // The sheet places the call itself when the person presses Call.
+      const placed = await confirmDial({ app: session.record, handle: read.value.handle });
+      value = { placed };
+    } else if (method === "calls.report") {
+      const read = readCallReport(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await act("calls.report", { app: session.record.id, call: read.value });
+      value = null;
+    } else if (method === "messages.compose") {
+      const read = readCompose(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      // The sheet sends what the person ended up writing, to whom they chose.
+      const sent = await compose({ app: session.record, to: read.value.to, text: read.value.text });
+      value = { sent };
+    } else if (method === "messages.deliver") {
+      const read = readMessageDeliver(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await act("messages.deliver", { app: session.record.id, message: read.value });
+      value = null;
+    } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     else if (method === "window.setTitle") {
       windows.setTitle(windowId(session.record.id), /** @type {string} */ (args[0]).trim());

@@ -55,6 +55,22 @@ const handlesOf = (row: Record<string, unknown> | undefined): { kind: string; va
   (row?.["handles"] as { kind: string; value: string; label: string }[]) ?? [];
 
 describe("people", () => {
+  it("saves an app's card into its own source and links it", async () => {
+    await withStore(async ({ home, dir }) => {
+      const people = await openPeople(dir, home);
+      const card = await people.saveFromApp("chat", { id: "friend-1", name: "Ana", tels: ["+55 21 5550-0110"], emails: ["ana@example.com"] });
+      assert.equal(card.source, "app:chat");
+      assert.equal(card.sourceId, "friend-1");
+      assert.ok(card.person.length > 0);
+      const person = await personModel.get(card.person);
+      assert.equal(person?.["name"], "Ana");
+      const again = await people.saveFromApp("chat", { id: "friend-1", name: "Ana Maria", tels: ["+55 21 5550-0110"], emails: [] });
+      assert.equal(again.id, card.id);
+      assert.equal(again.name, "Ana Maria");
+      assert.equal((await recordModel.getAll({ where: { source: "app:chat" } })).length, 1);
+    });
+  });
+
   it("creates a person and its phone record", async () => {
     await withStore(async ({ home, dir }) => {
       const people = await openPeople(dir, home);

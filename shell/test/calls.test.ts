@@ -453,6 +453,32 @@ describe("calls", () => {
     });
   });
 
+  it("draws an app's call and forwards answer and hangup back to it", async () => {
+    await withDir(async (dir) => {
+      const forwarded: unknown[] = [];
+      const calls = new Calls({
+        dir,
+        providers: [],
+        clock: () => 1000,
+        forwardToApp: (app, request) => forwarded.push({ app, ...request }),
+      });
+      await calls.report("chat", { id: "c1", handle: "tel:+15550002222", direction: "in", state: "ringing" });
+      const ringing = (await calls.state()).current;
+      assert.equal(ringing?.provider, "app:chat");
+      assert.equal(ringing?.state, "ringing");
+      assert.equal(ringing?.number, "+15550002222");
+      await calls.answer();
+      await calls.hangup();
+      assert.deepEqual(forwarded, [
+        { app: "chat", action: "answer", id: "c1" },
+        { app: "chat", action: "hangup", id: "c1" },
+      ]);
+      await calls.report("chat", { id: "c1", handle: "tel:+15550002222", direction: "in", state: "ended" });
+      assert.equal((await calls.state()).current, null);
+      assert.equal((await calls.state()).log.length, 1);
+    });
+  });
+
   it("picks a route's sink from wpctl status and answers false when there is none", async () => {
     await withDir(async (dir) => {
       const runs: { command: string; args: string[] }[] = [];
@@ -498,7 +524,7 @@ describe("calls service", () => {
         "sendTones",
         "setCallAudio",
       ]);
-      assert.deepEqual(service.events, ["call", "callLog"]);
+      assert.deepEqual(service.events, ["call", "callLog", "callProvider"]);
       assert.deepEqual(await service.methods[5]?.invoke(new Args([false, true])), {
         available: false,
         speaker: true,

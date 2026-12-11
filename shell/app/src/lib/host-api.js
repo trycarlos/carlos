@@ -29,9 +29,17 @@ export const MAX_ALBUM_ID = 200;
 export const MAX_WINDOW_TITLE = 200;
 export const MAX_GAME_SAVE = 256 * 1024;
 export const MAX_TILE_TEXT = 60;
+export const MAX_HANDLE = 300;
+export const MAX_FIELD = 40;
+export const MAX_FIELDS = 8;
+export const MAX_MESSAGE = 4096;
+
+/** The directions and states an app's call report may name. */
+export const CALL_DIRECTIONS = Object.freeze(["in", "out"]);
+export const CALL_STATES = Object.freeze(["ringing", "dialing", "active", "held", "ended"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 3;
+export const API_LEVEL = 4;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -52,6 +60,10 @@ export const LEVELS = Object.freeze({
   3: Object.freeze({
     released: "0.4.1",
     summary: "The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, signed so an edited one is noticed, the live tile, vibration, and the app's pause and resume.",
+  }),
+  4: Object.freeze({
+    released: null,
+    summary: "People, calls and messages: the system's picker, dialer and composer; people as rows; an app's own people, calls and messages as providers.",
   }),
 });
 
@@ -131,6 +143,13 @@ export const CAPABILITIES = Object.freeze({
   "music.scan": "music:read",
   "stores.request": null,
   "window.setTitle": null,
+  "people.pick": null,
+  "people.rows": "people:read",
+  "people.save": "people:write",
+  "calls.dial": null,
+  "calls.report": "calls:provide",
+  "messages.compose": null,
+  "messages.deliver": "messages:provide",
 });
 
 /**
@@ -183,6 +202,13 @@ export const METHOD_LEVELS = Object.freeze({
   "games.progressRead": 3,
   "tile.set": 3,
   "system.vibrate": 3,
+  "people.pick": 4,
+  "people.rows": 4,
+  "people.save": 4,
+  "calls.dial": 4,
+  "calls.report": 4,
+  "messages.compose": 4,
+  "messages.deliver": 4,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -395,6 +421,144 @@ export const readTile = (args) => {
   return { value: { eyebrow, text, sub } };
 };
 
+/** The fields the picker may ask a person for. */
+export const PICK_FIELDS = Object.freeze(["name", "tels", "emails"]);
+
+/**
+ * A people picker's one argument, checked: an optional list of fields and whether the person may
+ * pick more than one.
+ * @param {unknown[]} args
+ * @returns {{ value: { fields: string[], multiple: boolean } } | { error: string }}
+ */
+export const readPick = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.pick takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const fields = record.fields === undefined ? [...PICK_FIELDS] : record.fields;
+  if (!Array.isArray(fields) || fields.length === 0 || fields.length > MAX_FIELDS)
+    return { error: "people.pick's fields take 1 to " + String(MAX_FIELDS) + " names" };
+  for (const field of fields) {
+    if (typeof field !== "string" || field.length === 0 || field.length > MAX_FIELD || !PICK_FIELDS.includes(field))
+      return { error: "people.pick's fields are any of " + PICK_FIELDS.join(", ") };
+  }
+  const multiple = record.multiple === undefined ? false : record.multiple;
+  if (typeof multiple !== "boolean") return { error: "people.pick's multiple must be a boolean" };
+  return { value: { fields: [...new Set(/** @type {string[]} */ (fields))], multiple } };
+};
+
+/**
+ * The people a sheet answered, cut down to the fields the app asked for: only what the person
+ * picked comes back.
+ * @param {ReadonlyArray<{ name?: unknown, tels?: unknown, emails?: unknown }>} people
+ * @param {ReadonlyArray<string>} fields
+ * @returns {Array<{ name: string, tels?: string[], emails?: string[] }>}
+ */
+export const pickRows = (people, fields) =>
+  people.map((person) => {
+    /** @type {{ name: string, tels?: string[], emails?: string[] }} */
+    const row = { name: typeof person.name === "string" ? person.name : "" };
+    if (fields.includes("tels") && Array.isArray(person.tels)) row.tels = person.tels.filter((tel) => typeof tel === "string");
+    if (fields.includes("emails") && Array.isArray(person.emails)) row.emails = person.emails.filter((email) => typeof email === "string");
+    return row;
+  });
+
+/**
+ * A dialer's one argument, checked: the handle to call.
+ * @param {unknown[]} args
+ * @returns {{ value: { handle: string } } | { error: string }}
+ */
+export const readDial = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "calls.dial takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const handle = record.handle;
+  if (typeof handle !== "string" || handle.trim().length === 0 || handle.length > MAX_HANDLE)
+    return { error: "calls.dial needs a handle of 1 to " + String(MAX_HANDLE) + " characters" };
+  return { value: { handle: handle.trim() } };
+};
+
+/**
+ * A composer's one argument, checked: an optional recipient and an optional text.
+ * @param {unknown[]} args
+ * @returns {{ value: { to: string, text: string } } | { error: string }}
+ */
+export const readCompose = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "messages.compose takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const to = record.to === undefined ? "" : record.to;
+  const text = record.text === undefined ? "" : record.text;
+  if (typeof to !== "string" || to.length > MAX_HANDLE) return { error: "messages.compose's to is text of at most " + String(MAX_HANDLE) + " characters" };
+  if (typeof text !== "string" || text.length > MAX_MESSAGE) return { error: "messages.compose's text is text of at most " + String(MAX_MESSAGE) + " characters" };
+  return { value: { to, text } };
+};
+
+/** @param {unknown} value @returns {boolean} */
+const isTextList = (value) => Array.isArray(value) && value.length <= MAX_FIELDS && value.every((item) => typeof item === "string" && item.length <= MAX_HANDLE);
+
+/**
+ * A person's card as an app saves it, checked: an optional id, a name, and lists of telephone
+ * numbers and mail addresses.
+ * @param {unknown[]} args
+ * @returns {{ value: { id: string, name: string, tels: string[], emails: string[] } } | { error: string }}
+ */
+export const readPeopleSave = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.save takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const id = record.id === undefined ? "" : record.id;
+  const name = record.name === undefined ? "" : record.name;
+  const tels = record.tels === undefined ? [] : record.tels;
+  const emails = record.emails === undefined ? [] : record.emails;
+  if (typeof id !== "string" || id.length > MAX_HANDLE) return { error: "people.save's id is text of at most " + String(MAX_HANDLE) + " characters" };
+  if (typeof name !== "string" || name.length > MAX_HANDLE) return { error: "people.save's name is text of at most " + String(MAX_HANDLE) + " characters" };
+  if (!isTextList(tels)) return { error: "people.save's tels are at most " + String(MAX_FIELDS) + " strings" };
+  if (!isTextList(emails)) return { error: "people.save's emails are at most " + String(MAX_FIELDS) + " strings" };
+  return { value: { id, name: name.trim(), tels: /** @type {string[]} */ (tels), emails: /** @type {string[]} */ (emails) } };
+};
+
+/**
+ * An app's call report, checked.
+ * @param {unknown[]} args
+ * @returns {{ value: { id: string, handle: string, direction: "in" | "out", state: "ringing" | "dialing" | "active" | "held" | "ended" } } | { error: string }}
+ */
+export const readCallReport = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "calls.report takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  if (typeof record.id !== "string" || record.id.length === 0 || record.id.length > MAX_HANDLE) return { error: "calls.report needs an id" };
+  if (typeof record.handle !== "string" || record.handle.trim().length === 0 || record.handle.length > MAX_HANDLE)
+    return { error: "calls.report needs a handle of 1 to " + String(MAX_HANDLE) + " characters" };
+  if (typeof record.direction !== "string" || !CALL_DIRECTIONS.includes(record.direction)) return { error: "calls.report's direction is in or out" };
+  if (typeof record.state !== "string" || !CALL_STATES.includes(record.state)) return { error: "calls.report's state is one of " + CALL_STATES.join(", ") };
+  return {
+    value: {
+      id: record.id,
+      handle: record.handle.trim(),
+      direction: /** @type {"in" | "out"} */ (record.direction),
+      state: /** @type {"ringing" | "dialing" | "active" | "held" | "ended"} */ (record.state),
+    },
+  };
+};
+
+/**
+ * A message an app delivers, checked.
+ * @param {unknown[]} args
+ * @returns {{ value: { id: string, handle: string, text: string, at: number } } | { error: string }}
+ */
+export const readMessageDeliver = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "messages.deliver takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  if (typeof record.id !== "string" || record.id.length === 0 || record.id.length > MAX_HANDLE) return { error: "messages.deliver needs an id" };
+  if (typeof record.handle !== "string" || record.handle.trim().length === 0 || record.handle.length > MAX_HANDLE)
+    return { error: "messages.deliver needs a handle of 1 to " + String(MAX_HANDLE) + " characters" };
+  if (typeof record.text !== "string" || record.text.length > MAX_MESSAGE) return { error: "messages.deliver's text is text of at most " + String(MAX_MESSAGE) + " characters" };
+  const at = record.at === undefined ? 0 : record.at;
+  if (typeof at !== "number" || !Number.isFinite(at) || at < 0) return { error: "messages.deliver's at is a time in milliseconds" };
+  return { value: { id: record.id, handle: record.handle.trim(), text: record.text, at } };
+};
+
 /** The effects `system.vibrate` plays. */
 export const VIBRATE_EFFECTS = Object.freeze(["tap", "drop", "win"]);
 
@@ -474,6 +638,30 @@ const isFilePaths = (value) => Array.isArray(value) && value.length >= 1 && valu
 export const argumentError = (method, args) => {
   if (method === "stores.request")
     return args.length === 1 && typeof args[0] === "object" && args[0] !== null ? null : "stores.request takes one rpc frame";
+  if (method === "people.pick") {
+    const read = readPick(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "calls.dial") {
+    const read = readDial(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "messages.compose") {
+    const read = readCompose(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.save") {
+    const read = readPeopleSave(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "calls.report") {
+    const read = readCallReport(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "messages.deliver") {
+    const read = readMessageDeliver(args);
+    return "error" in read ? read.error : null;
+  }
   if (method === "notify") {
     const read = readNotify(args);
     return "error" in read ? read.error : null;

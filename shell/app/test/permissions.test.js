@@ -54,7 +54,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 20);
+    assert.equal(Object.keys(PERMISSIONS).length, 28);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
@@ -156,6 +156,24 @@ describe("deciding a request", () => {
       reason: "WhatsApp may not use files:all: only a system app may",
     });
     assert.equal(decide(app({ uses: ["files:all"], system: true, granted: ["files:all"] }), "files:all").verdict, "allow");
+  });
+
+  it("keeps people, calls and messages all for system apps", () => {
+    for (const id of ["people:all", "calls:all", "messages:all"]) {
+      assert.equal(PRIVILEGED.has(id), true, id);
+      assert.equal(PERMISSIONS[id].kind, "install", id);
+      assert.deepEqual(decide(app({ uses: [id] }), id), {
+        verdict: "refuse",
+        reason: "WhatsApp may not use " + id + ": only a system app may",
+      });
+      assert.equal(decide(app({ uses: [id], system: true, granted: [id] }), id).verdict, "allow");
+    }
+    for (const id of ["people:read", "people:write", "calls:provide", "messages:provide"]) {
+      assert.equal(PERMISSIONS[id].kind, id.endsWith(":provide") ? "install" : "asked", id);
+      assert.equal(PRIVILEGED.has(id), false, id);
+    }
+    assert.equal(decide(app({ uses: ["people:read"] }), "people:read").verdict, "ask");
+    assert.equal(decide(app({ uses: ["people:provide"], granted: ["people:provide"] }), "people:provide").verdict, "allow");
   });
 
   it("refuses a request from another origin inside the app's frame", () => {

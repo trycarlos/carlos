@@ -58,6 +58,9 @@ const KINDS = {
   tile: APP_KINDS,
   media: APP_KINDS,
   music: APP_KINDS,
+  people: APP_KINDS,
+  calls: APP_KINDS,
+  messages: APP_KINDS,
   stores: APP_KINDS,
   terminal: APP_KINDS,
   window: APP_KINDS,
@@ -72,6 +75,8 @@ const EVENTS = {
   "stores.event": { kinds: APP_KINDS, level: 2, value: "`{ model, action, row }`: a served model's change." },
   "terminal.data": { kinds: APP_KINDS, level: 2, value: "`{ id, data }`: a session's output." },
   "terminal.exit": { kinds: APP_KINDS, level: 2, value: "`{ id, status }`: a session ended." },
+  "calls.on": { kinds: APP_KINDS, level: 4, value: "`{ app, action, id, handle?, digits? }`: the broker asks the app providing the call to dial, answer, hang up, hold or send tones." },
+  "messages.onSend": { kinds: APP_KINDS, level: 4, value: "`{ app, action, id, handle, text }`: the person sent in the app's conversation; the app sends it." },
 };
 
 /** The values carlOS mirrors, and the level each was added at. */
@@ -117,6 +122,10 @@ const buildArguments = (api) => {
     MAX_WINDOW_TITLE,
     MAX_GAME_SAVE,
     MAX_TILE_TEXT,
+    MAX_HANDLE,
+    MAX_FIELD,
+    MAX_FIELDS,
+    MAX_MESSAGE,
     KEYBOARD_KEYS,
   } = api;
   return {
@@ -160,6 +169,17 @@ const buildArguments = (api) => {
     "media.repeat": "One boolean: on or off.",
     "music.covers": "One array: 1 to " + MAX_ALBUM_IDS + " album ids, each 1 to " + MAX_ALBUM_ID + " characters.",
     "window.setTitle": "One string: 1 to " + MAX_WINDOW_TITLE + " characters after trimming.",
+    "people.pick":
+      "One object, `{ fields?, multiple? }`: up to " +
+      MAX_FIELDS +
+      " field names (each of `name`, `tels`, `emails`, at most " +
+      MAX_FIELD +
+      " characters; all three when omitted) and whether more than one person may be picked.",
+    "people.save": "One object: `{ id?, name, tels, emails }`, the name and up to " + MAX_FIELDS + " telephone numbers and mail addresses.",
+    "calls.dial": "One object: `{ handle }`, the number or handle to call, 1 to " + MAX_HANDLE + " characters.",
+    "calls.report": "One object: `{ id, handle, direction, state }`, the app's call and its direction (`in` or `out`) and state (`ringing`, `dialing`, `active`, `held` or `ended`).",
+    "messages.compose": "One object, `{ to?, text? }`: an optional recipient (at most " + MAX_HANDLE + " characters) and optional text (at most " + MAX_MESSAGE + " characters).",
+    "messages.deliver": "One object: `{ id, handle, text, at }`, a message the app received, at a time in milliseconds.",
   };
 };
 
@@ -235,6 +255,13 @@ const ANSWERS = {
   "music.covers": "An array of `{ id, data }`: each album's cover as a JPEG data URL.",
   "music.scan": "`null`: the Music folder is scanned into the album and track rows.",
   "window.setTitle": "`null`: the app's window title is set in its title bar and the switcher.",
+  "people.pick": "`{ people }`: each person the person picked, with only the fields asked for (`name`, `tels`, `emails`); empty when they cancelled.",
+  "people.rows": "`{ people }`: each person with `name`, `tels` and `emails`, from the persons and their records.",
+  "people.save": "`null`: the card is saved into the app's own source, `app:<id>`.",
+  "calls.dial": "`{ placed }`: whether the person confirmed the call and it was placed.",
+  "calls.report": "`null`: the broker draws the app's call as it does the modem's.",
+  "messages.compose": "`{ sent }`: whether the person confirmed and the text went.",
+  "messages.deliver": "`null`: the message is kept in the app's conversation and shown.",
 };
 
 const GROUPS = [
@@ -258,6 +285,22 @@ const GROUPS = [
     title: "music.*",
     kinds:
       "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The library's rows and covers; `music:read` is asked like `photos:read`.",
+  },
+  {
+    namespace: "people",
+    title: "people.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The picker needs no permission; reading and changing people are asked; providing people is an install switch.",
+  },
+  {
+    namespace: "calls",
+    title: "calls.*",
+    kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The dialer needs no permission; providing calls is an install switch.",
+  },
+  {
+    namespace: "messages",
+    title: "messages.*",
+    kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The composer needs no permission; providing messages is an install switch.",
   },
   {
     namespace: "files",
@@ -314,6 +357,10 @@ const LIMIT_NAMES = [
   "MAX_WINDOW_TITLE",
   "MAX_GAME_SAVE",
   "MAX_TILE_TEXT",
+  "MAX_HANDLE",
+  "MAX_FIELD",
+  "MAX_FIELDS",
+  "MAX_MESSAGE",
 ];
 
 /** The level each limit was added at; a limit absent here was there at level 1. */
@@ -326,6 +373,10 @@ const LIMIT_LEVELS = {
   MAX_WINDOW_TITLE: 3,
   MAX_GAME_SAVE: 3,
   MAX_TILE_TEXT: 3,
+  MAX_HANDLE: 4,
+  MAX_FIELD: 4,
+  MAX_FIELDS: 4,
+  MAX_MESSAGE: 4,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */

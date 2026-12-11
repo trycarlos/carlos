@@ -42,6 +42,14 @@ export const PERMISSIONS = Object.freeze({
   "files:all": Object.freeze({ id: "files:all", name: "All your files", sentence: "read and change every file in your home", kind: "install", sign: false }),
   "contacts:read": Object.freeze({ id: "contacts:read", name: "Your contacts", sentence: "read your contacts", kind: "asked", sign: false }),
   "contacts:write": Object.freeze({ id: "contacts:write", name: "Your contacts", sentence: "change your contacts", kind: "asked", sign: false }),
+  "people:read": Object.freeze({ id: "people:read", name: "Your people", sentence: "read your people", kind: "asked", sign: false }),
+  "people:write": Object.freeze({ id: "people:write", name: "Your people", sentence: "change your people", kind: "asked", sign: false }),
+  "people:provide": Object.freeze({ id: "people:provide", name: "Your people", sentence: "provide your people", kind: "install", sign: false }),
+  "people:all": Object.freeze({ id: "people:all", name: "All your people", sentence: "read every person", kind: "install", sign: false }),
+  "calls:provide": Object.freeze({ id: "calls:provide", name: "Calls", sentence: "provide your calls", kind: "install", sign: false }),
+  "calls:all": Object.freeze({ id: "calls:all", name: "All your calls", sentence: "read every call", kind: "install", sign: false }),
+  "messages:provide": Object.freeze({ id: "messages:provide", name: "Messages", sentence: "provide your messages", kind: "install", sign: false }),
+  "messages:all": Object.freeze({ id: "messages:all", name: "All your messages", sentence: "read every message", kind: "install", sign: false }),
   "photos:read": Object.freeze({ id: "photos:read", name: "Your photos", sentence: "read your photos", kind: "asked", sign: false }),
   "photos:write": Object.freeze({ id: "photos:write", name: "Your photos", sentence: "change your photos", kind: "asked", sign: false }),
   media: Object.freeze({ id: "media", name: "Your music", sentence: "play your music", kind: "install", sign: false }),
@@ -76,7 +84,9 @@ export const ALWAYS_ALLOWED = Object.freeze(["download", "fullscreen", "clipboar
  * asking is refused without showing a prompt.
  * @type {ReadonlySet<string>}
  */
-export const PRIVILEGED = Object.freeze(new Set(/** @type {string[]} */ (["terminal", "files:all"])));
+export const PRIVILEGED = Object.freeze(
+  new Set(/** @type {string[]} */ (["terminal", "files:all", "people:all", "calls:all", "messages:all"])),
+);
 
 /**
  * Whether carlOS offers this permission.

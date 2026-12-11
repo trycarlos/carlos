@@ -884,6 +884,31 @@ export class People {
     this.sources.set(source.id, source);
   }
 
+  /**
+   * One app's card in its own source, `app:<id>`: an app that provides people writes through here,
+   * and a record keeps only what its source holds. A card without an id is keyed by its content.
+   */
+  async saveFromApp(
+    appId: string,
+    input: { id?: string; name?: string; tels?: string[]; emails?: string[] },
+  ): Promise<RecordCard> {
+    const source = "app:" + appId;
+    return this.change(async () => {
+      await this.loadRegion();
+      const handles: HandleInput[] = (input.tels ?? []).map((value) => ({ kind: "tel", value }));
+      const emails: EmailInput[] = (input.emails ?? []).map((value) => ({ value }));
+      const sourceId = (input.id ?? "").trim() || "h" + hashOf(JSON.stringify({ name: input.name ?? "", handles, emails }));
+      const { record } = await this.upsert(
+        { sourceId, name: input.name ?? "", handles, emails, updatedAt: this.clock() },
+        source,
+        sourceId,
+      );
+      await this.relinkRecord(record.id);
+      const saved = await recordModel.get(record.id);
+      return saved === null ? record : recordOf(saved);
+    });
+  }
+
   /** Upsert a source's records, remove the ones it no longer has, and relink each. */
   async syncSource(id: string): Promise<{ added: number; removed: number }> {
     await this.ready();

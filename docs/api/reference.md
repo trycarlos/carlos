@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 3 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 4 or
 below its floor, level 1.
 
 ## app
@@ -153,6 +153,34 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `music.covers` | 2 | `music:read` — Your music (asked; prompted the first time it is needed) | One array: 1 to 60 album ids, each 1 to 200 characters. | An array of `{ id, data }`: each album's cover as a JPEG data URL. |
 | `music.scan` | 2 | `music:read` — Your music (asked; prompted the first time it is needed) | Takes no arguments. | `null`: the Music folder is scanned into the album and track rows. |
 
+## people.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The picker needs no permission; reading and changing people are asked; providing people is an install switch.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `people.pick` | 4 | None | One object, `{ fields?, multiple? }`: up to 8 field names (each of `name`, `tels`, `emails`, at most 40 characters; all three when omitted) and whether more than one person may be picked. | `{ people }`: each person the person picked, with only the fields asked for (`name`, `tels`, `emails`); empty when they cancelled. |
+| `people.rows` | 4 | `people:read` — Your people (asked; prompted the first time it is needed) | Takes no arguments. | `{ people }`: each person with `name`, `tels` and `emails`, from the persons and their records. |
+| `people.save` | 4 | `people:write` — Your people (asked; prompted the first time it is needed) | One object: `{ id?, name, tels, emails }`, the name and up to 8 telephone numbers and mail addresses. | `null`: the card is saved into the app's own source, `app:<id>`. |
+
+## calls.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The dialer needs no permission; providing calls is an install switch.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `calls.dial` | 4 | None | One object: `{ handle }`, the number or handle to call, 1 to 300 characters. | `{ placed }`: whether the person confirmed the call and it was placed. |
+| `calls.report` | 4 | `calls:provide` — Calls (install; allowed at install, not prompted) | One object: `{ id, handle, direction, state }`, the app's call and its direction (`in` or `out`) and state (`ringing`, `dialing`, `active`, `held` or `ended`). | `null`: the broker draws the app's call as it does the modem's. |
+
+## messages.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The composer needs no permission; providing messages is an install switch.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `messages.compose` | 4 | None | One object, `{ to?, text? }`: an optional recipient (at most 300 characters) and optional text (at most 4096 characters). | `{ sent }`: whether the person confirmed and the text went. |
+| `messages.deliver` | 4 | `messages:provide` — Messages (install; allowed at install, not prompted) | One object: `{ id, handle, text, at }`, a message the app received, at a time in milliseconds. | `null`: the message is kept in the app's conversation and shown. |
+
 ## files.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
@@ -227,12 +255,24 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 | `app.paused` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window stopped being visible. |
 | `app.resumed` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window is visible again. |
 
+### calls
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `calls.on` | 4 | `shell`, `site`, `pwa`, `light` | `{ app, action, id, handle?, digits? }`: the broker asks the app providing the call to dial, answer, hang up, hold or send tones. |
+
 ### lock
 
 | Event | Since | Kinds | Values |
 |---|---|---|---|
 | `lock.pin` | 1 | `lockscreen` | The PIN as it is entered. |
 | `lock.wake` | 1 | `lockscreen` | `null`: the screen woke. |
+
+### messages
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `messages.onSend` | 4 | `shell`, `site`, `pwa`, `light` | `{ app, action, id, handle, text }`: the person sent in the app's conversation; the app sends it. |
 
 ### stores
 
@@ -349,6 +389,14 @@ never use what it does not declare.
 | `files:all` | All your files | install | No, on at install | No | read and change every file in your home |
 | `contacts:read` | Your contacts | asked | Yes, at first use | No | read your contacts |
 | `contacts:write` | Your contacts | asked | Yes, at first use | No | change your contacts |
+| `people:read` | Your people | asked | Yes, at first use | No | read your people |
+| `people:write` | Your people | asked | Yes, at first use | No | change your people |
+| `people:provide` | Your people | install | No, on at install | No | provide your people |
+| `people:all` | All your people | install | No, on at install | No | read every person |
+| `calls:provide` | Calls | install | No, on at install | No | provide your calls |
+| `calls:all` | All your calls | install | No, on at install | No | read every call |
+| `messages:provide` | Messages | install | No, on at install | No | provide your messages |
+| `messages:all` | All your messages | install | No, on at install | No | read every message |
 | `photos:read` | Your photos | asked | Yes, at first use | No | read your photos |
 | `photos:write` | Your photos | asked | Yes, at first use | No | change your photos |
 | `media` | Your music | install | No, on at install | No | play your music |

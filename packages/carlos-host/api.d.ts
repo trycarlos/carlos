@@ -124,6 +124,31 @@ export interface GameTile {
   sub?: string;
 }
 
+export interface PersonRow {
+  name: string;
+  tels?: string[];
+  emails?: string[];
+}
+
+export interface PeoplePick {
+  fields?: Array<"name" | "tels" | "emails">;
+  multiple?: boolean;
+}
+
+export interface CallReport {
+  id: string;
+  handle: string;
+  direction: "in" | "out";
+  state: "ringing" | "dialing" | "active" | "held" | "ended";
+}
+
+export interface MessageDeliver {
+  id: string;
+  handle: string;
+  text: string;
+  at: number;
+}
+
 export interface StoreAnswer {
   kind: "response";
   id: string;
@@ -203,6 +228,13 @@ export interface CarlosRequest {
   "music.scan": { args: []; answer: null };
   "stores.request": { args: [frame: unknown]; answer: StoreAnswer };
   "window.setTitle": { args: [title: string]; answer: null };
+  "people.pick": { args: [input?: PeoplePick]; answer: { people: PersonRow[] } };
+  "people.rows": { args: []; answer: { people: PersonRow[] } };
+  "people.save": { args: [record: { id?: string; name: string; tels: string[]; emails: string[] }]; answer: null };
+  "calls.dial": { args: [{ handle: string }]; answer: { placed: boolean } };
+  "calls.report": { args: [call: CallReport]; answer: null };
+  "messages.compose": { args: [{ to?: string; text?: string }]; answer: { sent: boolean } };
+  "messages.deliver": { args: [message: MessageDeliver]; answer: null };
 }
 
 export type CarlosMethod = keyof CarlosRequest;
@@ -215,6 +247,8 @@ export interface CarlosEvent {
   "terminal.data": { id: string; data: string };
   "terminal.exit": { id: string; status: number };
   "stores.event": { model: string; action: string; row: unknown };
+  "calls.on": { app: string; action: "dial" | "answer" | "hangup" | "hold" | "dtmf"; id: string; handle?: string; digits?: string };
+  "messages.onSend": { app: string; action: "send"; id: string; handle: string; text: string };
 }
 
 export type CarlosEventName = keyof CarlosEvent;
