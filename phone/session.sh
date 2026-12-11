@@ -256,12 +256,10 @@ blocklist=""
 for list in "$prefix/share/carlos/blocklist.hosts" /usr/share/carlos/blocklist.hosts; do
   if [ -f "$list" ]; then blocklist="--blocklist $list"; break; fi
 done
-# The built-in panel, wherever the kernel names it (not always DSI-1): the first connected DSI
-# connector under /sys/class/drm, its name the part after cardN-, and its mode from the connector's
-# modes file. Scaled so the logical screen is 540 pixels wide: Chromium will not make an installed
-# app's window narrower than 500, so the shell gets 540 and zooms its page back to the phone's 360
-# (shell/app/src/lib/size.js). No DSI panel (a PC, a virtual machine) leaves the output and touch
-# alone, as before.
+# Prefer the built-in panel's DSI connector: its name (not always DSI-1) and first mode come from
+# /sys/class/drm. Scale it so the logical screen is 540 pixels wide: Chromium will not make an
+# installed app's window narrower than 500, so the shell gets 540 and zooms its page back to the
+# phone's 360 (shell/app/src/lib/size.js).
 panel=""
 scale=""
 panel_conf=""
@@ -280,6 +278,23 @@ done
 if [ -n "$panel" ]; then
   panel_conf="output $panel scale $scale"
   touch_conf="input type:touch map_to_output $panel"
+else
+  # Some phone kernels expose their built-in panel through simpledrm as Unknown-1, not DSI. If
+  # exactly one DRM connector is connected, its output is unambiguous: map touch to it without
+  # applying the phone-specific scale. Leave multi-output systems alone rather than guessing.
+  only_panel=""
+  connected=0
+  for status in /sys/class/drm/card*-*/status; do
+    [ -f "$status" ] || continue
+    [ "$(cat "$status")" = connected ] || continue
+    connector=${status%/status}
+    only_panel=$(printf '%s\n' "${connector##*/}" | sed 's/^card[0-9]*-//')
+    connected=$((connected + 1))
+    [ "$connected" -le 1 ] || break
+  done
+  if [ "$connected" -eq 1 ]; then
+    touch_conf="input type:touch map_to_output $only_panel"
+  fi
 fi
 
 config=$XDG_RUNTIME_DIR/carlos-sway.conf
@@ -602,6 +617,10 @@ KEY
 $touch_conf
 bindsym --locked --no-repeat XF86PowerOff exec $power press
 bindsym --locked --release XF86PowerOff exec $power release
+# Some phone kernels expose the physical power key as KEY_WAKEUP instead of KEY_POWER.
+# XKB names that key XF86WakeUp; send it through the same short-press/hold handling.
+bindsym --locked --no-repeat XF86WakeUp exec $power press
+bindsym --locked --release XF86WakeUp exec $power release
 CONF
   # Sleep: on a device with a battery (a phone, a laptop), once every screen has been off for 30 s
   # and nothing holds it awake, it suspends; a call, a text or the power key wakes it. What holds it:
