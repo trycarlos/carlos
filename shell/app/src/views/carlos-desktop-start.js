@@ -23,7 +23,7 @@ import { markOf } from "../lib/mark.js";
 /** @typedef {{ wide?: boolean, tall?: boolean, ink?: boolean, color?: string, mark?: string, role?: string, glyph?: string, glyphText?: string, glyphFont?: string, glyphColor?: string, image?: string, name?: string, nameColor?: string, live?: LiveLine[], count?: string, label?: string, onClick?: () => void }} TileOptions */
 /** @typedef {{ name: string, app?: string, installed?: Installed }} ListEntry */
 
-const EVERYDAY = Object.freeze(["browser", "files", "settings", "messages", "store", "games"]);
+const EVERYDAY = Object.freeze(["browser", "files", "people", "settings", "messages", "store", "games"]);
 
 const StartBase = View.createClass("carlos-desktop-start", {
   mixins: [withClickOutside({ events: "pointerdown" }), withEscapeKey, withKeyTap({ key: "Meta", enabled: "_onDesktop" })],

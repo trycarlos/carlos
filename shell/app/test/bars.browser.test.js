@@ -133,8 +133,8 @@ describe("the phone's bars and the notification banner, on the demo backend", ()
 
   it("goes home from the bar, and opens the switcher from the home", async () => {
     await until(() => switcher.drive !== null);
-    windows.open("messages");
-    await until(() => windows.front.value === "messages");
+    windows.open("tasks");
+    await until(() => windows.front.value === "tasks");
     await tapNav("home");
     await until(() => windows.front.value === null);
     await tapNav("home");

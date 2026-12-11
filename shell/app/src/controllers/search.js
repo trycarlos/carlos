@@ -8,7 +8,7 @@ import start from "./start.js";
 import store from "./store.js";
 import system from "./system.js";
 import windows from "./windows.js";
-import phone from "./phone.js";
+import apps from "./apps.js";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
 import personModel from "../models/person.js";
@@ -86,11 +86,10 @@ class Search extends Controller {
     start.launch(id);
   }
 
-  /** A person found by search: Phone opens on their page. @param {SearchContact} contact */
+  /** A person found by search: People opens on their page. @param {SearchContact} contact */
   openPerson(contact) {
     this.close();
-    windows.open("phone");
-    phone.openPerson(contact);
+    void apps.open("people", "/person/" + encodeURIComponent(contact.id));
   }
 
   /**

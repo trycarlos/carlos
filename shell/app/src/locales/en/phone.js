@@ -1,68 +1,5 @@
 export default {
   eyebrow: "Phone",
-  pivotLabel: "Phone sections",
-  pivot: {
-    recents: "recents",
-    people: "people",
-    keypad: "keypad",
-  },
-  commands: {
-    edit: "Edit",
-    delete: "Delete",
-    newPerson: "New person",
-    import: "Import contacts",
-  },
-  call: {
-    missed: "Missed",
-    outgoing: "Outgoing",
-    incoming: "Incoming",
-    call: "Call {name}",
-    mobile: "mobile",
-    location: "Rio de Janeiro",
-    kind: "Call {kind}",
-    text: "Text",
-    inMessages: "In Messages",
-    recent: "Recent",
-  },
-  keypad: {
-    call: "Call",
-    backspace: "Backspace",
-    more: {
-      one: "{count} more",
-      other: "{count} more",
-    },
-  },
-  people: {
-    empty: "No people yet. People come from a .vcf file (Google Contacts and Android export one) or are added here.",
-    import: "Import contacts",
-    jump: "Jump to {letter}",
-  },
-  recents: {
-    empty: "No calls",
-  },
-  sheets: {
-    importTitle: "Import contacts",
-    importCaption: "A .vcf file under your home, as Google Contacts and Android export one.",
-    pathPlaceholder: "Downloads/contacts.vcf",
-    pathLabel: "Path to the .vcf file",
-    cancel: "Cancel",
-    import: "Import",
-    deleteTitle: "Delete “{name}”?",
-    deleteCaption: "The calls in recents stay.",
-    delete: "Delete",
-    newPerson: "New person",
-    editPerson: "Edit person",
-    namePlaceholder: "Name",
-    nameLabel: "Name",
-    numbers: "Numbers",
-    numberPlaceholder: "+55 21 5550-0100",
-    numberLabel: "Number",
-    kindPlaceholder: "mobile",
-    kindLabel: "Kind",
-    removeNumber: "Remove number",
-    addNumber: "Add number",
-    save: "Save",
-  },
   systemSheets: {
     pickTitle: "Choose a person",
     pickCaption: "Only the people you pick are shared with {app}.",
@@ -85,12 +22,6 @@ export default {
     call: "Call",
     cancel: "Cancel",
     mailUnavailable: "There is no mail app on this phone.",
-  },
-  status: {
-    added: {
-      one: "Added {count} contact.",
-      other: "Added {count} contacts.",
-    },
   },
   callscreen: {
     state: {

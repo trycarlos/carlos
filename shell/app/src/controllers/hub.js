@@ -9,7 +9,7 @@ import conversation from "../models/conversation.js";
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
 import notifications from "./notifications.js";
-import windows from "./windows.js";
+import apps from "./apps.js";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
 import { summarize } from "../lib/hub.js";
@@ -51,7 +51,7 @@ class Hub extends Controller {
     for (const entry of list) {
       const before = this._seen.get(entry.number) ?? 0;
       if (this._primed && entry.unread > before)
-        notifications.notify({ app: "messages", appName: "Messages", title: (entry.name ?? "").length > 0 ? String(entry.name) : entry.number, text: entry.last, onOpen: () => windows.launch("messages") });
+        notifications.notify({ app: "messages", appName: "Messages", title: (entry.name ?? "").length > 0 ? String(entry.name) : entry.number, text: entry.last, onOpen: () => void apps.open("messages", "/c/" + encodeURIComponent(entry.number)) });
       this._seen.set(entry.number, entry.unread);
     }
     this._primed = true;

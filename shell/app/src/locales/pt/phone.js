@@ -1,68 +1,5 @@
 export default {
   eyebrow: "Telefone",
-  pivotLabel: "Seções do telefone",
-  pivot: {
-    recents: "recentes",
-    people: "contatos",
-    keypad: "teclado",
-  },
-  commands: {
-    edit: "Editar",
-    delete: "Excluir",
-    newPerson: "Novo contato",
-    import: "Importar contatos",
-  },
-  call: {
-    missed: "Perdida",
-    outgoing: "Feita",
-    incoming: "Recebida",
-    call: "Ligar para {name}",
-    mobile: "celular",
-    location: "Rio de Janeiro",
-    kind: "Ligar para {kind}",
-    text: "Mensagem",
-    inMessages: "No Mensagens",
-    recent: "Recentes",
-  },
-  keypad: {
-    call: "Ligar",
-    backspace: "Apagar",
-    more: {
-      one: "mais {count}",
-      other: "mais {count}",
-    },
-  },
-  people: {
-    empty: "Nenhum contato ainda. Os contatos vêm de um arquivo .vcf (o Google Contatos e o Android exportam um) ou são adicionados aqui.",
-    import: "Importar contatos",
-    jump: "Ir para {letter}",
-  },
-  recents: {
-    empty: "Nenhuma chamada",
-  },
-  sheets: {
-    importTitle: "Importar contatos",
-    importCaption: "Um arquivo .vcf na sua pasta pessoal, como o Google Contatos e o Android exportam.",
-    pathPlaceholder: "Downloads/contacts.vcf",
-    pathLabel: "Caminho do arquivo .vcf",
-    cancel: "Cancelar",
-    import: "Importar",
-    deleteTitle: "Excluir “{name}”?",
-    deleteCaption: "As chamadas em recentes ficam.",
-    delete: "Excluir",
-    newPerson: "Novo contato",
-    editPerson: "Editar contato",
-    namePlaceholder: "Nome",
-    nameLabel: "Nome",
-    numbers: "Números",
-    numberPlaceholder: "+55 21 5550-0100",
-    numberLabel: "Número",
-    kindPlaceholder: "celular",
-    kindLabel: "Tipo",
-    removeNumber: "Remover número",
-    addNumber: "Adicionar número",
-    save: "Salvar",
-  },
   systemSheets: {
     pickTitle: "Escolher uma pessoa",
     pickCaption: "Só as pessoas que você escolher são compartilhadas com {app}.",
@@ -85,12 +22,6 @@ export default {
     call: "Ligar",
     cancel: "Cancelar",
     mailUnavailable: "Não há app de e-mail neste telefone.",
-  },
-  status: {
-    added: {
-      one: "{count} contato adicionado.",
-      other: "{count} contatos adicionados.",
-    },
   },
   callscreen: {
     state: {

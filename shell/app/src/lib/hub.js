@@ -9,7 +9,7 @@ import { t } from "@lightstart/i18n";
 /**
  * @typedef {{ number: string, name?: string, last: string, at: number, unread: number }} SmsConversation
  * @typedef {{ unread: number, title: string, text: string, at: number }} SiteState
- * @typedef {{ app: string, from: string, text: string, at: number }} HubMessage
+ * @typedef {{ app: string, from: string, text: string, at: number, id?: string }} HubMessage
  * @typedef {{ total: number, latest: HubMessage | null, apps: { id: string, count: number }[], senders: string[] }} HubSummary
  */
 
@@ -33,7 +33,7 @@ export const summarize = (conversations, sites) => {
   apps.sort((a, b) => rank(a.id) - rank(b.id));
   /** @type {HubMessage[]} */
   const candidates = [];
-  if (newestSms !== null) candidates.push({ app: "messages", from: (newestSms.name ?? "").length > 0 ? String(newestSms.name) : newestSms.number, text: newestSms.last, at: newestSms.at });
+  if (newestSms !== null) candidates.push({ app: "messages", from: (newestSms.name ?? "").length > 0 ? String(newestSms.name) : newestSms.number, text: newestSms.last, at: newestSms.at, id: newestSms.number });
   for (const [id, state] of sites)
     if (state.at > 0 && (state.title.length > 0 || state.text.length > 0)) candidates.push({ app: id, from: state.title, text: state.text, at: state.at });
   candidates.sort((a, b) => b.at - a.at);

@@ -8,8 +8,8 @@ import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
-import messages from "./messages.js";
-import phone from "./phone.js";
+import { act } from "../lib/actions.js";
+import { backend } from "../lib/backend/index.js";
 import person from "../models/person.js";
 import record from "../models/record.js";
 import {
@@ -209,7 +209,7 @@ class PeopleSheets extends Controller {
     const entry = this._current;
     if (entry === null || entry.sheet.kind !== "dial") return;
     if (entry.sheet.number.length === 0) return;
-    phone.placeCall(entry.sheet.number);
+    void Promise.resolve(backend().call.dial(entry.sheet.number)).catch((error) => backend().log("warn", "call: " + String(error)));
     this._finish(entry, true);
   }
 
@@ -232,8 +232,8 @@ class PeopleSheets extends Controller {
       this.error.value = t("phone.systemSheets.composeNoNumber");
       return;
     }
-    const sent = await messages.sendTo(number, this.text.value);
-    if (!sent) {
+    const answer = await act("messages.send", { number, text: this.text.value });
+    if (answer === null || typeof answer !== "object" || answer.ok !== true) {
       this.error.value = t("phone.systemSheets.composeFailed");
       return;
     }

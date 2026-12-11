@@ -42,10 +42,9 @@ describe("the shell on the demo backend", () => {
   });
 
   it("opens an app in a window and goes home", async () => {
-    windows.open("messages");
-    await opened().find("carlos-app-messages");
-    await opened().shows("Ana Souza", { timeout: 5000 });
-    assert.equal(windows.front.value, "messages");
+    windows.open("tasks");
+    await opened().find("carlos-app-tasks");
+    assert.equal(windows.front.value, "tasks");
     navigation.home();
     await opened().settle();
     await new Promise((resolve) => setTimeout(resolve, 600));

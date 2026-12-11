@@ -48,7 +48,7 @@ describe("desktop workspaces and tiling", () => {
 
   it("arranges four windows into a 2 by 2 grid", async () => {
     await reset();
-    for (const id of ["messages", "settings", "store", "tasks"]) windows.open(id);
+    for (const id of ["games", "settings", "store", "tasks"]) windows.open(id);
     await opened().settle();
     windows.arrange("grid");
     await opened().settle();
@@ -66,7 +66,7 @@ describe("desktop workspaces and tiling", () => {
     windows.area.value = { width: 1600, height: 900 };
     windows.setTiling("grid");
     await opened().settle();
-    for (const id of ["messages", "settings", "store", "tasks"]) windows.open(id);
+    for (const id of ["games", "settings", "store", "tasks"]) windows.open(id);
     windows.open("browser");
     await opened().settle();
     assert.equal(windows.tiling.value, "grid");
@@ -81,33 +81,33 @@ describe("desktop workspaces and tiling", () => {
 
   it("hides the first workspace's windows on another one and keeps them alive", async () => {
     await reset();
-    windows.open("messages");
+    windows.open("tasks");
     await opened().settle();
-    assert.notEqual(frame("messages")?.style.display, "none");
+    assert.notEqual(frame("tasks")?.style.display, "none");
     windows.switchWorkspace(2);
     await opened().settle();
     assert.equal(windows.workspace.value, 2);
     assert.equal(windows.front.value, null);
-    assert.equal(frame("messages")?.style.display, "none");
-    assert.notEqual(frame("messages"), null, "the frame stays mounted");
+    assert.equal(frame("tasks")?.style.display, "none");
+    assert.notEqual(frame("tasks"), null, "the frame stays mounted");
     windows.switchWorkspace(1);
     await opened().settle();
-    assert.notEqual(frame("messages")?.style.display, "none");
+    assert.notEqual(frame("tasks")?.style.display, "none");
   });
 
   it("moving a window to workspace 2 takes its running mark off workspace 1's taskbar", async () => {
     await reset();
-    windows.open("messages");
+    windows.open("tasks");
     await opened().settle();
-    assert.equal(slot("messages")?.classList.contains("run"), true);
-    windows.moveToWorkspace("messages", 2);
+    assert.equal(slot("tasks")?.classList.contains("run"), true);
+    windows.moveToWorkspace("tasks", 2);
     await opened().settle();
     assert.equal(windows.workspace.value, 1);
-    assert.equal(slot("messages")?.classList.contains("run"), false, "a pinned app stays, without its running mark");
+    assert.equal(slot("tasks")?.classList.contains("run"), false, "a pinned app stays, without its running mark");
     windows.switchWorkspace(2);
     await opened().settle();
-    assert.equal(slot("messages")?.classList.contains("run"), true);
-    windows.moveToWorkspace("messages", 1, true);
+    assert.equal(slot("tasks")?.classList.contains("run"), true);
+    windows.moveToWorkspace("tasks", 1, true);
     await opened().settle();
     await closeAll();
   });

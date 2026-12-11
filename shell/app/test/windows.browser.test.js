@@ -29,24 +29,24 @@ describe("desktop windows", () => {
   });
 
   it("opens two windows and keeps them in most-recently-used order", async () => {
-    assert.equal(windows.open("messages"), true);
+    assert.equal(windows.open("tasks"), true);
     assert.equal(windows.open("settings"), true);
     await opened().settle();
     assert.equal(windows.focused.value, "settings");
-    assert.deepEqual(windows.mru.value.slice(0, 2), ["settings", "messages"]);
+    assert.deepEqual(windows.mru.value.slice(0, 2), ["settings", "tasks"]);
   });
 
   it("opens the switcher on the second window and commits to it", async () => {
     shortcuts.switchNext();
     await opened().settle();
     assert.equal(shortcuts.switching.value, true);
-    assert.deepEqual(shortcuts.targets.value.slice(0, 2).map((win) => win.id), ["settings", "messages"]);
+    assert.deepEqual(shortcuts.targets.value.slice(0, 2).map((win) => win.id), ["settings", "tasks"]);
     assert.equal(shortcuts.index.value, 1);
     shortcuts.switchCommit();
     await opened().settle();
     assert.equal(shortcuts.switching.value, false);
-    assert.equal(windows.focused.value, "messages");
-    assert.deepEqual(windows.mru.value.slice(0, 2), ["messages", "settings"]);
+    assert.equal(windows.focused.value, "tasks");
+    assert.deepEqual(windows.mru.value.slice(0, 2), ["tasks", "settings"]);
   });
 
   it("snaps a window to a half and restores the rectangle it had", async () => {

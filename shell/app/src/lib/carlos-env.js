@@ -47,7 +47,7 @@ export const contactMatches = (rows, query) => {
  * What the environment reads from the shell.
  * @typedef {{
  *   act(action: string, payload: unknown): Promise<unknown>,
- *   contacts(): readonly { name?: unknown, numbers?: unknown }[],
+ *   contacts(): readonly { name?: unknown, numbers?: unknown }[] | Promise<readonly { name?: unknown, numbers?: unknown }[]>,
  *   apps(): { id: string, name: string }[],
  *   openApp(id: string): Promise<unknown> | unknown,
  *   readings(): Record<string, unknown>,
@@ -61,7 +61,7 @@ export const contactMatches = (rows, query) => {
  */
 export const createEnvironment = (sources) => ({
   act: (action, payload) => sources.act(action, payload),
-  contacts: async (query) => contactMatches(sources.contacts(), query),
+  contacts: async (query) => contactMatches(await sources.contacts(), query),
   apps: async () => sources.apps(),
   openApp: async (id) => {
     await sources.openApp(id);

@@ -20,8 +20,10 @@ import conversation from "../../../models/conversation.js";
 import duty from "../../../models/duty.js";
 import installed from "../../../models/installed.js";
 import message from "../../../models/message.js";
+import person from "../../../models/person.js";
 import photo from "../../../models/photo.js";
 import project from "../../../models/project.js";
+import record from "../../../models/record.js";
 import task from "../../../models/task.js";
 import album from "../../../models/album.js";
 import track from "../../../models/track.js";
@@ -46,6 +48,8 @@ const seed = async (store, demo) => {
   for (const row of demo.tasks) await task.add(row);
   for (const row of demo.duties) await duty.add(row);
   for (const row of demo.contacts) await contact.add(row);
+  for (const row of demo.persons) await person.add(row);
+  for (const row of demo.records) await record.add(row);
   for (const row of demo.calls) await call.add(row);
   for (const row of demo.conversations) await conversation.add(row);
   for (const row of demo.messages) await message.add(row);
@@ -90,10 +94,37 @@ const summarize = async (number) => {
     if (exists) await conversation.remove(number);
     return;
   }
-  const row = { number, last: String(last.text).split("\n")[0] ?? "", at: last.at, unread: thread.filter((entry) => !entry.read).length };
+  const row = { number, last: String(last.text).split("\n")[0] ?? "", at: last.at, unread: thread.filter((entry) => !entry.read).length, provider: "sms", handle: "tel:" + number.replace(/[^0-9+]/g, "") };
   if (exists) await conversation.edit(number, row);
   else await conversation.add({ id: number, ...row });
 };
+
+/** @param {unknown} payload @param {string} key @returns {boolean} */
+const boolField = (payload, key) => typeof payload === "object" && payload !== null && /** @type {Record<string, unknown>} */ (payload)[key] === true;
+
+/** @param {unknown} payload @param {string} key @returns {boolean} */
+const hasField = (payload, key) => typeof payload === "object" && payload !== null && Object.prototype.hasOwnProperty.call(payload, key);
+
+/** @param {unknown} payload @param {string} key @returns {unknown} */
+const listField = (payload, key) => (typeof payload === "object" && payload !== null ? /** @type {Record<string, unknown>} */ (payload)[key] : undefined);
+
+/** @param {unknown} value @returns {{ value: string, label: string }[]} */
+const contactEntries = (value) => {
+  if (!Array.isArray(value)) return [];
+  /** @type {{ value: string, label: string }[]} */
+  const entries = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = /** @type {Record<string, unknown>} */ (item);
+    const text = typeof record["value"] === "string" ? record["value"] : "";
+    if (text.length === 0) continue;
+    entries.push({ value: text, label: typeof record["label"] === "string" ? record["label"] : "" });
+  }
+  return entries;
+};
+
+/** A new row's id: its prefix and enough of the clock and a random tail to tell it apart. @param {string} prefix @returns {string} */
+const rowId = (prefix) => prefix + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
 
 /**
  * The keeper's part of a worker, as `defineWorker` takes it.
@@ -172,6 +203,84 @@ export const demoKeeper = (load) => {
         await message.add({ number, text, at: Date.now(), mine: true, state: "sent", read: true });
         await summarize(number);
         return { ok: true, error: "" };
+      },
+      "messages.draft": async (payload) => {
+        const id = textField(payload, "conversation");
+        if (id.length > 0 && (await conversation.exists({ id }))) await conversation.edit(id, { draft: textField(payload, "text") });
+        return null;
+      },
+      "messages.remove": async (payload) => {
+        const id = textField(payload, "conversation");
+        if (id.length === 0) return null;
+        const thread = await message.getAll({ where: { number: id } });
+        for (const entry of thread) await message.remove(entry.id);
+        if (await conversation.exists({ id })) await conversation.remove(id);
+        return null;
+      },
+      "people.create": async (payload) => {
+        const id = rowId("person-");
+        const name = textField(payload, "name").trim();
+        const now = Date.now();
+        await person.add({ id, name, sortName: name, picture: "", favorite: boolField(payload, "favorite"), birthday: textField(payload, "birthday"), notes: textField(payload, "notes"), me: false, createdAt: now, updatedAt: now });
+        await record.add({
+          id: rowId("record-"),
+          source: "app:people",
+          sourceId: id,
+          person: id,
+          name,
+          handles: contactEntries(listField(payload, "tels")).map((entry) => ({ kind: "tel", value: entry.value, label: entry.label })),
+          emails: contactEntries(listField(payload, "emails")),
+          picture: "",
+          birthday: textField(payload, "birthday"),
+          notes: textField(payload, "notes"),
+          etag: "",
+          updatedAt: now,
+        });
+        return { id };
+      },
+      "people.update": async (payload) => {
+        const id = textField(payload, "id");
+        const row = await person.get(id);
+        if (row === null) return null;
+        const now = Date.now();
+        /** @type {Record<string, unknown>} */
+        const changes = { updatedAt: now };
+        if (hasField(payload, "name")) {
+          changes["name"] = textField(payload, "name").trim();
+          changes["sortName"] = textField(payload, "name").trim();
+        }
+        if (hasField(payload, "birthday")) changes["birthday"] = textField(payload, "birthday");
+        if (hasField(payload, "notes")) changes["notes"] = textField(payload, "notes");
+        if (hasField(payload, "favorite")) changes["favorite"] = boolField(payload, "favorite");
+        await person.edit(id, changes);
+        const cards = await record.getAll({ where: { person: id } });
+        /** @type {Record<string, unknown>} */
+        const card = { updatedAt: now };
+        if (hasField(payload, "name")) card["name"] = textField(payload, "name").trim();
+        if (hasField(payload, "tels")) card["handles"] = contactEntries(listField(payload, "tels")).map((entry) => ({ kind: "tel", value: entry.value, label: entry.label }));
+        if (hasField(payload, "emails")) card["emails"] = contactEntries(listField(payload, "emails"));
+        const first = cards[0];
+        if (first !== undefined) await record.edit(first.id, card);
+        else await record.add({ id: rowId("record-"), source: "app:people", sourceId: id, person: id, name: textField(payload, "name"), handles: [], emails: [], picture: "", birthday: "", notes: "", etag: "", ...card });
+        return null;
+      },
+      "people.remove": async (payload) => {
+        const id = textField(payload, "id");
+        if (id.length === 0) return null;
+        const cards = await record.getAll({ where: { person: id } });
+        for (const card of cards) await record.remove(card.id);
+        if (await person.exists({ id })) await person.remove(id);
+        return null;
+      },
+      "calls.place": () => ({ ok: true }),
+      "calls.forget": async (payload) => {
+        const id = textField(payload, "id");
+        if (id.length > 0) {
+          if (await call.exists({ id })) await call.remove(id);
+        } else {
+          for (const entry of await call.getAll()) await call.remove(entry.id);
+        }
+        return null;
       },
       "calls.refresh": () => null,
       "contacts.import": () => ({ added: numberField(null, "added") }),

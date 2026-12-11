@@ -311,7 +311,7 @@
   --lc-input-font-size: 15px;
 }
 
-:where(carlos-app-tasks, carlos-app-tasks *, carlos-app-phone, carlos-app-phone *, carlos-app-messages, carlos-app-messages *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-security, carlos-settings-security *, carlos-onboarding, carlos-onboarding *, carlos-store-addsite, carlos-store-addsite *) lc-input input {
+:where(carlos-app-tasks, carlos-app-tasks *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-security, carlos-settings-security *, carlos-onboarding, carlos-onboarding *, carlos-store-addsite, carlos-store-addsite *) lc-input input {
   display: block;
   width: 100%;
   height: var(--lc-input-height, 2.5rem);
@@ -327,7 +327,7 @@
   line-height: var(--lc-input-line-height, 1.45);
   box-sizing: border-box;
 }
-:where(carlos-app-tasks, carlos-app-tasks *, carlos-app-phone, carlos-app-phone *, carlos-app-messages, carlos-app-messages *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-security, carlos-settings-security *, carlos-onboarding, carlos-onboarding *, carlos-store-addsite, carlos-store-addsite *) lc-input input::placeholder {
+:where(carlos-app-tasks, carlos-app-tasks *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-security, carlos-settings-security *, carlos-onboarding, carlos-onboarding *, carlos-store-addsite, carlos-store-addsite *) lc-input input::placeholder {
   color: var(--lc-input-placeholder-color, var(--text-muted));
   opacity: 1;
 }

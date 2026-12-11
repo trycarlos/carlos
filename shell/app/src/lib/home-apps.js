@@ -21,7 +21,7 @@ import { markOn, markTone } from "./theme.js";
  */
 
 /** The shell's apps a home's first block starts with, in this order; then the installed ones on Start. */
-export const PINNED = Object.freeze(["browser", "files", "photos", "music", "settings", "store", "tasks", "notes"]);
+export const PINNED = Object.freeze(["browser", "files", "photos", "music", "people", "settings", "store", "tasks", "notes"]);
 
 /** The dock: the four a phone opens all day. */
 export const DOCK = Object.freeze(["phone", "browser", "messages", "camera"]);

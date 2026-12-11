@@ -26,12 +26,14 @@ const square = (entry, className, font) => {
   return html`<carlos-app-mark class=${className} style=${text ? "font:" + font : ""} .app=${/** @type {Installed} */ (entry)}></carlos-app-mark>`;
 };
 
-/** @param {string} id */
-const openSource = (id) => {
+/** @param {string} id @param {string} [conversation] */
+const openSource = (id, conversation) => {
   const entry = hubApp(id, appCtl.installed.value);
   if (entry === null) return;
-  if (entry === HUB_MESSAGES) start.launch("messages");
-  else void start.openUrl(/** @type {Installed} */ (entry).entry);
+  if (entry === HUB_MESSAGES) {
+    if (conversation !== undefined && conversation.length > 0) void appCtl.open("messages", "/c/" + encodeURIComponent(conversation));
+    else start.launch("messages");
+  } else void start.openUrl(/** @type {Installed} */ (entry).entry);
 };
 
 class HubTile extends View.props({
@@ -45,7 +47,7 @@ class HubTile extends View.props({
     this.setAttribute("aria-label", t("home.hub.messages"));
     this.addEventListener("click", () => {
       const latest = hub.summary.value.latest;
-      if (latest !== null && hubApp(latest.app, appCtl.installed.value) !== null) openSource(latest.app);
+      if (latest !== null && hubApp(latest.app, appCtl.installed.value) !== null) openSource(latest.app, latest.app === "messages" ? latest.id : undefined);
       else start.launch("messages");
     });
   }

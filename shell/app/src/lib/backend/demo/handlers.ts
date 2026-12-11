@@ -153,6 +153,8 @@ export interface DemoRows {
   tasks: DemoRow[];
   duties: DemoRow[];
   contacts: DemoRow[];
+  persons: DemoRow[];
+  records: DemoRow[];
   calls: DemoRow[];
   conversations: DemoRow[];
   messages: DemoRow[];
@@ -517,6 +519,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
           last: last !== undefined ? last.text.split("\n")[0] ?? "" : "",
           at: last !== undefined ? last.at : 0,
           unread: thread.messages.filter((message) => !message.mine && !message.read).length,
+          provider: "sms",
+          handle: callHandle(thread.number),
+          person: contactFor(thread.number)?.id ?? "",
         };
       })
       .sort((left, right) => right.at - left.at);
@@ -540,6 +545,33 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   };
   const contactName = (number: string): string => contactFor(number)?.name ?? "";
   const callHandle = (number: string): string => "tel:" + number.replace(/[ ()\-]/g, "");
+  // People: each contact as a person and one phone record, as the People service keeps them.
+  const persons: DemoRow[] = contacts.map((contact) => ({
+    id: contact.id,
+    name: contact.name,
+    sortName: contact.name,
+    picture: "",
+    favorite: contact.favorite === true,
+    birthday: "",
+    notes: "",
+    me: false,
+    createdAt: 0,
+    updatedAt: 0,
+  }));
+  const records: DemoRow[] = contacts.map((contact) => ({
+    id: contact.id + "-tel",
+    source: "phone",
+    sourceId: contact.id,
+    person: contact.id,
+    name: contact.name,
+    handles: contact.numbers.map((number) => ({ kind: "tel", value: number.number, label: number.kind })),
+    emails: [],
+    picture: "",
+    birthday: "",
+    notes: "",
+    etag: "",
+    updatedAt: 0,
+  }));
   const callSeeds = env.data.calls;
   let phoneLog: CallLogEntry[] = callSeeds
     .map((seed) => ({
@@ -1161,6 +1193,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       tasks: tasks.map((task) => ({ ...task })),
       duties: duties.map((duty) => ({ ...duty, days: [...duty.days] })),
       contacts: contacts.map((contact) => ({ ...contact, numbers: contact.numbers.map((number) => ({ ...number })) })),
+      persons: persons.map((person) => ({ ...person })),
+      records: records.map((record) => ({ ...record })),
       calls: phoneLog.map((entry) => ({ ...entry })),
       conversations: conversationList().map((entry) => ({ ...entry, id: entry.number })),
       messages: conversationsState.flatMap((thread) => thread.messages.map((message) => ({ ...message }))),

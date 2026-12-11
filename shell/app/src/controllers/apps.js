@@ -12,6 +12,7 @@ import { backend } from "../lib/backend/index.js";
 import { servesApi } from "../lib/components.js";
 import { appList, appOfWindow, windowEntry, windowId } from "../lib/installed.js";
 import { apps as appsSlot } from "../slots.js";
+import preferences from "./preferences.js";
 import system from "./system.js";
 import windows from "./windows.js";
 import installed from "../models/installed.js";
@@ -85,6 +86,7 @@ class Apps extends Controller {
     const record = this.byId(id);
     if (record === null) return windows.launch(id);
     if (!servesApi(record)) return false;
+    if (id === "phone") void preferences.save({ callsSeenAt: Date.now() });
     return windows.launch(windowId(id), windowEntry(record, system.mode.value));
   }
 
@@ -98,6 +100,7 @@ class Apps extends Controller {
   open(id, route) {
     const record = this.byId(id);
     if (record === null || !servesApi(record)) return false;
+    if (id === "phone") void preferences.save({ callsSeenAt: Date.now() });
     const entry = windowEntry(record, system.mode.value);
     if (route !== undefined) entry.route = route;
     return windows.open(windowId(id), entry);

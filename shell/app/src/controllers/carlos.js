@@ -528,15 +528,15 @@ class Carlos extends Controller {
   /** @returns {Promise<Environment>} */
   async _environment() {
     if (this._env !== null) return this._env;
-    const [{ default: device }, { default: messages }, { default: apps }] = await Promise.all([
+    const [{ default: device }, { default: contact }, { default: apps }] = await Promise.all([
       import("./device.js"),
-      import("./messages.js"),
+      import("../models/contact.js"),
       import("./apps.js"),
     ]);
     const { createEnvironment } = await import("../lib/carlos-env.js");
     this._env = createEnvironment({
       act: (action, payload) => act(/** @type {Parameters<typeof act>[0]} */ (action), /** @type {Parameters<typeof act>[1]} */ (payload)),
-      contacts: () => messages.contacts.value.map((row) => ({ name: row.name, numbers: row.numbers })),
+      contacts: () => contact.getAll().then((rows) => rows.map((row) => ({ name: row.name, numbers: row.numbers }))),
       apps: () =>
         apps.list.value
           .map((entry) => ({ id: entry.app ?? entry.installed?.id ?? "", name: entry.name }))

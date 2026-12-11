@@ -115,9 +115,9 @@ describe("the automation hooks", () => {
   it("opens an app and goes home through __shell", async () => {
     const shell = automated().__shell;
     assert.ok(shell);
-    assert.equal(shell.open("messages"), true);
-    await opened().find("carlos-app-messages");
-    assert.equal(windows.front.value, "messages");
+    assert.equal(shell.open("tasks"), true);
+    await opened().find("carlos-app-tasks");
+    assert.equal(windows.front.value, "tasks");
     shell.home();
     await opened().settle();
     await new Promise((resolve) => setTimeout(resolve, 600));
