@@ -6,7 +6,7 @@
  * goes through WirePlumber. Numbers are never written to a log.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import type { CallAudio, CallInfo, CallLogEntry, CallsState } from "../contract.ts";
 import { recordOf } from "../host/check.ts";
@@ -294,6 +294,29 @@ const AUDIO_OFF: [string, string][] = [
 
 const MUTE_CONTROL = "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3";
 
+/**
+ * Whether the sound card has the call's voice stream: a playback PCM named VoiceMMode1, which the
+ * q6voice kernel adds after the card's MultiMedia front ends (pcm3p on the Redmi Note 9 Pro Max).
+ * Found by its name, so its number may change with the card's links.
+ */
+export const hasVoicePcm = (card = "/proc/asound/card0"): boolean => {
+  let names: string[] = [];
+  try {
+    names = readdirSync(card);
+  } catch {
+    return false;
+  }
+  for (const name of names) {
+    if (!/^pcm\d+p$/.test(name)) continue;
+    try {
+      if (/^id: *VoiceMMode1\b/m.test(readFileSync(card + "/" + name + "/info", "utf8"))) return true;
+    } catch {
+      // A stream that went away while being read.
+    }
+  }
+  return false;
+};
+
 /** A number: digits, spaces, +, -, (, ), * and #; at most 32 characters and at least one digit. */
 const NUMBER = /^[0-9+\-()*# ]{1,32}$/;
 
@@ -370,7 +393,7 @@ export class Calls {
     this.contacts = options.contacts ?? { nameFor: () => "" };
     this.lookup = options.lookup ?? null;
     this.ring = options.ring ?? defaultRing;
-    this.voiceDevice = options.voiceDevice ?? (() => existsSync("/proc/asound/card0/pcm6p"));
+    this.voiceDevice = options.voiceDevice ?? (() => hasVoicePcm());
     this.router = options.router ?? new WpctlRoutes(this.run);
     this.emitCall = options.emitCall ?? (() => {});
     this.emitLog = options.emitLog ?? (() => {});

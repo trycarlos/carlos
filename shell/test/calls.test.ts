@@ -3,11 +3,11 @@ import { openServedStore } from "@lightstart/app/serve";
 import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { Calls, RunResult, callsService, stateOf, type CallProvider, type ProviderCall, type Run } from "../src/calls.ts";
+import { Calls, RunResult, callsService, hasVoicePcm, stateOf, type CallProvider, type ProviderCall, type Run } from "../src/calls.ts";
 import { carlosActions, type Keepers } from "../src/actions.ts";
 import callModel from "@carlos/models/call.ts";
 import { Args } from "../host/service.ts";
@@ -551,5 +551,26 @@ describe("calls service", () => {
       const answer = await service.methods[1]?.invoke(new Args(["12ab"]));
       assert.equal((answer as CallInfo).state, "ended");
     });
+  });
+});
+
+describe("the call's voice stream", () => {
+  it("is found by its name among the card's playback streams, whatever its number", () => {
+    const card = mkdtempSync(join(tmpdir(), "os-card-"));
+    try {
+      const stream = (name: string, id: string): void => {
+        mkdirSync(join(card, name));
+        writeFileSync(join(card, name, "info"), "card: 0\ndevice: 0\nstream: PLAYBACK\nid: " + id + " (*)\nname: \n");
+      };
+      for (const [index, id] of ["MultiMedia1", "MultiMedia2", "MultiMedia3"].entries()) stream("pcm" + String(index) + "p", id);
+      assert.equal(hasVoicePcm(card), false);
+      stream("pcm3c", "VoiceMMode1");
+      assert.equal(hasVoicePcm(card), false);
+      stream("pcm3p", "VoiceMMode1");
+      assert.equal(hasVoicePcm(card), true);
+      assert.equal(hasVoicePcm(join(card, "missing")), false);
+    } finally {
+      rmSync(card, { recursive: true, force: true });
+    }
   });
 });
