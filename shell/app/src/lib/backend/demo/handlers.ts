@@ -776,6 +776,10 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       preview: frame !== null ? "data:image/jpeg;base64," + bytesToBase64(frame.jpeg) : "",
     });
   });
+  // A scan needs a camera a tab does not have: start and stop do nothing, no frame ever comes.
+  app.handle("scanStart", () => Promise.resolve(undefined));
+  app.handle("scanFrame", () => Promise.resolve(null));
+  app.handle("scanStop", () => Promise.resolve(undefined));
 
   // Photos: `data/photos/` when it has images, otherwise the gradients.
   const photoSet = env.photos ?? gradientPhotos(now);

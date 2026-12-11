@@ -11,6 +11,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { asyncMethod, defineService, method, type Service } from "../host/service.ts";
+import type { ScanFrame } from "../contract.ts";
 import type { Photos } from "./photos.ts";
 
 /** The multipart boundary between frames, on GStreamer's side and in the HTTP stream. */
@@ -428,13 +429,84 @@ export class Camera {
   }
 }
 
+/** What a scan needs of a camera: the viewfinder and its next frame. */
+export interface ScanCamera {
+  attach(): void;
+  detach(): void;
+  next(after: number, timeoutMs?: number): Promise<Frame | null>;
+}
+
+export interface ScanOptions {
+  /** How long a scan waits for its next frame. */
+  waitMs?: number;
+  /** How long a scan nobody asks a frame of keeps the camera on. */
+  idleMs?: number;
+}
+
+/**
+ * A QR scan's hold on the viewfinder: attaching for it, detaching when it stops or when nobody has
+ * asked it for a frame for `idleMs` (a page that went away must not leave the camera on).
+ */
+export class Scan {
+  camera: ScanCamera;
+  waitMs: number;
+  idleMs: number;
+  attached: boolean;
+  idle: ReturnType<typeof setTimeout> | null;
+
+  constructor(camera: ScanCamera, options: ScanOptions = {}) {
+    this.camera = camera;
+    this.waitMs = options.waitMs ?? 2000;
+    this.idleMs = options.idleMs ?? 10000;
+    this.attached = false;
+    this.idle = null;
+  }
+
+  /** Start the viewfinder for the scan; a second start while it runs does not attach twice. */
+  start(): void {
+    if (this.attached) return;
+    this.attached = true;
+    this.camera.attach();
+    this.watch();
+  }
+
+  /** A frame after `after`, or null when none came; asking keeps the scan watching. */
+  frame(after: number): Promise<ScanFrame | null> {
+    if (!this.attached) return Promise.resolve(null);
+    this.watch();
+    return this.camera.next(after, this.waitMs).then((frame) =>
+      frame !== null ? { seq: frame.seq, jpeg: Buffer.from(frame.jpeg).toString("base64") } : null,
+    );
+  }
+
+  /** Stop the scan's viewfinder; a scan already stopped does nothing. */
+  stop(): void {
+    if (this.idle !== null) {
+      clearTimeout(this.idle);
+      this.idle = null;
+    }
+    if (!this.attached) return;
+    this.attached = false;
+    this.camera.detach();
+  }
+
+  private watch(): void {
+    if (this.idle !== null) clearTimeout(this.idle);
+    this.idle = setTimeout(() => {
+      this.idle = null;
+      this.stop();
+    }, this.idleMs);
+  }
+}
+
 const cameraList = (camera: Camera): { current: string; cameras: { id: string; label: string }[] } => {
   const current = camera.current();
   return { current: current !== null ? current.id : "", cameras: camera.list().map((spec) => ({ id: spec.id, label: spec.label })) };
 };
 
-export const cameraService = (camera: Camera, photos: Photos): Service =>
-  defineService({
+export const cameraService = (camera: Camera, photos: Photos): Service => {
+  const scan = new Scan(camera);
+  return defineService({
     name: "camera",
     methods: [
       method("cameras", [], () => cameraList(camera)),
@@ -446,6 +518,10 @@ export const cameraService = (camera: Camera, photos: Photos): Service =>
           preview: preview !== null ? "data:image/jpeg;base64," + Buffer.from(preview.jpeg).toString("base64") : "",
         }));
       }),
+      method("scanStart", [], () => scan.start()),
+      asyncMethod("scanFrame", ["number"], (args) => scan.frame(args.num(0))),
+      method("scanStop", [], () => scan.stop()),
     ],
     events: [],
   });
+};

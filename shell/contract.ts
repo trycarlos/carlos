@@ -87,6 +87,13 @@ export interface Api {
   cameras(): Cameras;
   /** Use another camera; the viewfinder comes back on it. */
   selectCamera(id: string): Cameras;
+  /** Start the viewfinder for a scan (as a watching page does); a second start does not attach twice. */
+  scanStart(): void;
+  /** The next viewfinder frame after `after`, its JPEG base64, or null when none came within about
+   * two seconds; asking keeps the scan watching, and a scan nobody asks of for ten seconds stops. */
+  scanFrame(after: number): ScanFrame | null;
+  /** Stop the scan's viewfinder. */
+  scanStop(): void;
   /** Type text into what has focus, as a hardware keyboard would (the shell's own keyboard on a
    * phone): a field in the shell's page or in a tab. */
   insertText(text: string): boolean;
@@ -831,6 +838,12 @@ export interface GameRead {
 export interface Cameras {
   current: string;
   cameras: { id: string; label: string }[];
+}
+
+/** A frame a scan reads: its place in the viewfinder's run and its JPEG, base64. */
+export interface ScanFrame {
+  seq: number;
+  jpeg: string;
 }
 
 /** A photo the camera took. */

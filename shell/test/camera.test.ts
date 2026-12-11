@@ -200,7 +200,7 @@ describe("camera", () => {
       assert.equal(service.name, "camera");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["cameras", "selectCamera", "takePhoto"],
+        ["cameras", "selectCamera", "takePhoto", "scanStart", "scanFrame", "scanStop"],
       );
       const list = await service.methods[0]?.invoke(new Args([]));
       assert.deepEqual(list, { current: "", cameras: [] });
