@@ -49,7 +49,7 @@ fi
 # carlOS's own packages (@carlos/*) are the clone's: the Mac's node_modules link them to its own
 # checkout, which is whatever was synced last, so a change to packages/ went into no build that the
 # Mac had not been reset to (0.3.5's second colour reached the phone without its styles).
-for dir in shell shell/app packages/carlos-models packages/carlos-ui; do
+for dir in shell shell/app packages/carlos-models packages/carlos-ui packages/carlos-ai; do
   (cd ~/Projects/carlos/$dir && pnpm install --frozen-lockfile --prefer-offline --silent)
 done
 link_modules() {
@@ -67,7 +67,7 @@ link_modules() {
     ln -s "/tmp/phone-src/packages/carlos-${package##*/}" "$dst/@carlos/${package##*/}"
   done
 }
-for dir in shell shell/app packages/carlos-models packages/carlos-ui; do
+for dir in shell shell/app packages/carlos-models packages/carlos-ui packages/carlos-ai; do
   link_modules "$dir"
 done
 rm -f /tmp/phone-src/shell/light && ln -s ~/Projects/light /tmp/phone-src/shell/light
