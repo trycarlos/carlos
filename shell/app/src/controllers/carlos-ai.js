@@ -41,8 +41,8 @@ const store = (key, value) => {
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
 class CarlosAi extends Controller {
-  /** Whether Carlos answers at all. @type {import("@lightstart/light/signals").Signal<boolean>} */
-  enabled = signal(stored("carlos.enabled") !== "off");
+  /** Whether Carlos answers at all: off until the person turns him on in Settings › AI. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  enabled = signal(stored("carlos.enabled") === "on");
   /** What may run behind the lock. @type {import("@lightstart/light/signals").Signal<BehindLock>} */
   behindLock = signal(/** @type {BehindLock} */ (stored("carlos.behindLock") === "voice" ? "voice" : stored("carlos.behindLock") === "off" ? "off" : "alarms"));
 

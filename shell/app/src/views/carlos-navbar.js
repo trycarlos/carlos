@@ -13,6 +13,7 @@ import { HOLD_MS, held, homeOpensSwitcher, secondTap, swipedUp } from "../lib/na
 import start from "../controllers/start.js";
 import device from "../controllers/device.js";
 import carlos from "../controllers/carlos.js";
+import carlosAi from "../controllers/carlos-ai.js";
 
 const CARLOS_CANCEL = 80;
 
@@ -54,7 +55,7 @@ class NavBar extends NavBarBase {
         this._consumed = true;
         void windows.switcher();
       }, HOLD_MS);
-    else if (target?.dataset.nav === "home")
+    else if (target?.dataset.nav === "home" && carlosAi.enabled.value)
       this._hold = setTimeout(() => {
         this._hold = null;
         this._carlos = true;
