@@ -1,6 +1,6 @@
 # Permissions: one broker for everything an app may do
 
-**Status: built (2026-12-06); to check on the phone.** The first step of [the OS review's order](os-review.md#the-order).
+**Status: built (2026-12-06); to check on the phone.**
 What an app may do on carlOS is decided in one place, by one rule, whichever way the app asks:
 declared up front, approved by the person, visible while used, revocable.
 

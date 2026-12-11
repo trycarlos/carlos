@@ -1,6 +1,0 @@
-:where(.carlos-empty, carlos-empty) {
-  display: block;
-  padding: var(--carlos-empty-padding, 30px 0);
-  color: var(--carlos-empty-color, var(--text-secondary));
-  font: var(--carlos-empty-font, var(--font-body));
-}

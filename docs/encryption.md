@@ -22,7 +22,7 @@ The boot passphrase and the lock's PIN are **two secrets for now**:
 - after the system starts, carlOS's lock asks for the account's **PIN** (the same secret as the
   account's password), which unlocks the session.
 
-Making them one, as [the review](os-review.md#the-system-underneath) wants, would mean the PIN is
+Making them one would mean the PIN is
 the LUKS passphrase. A change of PIN would then also re-key the disk: `cryptsetup luksChangeKey`
 (through a root helper, since it needs root and the old passphrase) replaces the slot, which takes
 about as long as a format's key derivation and leaves the phone unable to boot if it is interrupted
