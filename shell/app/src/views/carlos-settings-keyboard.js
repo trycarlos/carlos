@@ -1,5 +1,5 @@
 /**
- * @file Settings' Keyboard page (docs/components.md, "Choosing and replacing one"): the keyboards
+ * @file Settings' Keyboard page (ARCHITECTURE.md, "Components"): the keyboards
  * there are, carlOS's own first and always there, and the one chosen. A layout keyboard is drawn by
  * carlOS's keyboard in the page, as fast as its own; a frame keyboard brings its own page and takes a
  * little longer a key. One that could not be used says so, and carlOS's own stands in for it.

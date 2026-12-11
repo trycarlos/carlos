@@ -271,7 +271,7 @@ export const updatesFor = (installed, apps) => {
 
 /**
  * Whether this machine has every piece of hardware an app's record `needs`: the Store offers an
- * app only where it can run (docs/desktop.md, Apps on a desktop).
+ * app only where it can run (ARCHITECTURE.md, "The desktop").
  * @param {{ needs?: ReadonlyArray<string> }} app
  * @param {Hardware} have
  * @returns {boolean}

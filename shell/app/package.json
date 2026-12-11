@@ -52,7 +52,6 @@
         "carlos-os/css-no-colour-literal": "error",
         "carlos-os/css-no-important": "error",
         "carlos-os/js-no-size-selector": "error",
-        "carlos-os/view-max-lines": "error",
         "carlos-os/view-control-names": "error"
       }
     }

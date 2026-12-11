@@ -87,8 +87,8 @@ for something carlOS needs, Light is extended (an issue and a pull request there
   takes mixins through `View.createClass("<tag>", { mixins: [...] }, Props)`, and its own
   `connected`, `disconnected` and `updated` then run only with `static $methodHooks = true`. A
   listener added in `connected()` is named and its removal `$own`ed.
-- **A view stays under 250 lines** (`carlos-os/view-max-lines`): a bigger screen is split into
-  part views (`carlos-<id>-<part>`) with props and `$emit`. A part that only groups markup inside its
+- **A screen that reads better split is split** into part views (`carlos-<id>-<part>`) with props
+  and `$emit`. A part that only groups markup inside its
   parent's layout is `display: contents`.
 - **No browser globals in a render**: `env` (`@lightstart/light/env`) has the viewport, the
   breakpoint and the scheme.

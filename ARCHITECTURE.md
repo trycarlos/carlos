@@ -11,7 +11,11 @@ these pieces fit together updates this file in the same commit (`AGENTS.md`).
 - [The system](#the-system)
 - [The backend](#the-backend)
 - [The page](#the-page)
+  - [The desktop](#the-desktop)
+  - [Pull to refresh](#pull-to-refresh)
 - [Apps](#apps)
+  - [Components](#components)
+  - [Games](#games)
 - [Next](#next)
 - [Decisions](#decisions)
 
@@ -186,18 +190,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   ones. Start, All apps, Search, the taskbar, the switcher, the desktop Start and the Browser's new
   tab read it; no list of apps or sites is written in a view.
 - **Windows.** A shell app's window is its id, drawing `carlos-app-<id>`; an installed app's is
-  `app:<id>`, drawing `carlos-app-site`. On a desktop every window belongs to one of four
-  workspaces (`controllers/windows.js`; only the one in front is drawn, the rest keep their frames
-  hidden), and a workspace may keep tiling itself with an arrangement from `lib/arrange.js`
-  (grid, columns, main and stack), applied when the windows or the area change. An installed app's
-  window may also sleep
-  (`controllers/sleep.js`): it stays in the list and the switcher, but its view draws no frame until
-  it is in front again, when the frame starts at the route kept from its top-level loads
-  (`attach/app-route.js`). The backend's `memory` event puts the least recently used to sleep on
-  "low", one at a time, and every one that may sleep on "critical", never the front; Settings ›
-  Developer's "Put apps to sleep at once" does it as each leaves the front. The switcher asks the
-  backend's `memoryApps` for each open app's share (a short memory-infra trace maps Chromium's
-  processes to their sites, and /proc gives their PSS). On a phone every window
+  `app:<id>`, drawing `carlos-app-site`; the desktop's workspaces, tiling and snapping are below.
+  An installed app's window may also sleep (Apps, "Sleep"): it stays in the list and the switcher,
+  but its view draws no frame until it is in front again. The switcher asks the backend's
+  `memoryApps` for each open app's share (a short memory-infra trace maps Chromium's processes to
+  their sites, and /proc gives their PSS). On a phone every window
   is the whole screen and the bars
   follow what the app declares, never what is on the screen (`src/lib/bars.js`): a shell app runs
   edge to edge, its lists ending with the navigation bar's room (`--layout-navbar-clear`) and its
@@ -247,8 +244,8 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   `carlos-component-frame`: a controlled frame on carlOS, an iframe from `/homes/<id>/` in a tab,
   like the lock's), under the status and navigation bars, which stay the shell's; a home that has
   not called `home.shown` within 4 s of the screen being on gives way to the shell's own home, the
-  tiles. The lock and the home are the first two components (`src/lib/components.js`,
-  docs/components.md), sharing that frame and its health check. Which home is the layout's (Mustache's by default);
+  tiles. The lock and the home are the first two components (`src/lib/components.js`, [Components](#components)),
+  sharing that frame and its health check. Which home is the layout's (Mustache's by default);
   its own settings, which the package declares, are in Settings › Look, and so is the tiles' style
   (Solid, Glass, Tinted, Dark glass, Themed: the theme's ink on its ground).
 - **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
@@ -295,6 +292,101 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   Settings › Passwords lists the logins by site, shows or copies a password after the PIN
   (`unlock`), removes one, and lists the never-save origins.
 
+### The desktop
+
+carlOS decides three things apart (`lib/size.js`, `controllers/system.js`): the **mode** (phone or
+desktop), the **input** (touch, keyboard, pointer) and the **size class** (compact, medium,
+expanded). The mode comes from the machine's form (`shell/host/form.ts`: postmarketOS's
+`deviceinfo_chassis`, else the firmware's SMBIOS chassis type, else a touchscreen without a
+keyboard is a phone), pinned by Settings › Display › Mode (Automatic, Phone, Desktop) and tried
+with `?mode=`; with no backend, the window's width decides. A phone is always compact; a desktop is
+its width's class, never compact. The input is the machine's own readings, read again every 30
+seconds. A tablet is a phone laid out larger, not a mode of its own. The on-screen keyboard shows
+in phone mode and in desktop mode when there is touch and no keyboard. The lock and the idle lock
+work in both modes; a desktop signs in on the lock itself, with the PIN's field or an arrow without
+one.
+
+The **tray** holds quick settings and notifications as one flyout, with the network, the volume and
+the battery, and notifications as toasts above it. A desktop's cursor is `capitaine-cursors`, and a
+virtual machine uses a software cursor (`WLR_NO_HARDWARE_CURSORS`).
+
+On a desktop every window belongs to one of four **workspaces** (`WORKSPACES`,
+`controllers/windows.js`), the numbers 1 to 4 at the taskbar's left; Hyprland's, for a person who
+knows them. A window opens on the workspace in front and stays there; clicking a number, its wheel
+or a shortcut switches, and a switch hides the rest (`display: none` on the frame, so an app keeps
+its state) and hides them for `app.paused` and for sleep's order. A window on another workspace is
+hidden, and opening an app whose window is elsewhere switches to it. The taskbar's app buttons show
+the current workspace's running windows; a right-click moves one to another workspace.
+
+A workspace may **keep tiling** itself with an arrangement from `lib/arrange.js`: grid, columns,
+main and stack, or cascade. The taskbar's arrange flyout offers the four, Maximize all, Minimize
+all, Restore all, and per workspace a keep-tiling choice and the gap (none, small, large, kept on
+the device). Keep tiling re-applies the layout when a window opens, closes, minimises, restores or
+moves, and when the area resizes; dragging a tiled window's title bar swaps it with the window it is
+dropped over. Snapping and maximising win until the next re-tile.
+
+**Windows** move, resize from every edge and corner, snap to halves and the top, maximise,
+minimise, restore, come forward on a click, and close. Keys typed into an app go to its frame, so
+the system's shortcuts are sway's: sway consumes them and tells the backend (`carlos-shortcut`
+appends `shortcut NAME` to `carlos-key`, `shell/src/keys.ts`), which tells the page
+(`controllers/shortcuts.js`), which does it even while an app has focus. A shortcut affects the
+desktop only, except Lock, which works everywhere. Alt-Tab opens the switcher's row in
+most-recently-used order; releasing Alt takes the chosen one, Escape leaves it, a click takes the
+one clicked.
+
+| Keys | Does |
+|---|---|
+| Super | Start |
+| Alt+Tab, Alt+Shift+Tab | The switcher, forward and back; releasing Alt opens the one chosen |
+| Super+Left, Super+Right | Snap to a half |
+| Super+Up, Super+Down | Maximise; restore, then minimise |
+| Super+D | Show the desktop |
+| Alt+F4 | Close the window |
+| Super+1 to 4 | Workspaces 1 to 4 |
+| Super+Shift+1 to 4 | Move the window in front to that workspace, without following it |
+| Ctrl+Super+Left, Ctrl+Super+Right | The previous, the next workspace |
+| Super+t | Keep the workspace tiled: off, then on with the last layout |
+| Super+g | Arrange the workspace as a grid |
+| Super+E | Files |
+| Super+A, Super+N | Quick settings; notifications |
+| Super+L | Lock |
+
+`app.json`'s `layouts` says which modes an app is made for. An app made only for the phone opens on
+a desktop in a phone-shaped window that does not resize, as Android and ChromeOS open theirs, and
+the Store says so on its page. `window` gains `minWidth`, `minHeight` and `resizable`; `needs` names
+the hardware without which the Store does not offer it (`camera`, `modem`, `touch`, `keyboard`).
+`system.window` mirrors the window's mode, size class, size and input and `window.setTitle` sets its
+title, both at API level 3; `apps/check --sizes` opens an app at 360, 800 and 1280 px and fails on
+content wider than the window.
+
+### Pull to refresh
+
+Pull to refresh is one gesture and one look for the Browser and every app that wants it. The
+Browser injects a small script at document start (`lib/pull-script.js`, the arithmetic in
+`lib/pull.js`) that arms on a single touch that starts at the top of an unzoomed page, on nothing
+that pans on its own (a canvas, a map, an input, a nested scroller not at its top), in the top
+frame only; while armed it reports the pull's distance through the tab's token and holds the page's
+own scrolling. A page that asks for none (`overscroll-behavior-y: contain` or `none` on its root,
+as Chrome on Android honours) is never pulled, so sites with their own pull to refresh keep theirs.
+The shell draws the indicator over the tab (`carlos-app-browser`) and calls the Browser's
+`reload()`. A pull in the Browser is a normal reload, as Chrome on Android does, not one that skips
+the cache. Chromium's own `--pull-to-refresh` is not used: it runs on the top-level page, which on
+carlOS is the shell, so a pull would reload carlOS.
+
+The content follows the finger with a rubber band up to about 96 px; past 64 px it is ready, with a
+short vibration where the device has a motor. A thin line at the top of the content grows from the
+centre in the text's colour and turns the accent when ready; released ready, the content springs
+back and the line becomes a row of travelling dots while the refresh runs. Reduced motion drops the
+rubber band and the dots for a line at full width and a quiet "Refreshing". The gesture is never the
+only way: the Browser keeps Reload in its menu and an app that pulls has a Refresh command (F5 on a
+desktop). Only touch pulls, and only in phone mode: a desktop has F5 and the command.
+
+Each app uses Light's `withPullToRefresh` and `lc-pull-indicator`, with its own scroller and what
+"refresh" means: Files re-lists the folder, its places and its storage; Photos scans for new photos;
+Music rescans the library; the Store and Games reload the catalogue. An app that should never pull
+(a map, a game, the camera) simply does not use the component. A system gesture over every app
+would need a script in every frame; an `app.refresh` event in the carlOS API stays possible later.
+
 ## Apps
 
 Every app is one record, `App` in `shell/contract.ts` and `app.json` in `apps/` (`apps/README.md`
@@ -311,10 +403,6 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 | `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Photos (`apps/photos/`), Files (`apps/files/`) and Music (`apps/music/`) |
 | `lockscreen` | A lock screen's look, a bundle like a Light app, drawing in the system theme (`lock` in its record: the theme it suggests, its mark, its preview) | built into carlOS (`--system-apps`): Mustache (`apps/lock-mustache`) and Glance (`apps/lock-glance`) |
 | `home` | A home, a bundle like a Light app, drawing in the system theme, with its own settings (`home` in its record: the theme it suggests, options with their choices, such as a layout) | built into carlOS (`--system-apps`): Mustache (`apps/home-mustache`) |
-
-A game is an app whose categories include `Play` or whose record names a `game` block (its
-`players`, `controls`, `offline` and the replays its `/preview` plays); Games reads it, and the
-Store's other places ignore it.
 
 - **The catalogue** is `apps/<id>/app.json`, gathered by `apps/catalogue.py` into
   `apps/catalogue.json`. The backend fetches it from GitHub's `main` and keeps it for an hour;
@@ -336,6 +424,43 @@ Store's other places ignore it.
   (`@carlos/host/stores`), so Start's and onboarding's pictures stay the same rows. Music's player
   stays the shell's (`shell/app/src/controllers/player.js`): the app reaches it through `media.*`,
   and the library's covers and a scan through `music.*`.
+- **System apps and trust.** carlOS's own apps are bundles in `apps/<id>/`, built into the release
+  as the looks are (`--system-apps`) and listed in the catalogue with `system: true`; the release
+  carries the version a fresh machine and a reset get, and one an update that fails its check falls
+  back to. They update on their own from the signed catalogue inside the API range carlOS serves,
+  keeping the previous version for a rollback, and the shared rows' shapes are `@carlos/models`'s,
+  versioned with the backend (an app reads them through the API's version). A **privileged
+  capability** (`terminal`, `files:all`) goes only to a bundle the catalogue marks `system` and
+  whose catalogue entry verifies against carlOS's package key (`shell/src/signature.ts`); a
+  developer's bundle, an install from an address and any third-party app never get one, and asking
+  is refused with a plain reason. Everything else (contacts, photos, location, notifications) goes
+  through the broker as for any app, so a person can install another Photos or Music and give it the
+  same access.
+- **Sleep.** A frame cannot be frozen or discarded; the shell can only keep it or remove it. So an
+  installed app's window may sleep (`controllers/sleep.js`): it stays in the list and the switcher,
+  but its frame is removed until it is in front again, when it starts at the route kept from its
+  top-level loads (`attach/app-route.js`). An app removed and started again shows exactly what it
+  showed: where the person was is the route, the data is the system's rows or its own stores, and
+  what is under way (a draft, a selection, a sheet, the scroll, a search typed) is a controller prop
+  with a `sync` binding to Light's `resume` adapter, which keeps it in the app's own storage under
+  the window's key as it changes. A prop with no `sync` and no `computed` is state lost in sleep.
+  The backend watches the kernel's memory (`/proc/pressure/memory` and `MemAvailable`,
+  `shell/src/memory.ts`) and sends a
+  level; the shell removes the least recently used hidden app, one at a time, until the pressure
+  falls, and every one that may sleep at "critical", never the front. Settings › Developer's "Put
+  apps to sleep at once" does it as each leaves the front. What outlives an app is the system's:
+  music plays on in the shell's player, a call in the call screen, a download in the backend.
+- **The app check.** `apps/check <folder>` checks one app folder and writes nothing: the record
+  against the catalogue's validation, its `api` level against carlOS's floor and served level, each
+  `uses` entry (a privileged one only for a system app), a bundle's `files.json` true to its bytes
+  and its JavaScript under a budget (Light is about 160 KB of it), and, for a Light app, the English
+  and Portuguese locale folders. With `--sleep` it opens the bundle in headless Chromium, leaves it
+  mid-task, starts it again at the same address and compares the screen; with `--sizes` it opens it
+  at 360, 800 and 1280 px and fails on content wider than the window. The catalogue refuses a record
+  it cannot use, an API level outside its floor and served level, and a `uses` it does not know. An
+  app names the lowest API level it needs (`"api"`); carlOS refuses one that needs a newer level
+  than it serves, and an app may call only the methods of the levels it names, so the declaration
+  stays true.
 - **An installed site** opens in its own window, in a controlled frame with a partition of its own
   (`persist:app-<id>`): its own storage and sign-in, apart from the Browser's and every other
   app's. Its adapter is injected as content scripts on its origin.
@@ -404,16 +529,159 @@ Store's other places ignore it.
   `uses` still go through the broker.
 - **The Store** (`carlos-app-store` and its parts, the `store` controller) follows its boards:
   discover, categories, installed, an app's page, the install sheet. Search finds catalogue apps.
-  **Games** (`carlos-app-games` and its parts, the `games` controller) is the same catalogue in its
-  own window: Play lists the installed games as tiles, Discover is a feed of one game a card with
-  the card in view playing its recorded replay in a preview session, and Search finds games only.
-  A game's page in the Store offers Open in Games.
+
+### Components
+
+A **component** is a part of the system carlOS fills with one package at a time, chosen by the
+person: the lock screen, the home and the keyboard, and the parts to come (the notifications,
+quick settings, the call screen, the app switcher, the search). A package fills one component: its
+record's `kind` is the component's name (`lockscreen`, `home`, `keyboard`), and its field of that
+kind carries what the system needs before running it (a lock's and a home's suggested theme, mark
+and preview; a keyboard's contract version, how it is drawn and its preview). It is a bundle like
+a Light app, versioned, listed in the catalogue or shipped with carlOS. `lib/components.js`
+defines the components once: their names, the record kind of their packages, the folder a tab
+serves their bundles from, and the time, with the screen on, their package has to say its first
+frame is drawn. The lock and the home share one frame (`carlos-component-frame`) and one health
+check; the keyboard has its own (`carlos-keyboard-package`).
+
+- **What the system keeps.** A package draws and interprets touch; the system keeps what must stay
+  right whatever package is chosen. For the lock: locking, the PIN and its keypad, what the lock may
+  show (privacy) and when it opens. For the home: which apps exist and their marks, opening them
+  and search. For the keyboard: sending text into the field, the field's focus, showing and hiding,
+  what the field is (a password, a number) and whether text may be learned.
+- **A contract per component**, its namespace in the host API and its version: `<component>.info`
+  (the theme with the looks' typeface, the options, the screen's size class and the room the bars
+  take, mirrored), the values the system owns and mirrors (`lock.lines`, `home.apps`,
+  `keyboard.field`), the occurrences it relays (`lock.wake`, `keyboard.show`), the requests the
+  package makes (`lock.unlock`, `home.open`, `keyboard.type`), each with its arguments checked
+  before anything acts on them, and `<component>.shown` when its first frame is drawn. A package
+  may call only its own component's namespace and `app.info`, and no other kind may call it. A
+  package that needs a newer contract than carlOS serves is refused, named, instead of run
+  half-working.
+- **A fallback** is a small built-in version of the component in the shell, which always works: the
+  lock's fallback (`carlos-lock-fallback`), the shell's own home (the tiles), and carlOS's own
+  keyboard. The system switches to it when the package fails its health check, so a broken install,
+  a crash or a bad update leaves the person with a screen they can get past.
+- **Trust.** A component sees more than an app (a keyboard sees every character typed, passwords
+  included; a lock sees what waits), so it gets less, not more. A component's controlled frame
+  reaches only its package's own origin (`confineToOrigin`, `attach/frame.js`): every other http,
+  https, socket request is refused before it leaves, each host logged once. The PIN never reaches a
+  lock. A keyboard is told when a field is a password: it shows no suggestions, learns nothing and
+  keeps no history of it; saved logins go only to carlOS's own keyboard's strip, never to a
+  package. A component's partition is its own, and uninstalling removes it.
+- **Choosing and replacing.** Settings has a page per component (Look holds the lock and the home,
+  Keyboard the keyboard), with the installed packages, each one's preview and options, and the
+  fallback always listed. The address bar's `?<component>=<id>` tries one without saving. The
+  chosen package is the only one running in its slot; the health check falls back to the shell's
+  own when it fails to draw in time, and a package that needs a contract carlOS does not serve is
+  refused.
+
+#### The keyboard
+
+The keyboard is the first component that is not a look: an input method. The system delivers text
+to a field one way for every field (0.2.0-r6's `typeInto`, `attach/type.js`): the key's events, the
+edit at the caret and the input event, in the field's own frame, not tied to which element has the
+focus. It describes the field from its attributes (`describeField`: its kind from `type` and
+`inputmode`, whether it takes digits, the label of Enter, whether to capitalise and correct, the
+word before the caret and whether it is empty) and mirrors it as `keyboard.field`. The keyboard
+follows the focus (a field in a frame a moment late, so moving between fields does not drop it),
+the back gesture hides it, and the room it takes is given to the app above it. Suggestions come
+from a word list per language and what the person typed, learned only outside passwords and stored
+with the system.
+
+The contract version 1 is `keyboard.info`, `keyboard.field`, `keyboard.show`, `keyboard.hide`,
+`keyboard.type(text)`, `keyboard.key(name)` (`Backspace`, `Enter`, `ArrowLeft`, `ArrowRight`),
+`keyboard.replace(before, text)`, `keyboard.suggest(word)`, `keyboard.height(px)` and
+`keyboard.shown`.
+
+A keyboard package is one of two kinds, named in its record (`keyboard.mode`). A **layout**
+(`"layout"`, the usual) has no code, only data in its bundle: `layout.json` (its name, the letters'
+three rows, the symbols' three rows, the letters a held key offers) and, if it has them, its word
+lists. The backend reads them from the bundle (`keyboardLayout`; 64 KB for the layout, 2 MB a list,
+paths inside the bundle only), the page checks them (`lib/keyboard-layout.js`, a layout that does
+not fit refused whole), and carlOS's keyboard draws it in the shell's page, with every field's kind,
+Enter, number pad, caret, accents and emoji. Português (ABNT2), `apps/keyboard-abnt2`, is the first,
+shipped as a system package. A **frame keyboard** (`"frame"`) is its own page in the keyboard's
+frame for a keyboard that needs code of its own (a gesture, its own prediction), at the frame's cost
+of about 36 ms a key on the phone (measurements.md), kept to its origin and speaking the contract.
+carlOS's own keyboard is the default layout (`DEFAULT_LAYOUT`) with carlOS's engine, in the page;
+it is the fallback for both kinds. Settings › Keyboard chooses among them.
+
+### Games
+
+**Games** (`carlos-app-games` and its parts, the `games` controller) is the Store's catalogue in its
+own window, opened from a **shortcut**: a launcher entry that fills `apps` but opens another app at
+a place of its own (`src/lib/shortcuts.js`), with its name, mark and red. Play lists the installed
+games as tiles, the one played last first; Discover is a feed of one game a card, with the card in
+view playing its recorded replay in a preview session; Search finds games only. A game's page in the
+Store offers Open in Games. Games and the Store are one app with two windows: the code, the
+catalogue, the backend and the install path are the Store's, installed once and removed from
+either.
+
+A game is an app whose categories include `Play` or whose record names a `game` block the Store's
+other places ignore and Games reads: `players` (`1`, `2`, `2-4`, `online`, `daily`), `controls`
+(`touch`, `keyboard`, `controller`), `offline`, `fair` (`winnable` or `no-guess`) and the
+`preview.replays` its `/preview` plays. A game is vetted and tried on the phone; a web game is a
+site or a PWA, and a game made for carlOS is a Light app that also speaks the Games API. No
+gambling, no paid loot boxes; ads and trackers are counted and said on its page.
+
+**The Games API** is at level 3: `games.save(data)` and `games.load()` (a save kept in Files ›
+Games › the game, through a reinstall; `games.load()` answers `{ data, intact }`), `games.progress`
+and `games.progressRead` (what the game's page shows as progress), `tile.set` (the app's live tile
+on Start), `system.vibrate` (a short, medium or long vibration: `tap`, `drop`, `win`), and the events
+`app.paused` and `app.resumed` when the window is covered, sleeps or comes back. The install sheet
+lists each permission in words. The saves and progress files carlOS writes are signed with an
+HMAC-SHA256 keyed by a per-device secret only the backend uses, kept in carlOS's own state folder
+(`game.key`, mode 0600, on a phone `~/.local/share/carlos`), not among the games' files and never
+given to a game (`shell/src/files.ts`). The signature covers the app's id, the file's kind and the
+exact data, and is stored beside it as `{ "v": 1, "data": …, "mac": "…" }`, so a file edited by hand
+in Files is noticed (the load answers `intact: false`). It is a check against crude edits, not a
+lock: it does not catch someone who finds the key in carlOS's state folder (the same user, or root)
+and signs an edited file with it. An edited save is always answered, never refused or deleted: the
+person's files are theirs, and the game decides what an edited save means.
+
+**Previews are replays, not videos.** A preview in the feed or on a game's page is a small JSON
+script the game itself plays, not a recording: `{ "v": 1, "app": "solitaire", "version": "1.0.0",
+"seed": 41712, "settings": { "draw": 3 }, "steps": [{ "at": 1200, "move": … }] }`, where a move is
+the game's own. The game ships its previews in its bundle and plays them at `/preview?replay=` in a
+loop without input; in that mode the host answers `app.info` with `preview: true` and refuses every
+write (`games.save`, `tile.set`, `system.vibrate`, `notify`), so a preview changes nothing, and its
+frame is the only one live in the feed at a time, paused when scrolled away. The record's
+`game.preview.replays` names them; a game without replays shows its art, as a web game does. The
+same replay plays the same on every phone. carlOS never records the screen.
+
+**`@carlos/games`** is the package each game bundles (as apps bundle `@carlos/ui`), not the carlOS
+API: drawing a card, shuffling or dragging a pile happens inside the game's own frame and needs
+nothing from the system, and a look frozen into an API level could never change. It gives the
+seeded random source and the replay engine; saves (debounced, on pause, an edited one not counted);
+statistics, the tile and progress; the clock; the game chrome (`<games-bar>`, `<games-menu>`,
+`<games-stats>`, `<games-win>`, `<games-help>`); input (a pointer drag, a long press, a keyboard
+focus); and sizing the board to the window. `@carlos/games/cards` gives the deck, its faces and
+backs in the page or on a canvas, card themes, piles, fans and dragging a run, and the win cascade;
+`@carlos/games/grid` gives cells, coordinates, sizing, a focus cell and flood fill. A game is then
+its rules and its layout: FreeCell would be a rules module over `cards`, Checkers one over a board.
+
+**Fair deals.** A deal someone is given should be winnable by playing well. The package's `fair`
+helpers answer that: `pickFair({ seeds, random })` deals from a list of seeds already proven fair
+(an array, or the compact `encodeSeeds` string), and `findFair({ make, isFair, budgetMs })` makes
+candidates until one passes the game's own check or the budget runs out, answering
+`{ value, fair, tries }` so the game can deal the last candidate and say plainly that it is
+unchecked. Solitaire ships seeds its deterministic solver has won, per draw mode, and deals from
+them unless the person turns that off; Minesweeper searches for boards its logic solver can open
+from the first click without a guess, and marks the rare board the search could not verify. The
+record says which promise a game makes (`game.fair`), and Games shows it on the game's card.
+
+**The first games** are Solitaire (Klondike) and Minesweeper, both made for carlOS. Solitaire draws
+one or three, taps a card where it goes, drags a run, undoes and auto-finishes; its save survives
+closing, sleep and a reinstall, its tile says the deal in progress or games won, a short vibration
+marks a card placed and a longer one a win, its clock stops while covered, and a won game's replay
+can be copied as a preview link. Minesweeper searches a no-guess board and marks the rare one it
+could not verify. Both take card or grid themes from `@carlos/games`.
 
 ## Next
 
 Planned, in this order; each ends tested, measured where it claims to save something, and checked
-on the phone. The replaceable parts (the lock, the home, the keyboard and those to come) follow one
-model, proposed in [`docs/components.md`](docs/components.md), with its own order of work.
+on the phone.
 
 1. **Lock screens and homes, by finger on the phone**: Mustache's slide, the PIN, the music block
    and the home's blocks checked on the device; the unlock as one movement when the lock and the
@@ -433,6 +701,24 @@ model, proposed in [`docs/components.md`](docs/components.md), with its own orde
    managed policies in the package; downloads checked in an app's own
    partition on the phone.
 5. **Later.** What the NixOS track had that Alpine could grow (`ROADMAP.md`, "Later, on Alpine").
+
+Decided, not built:
+
+- **The rest of the apps out of the page**: Tasks, then Messages and Phone, then the Store, each a
+  bundle reaching the system through the carlOS API; the call screen and the Store's install and
+  grants stay in the shell (Settings and the Browser stay the shell's); a Light lint rule that names
+  a controller prop with no `sync` and no `computed`, which is state lost in sleep.
+- **The rest of the components**: `@carlos/host/<component>` modules, a conformance test and
+  budgets per component, the hosts a package may name in its record, the Store listing components
+  apart from apps, and the components to come (notifications, quick settings, the call screen, the
+  app switcher, search).
+- **The game layer**: full screen with the bar hidden, the game bar, freezing a frame to pause, and
+  the controller checked in a frame; `games.controls` for touch controls; `games.share` to send a
+  replay where a person chooses (Messages, or Files); `games.look` so every card and board game
+  shares the person's theme.
+- **Tablet as a mode**: two apps side by side, the switcher, the taskbar in landscape.
+- **Several monitors**, each with its own windows; a desktop lock screen and setup designed for a
+  wide screen; Settings pages for the physical keyboard's layout and the touchpad.
 
 ## Decisions
 

@@ -1,5 +1,5 @@
 // phone/bench/apps-split.mjs: what an app costs in the shell's page against a frame of its own,
-// for docs/apps-split.md. On the phone (ssh host pmos-wifi), with "--remote-debugging-port=9222"
+// for ARCHITECTURE.md, "Apps". On the phone (ssh host pmos-wifi), with "--remote-debugging-port=9222"
 // in ~/.local/share/carlos/chromium-flags and the session restarted (the crash guard's starts
 // emptied first); the flag removed and the session restarted after. Writes /tmp/appsplit/report.json.
 //

@@ -67,7 +67,7 @@ carlOS opens the app from it. The required fields are `id`, `kind`, `name`, `ent
 
 A `lockscreen` adds `lock` (`theme`, `mark`, `preview`), a `home` adds `home` (`theme`, `options`,
 `preview`), and a `keyboard` adds `keyboard` (`api`, `mode`, `layout`, `preview`). The fields are in
-[apps/README.md](../../apps/README.md) and [docs/components.md](../components.md).
+[apps/README.md](../../apps/README.md) and [ARCHITECTURE.md](../../ARCHITECTURE.md#components).
 
 `python3 apps/catalogue.py` checks the record and refuses one it cannot use, naming the field.
 
@@ -154,4 +154,4 @@ keyboard, one at a time. They are made like a Light app, with three differences:
 Start from a real package: [`apps/lock-glance/`](../../apps/lock-glance/),
 [`apps/home-mustache/`](../../apps/home-mustache/) or
 [`apps/keyboard-abnt2/`](../../apps/keyboard-abnt2/). The model, the contracts and the fallbacks
-are in [docs/components.md](../components.md).
+are in [ARCHITECTURE.md](../../ARCHITECTURE.md#components).

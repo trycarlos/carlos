@@ -1,5 +1,5 @@
 /**
- * @file The keyboard component (docs/components.md, "The keyboard"): the keyboard packages there
+ * @file The keyboard component (ARCHITECTURE.md, "The keyboard"): the keyboard packages there
  * are and the one chosen (the address bar's `keyboard` tries one without saving; "" is carlOS's
  * own). A layout keyboard's layout and word lists are read from its bundle and drawn by carlOS's
  * keyboard in the shell's page; a frame keyboard is its own page in the keyboard's frame, with

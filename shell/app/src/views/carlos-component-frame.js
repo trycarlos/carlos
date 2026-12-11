@@ -1,5 +1,5 @@
 /**
- * @file A component's package in the frame the shell keeps for it (docs/components.md: the lock's,
+ * @file A component's package in the frame the shell keeps for it (ARCHITECTURE.md, "Components": the lock's,
  * the home's, the keyboard's): a controlled frame at the package's own origin on carlOS, which
  * reaches nothing beyond that origin (confineToOrigin), an iframe from the copy of its bundle in the
  * page's own build in a tab, with the host session its requests go through. It runs the health

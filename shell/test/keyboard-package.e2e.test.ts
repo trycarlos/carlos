@@ -1,5 +1,5 @@
 /**
- * @file End to end, and a measurement (docs/components.md, "The cost of a frame"): a key typed into
+ * @file End to end, and a measurement (ARCHITECTURE.md, "The keyboard"): a key typed into
  * the shell's search field by carlOS's own keyboard, in the page, against the same key typed by a
  * keyboard package in the keyboard component's frame, which reaches the field over the host API
  * (the probe fixture: one key, typed when the finger lifts). Touches go in over CDP as a finger's;

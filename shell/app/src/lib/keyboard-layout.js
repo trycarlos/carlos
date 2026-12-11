@@ -1,5 +1,5 @@
 /**
- * @file A keyboard's layout (docs/components.md, "The keyboard"): the letters' three rows, the
+ * @file A keyboard's layout (ARCHITECTURE.md, "The keyboard"): the letters' three rows, the
  * symbols' three rows and the letters a held key offers, which carlOS's keyboard draws in the
  * shell's page. carlOS's own is the default; a keyboard package of mode "layout" brings another as
  * a file in its bundle (`layout.json`), read by the backend and checked here before anything uses

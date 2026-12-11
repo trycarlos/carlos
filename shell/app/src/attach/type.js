@@ -1,5 +1,5 @@
 /**
- * @file How the keyboard's keys reach a field (docs/components.md, "The keyboard"): one way for
+ * @file How the keyboard's keys reach a field (ARCHITECTURE.md, "The keyboard"): one way for
  * every field, the shell's own and a frame's alike. `typeInto` acts on the document it runs in:
  * the key's events (a page that cancels the keydown handles the key itself), then the edit at the
  * caret and the input event, so the text lands whether or not that document has the focus (a tap

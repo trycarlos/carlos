@@ -1,5 +1,5 @@
-// phone/bench/keyboard.mjs HOST: the keyboard's frame measured on the phone (docs/components.md,
-// "The cost of a frame"; shell/test/keyboard-package.e2e.test.ts does the same on the laptop). It
+// phone/bench/keyboard.mjs HOST: the keyboard's frame measured on the phone (ARCHITECTURE.md,
+// "The keyboard"; shell/test/keyboard-package.e2e.test.ts does the same on the laptop). It
 // installs the probe keyboard (shell/test/fixtures/keyboard-probe) among the phone's system
 // packages, opens Chromium's debugging port on the phone's loopback for one session, and from here,
 // through ssh and nc (the phone's sshd forwards nothing), types 40 keys into the search field with

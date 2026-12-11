@@ -25,7 +25,7 @@ one.
 | `keyboard` | A keyboard: a layout the page draws, or its own page in a frame. | The catalogue, or carlOS itself |
 
 `lockscreen`, `home` and `keyboard` are components: they fill one slot of the system, and may call
-only their own part of the carlOS API. [docs/components.md](../components.md) is their model.
+only their own part of the carlOS API. [ARCHITECTURE.md](../../ARCHITECTURE.md#components) has their model.
 
 ## Which to choose
 

@@ -615,7 +615,7 @@ export interface LockLook {
 }
 
 /** A home's look: the system theme it suggests ("" for none; it draws in whichever is chosen), the choices it offers in Settings › Look (its layout, how it marks an app, ...), and a preview picture in its bundle for Settings. */
-/** A keyboard package's record (docs/components.md, "The keyboard"): how it is drawn, the version of the keyboard's contract it speaks, and Settings' picture of it. */
+/** A keyboard package's record (ARCHITECTURE.md, "The keyboard"): how it is drawn, the version of the keyboard's contract it speaks, and Settings' picture of it. */
 export interface KeyboardLook {
   /** The contract's version, 1 and up; carlOS refuses a keyboard that needs one it does not serve. */
   api: number;

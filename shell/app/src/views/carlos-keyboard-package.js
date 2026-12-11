@@ -1,5 +1,5 @@
 /**
- * @file A keyboard package in the keyboard component's frame (docs/components.md, "The keyboard"),
+ * @file A keyboard package in the keyboard component's frame (ARCHITECTURE.md, "The keyboard"),
  * across the keyboard's width at the height it asked for (keyboard.height). Failing its health
  * check, it gives way to carlOS's own keys, the fallback.
  */

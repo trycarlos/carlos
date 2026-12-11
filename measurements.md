@@ -289,7 +289,7 @@ rule in place.
 
 ## A keyboard in a frame of its own, against the page's (2026-12-06)
 
-The decision step 4 of docs/components.md waits on: what a keyboard package in the keyboard
+The decision ARCHITECTURE.md's keyboard records: what a keyboard package in the keyboard
 component's frame costs a key, against carlOS's own keyboard in the shell's page. Measured end to
 end in Chromium on the laptop (Intel i7-1165G7, headless, carlOS's page installed as its isolated
 web app, the phone's width emulated): touches go in over CDP as a finger's, and the time runs from
@@ -325,7 +325,7 @@ nothing:
 | and the frame's key to the field (the host API's hop) | 14 ms | 21 ms |
 
 A frame costs a key about 36 ms more on the phone, the median over the 50 ms the design gave it
-(docs/components.md, "The cost of a frame"). Nearly all of it is the touch reaching the frame's own
+(ARCHITECTURE.md, "The keyboard"). Nearly all of it is the touch reaching the frame's own
 renderer, which on this phone handles it 46 ms after the lift where the page's whole way, the
 text in the field included, takes 24; the host API's hop back is 14 ms. Chromium's memory did not
 move with the frame (678 MiB with the page's keyboard, 665 MiB with the probe's, within a run's
@@ -333,7 +333,7 @@ spread), and every one of the 80 keys arrived.
 
 ## An app in the page against a frame of its own (2026-12-08)
 
-For `docs/apps-split.md`. On the Redmi Note 9 Pro Max (5.6 GB, 8 GB zram; carlOS 3561625 as a
+For `ARCHITECTURE.md`'s apps. On the Redmi Note 9 Pro Max (5.6 GB, 8 GB zram; carlOS 3561625 as a
 development build), over Chromium's debugging port through ssh: `phone/bench/apps-split.mjs`, the
 run in `phone/bench/results/20261208-apps-split.json`. The PSS of each Chromium process read from
 `/proc/<pid>/smaps_rollup`. A framed app is stood in for by the Mustache home's bundle (Light inside,

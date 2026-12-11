@@ -159,7 +159,7 @@ export const frameGo = async (frame, direction) => {
 export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) => runInFrames(frame, typeCode(op)) });
 
 /**
- * A component's frame kept to its own origin (docs/components.md, "Trust"): every request to
+ * A component's frame kept to its own origin (ARCHITECTURE.md, "Components", "Trust"): every request to
  * anywhere else, a page's or its parts', a socket's, is refused before it leaves, so a keyboard that
  * sees every character typed, or a lock that sees what waits, has no way to send them out. Each host
  * refused is logged once. False where the frame has no request interceptor (a tab's iframe).

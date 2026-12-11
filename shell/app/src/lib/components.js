@@ -1,5 +1,5 @@
 /**
- * @file carlOS's components (docs/components.md): the slots the system fills with one package at a
+ * @file carlOS's components (ARCHITECTURE.md, "Components"): the slots the system fills with one package at a
  * time, each defined once here. A component's package is a bundle like a Light app, opened in a
  * frame the shell keeps for it (carlos-component-frame): a controlled frame at the package's own
  * origin on carlOS, an iframe from the copy of its bundle in the page's own build in a tab.
