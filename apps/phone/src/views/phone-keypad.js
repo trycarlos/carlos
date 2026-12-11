@@ -3,7 +3,7 @@ import View from "@lightstart/light";
 import { html, key } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import phone from "../controllers/phone.js";
-import { digitsOf, formatDial, initialOf, avatarColour } from "../lib/phone.js";
+import { digitsOf, formatDial, formatNumber, initialOf, avatarColour } from "../lib/phone.js";
 
 const DIAL_KEYS = [
   ["1", ""],
@@ -63,7 +63,7 @@ class PhoneKeypad extends View {
           <span class="phone-avatar" style=${"background:" + avatarColour(match.person.name)}>${initialOf(match.person.name)}</span>
           <div class="phone-grow">
             <div class="phone-person-name static">${match.person.name}</div>
-            <div class="phone-person-number">${match.kind} · ${match.number}</div>
+            <div class="phone-person-number">${match.kind} · ${formatNumber(match.number)}</div>
           </div>
           <span class="phone-dial"><lc-icon name="phone"></lc-icon></span>
         </div>`))}

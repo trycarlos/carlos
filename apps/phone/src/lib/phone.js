@@ -57,6 +57,35 @@ export const formatDial = (value) => {
 };
 
 /**
+ * A number written the way a person reads it: `+55 21 5550-0164`, a national number as
+ * `21 5550-0164`, and anything else grouped in threes from the right.
+ * @param {string} value
+ * @returns {string}
+ */
+export const formatNumber = (value) => {
+  const raw = String(value ?? "").trim();
+  const digits = raw.replace(/[^0-9]/g, "");
+  if (digits.length === 0) return raw;
+  const plus = raw.startsWith("+");
+  if (plus && digits.startsWith("55")) {
+    const national = digits.slice(2);
+    if (national.length === 10) return "+55 " + national.slice(0, 2) + " " + national.slice(2, 6) + "-" + national.slice(6);
+    if (national.length === 11) return "+55 " + national.slice(0, 2) + " " + national.slice(2, 7) + "-" + national.slice(7);
+  }
+  if (!plus && digits.length === 10) return digits.slice(0, 2) + " " + digits.slice(2, 6) + "-" + digits.slice(6);
+  if (!plus && digits.length === 11) return digits.slice(0, 2) + " " + digits.slice(2, 7) + "-" + digits.slice(7);
+  if (digits.length <= 7) return raw;
+  const groups = [];
+  let rest = digits;
+  while (rest.length > 3) {
+    groups.unshift(rest.slice(-3));
+    rest = rest.slice(0, -3);
+  }
+  groups.unshift(rest);
+  return (plus ? "+" : "") + groups.join(" ");
+};
+
+/**
  * A name as the keypad's letters would type it (T9), for matching while dialing.
  * @param {string} name
  * @returns {string}

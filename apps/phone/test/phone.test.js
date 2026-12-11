@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatDial, groupRecents, matchingPeople, nameDigits, peopleWithNumbers } from "../src/lib/phone.js";
+import { formatDial, formatNumber, groupRecents, matchingPeople, nameDigits, peopleWithNumbers } from "../src/lib/phone.js";
 
 /** @typedef {import("../src/lib/phone.js").CallEntry} CallEntry */
 /** @typedef {import("../src/lib/phone.js").PersonEntry} PersonEntry */
@@ -91,5 +91,13 @@ describe("people and numbers", () => {
   it("writes a national number as 21 5550-0142", () => {
     assert.equal(formatDial("2155500142"), "21 5550-0142");
     assert.equal(formatDial("21"), "21");
+  });
+
+  it("writes a number the way a person reads it", () => {
+    assert.equal(formatNumber("+552155500164"), "+55 21 5550-0164");
+    assert.equal(formatNumber("+5521995550164"), "+55 21 99555-0164");
+    assert.equal(formatNumber("2155500164"), "21 5550-0164");
+    assert.equal(formatNumber("1234567890123"), "1 234 567 890 123");
+    assert.equal(formatNumber("911"), "911");
   });
 });

@@ -3,7 +3,7 @@ import View from "@lightstart/light";
 import { html, key } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import phone from "../controllers/phone.js";
-import { avatarColour, initialOf } from "../lib/phone.js";
+import { avatarColour, formatNumber, initialOf } from "../lib/phone.js";
 
 /** @import { PersonMatch } from "../lib/phone.js" */
 
@@ -22,7 +22,7 @@ class PhonePeople extends View {
           event.stopPropagation();
           void phone.openPerson(match.person);
         }}>${match.person.name}</button>
-        <div class="phone-person-number">${match.kind} · ${match.number}</div>
+        <div class="phone-person-number">${match.kind} · ${formatNumber(match.number)}</div>
       </div>
       <button class="phone-dial" type="button" aria-label=${t("phone.people.call")} @click=${(/** @type {Event} */ event) => {
         event.stopPropagation();

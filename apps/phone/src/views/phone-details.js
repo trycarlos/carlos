@@ -4,7 +4,7 @@ import T from "@lightstart/light/types";
 import { html, nothing, key } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import phone from "../controllers/phone.js";
-import { avatarColour, durationText, initialOf, recentsTime, timeOf } from "../lib/phone.js";
+import { avatarColour, durationText, formatNumber, initialOf, recentsTime, timeOf } from "../lib/phone.js";
 
 /** @import { CallGroup } from "../lib/phone.js" */
 
@@ -37,7 +37,7 @@ class PhoneDetails extends View.props({
           </span>
           <div class="phone-grow">
             <div class="phone-details-name">${group.name}</div>
-            <div class="phone-details-number">${group.number}</div>
+            <div class="phone-details-number">${formatNumber(group.number)}</div>
           </div>
         </div>
         <dl class="phone-details-rows">
