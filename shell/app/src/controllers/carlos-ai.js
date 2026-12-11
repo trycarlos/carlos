@@ -5,14 +5,21 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
-import { pairWithHost } from "@carlos/ai/pairing";
+import { pairWithHost, pairWithLink } from "@carlos/ai/pairing";
+import { parsePairLink } from "@carlos/pair";
 import carlos from "./carlos.js";
 import { phoneKey, savePairing } from "../lib/carlos-keys.js";
-import { isNative } from "../lib/backend/index.js";
+import { backend, isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
+import { startScan } from "../lib/carlos-scan.js";
 
-/** @typedef {"address" | "working" | "code" | "paired" | "error"} PairStep */
+/** @import { ScanCall } from "../lib/carlos-scan.js" */
+/** @import { PairWithLinkOptions, PairedHost } from "@carlos/ai/pairing" */
+
+/** @typedef {"choose" | "working" | "code" | "paired" | "error"} PairStep */
+/** @typedef {"scan" | "paste" | "address"} PairMethod */
 /** @typedef {"off" | "alarms" | "voice"} BehindLock */
+/** @typedef {{ call?: ScanCall, pairWithLink?: (options: PairWithLinkOptions) => Promise<PairedHost> }} Options */
 
 /** @param {string} key @returns {string} */
 const stored = (key) => {
@@ -42,8 +49,18 @@ class CarlosAi extends Controller {
   /** Whether the pairing flow is open. @type {import("@lightstart/light/signals").Signal<boolean>} */
   pairingOpen = signal(false);
   /** Where the pairing flow is. @type {import("@lightstart/light/signals").Signal<PairStep>} */
-  pairStep = signal(/** @type {PairStep} */ ("address"));
+  pairStep = signal(/** @type {PairStep} */ ("choose"));
+  /** Which way the person is pairing. @type {import("@lightstart/light/signals").Signal<PairMethod>} */
+  pairMethod = signal(/** @type {PairMethod} */ ("paste"));
+  /** Whether this backend has a camera to scan with. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  canScan = signal(isNative());
   pairAddress = signal("");
+  /** The link the host printed, for the paste field. @type {import("@lightstart/light/signals").Signal<string>} */
+  pairLink = signal("");
+  /** The latest frame's data URL, for the viewfinder. @type {import("@lightstart/light/signals").Signal<string>} */
+  pairPreview = signal("");
+  /** The host's name from the link, for "Pairing with …". @type {import("@lightstart/light/signals").Signal<string>} */
+  pairHostName = signal("");
   pairCode = signal("");
   pairError = signal("");
   pairBusy = signal(false);
@@ -51,9 +68,29 @@ class CarlosAi extends Controller {
 
   /** @type {AbortController | null} */
   _abort = null;
+  /** @type {AbortController | null} */
+  _scanAbort = null;
+  /** @type {ScanCall | null} */
+  _call = null;
+  /** @type {((options: PairWithLinkOptions) => Promise<PairedHost>) | null} */
+  _pairWithLinkFn = null;
 
   constructor() {
     super("carlos-ai");
+  }
+
+  /**
+   * Replace how the flow scans and pairs by a link, for a test.
+   * @param {Options} [options]
+   * @returns {this}
+   */
+  use({ call, pairWithLink: linkPairing } = {}) {
+    if (call !== undefined) {
+      this._call = call;
+      this.canScan.value = true;
+    }
+    if (linkPairing !== undefined) this._pairWithLinkFn = linkPairing;
+    return this;
   }
 
   /** @param {boolean} on @returns {void} */
@@ -72,11 +109,16 @@ class CarlosAi extends Controller {
   openPairing() {
     this.stopPairing();
     this.pairAddress.value = "";
+    this.pairLink.value = "";
+    this.pairPreview.value = "";
+    this.pairHostName.value = "";
     this.pairCode.value = "";
     this.pairError.value = "";
     this.pairedHostName.value = "";
-    this.pairStep.value = "address";
+    this.pairStep.value = "choose";
+    this.pairMethod.value = isNative() ? "scan" : "paste";
     this.pairingOpen.value = true;
+    if (this.pairMethod.value === "scan") this._startScan();
   }
 
   closePairing() {
@@ -85,15 +127,67 @@ class CarlosAi extends Controller {
   }
 
   stopPairing() {
+    this._closeScan();
     const abort = this._abort;
     this._abort = null;
     abort?.abort();
     this.pairBusy.value = false;
   }
 
+  /** @returns {void} */
+  _closeScan() {
+    const abort = this._scanAbort;
+    this._scanAbort = null;
+    abort?.abort();
+  }
+
+  /** Start reading the camera's frames, if this backend has one. @returns {void} */
+  _startScan() {
+    this._closeScan();
+    this.pairPreview.value = "";
+    if (this._call === null && !isNative()) return;
+    const abort = new AbortController();
+    this._scanAbort = abort;
+    const call = this._call ?? backend().call;
+    void startScan({
+      call,
+      signal: abort.signal,
+      onFrame: (url) => {
+        if (this._scanAbort === abort) this.pairPreview.value = url;
+      },
+      onLink: (link) => {
+        if (this._scanAbort !== abort) return;
+        this._closeScan();
+        void this.pairByLink(link);
+      },
+    })
+      .catch((error) => {
+        if (!abort.signal.aborted && this.pairingOpen.value) {
+          this.pairError.value = messageOf(error);
+          this.pairStep.value = "error";
+        }
+      })
+      .finally(() => {
+        if (this._scanAbort === abort) this._scanAbort = null;
+      });
+  }
+
+  /** Switch between scanning, pasting a link and typing an address. @param {PairMethod} method @returns {void} */
+  setPairMethod(method) {
+    if (method === this.pairMethod.value) return;
+    if (this.pairMethod.value === "scan") this._closeScan();
+    this.pairMethod.value = method;
+    if (method === "scan") this._startScan();
+  }
+
   /** @param {string} value @returns {void} */
   setAddress(value) {
     this.pairAddress.value = value;
+  }
+
+  /** The link the host printed, as the person pasted it. @param {string} value @returns {void} */
+  setLink(value) {
+    this.pairLink.value = value;
   }
 
   /** The address as the host printed it, with a scheme when the person left it out. @param {string} value @returns {string} */
@@ -120,6 +214,7 @@ class CarlosAi extends Controller {
     this.stopPairing();
     const abort = new AbortController();
     this._abort = abort;
+    this.pairHostName.value = "";
     this.pairError.value = "";
     this.pairBusy.value = true;
     this.pairStep.value = "working";
@@ -130,6 +225,46 @@ class CarlosAi extends Controller {
       this.pairCode.value = pairing.code;
       this.pairStep.value = "code";
       const paired = await pairing.waitUntilPaired(abort.signal);
+      await savePairing({
+        url: paired.url,
+        hostKey: paired.hostKey,
+        hostName: paired.hostName,
+        phoneId: paired.phoneId,
+        pairedAt: new Date().toISOString(),
+      });
+      await carlos.refreshPairing();
+      this.pairedHostName.value = paired.hostName;
+      this.pairStep.value = "paired";
+    } catch (error) {
+      if (!abort.signal.aborted) {
+        this.pairError.value = messageOf(error);
+        this.pairStep.value = "error";
+      }
+    } finally {
+      if (this._abort === abort) this._abort = null;
+      if (!abort.signal.aborted) this.pairBusy.value = false;
+    }
+  }
+
+  /** Pair with the link the host printed or a QR code holds. @param {string} link @returns {Promise<void>} */
+  async pairByLink(link) {
+    const text = link.trim();
+    if (text.length === 0 || this.pairBusy.value) return;
+    this._closeScan();
+    this.stopPairing();
+    const abort = new AbortController();
+    this._abort = abort;
+    const parsed = parsePairLink(text);
+    this.pairHostName.value = parsed?.hostName ?? "";
+    this.pairError.value = "";
+    this.pairBusy.value = true;
+    this.pairStep.value = "working";
+    try {
+      const key = await phoneKey();
+      if (abort.signal.aborted) return;
+      const pair = this._pairWithLinkFn ?? pairWithLink;
+      const paired = await pair({ link: text, name: await this._phoneName(), staticKey: key, fetch: isNative() ? relayFetch : (input, init) => fetch(input, init) });
+      if (abort.signal.aborted) return;
       await savePairing({
         url: paired.url,
         hostKey: paired.hostKey,

@@ -73,3 +73,30 @@
   color: var(--text-color);
   font: var(--font-body);
 }
+
+/* The viewfinder: the latest frame, tall enough to frame a code held up to the camera. */
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-ai-scan {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-ai-scan-frame {
+  display: block;
+  width: min(100%, 240px);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: var(--color-field);
+}
+
+/* The words that switch how to pair, under the one in use. */
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *).settings-sheet-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 12px;
+}
+:where(carlos-settings-ai-pair, carlos-settings-ai-pair *) lc-button.settings-sheet-word {
+  --lc-button-md-height: 40px;
+  --lc-button-md-padding-x: 8px;
+}
+

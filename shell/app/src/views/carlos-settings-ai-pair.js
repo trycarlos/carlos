@@ -1,6 +1,7 @@
 /**
- * @file The pairing sheet reached from Settings › AI › Pair a computer: the computer's address, the
- * six-digit code to type on it, and the answer when it is done or refuses.
+ * @file The pairing sheet reached from Settings › AI › Pair a computer: scan the code the host
+ * shows, paste the link it printed, or type its address for the six-digit code. The sheet says
+ * when it is pairing, when it is done, and when the computer refuses.
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
@@ -14,7 +15,47 @@ class SettingsAiPair extends View {
     return code.length === 6 ? code.slice(0, 3) + " " + code.slice(3) : code;
   }
 
-  addressStep() {
+  /** @param {string} label @param {() => void} onClick */
+  word(label, onClick) {
+    return html`<lc-button class="settings-btn settings-sheet-word" variant="ghost" @click=${onClick}>${label}</lc-button>`;
+  }
+
+  scanMethod() {
+    const frame = carlosAi.pairPreview.value;
+    return html`
+      <p class="settings-note settings-ai-scan-title">${t("settings.ai.scanTitle")}</p>
+      <div class="settings-ai-scan">
+        ${frame.length > 0 ? html`<img class="settings-ai-scan-frame" src=${frame} alt=${t("settings.ai.scanTitle")} />` : html`<div class="settings-ai-scan-frame"></div>`}
+      </div>
+      <p class="settings-note">${t("settings.ai.scanHint")}</p>
+      <div slot="actions" class="settings-sheet-actions">${button(t("settings.ai.cancel"), () => carlosAi.closePairing())}</div>
+    `;
+  }
+
+  pasteMethod() {
+    return html`
+      <div class="settings-sheet-field">
+        <label class="settings-sheet-label">${t("settings.ai.linkLabel")}
+          <lc-input type="text" class="settings-sheet-input" autocomplete="off" autocapitalize="off" spellcheck="false"
+            placeholder="carlos-pair:1?a=…" .value=${carlosAi.pairLink.value}
+            @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => carlosAi.setLink(event.detail.value)}
+            @keydown=${(/** @type {KeyboardEvent} */ event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              void carlosAi.pairByLink(carlosAi.pairLink.value);
+            }}></lc-input>
+        </label>
+      </div>
+      <p class="settings-note">${t("settings.ai.linkCaption")}</p>
+      ${carlosAi.pairError.value.length > 0 ? html`<div class="settings-error">${carlosAi.pairError.value}</div>` : nothing}
+      <div slot="actions" class="settings-sheet-actions">
+        ${button(t("settings.ai.cancel"), () => carlosAi.closePairing())}
+        ${button(t("settings.ai.pairAction"), () => void carlosAi.pairByLink(carlosAi.pairLink.value), { primary: true, disabled: carlosAi.pairLink.value.trim().length === 0 })}
+      </div>
+    `;
+  }
+
+  addressMethod() {
     return html`
       <div class="settings-sheet-field">
         <label class="settings-sheet-label">${t("settings.ai.addressLabel")}
@@ -37,9 +78,24 @@ class SettingsAiPair extends View {
     `;
   }
 
-  workingStep() {
+  chooseStep() {
+    const method = carlosAi.pairMethod.value;
     return html`
-      <p class="settings-note">${t("settings.ai.pairing")}</p>
+      ${method === "scan" ? this.scanMethod() : nothing}
+      ${method === "paste" ? this.pasteMethod() : nothing}
+      ${method === "address" ? this.addressMethod() : nothing}
+      <div class="settings-sheet-switches">
+        ${method !== "scan" ? this.word(t("settings.ai.useScan"), () => carlosAi.setPairMethod("scan")) : nothing}
+        ${method !== "paste" ? this.word(t("settings.ai.pasteInstead"), () => carlosAi.setPairMethod("paste")) : nothing}
+        ${method !== "address" ? this.word(t("settings.ai.useAddress"), () => carlosAi.setPairMethod("address")) : nothing}
+      </div>
+    `;
+  }
+
+  workingStep() {
+    const host = carlosAi.pairHostName.value;
+    return html`
+      <p class="settings-note">${host.length > 0 ? t("settings.ai.pairingWith", { name: host }) : t("settings.ai.pairing")}</p>
       <div slot="actions" class="settings-sheet-actions">${button(t("settings.ai.cancel"), () => carlosAi.closePairing())}</div>
     `;
   }
@@ -76,7 +132,7 @@ class SettingsAiPair extends View {
     const step = carlosAi.pairStep.value;
     return html`
       <carlos-sheet class="settings-sheet settings-ai-pair" ?open=${true} ?grip=${true} title=${t("settings.ai.pairTitle")} @close=${() => carlosAi.closePairing()}>
-        ${step === "address" ? this.addressStep() : nothing}
+        ${step === "choose" ? this.chooseStep() : nothing}
         ${step === "working" ? this.workingStep() : nothing}
         ${step === "code" ? this.codeStep() : nothing}
         ${step === "paired" ? this.pairedStep() : nothing}

@@ -38,6 +38,9 @@ importers:
       '@lightstart/markdown':
         specifier: link:../../../light/packages/markdown
         version: link:../../../light/packages/markdown
+      '@lightstart/qr':
+        specifier: link:../../../light/packages/qr
+        version: link:../../../light/packages/qr
       '@lightstart/router':
         specifier: link:../../../light/packages/router
         version: link:../../../light/packages/router

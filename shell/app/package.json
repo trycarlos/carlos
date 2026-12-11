@@ -23,6 +23,7 @@
     "@lightstart/i18n": "link:../../../light/packages/i18n",
     "@lightstart/light": "link:../../../light/packages/light",
     "@lightstart/markdown": "link:../../../light/packages/markdown",
+    "@lightstart/qr": "link:../../../light/packages/qr",
     "@lightstart/router": "link:../../../light/packages/router",
     "@lightstart/rpc": "link:../../../light/packages/rpc",
     "@lightstart/stt": "link:../../../light/packages/stt"
