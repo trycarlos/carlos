@@ -20,15 +20,30 @@ import {
   messageCode,
   newToken,
   pickRows,
+  readCallPlace,
   readCallReport,
+  readCallsForget,
   readChannelFrame,
   readCompose,
   readDial,
   readGameProgress,
   readGameSave,
   readMessageDeliver,
+  readMessagesDraft,
+  readMessagesMarkRead,
+  readMessagesRemove,
+  readMessagesSend,
   readNotify,
+  readPeopleCreate,
+  readPeopleExport,
+  readPeopleFavorite,
+  readPeopleImport,
+  readPeopleLink,
+  readPeopleRemove,
   readPeopleSave,
+  readPeopleSetMe,
+  readPeopleUnlink,
+  readPeopleUpdate,
   readPick,
   readRpcFrame,
   readTile,
@@ -880,6 +895,114 @@ class HostApi extends Controller {
       }
       await act("messages.deliver", { app: session.record.id, message: read.value });
       value = null;
+    } else if (method === "people.create") {
+      const read = readPeopleCreate(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.create", read.value);
+    } else if (method === "people.update") {
+      const read = readPeopleUpdate(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.update", read.value);
+    } else if (method === "people.remove") {
+      const read = readPeopleRemove(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.remove", read.value);
+    } else if (method === "people.favorite") {
+      const read = readPeopleFavorite(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.favorite", read.value);
+    } else if (method === "people.setMe") {
+      const read = readPeopleSetMe(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.setMe", read.value);
+    } else if (method === "people.link") {
+      const read = readPeopleLink(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.link", read.value);
+    } else if (method === "people.unlink") {
+      const read = readPeopleUnlink(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.unlink", read.value);
+    } else if (method === "people.import") {
+      const read = readPeopleImport(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("contacts.import", read.value);
+    } else if (method === "people.export") {
+      const read = readPeopleExport(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.export", read.value);
+    } else if (method === "calls.place") {
+      const read = readCallPlace(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("calls.place", read.value);
+    } else if (method === "calls.forget") {
+      const read = readCallsForget(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("calls.forget", read.value);
+    } else if (method === "messages.send") {
+      const read = readMessagesSend(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const target = read.value.conversation.length > 0 ? read.value.conversation : read.value.handle;
+      const number = target.startsWith("tel:") ? target.slice(4) : target;
+      value = await act("messages.send", { number, text: read.value.text });
+    } else if (method === "messages.markRead") {
+      const read = readMessagesMarkRead(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await act("messages.read", { number: read.value.conversation });
+      value = null;
+    } else if (method === "messages.remove") {
+      const read = readMessagesRemove(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("messages.remove", read.value);
+    } else if (method === "messages.draft") {
+      const read = readMessagesDraft(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("messages.draft", read.value);
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     else if (method === "window.setTitle") {

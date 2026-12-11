@@ -2,6 +2,11 @@
   "API_FLOOR": 1,
   "API_LEVEL": 4,
   "capabilities": {
+    "calls:all": {
+      "kind": "install",
+      "level": 4,
+      "privileged": true
+    },
     "calls:provide": {
       "kind": "install",
       "level": 4,
@@ -27,6 +32,11 @@
       "level": 2,
       "privileged": false
     },
+    "messages:all": {
+      "kind": "install",
+      "level": 4,
+      "privileged": true
+    },
     "messages:provide": {
       "kind": "install",
       "level": 4,
@@ -41,6 +51,11 @@
       "kind": "install",
       "level": 1,
       "privileged": false
+    },
+    "people:all": {
+      "kind": "install",
+      "level": 4,
+      "privileged": true
     },
     "people:read": {
       "kind": "asked",
@@ -216,6 +231,26 @@
     },
     "calls.dial": {
       "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "calls.forget": {
+      "capability": "calls:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "calls.place": {
+      "capability": "calls:all",
       "kinds": [
         "shell",
         "site",
@@ -666,6 +701,46 @@
       ],
       "level": 4
     },
+    "messages.draft": {
+      "capability": "messages:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "messages.markRead": {
+      "capability": "messages:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "messages.remove": {
+      "capability": "messages:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "messages.send": {
+      "capability": "messages:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
     "music.covers": {
       "capability": "music:read",
       "kinds": [
@@ -696,8 +771,68 @@
       ],
       "level": 1
     },
+    "people.create": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.export": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.favorite": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.import": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.link": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
     "people.pick": {
       "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.remove": {
+      "capability": "people:all",
       "kinds": [
         "shell",
         "site",
@@ -718,6 +853,36 @@
     },
     "people.save": {
       "capability": "people:write",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.setMe": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.unlink": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.update": {
+      "capability": "people:all",
       "kinds": [
         "shell",
         "site",
@@ -991,10 +1156,40 @@
       "read": "music:read",
       "write": ""
     },
+    "call": {
+      "level": 4,
+      "read": "calls:all",
+      "write": ""
+    },
+    "conversation": {
+      "level": 4,
+      "read": "messages:all",
+      "write": ""
+    },
+    "link": {
+      "level": 4,
+      "read": "people:all",
+      "write": ""
+    },
+    "message": {
+      "level": 4,
+      "read": "messages:all",
+      "write": ""
+    },
+    "person": {
+      "level": 4,
+      "read": "people:all",
+      "write": ""
+    },
     "photo": {
       "level": 2,
       "read": "photos:read",
       "write": "photos:write"
+    },
+    "record": {
+      "level": 4,
+      "read": "people:all",
+      "write": ""
     },
     "track": {
       "level": 2,

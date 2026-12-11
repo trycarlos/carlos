@@ -40,6 +40,30 @@ export interface CarlosActions {
   };
   /** An app delivers a message, which the broker keeps. */
   "messages.deliver": { payload: { app: string; message: { id: string; handle: string; text: string; at: number } }; result: null };
+  /** A person made in the phone's own source. */
+  "people.create": { payload: PersonInput; result: { id: string } };
+  /** A person's phone card changed, creating it when it had none. */
+  "people.update": { payload: { id: string } & Partial<PersonInput>; result: null };
+  /** A person and its phone record removed. */
+  "people.remove": { payload: { id: string }; result: null };
+  /** A person marked a favourite, or not. */
+  "people.favorite": { payload: { id: string; on: boolean }; result: null };
+  /** The person who owns the phone set, or cleared when the id is null. */
+  "people.setMe": { payload: { id: string | null }; result: null };
+  /** Two persons merged into one. */
+  "people.link": { payload: { a: string; b: string }; result: { id: string } };
+  /** A record made its own person, kept apart from the one it left. */
+  "people.unlink": { payload: { person: string; record: string }; result: null };
+  /** A person as a vCard. */
+  "people.export": { payload: { id: string }; result: { vcard: string } };
+  /** A call placed straight from the dialer, with no confirmation sheet. */
+  "calls.place": { payload: { handle: string }; result: { ok: boolean } };
+  /** One call log entry forgotten, or every entry when no id is named. */
+  "calls.forget": { payload: { id: string }; result: null };
+  /** A conversation forgotten, with its messages. */
+  "messages.remove": { payload: { conversation: string }; result: null };
+  /** The text the person typed in a conversation and did not send yet. */
+  "messages.draft": { payload: { conversation: string; text: string }; result: null };
   /** An app installed (its bundle or phone layout fetched first), with what it may do. */
   "apps.install": { payload: { app: Record<string, unknown>; choice: Record<string, unknown> }; result: null };
   /** What an installed app may do changed. */
@@ -48,6 +72,22 @@ export interface CarlosActions {
   "apps.upgrade": { payload: { id: string }; result: null };
   /** An app uninstalled: its files and its site's stored data with it. */
   "apps.uninstall": { payload: { id: string }; result: null };
+}
+
+/** A telephone number or mail address a person keeps, with what it is. */
+export interface PersonContact {
+  value: string;
+  label: string;
+}
+
+/** A person's card: a name, and optional telephone numbers, mail addresses and details. */
+export interface PersonInput {
+  name: string;
+  tels: PersonContact[];
+  emails: PersonContact[];
+  birthday: string;
+  notes: string;
+  favorite: boolean;
 }
 
 /** A message of a conversation, as `messages.read` answers it. */
@@ -80,6 +120,18 @@ export const ACTION_NAMES: ActionName[] = [
   "people.save",
   "calls.report",
   "messages.deliver",
+  "people.create",
+  "people.update",
+  "people.remove",
+  "people.favorite",
+  "people.setMe",
+  "people.link",
+  "people.unlink",
+  "people.export",
+  "calls.place",
+  "calls.forget",
+  "messages.remove",
+  "messages.draft",
   "apps.install",
   "apps.update",
   "apps.upgrade",

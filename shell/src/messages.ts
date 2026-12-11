@@ -448,6 +448,22 @@ export class Messages {
     if (summary !== null) this.emitConversation(summary);
     return result.state === "sent" ? { ok: true, error: "" } : { ok: false, error };
   }
+
+  /** Forget a conversation: its messages and its row. */
+  async remove(conversation: string): Promise<void> {
+    for (const row of await messageModel.getAll({ where: { number: conversation } })) {
+      await messageModel.remove(String(row["id"]));
+    }
+    if (await conversationModel.get(conversation) !== null) await conversationModel.remove(conversation);
+  }
+
+  /** Keep the text the person typed and did not send yet. */
+  async setDraft(conversation: string, text: string): Promise<void> {
+    const current = await conversationModel.get(conversation);
+    if (current === null) return;
+    await conversationModel.edit(conversation, { draft: text });
+    this.emitConversation(conversationOf({ ...current, draft: text } as unknown as Record<string, unknown>));
+  }
 }
 
 export const messagesService = (messages: Messages): Service =>

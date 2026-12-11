@@ -166,6 +166,7 @@ describe("deciding a request", () => {
         verdict: "refuse",
         reason: "WhatsApp may not use " + id + ": only a system app may",
       });
+      assert.equal(decide(app({ uses: [id], granted: [id] }), id).verdict, "refuse", id);
       assert.equal(decide(app({ uses: [id], system: true, granted: [id] }), id).verdict, "allow");
     }
     for (const id of ["people:read", "people:write", "calls:provide", "messages:provide"]) {

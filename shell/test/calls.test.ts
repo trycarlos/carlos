@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { Calls, RunResult, callsService, stateOf, type CallProvider, type ProviderCall, type Run } from "../src/calls.ts";
+import { carlosActions, type Keepers } from "../src/actions.ts";
+import callModel from "@carlos/models/call.ts";
 import { Args } from "../host/service.ts";
 import type { CallInfo } from "../contract.ts";
 
@@ -506,6 +508,22 @@ describe("calls", () => {
       status = ["Audio", " \u251c\u2500 Sinks:", " \u2502  *   44. Speaker"].join("\n");
       assert.equal(await calls.route("earpiece"), false);
       assert.deepEqual(await calls.routes(), ["speaker"]);
+    });
+  });
+
+  it("answers the calls actions: place without a sheet, and forget one entry or all", async () => {
+    await withDir(async (dir) => {
+      const fake = fakeModem();
+      const calls = new Calls({ dir, run: fake.run, watch: () => {}, ring: () => {}, clock: () => 1000 });
+      const actions = carlosActions({ calls } as unknown as Keepers);
+      assert.deepEqual(await actions["calls.place"]({ handle: "+55 21 5550-0140" }), { ok: true });
+      assert.deepEqual(await actions["calls.place"]({ handle: "12ab" }), { ok: false });
+      await callModel.add({ id: "a@1", number: "+552155500141", at: 100 });
+      await callModel.add({ id: "b@2", number: "+552155500142", at: 200 });
+      await actions["calls.forget"]({ id: "a@1" });
+      assert.deepEqual((await calls.state()).log.map((entry) => entry.id), ["b@2"]);
+      await actions["calls.forget"]({ id: "" });
+      assert.deepEqual((await calls.state()).log, []);
     });
   });
 });

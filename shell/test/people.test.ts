@@ -12,6 +12,7 @@ import personModel from "@carlos/models/person.ts";
 import recordModel from "@carlos/models/record.ts";
 import { People, type RecordInput } from "../src/people.ts";
 import { parseVCards } from "../src/vcard.ts";
+import { carlosActions, type Keepers } from "../src/actions.ts";
 
 interface Store {
   root: string;
@@ -298,6 +299,51 @@ describe("people", () => {
       assert.equal(await people.lookup("+55 21 5550-0199"), null);
       await people.update(person.id, { name: "Ana Lima" });
       assert.equal((await people.lookup("+5521555500110"))?.name, "Ana Lima");
+    });
+  });
+
+  it("answers the people actions: create, update, favourite, Me, link, unlink, export and remove", async () => {
+    await withStore(async ({ home, dir }) => {
+      const people = await openPeople(dir, home);
+      const actions = carlosActions({
+        people,
+        contacts: { import: (path: string) => people.importVcf(path) },
+      } as unknown as Keepers);
+      const made = (await actions["people.create"]({
+        name: "Ana",
+        tels: [{ value: "+55 21 5550-0110", label: "mobile" }],
+        emails: [{ value: "ana@example.com", label: "home" }],
+        birthday: "",
+        notes: "",
+        favorite: false,
+      })) as { id: string };
+      assert.equal((await personModel.get(made.id))?.["name"], "Ana");
+      assert.deepEqual(handlesOf((await recordModel.getAll({ where: { person: made.id } }))[0]), [
+        { kind: "tel", value: "tel:+552155500110", label: "mobile" },
+      ]);
+
+      await actions["people.favorite"]({ id: made.id, on: true });
+      assert.equal((await personModel.get(made.id))?.["favorite"], true);
+      await actions["people.update"]({ id: made.id, name: "Ana Lima" });
+      assert.equal((await personModel.get(made.id))?.["name"], "Ana Lima");
+      await actions["people.setMe"]({ id: made.id });
+      assert.equal((await personModel.get(made.id))?.["me"], true);
+
+      const exported = (await actions["people.export"]({ id: made.id })) as { vcard: string };
+      assert.match(exported.vcard, /FN:Ana Lima/);
+
+      const other = await people.create({ name: "Bea" });
+      const linked = (await actions["people.link"]({ a: made.id, b: other.id })) as { id: string };
+      assert.equal(linked.id, made.id);
+      assert.equal(await personModel.get(other.id), null);
+
+      const record = (await recordModel.getAll({ where: { person: made.id } }))[0];
+      await actions["people.unlink"]({ person: made.id, record: String(record?.["id"]) });
+      const split = await recordModel.getAll({});
+      assert.equal(split.filter((row) => String(row["person"]) !== String(made.id)).length, 1);
+
+      await actions["people.remove"]({ id: made.id });
+      assert.equal(await personModel.get(made.id), null);
     });
   });
 });

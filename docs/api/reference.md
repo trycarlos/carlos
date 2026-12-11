@@ -159,9 +159,18 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
+| `people.create` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ name, tels?, emails?, birthday?, notes?, favorite? }`, a name and up to 8 telephone numbers and mail addresses, each `{ value, label? }`. | `{ id }`: the person made in the phone's own source, with its phone record. |
+| `people.export` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ id }`, the person to write as a vCard. | `{ vcard }`: the person as a vCard 4.0 text. |
+| `people.favorite` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ id, on }`, the person and whether it is a favourite. | `null`: the person is a favourite, or not. |
+| `people.import` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ path }`, a `.vcf` under the home, a path of 1 to 4096 characters with no NUL. | `{ added }`: how many persons the `.vcf` added. |
+| `people.link` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ a, b }`, the two persons to merge, answering the one kept. | `{ id }`: the person kept, with the other's records moved into it. |
 | `people.pick` | 4 | None | One object, `{ fields?, multiple? }`: up to 8 field names (each of `name`, `tels`, `emails`, at most 40 characters; all three when omitted) and whether more than one person may be picked. | `{ people }`: each person the person picked, with only the fields asked for (`name`, `tels`, `emails`); empty when they cancelled. |
+| `people.remove` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ id }`, the person to remove. | `null`: the person and its phone record are removed; other sources' records stay, unlinked. |
 | `people.rows` | 4 | `people:read` — Your people (asked; prompted the first time it is needed) | Takes no arguments. | `{ people }`: each person with `name`, `tels` and `emails`, from the persons and their records. |
 | `people.save` | 4 | `people:write` — Your people (asked; prompted the first time it is needed) | One object: `{ id?, name, tels, emails }`, the name and up to 8 telephone numbers and mail addresses. | `null`: the card is saved into the app's own source, `app:<id>`. |
+| `people.setMe` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ id }`, the person who owns the phone, or `null` to clear it. | `null`: the person who owns the phone is set, and only one. |
+| `people.unlink` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ person, record }`, the person and the record to make its own. | `null`: the record becomes its own person and stays apart from the one it left. |
+| `people.update` | 4 | `people:all` — All your people (install; allowed at install, not prompted) | One object: `{ id, name?, tels?, emails?, birthday?, notes?, favorite? }`, the person to change and the fields to change. | `null`: the person's phone card is changed, made when it had none. |
 
 ## calls.*
 
@@ -170,6 +179,8 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
 | `calls.dial` | 4 | None | One object: `{ handle }`, the number or handle to call, 1 to 300 characters. | `{ placed }`: whether the person confirmed the call and it was placed. |
+| `calls.forget` | 4 | `calls:all` — All your calls (install; allowed at install, not prompted) | One object: `{ id? }`, one call log entry to forget, or every entry when omitted. | `null`: the log entry, or every entry, is forgotten. |
+| `calls.place` | 4 | `calls:all` — All your calls (install; allowed at install, not prompted) | One object: `{ handle }`, the number or handle to call, 1 to 300 characters. | `{ ok }`: whether the call was placed, with no sheet (Phone is the dialer). |
 | `calls.report` | 4 | `calls:provide` — Calls (install; allowed at install, not prompted) | One object: `{ id, handle, direction, state }`, the app's call and its direction (`in` or `out`) and state (`ringing`, `dialing`, `active`, `held` or `ended`). | `null`: the broker draws the app's call as it does the modem's. |
 
 ## messages.*
@@ -180,6 +191,10 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 |---|---|---|---|---|
 | `messages.compose` | 4 | None | One object, `{ to?, text? }`: an optional recipient (at most 300 characters) and optional text (at most 4096 characters). | `{ sent }`: whether the person confirmed and the text went. |
 | `messages.deliver` | 4 | `messages:provide` — Messages (install; allowed at install, not prompted) | One object: `{ id, handle, text, at }`, a message the app received, at a time in milliseconds. | `null`: the message is kept in the app's conversation and shown. |
+| `messages.draft` | 4 | `messages:all` — All your messages (install; allowed at install, not prompted) | One object: `{ conversation, text }`, the conversation and what the person typed but did not send. | `null`: the conversation keeps the text the person typed and did not send. |
+| `messages.markRead` | 4 | `messages:all` — All your messages (install; allowed at install, not prompted) | One object: `{ conversation }`, the conversation to mark read. | `null`: the conversation's received messages are marked read. |
+| `messages.remove` | 4 | `messages:all` — All your messages (install; allowed at install, not prompted) | One object: `{ conversation }`, the conversation and its messages to forget. | `null`: the conversation's messages and its row are forgotten. |
+| `messages.send` | 4 | `messages:all` — All your messages (install; allowed at install, not prompted) | One object: `{ conversation?, handle?, text }`, a conversation or a handle to send to, and the text. | `{ ok, error? }`: whether the text went, and why not when it did not. |
 
 ## files.*
 
@@ -338,7 +353,13 @@ the shell serves only the models the app's capabilities name and filters them th
 | Model | Since | Read capability | Write capability |
 |---|---|---|---|
 | `album` | 2 | `music:read` | `` |
+| `call` | 4 | `calls:all` | `` |
+| `conversation` | 4 | `messages:all` | `` |
+| `link` | 4 | `people:all` | `` |
+| `message` | 4 | `messages:all` | `` |
+| `person` | 4 | `people:all` | `` |
 | `photo` | 2 | `photos:read` | `photos:write` |
+| `record` | 4 | `people:all` | `` |
 | `track` | 2 | `music:read` | `` |
 
 ## Errors

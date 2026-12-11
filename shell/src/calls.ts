@@ -640,6 +640,13 @@ export class Calls {
     await this.work;
   }
 
+  /** Forget one log entry, or every entry when no id is named. */
+  async forget(id: string): Promise<void> {
+    if (id.length > 0) await callModel.remove(id);
+    else for (const row of await callModel.getAll({})) await callModel.remove(String(row["id"]));
+    await this.emitLogNow();
+  }
+
   /** Place a call through the first provider; an invalid number answers a call that never started. */
   async dial(raw: string): Promise<CallInfo> {
     const number = raw.trim();

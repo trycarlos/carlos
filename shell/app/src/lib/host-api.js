@@ -150,6 +150,21 @@ export const CAPABILITIES = Object.freeze({
   "calls.report": "calls:provide",
   "messages.compose": null,
   "messages.deliver": "messages:provide",
+  "people.create": "people:all",
+  "people.update": "people:all",
+  "people.remove": "people:all",
+  "people.favorite": "people:all",
+  "people.setMe": "people:all",
+  "people.link": "people:all",
+  "people.unlink": "people:all",
+  "people.import": "people:all",
+  "people.export": "people:all",
+  "calls.place": "calls:all",
+  "calls.forget": "calls:all",
+  "messages.send": "messages:all",
+  "messages.markRead": "messages:all",
+  "messages.remove": "messages:all",
+  "messages.draft": "messages:all",
 });
 
 /**
@@ -209,6 +224,21 @@ export const METHOD_LEVELS = Object.freeze({
   "calls.report": 4,
   "messages.compose": 4,
   "messages.deliver": 4,
+  "people.create": 4,
+  "people.update": 4,
+  "people.remove": 4,
+  "people.favorite": 4,
+  "people.setMe": 4,
+  "people.link": 4,
+  "people.unlink": 4,
+  "people.import": 4,
+  "people.export": 4,
+  "calls.place": 4,
+  "calls.forget": 4,
+  "messages.send": 4,
+  "messages.markRead": 4,
+  "messages.remove": 4,
+  "messages.draft": 4,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -559,6 +589,261 @@ export const readMessageDeliver = (args) => {
   return { value: { id: record.id, handle: record.handle.trim(), text: record.text, at } };
 };
 
+/**
+ * A list of a person's telephone numbers or mail addresses, checked: at most `MAX_FIELDS` entries,
+ * each `{ value, label? }`.
+ * @param {unknown} value
+ * @param {string} method
+ * @param {string} key
+ * @returns {{ value: Array<{ value: string, label: string }> } | { error: string }}
+ */
+const readContactList = (value, method, key) => {
+  const list = value === undefined ? [] : value;
+  if (!Array.isArray(list) || list.length > MAX_FIELDS)
+    return { error: method + "'s " + key + " take at most " + String(MAX_FIELDS) + " entries" };
+  /** @type {Array<{ value: string, label: string }>} */
+  const out = [];
+  for (const item of list) {
+    if (typeof item !== "object" || item === null || Array.isArray(item))
+      return { error: method + "'s " + key + " each take a value and an optional label" };
+    const record = /** @type {Record<string, unknown>} */ (item);
+    const text = record.value;
+    const label = record.label === undefined ? "" : record.label;
+    if (typeof text !== "string" || text.trim().length === 0 || text.length > MAX_HANDLE)
+      return { error: method + "'s " + key + " each need a value of 1 to " + String(MAX_HANDLE) + " characters" };
+    if (typeof label !== "string" || label.length > MAX_HANDLE)
+      return { error: method + "'s " + key + " labels are text of at most " + String(MAX_HANDLE) + " characters" };
+    out.push({ value: text.trim(), label });
+  }
+  return { value: out };
+};
+
+/**
+ * A person's card an app creates, checked: a name, and optional telephone numbers, mail addresses,
+ * birthday, notes and favourite.
+ * @param {unknown[]} args
+ * @returns {{ value: { name: string, tels: Array<{ value: string, label: string }>, emails: Array<{ value: string, label: string }>, birthday: string, notes: string, favorite: boolean } } | { error: string }}
+ */
+export const readPeopleCreate = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.create takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const name = record.name;
+  if (typeof name !== "string" || name.length > MAX_HANDLE)
+    return { error: "people.create's name is text of at most " + String(MAX_HANDLE) + " characters" };
+  const tels = readContactList(record.tels, "people.create", "tels");
+  if ("error" in tels) return tels;
+  const emails = readContactList(record.emails, "people.create", "emails");
+  if ("error" in emails) return emails;
+  const birthday = record.birthday === undefined ? "" : record.birthday;
+  if (typeof birthday !== "string" || birthday.length > MAX_HANDLE)
+    return { error: "people.create's birthday is text of at most " + String(MAX_HANDLE) + " characters" };
+  const notes = record.notes === undefined ? "" : record.notes;
+  if (typeof notes !== "string" || notes.length > MAX_MESSAGE)
+    return { error: "people.create's notes are text of at most " + String(MAX_MESSAGE) + " characters" };
+  const favorite = record.favorite === undefined ? false : record.favorite;
+  if (typeof favorite !== "boolean") return { error: "people.create's favorite must be a boolean" };
+  return { value: { name: name.trim(), tels: tels.value, emails: emails.value, birthday, notes, favorite } };
+};
+
+/**
+ * A person's card an app updates, checked: its id, and whichever fields it changes.
+ * @param {unknown[]} args
+ * @returns {{ value: { id: string, name?: string, tels?: Array<{ value: string, label: string }>, emails?: Array<{ value: string, label: string }>, birthday?: string, notes?: string, favorite?: boolean } } | { error: string }}
+ */
+export const readPeopleUpdate = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.update takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const id = record.id;
+  if (typeof id !== "string" || id.length === 0 || id.length > MAX_HANDLE)
+    return { error: "people.update needs an id of 1 to " + String(MAX_HANDLE) + " characters" };
+  /** @type {{ id: string, name?: string, tels?: Array<{ value: string, label: string }>, emails?: Array<{ value: string, label: string }>, birthday?: string, notes?: string, favorite?: boolean }} */
+  const value = { id };
+  if (record.name !== undefined) {
+    if (typeof record.name !== "string" || record.name.length > MAX_HANDLE)
+      return { error: "people.update's name is text of at most " + String(MAX_HANDLE) + " characters" };
+    value.name = record.name.trim();
+  }
+  if (record.tels !== undefined) {
+    const tels = readContactList(record.tels, "people.update", "tels");
+    if ("error" in tels) return tels;
+    value.tels = tels.value;
+  }
+  if (record.emails !== undefined) {
+    const emails = readContactList(record.emails, "people.update", "emails");
+    if ("error" in emails) return emails;
+    value.emails = emails.value;
+  }
+  if (record.birthday !== undefined) {
+    if (typeof record.birthday !== "string" || record.birthday.length > MAX_HANDLE)
+      return { error: "people.update's birthday is text of at most " + String(MAX_HANDLE) + " characters" };
+    value.birthday = record.birthday;
+  }
+  if (record.notes !== undefined) {
+    if (typeof record.notes !== "string" || record.notes.length > MAX_MESSAGE)
+      return { error: "people.update's notes are text of at most " + String(MAX_MESSAGE) + " characters" };
+    value.notes = record.notes;
+  }
+  if (record.favorite !== undefined) {
+    if (typeof record.favorite !== "boolean") return { error: "people.update's favorite must be a boolean" };
+    value.favorite = record.favorite;
+  }
+  return { value };
+};
+
+/** @param {unknown} value @param {string} method @param {string} key @param {boolean} [allowEmpty] @returns {{ value: string } | { error: string }} */
+const readIdField = (value, method, key, allowEmpty = false) => {
+  if (typeof value !== "string" || (!allowEmpty && value.length === 0) || value.length > MAX_HANDLE)
+    return { error: method + " needs " + key + " of " + (allowEmpty ? "0 to " : "1 to ") + String(MAX_HANDLE) + " characters" };
+  return { value };
+};
+
+/** @param {unknown[]} args @param {string} method @param {string} key @returns {{ value: string } | { error: string }} */
+const readOneId = (args, method, key) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: method + " takes one object" };
+  return readIdField(/** @type {Record<string, unknown>} */ (args[0])[key], method, key);
+};
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readPeopleRemove = (args) => {
+  const read = readOneId(args, "people.remove", "id");
+  return "error" in read ? read : { value: { id: read.value } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { id: string, on: boolean } } | { error: string }} */
+export const readPeopleFavorite = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.favorite takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const id = readIdField(record.id, "people.favorite", "id");
+  if ("error" in id) return id;
+  if (typeof record.on !== "boolean") return { error: "people.favorite's on must be a boolean" };
+  return { value: { id: id.value, on: record.on } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { id: string | null } } | { error: string }} */
+export const readPeopleSetMe = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.setMe takes one object" };
+  const id = /** @type {Record<string, unknown>} */ (args[0]).id;
+  if (id === null || id === undefined) return { value: { id: null } };
+  const read = readIdField(id, "people.setMe", "id");
+  return "error" in read ? read : { value: { id: read.value } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { a: string, b: string } } | { error: string }} */
+export const readPeopleLink = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.link takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const a = readIdField(record.a, "people.link", "a");
+  if ("error" in a) return a;
+  const b = readIdField(record.b, "people.link", "b");
+  if ("error" in b) return b;
+  return { value: { a: a.value, b: b.value } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { person: string, record: string } } | { error: string }} */
+export const readPeopleUnlink = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.unlink takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const person = readIdField(record.person, "people.unlink", "person", true);
+  if ("error" in person) return person;
+  const target = readIdField(record.record, "people.unlink", "record");
+  if ("error" in target) return target;
+  return { value: { person: person.value, record: target.value } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { path: string } } | { error: string }} */
+export const readPeopleImport = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.import takes one object" };
+  const path = /** @type {Record<string, unknown>} */ (args[0]).path;
+  if (!isFilePath(path)) return { error: "people.import needs a path of 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL" };
+  return { value: { path: /** @type {string} */ (path) } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readPeopleExport = (args) => {
+  const read = readOneId(args, "people.export", "id");
+  return "error" in read ? read : { value: { id: read.value } };
+};
+
+/** @param {unknown[]} args @param {string} method @returns {{ value: { handle: string } } | { error: string }} */
+const readHandle = (args, method) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: method + " takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const handle = record.handle;
+  if (typeof handle !== "string" || handle.trim().length === 0 || handle.length > MAX_HANDLE)
+    return { error: method + " needs a handle of 1 to " + String(MAX_HANDLE) + " characters" };
+  return { value: { handle: handle.trim() } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { handle: string } } | { error: string }} */
+export const readCallPlace = (args) => readHandle(args, "calls.place");
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readCallsForget = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "calls.forget takes one object" };
+  const id = /** @type {Record<string, unknown>} */ (args[0]).id;
+  if (id === undefined || id === null) return { value: { id: "" } };
+  const read = readIdField(id, "calls.forget", "id");
+  return "error" in read ? read : { value: { id: read.value } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { conversation: string, handle: string, text: string } } | { error: string }} */
+export const readMessagesSend = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "messages.send takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const conversation = record.conversation === undefined ? "" : record.conversation;
+  const handle = record.handle === undefined ? "" : record.handle;
+  const text = record.text;
+  if (typeof conversation !== "string" || conversation.length > MAX_HANDLE)
+    return { error: "messages.send's conversation is text of at most " + String(MAX_HANDLE) + " characters" };
+  if (typeof handle !== "string" || handle.length > MAX_HANDLE)
+    return { error: "messages.send's handle is text of at most " + String(MAX_HANDLE) + " characters" };
+  if (conversation.length === 0 && handle.length === 0) return { error: "messages.send needs a conversation or a handle" };
+  if (typeof text !== "string" || text.length > MAX_MESSAGE)
+    return { error: "messages.send's text is text of at most " + String(MAX_MESSAGE) + " characters" };
+  return { value: { conversation, handle, text } };
+};
+
+/** @param {unknown[]} args @param {string} method @returns {{ value: { conversation: string } } | { error: string }} */
+const readConversation = (args, method) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: method + " takes one object" };
+  const conversation = /** @type {Record<string, unknown>} */ (args[0]).conversation;
+  if (typeof conversation !== "string" || conversation.length === 0 || conversation.length > MAX_HANDLE)
+    return { error: method + " needs a conversation of 1 to " + String(MAX_HANDLE) + " characters" };
+  return { value: { conversation } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { conversation: string } } | { error: string }} */
+export const readMessagesMarkRead = (args) => readConversation(args, "messages.markRead");
+
+/** @param {unknown[]} args @returns {{ value: { conversation: string } } | { error: string }} */
+export const readMessagesRemove = (args) => readConversation(args, "messages.remove");
+
+/** @param {unknown[]} args @returns {{ value: { conversation: string, text: string } } | { error: string }} */
+export const readMessagesDraft = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "messages.draft takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const conversation = record.conversation;
+  if (typeof conversation !== "string" || conversation.length === 0 || conversation.length > MAX_HANDLE)
+    return { error: "messages.draft needs a conversation of 1 to " + String(MAX_HANDLE) + " characters" };
+  const text = record.text;
+  if (typeof text !== "string" || text.length > MAX_MESSAGE)
+    return { error: "messages.draft's text is text of at most " + String(MAX_MESSAGE) + " characters" };
+  return { value: { conversation, text } };
+};
+
 /** The effects `system.vibrate` plays. */
 export const VIBRATE_EFFECTS = Object.freeze(["tap", "drop", "win"]);
 
@@ -660,6 +945,66 @@ export const argumentError = (method, args) => {
   }
   if (method === "messages.deliver") {
     const read = readMessageDeliver(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.create") {
+    const read = readPeopleCreate(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.update") {
+    const read = readPeopleUpdate(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.remove") {
+    const read = readPeopleRemove(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.favorite") {
+    const read = readPeopleFavorite(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.setMe") {
+    const read = readPeopleSetMe(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.link") {
+    const read = readPeopleLink(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.unlink") {
+    const read = readPeopleUnlink(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.import") {
+    const read = readPeopleImport(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.export") {
+    const read = readPeopleExport(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "calls.place") {
+    const read = readCallPlace(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "calls.forget") {
+    const read = readCallsForget(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "messages.send") {
+    const read = readMessagesSend(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "messages.markRead") {
+    const read = readMessagesMarkRead(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "messages.remove") {
+    const read = readMessagesRemove(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "messages.draft") {
+    const read = readMessagesDraft(args);
     return "error" in read ? read.error : null;
   }
   if (method === "notify") {

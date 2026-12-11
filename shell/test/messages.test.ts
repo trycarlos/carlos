@@ -8,6 +8,7 @@ import { openServedStore } from "@lightstart/app/serve";
 import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { Messages, RunResult, messagesService, type Incoming, type MessageProvider, type Run } from "../src/messages.ts";
+import { carlosActions, type Keepers } from "../src/actions.ts";
 import { Args } from "../host/service.ts";
 
 const result = (stdout: string, code = 0, stderr = ""): RunResult => new RunResult(code, stdout, stderr, false);
@@ -393,6 +394,35 @@ describe("messages", () => {
       assert.equal(list[0]?.number, "+15551230001");
       assert.equal(list[0]?.provider, "sms");
       messages.stop();
+    });
+  });
+
+  it("answers the messages actions: send, draft, mark read and remove", async () => {
+    await withStore(async (dir) => {
+      const run: Run = async (_command, args) => {
+        if (args[0] === "-L") return result(listed(MODEM));
+        if (args[0] === "-m" && args.includes("--messaging-list-sms")) return result(messaging([]));
+        if (args[0] === "-m" && args.some((arg) => arg.startsWith("--messaging-create-sms="))) {
+          return result("Successfully created new SMS: /org/freedesktop/ModemManager1/SMS/9");
+        }
+        if (args[0] === "-s" && args[2] === "--send") return result("");
+        return result("", 1, "unexpected arguments");
+      };
+      const messages = new Messages({ dir, run, clock });
+      const actions = carlosActions({ messages } as unknown as Keepers);
+      assert.deepEqual(await actions["messages.send"]({ number: "+15551230001", text: "Hello" }), { ok: true, error: "" });
+      assert.deepEqual((await messages.conversations()).map((entry) => entry.last), ["Hello"]);
+
+      assert.equal(await actions["messages.draft"]({ conversation: "+15551230001", text: "Not yet" }), null);
+      assert.equal((await messages.conversations())[0]?.draft, "Not yet");
+
+      const thread = (await actions["messages.read"]({ number: "+15551230001" })) as unknown[];
+      assert.equal(thread.length, 1);
+      assert.equal((await messages.conversations())[0]?.unread, 0);
+
+      assert.equal(await actions["messages.remove"]({ conversation: "+15551230001" }), null);
+      assert.deepEqual(await messages.conversations(), []);
+      assert.deepEqual(await messages.conversation("+15551230001"), []);
     });
   });
 });

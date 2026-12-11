@@ -23,6 +23,8 @@ import {
   MAX_WINDOW_TITLE,
   MAX_GAME_SAVE,
   MAX_TILE_TEXT,
+  MAX_HANDLE,
+  MAX_MESSAGE,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -185,6 +187,21 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("music.covers"), true);
     assert.equal(isMethod("music.scan"), true);
     assert.equal(isMethod("stores.request"), true);
+    assert.equal(isMethod("people.create"), true);
+    assert.equal(isMethod("people.update"), true);
+    assert.equal(isMethod("people.remove"), true);
+    assert.equal(isMethod("people.favorite"), true);
+    assert.equal(isMethod("people.setMe"), true);
+    assert.equal(isMethod("people.link"), true);
+    assert.equal(isMethod("people.unlink"), true);
+    assert.equal(isMethod("people.import"), true);
+    assert.equal(isMethod("people.export"), true);
+    assert.equal(isMethod("calls.place"), true);
+    assert.equal(isMethod("calls.forget"), true);
+    assert.equal(isMethod("messages.send"), true);
+    assert.equal(isMethod("messages.markRead"), true);
+    assert.equal(isMethod("messages.remove"), true);
+    assert.equal(isMethod("messages.draft"), true);
     assert.equal(isMethod("files.read"), false);
     assert.equal(capabilityOf("app.info"), null);
     assert.equal(capabilityOf("system:battery"), null);
@@ -215,6 +232,11 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("calls.report"), "calls:provide");
     assert.equal(capabilityOf("messages.compose"), null);
     assert.equal(capabilityOf("messages.deliver"), "messages:provide");
+    for (const method of ["people.create", "people.update", "people.remove", "people.favorite", "people.setMe", "people.link", "people.unlink", "people.import", "people.export"])
+      assert.equal(capabilityOf(method), "people:all", method);
+    for (const method of ["calls.place", "calls.forget"]) assert.equal(capabilityOf(method), "calls:all", method);
+    for (const method of ["messages.send", "messages.markRead", "messages.remove", "messages.draft"])
+      assert.equal(capabilityOf(method), "messages:all", method);
   });
 
   it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {
@@ -252,7 +274,30 @@ describe("the host API's methods and capabilities", () => {
       "music.scan",
     ]);
     const level3 = new Set(["window.setTitle", "files.move", "files.copy", "games.save", "games.load", "games.progress", "games.progressRead", "tile.set", "system.vibrate"]);
-    const level4 = new Set(["people.pick", "people.rows", "people.save", "calls.dial", "calls.report", "messages.compose", "messages.deliver"]);
+    const level4 = new Set([
+      "people.pick",
+      "people.rows",
+      "people.save",
+      "people.create",
+      "people.update",
+      "people.remove",
+      "people.favorite",
+      "people.setMe",
+      "people.link",
+      "people.unlink",
+      "people.import",
+      "people.export",
+      "calls.dial",
+      "calls.place",
+      "calls.forget",
+      "calls.report",
+      "messages.compose",
+      "messages.deliver",
+      "messages.send",
+      "messages.markRead",
+      "messages.remove",
+      "messages.draft",
+    ]);
     assert.equal(API_LEVEL, 4);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
@@ -611,6 +656,45 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("messages.deliver", [{ id: "m1", handle: "ana", text: "Hi", at: 1 }]), null);
     assert.equal(argumentError("messages.deliver", [{ id: "m1", handle: "ana", text: "Hi" }]), null);
     assert.equal(argumentError("messages.deliver", [{ handle: "ana", text: "Hi" }]), "messages.deliver needs an id");
+
+    assert.equal(argumentError("people.create", [{ name: "Ana", tels: [{ value: "+5511", label: "mobile" }] }]), null);
+    assert.equal(argumentError("people.create", [{ name: "Ana" }]), null);
+    assert.equal(argumentError("people.create", []), "people.create takes one object");
+    assert.equal(argumentError("people.create", [{ name: 7 }]), "people.create's name is text of at most " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("people.create", [{ name: "Ana", tels: [{ value: 7 }] }]), "people.create's tels each need a value of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("people.create", [{ name: "Ana", emails: [{ value: "a@example.com", label: 7 }] }]), "people.create's emails labels are text of at most " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("people.create", [{ name: "Ana", favorite: "yes" }]), "people.create's favorite must be a boolean");
+    assert.equal(argumentError("people.update", [{ id: "p1", name: "Ana" }]), null);
+    assert.equal(argumentError("people.update", [{ name: "Ana" }]), "people.update needs an id of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("people.update", [{ id: "p1", tels: [{ value: "+5511", label: "home" }], favorite: true }]), null);
+    assert.equal(argumentError("people.remove", [{ id: "p1" }]), null);
+    assert.equal(argumentError("people.remove", [{}]), "people.remove needs id of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("people.favorite", [{ id: "p1", on: true }]), null);
+    assert.equal(argumentError("people.favorite", [{ id: "p1", on: "yes" }]), "people.favorite's on must be a boolean");
+    assert.equal(argumentError("people.setMe", [{ id: "p1" }]), null);
+    assert.equal(argumentError("people.setMe", [{ id: null }]), null);
+    assert.equal(argumentError("people.setMe", [{}]), null);
+    assert.equal(argumentError("people.link", [{ a: "p1", b: "p2" }]), null);
+    assert.equal(argumentError("people.link", [{ a: "p1" }]), "people.link needs b of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("people.unlink", [{ person: "p1", record: "r1" }]), null);
+    assert.equal(argumentError("people.unlink", [{ person: "", record: "r1" }]), null);
+    assert.equal(argumentError("people.import", [{ path: "Downloads/contacts.vcf" }]), null);
+    assert.equal(argumentError("people.import", [{ path: "/contacts.vcf" }]), "people.import needs a path of 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL");
+    assert.equal(argumentError("people.export", [{ id: "p1" }]), null);
+    assert.equal(argumentError("calls.place", [{ handle: "+5511" }]), null);
+    assert.equal(argumentError("calls.place", [{ handle: "" }]), "calls.place needs a handle of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("calls.forget", [{ id: "c1" }]), null);
+    assert.equal(argumentError("calls.forget", [{}]), null);
+    assert.equal(argumentError("messages.send", [{ conversation: "+5511", text: "Hi" }]), null);
+    assert.equal(argumentError("messages.send", [{ handle: "+5511", text: "Hi" }]), null);
+    assert.equal(argumentError("messages.send", [{ text: "Hi" }]), "messages.send needs a conversation or a handle");
+    assert.equal(argumentError("messages.send", [{ conversation: "+5511" }]), "messages.send's text is text of at most " + String(MAX_MESSAGE) + " characters");
+    assert.equal(argumentError("messages.markRead", [{ conversation: "+5511" }]), null);
+    assert.equal(argumentError("messages.markRead", [{}]), "messages.markRead needs a conversation of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("messages.remove", [{ conversation: "+5511" }]), null);
+    assert.equal(argumentError("messages.remove", []), "messages.remove takes one object");
+    assert.equal(argumentError("messages.draft", [{ conversation: "+5511", text: "Hi" }]), null);
+    assert.equal(argumentError("messages.draft", [{ conversation: "+5511", text: 7 }]), "messages.draft's text is text of at most " + String(MAX_MESSAGE) + " characters");
 
     const picked = [
       { name: "Ana", tels: ["+5511"], emails: ["ana@example.com"] },

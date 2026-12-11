@@ -130,6 +130,20 @@ export interface PersonRow {
   emails?: string[];
 }
 
+export interface PersonContact {
+  value: string;
+  label?: string;
+}
+
+export interface PersonCard {
+  name?: string;
+  tels?: PersonContact[];
+  emails?: PersonContact[];
+  birthday?: string;
+  notes?: string;
+  favorite?: boolean;
+}
+
 export interface PeoplePick {
   fields?: Array<"name" | "tels" | "emails">;
   multiple?: boolean;
@@ -231,10 +245,25 @@ export interface CarlosRequest {
   "people.pick": { args: [input?: PeoplePick]; answer: { people: PersonRow[] } };
   "people.rows": { args: []; answer: { people: PersonRow[] } };
   "people.save": { args: [record: { id?: string; name: string; tels: string[]; emails: string[] }]; answer: null };
+  "people.create": { args: [input: PersonCard & { name: string }]; answer: { id: string } };
+  "people.update": { args: [input: PersonCard & { id: string }]; answer: null };
+  "people.remove": { args: [{ id: string }]; answer: null };
+  "people.favorite": { args: [{ id: string; on: boolean }]; answer: null };
+  "people.setMe": { args: [{ id: string | null }]; answer: null };
+  "people.link": { args: [{ a: string; b: string }]; answer: { id: string } };
+  "people.unlink": { args: [{ person: string; record: string }]; answer: null };
+  "people.import": { args: [{ path: string }]; answer: { added: number } };
+  "people.export": { args: [{ id: string }]; answer: { vcard: string } };
   "calls.dial": { args: [{ handle: string }]; answer: { placed: boolean } };
+  "calls.place": { args: [{ handle: string }]; answer: { ok: boolean } };
+  "calls.forget": { args: [{ id?: string }]; answer: null };
   "calls.report": { args: [call: CallReport]; answer: null };
   "messages.compose": { args: [{ to?: string; text?: string }]; answer: { sent: boolean } };
   "messages.deliver": { args: [message: MessageDeliver]; answer: null };
+  "messages.send": { args: [{ conversation?: string; handle?: string; text: string }]; answer: { ok: boolean; error?: string } };
+  "messages.markRead": { args: [{ conversation: string }]; answer: null };
+  "messages.remove": { args: [{ conversation: string }]; answer: null };
+  "messages.draft": { args: [{ conversation: string; text: string }]; answer: null };
 }
 
 export type CarlosMethod = keyof CarlosRequest;

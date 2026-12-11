@@ -14,6 +14,12 @@ export const MODEL_CAPS = Object.freeze({
   photo: Object.freeze({ read: "photos:read", write: "photos:write" }),
   album: Object.freeze({ read: "music:read", write: "" }),
   track: Object.freeze({ read: "music:read", write: "" }),
+  person: Object.freeze({ read: "people:all", write: "" }),
+  record: Object.freeze({ read: "people:all", write: "" }),
+  link: Object.freeze({ read: "people:all", write: "" }),
+  call: Object.freeze({ read: "calls:all", write: "" }),
+  conversation: Object.freeze({ read: "messages:all", write: "" }),
+  message: Object.freeze({ read: "messages:all", write: "" }),
 });
 
 const READ_ACTIONS = new Set(["MODEL:GET", "MODEL:QUERY", "MODEL:COUNT", "MODEL:EXISTS", "MODEL:FACETS"]);

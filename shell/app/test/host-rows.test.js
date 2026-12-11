@@ -13,12 +13,21 @@ describe("the rows an app in a frame may see", () => {
     assert.deepEqual(capsOf("photo"), { read: "photos:read", write: "photos:write" });
     assert.deepEqual(capsOf("album"), { read: "music:read", write: "" });
     assert.deepEqual(capsOf("track"), { read: "music:read", write: "" });
+    assert.deepEqual(capsOf("person"), { read: "people:all", write: "" });
+    assert.deepEqual(capsOf("record"), { read: "people:all", write: "" });
+    assert.deepEqual(capsOf("link"), { read: "people:all", write: "" });
+    assert.deepEqual(capsOf("call"), { read: "calls:all", write: "" });
+    assert.deepEqual(capsOf("conversation"), { read: "messages:all", write: "" });
+    assert.deepEqual(capsOf("message"), { read: "messages:all", write: "" });
     assert.equal(capsOf("contact"), null);
     assert.equal(usesModels(["photos:read"]), true);
     assert.equal(usesModels(["photos:write"]), true);
     assert.equal(usesModels(["music:read"]), true);
+    assert.equal(usesModels(["people:all"]), true);
+    assert.equal(usesModels(["calls:all"]), true);
+    assert.equal(usesModels(["messages:all"]), true);
     assert.equal(usesModels(["notifications"]), false);
-    assert.deepEqual(Object.keys(MODEL_CAPS), ["photo", "album", "track"]);
+    assert.deepEqual(Object.keys(MODEL_CAPS), ["photo", "album", "track", "person", "record", "link", "call", "conversation", "message"]);
   });
 
   it("allows a read the app may make, and opens the shell's stores without naming a model", () => {
@@ -54,8 +63,7 @@ describe("the rows an app in a frame may see", () => {
     assert.equal(capabilityRefusal(plan, ["photos:read", "photos:write"]), null);
   });
 
-  it("serves the library's rows read-only and refuses a write to a track", () => {
-    assert.deepEqual(planOf(command("MODEL:QUERY", "track")), {
+  it("serves the library's rows read-only and refuses a write to a track", () => {    assert.deepEqual(planOf(command("MODEL:QUERY", "track")), {
       action: "forward",
       name: "model",
       payload: { action: "MODEL:QUERY", model: "track", payload: {} },
@@ -65,6 +73,27 @@ describe("the rows an app in a frame may see", () => {
     assert.deepEqual(planOf(command("MODEL:EDIT", "track")), { error: "carlOS does not give an app to change the track rows" });
     assert.deepEqual(planOf(command("MODEL:ADD", "album")), { error: "carlOS does not give an app to change the album rows" });
     assert.deepEqual(planOf(request("r1", "store.addMany", { model: "track", rows: [] })), { error: "carlOS does not give an app to change the track rows" });
+  });
+
+  it("serves people, calls and messages read-only, and refuses a write", () => {
+    for (const [model, capability] of [
+      ["person", "people:all"],
+      ["record", "people:all"],
+      ["link", "people:all"],
+      ["call", "calls:all"],
+      ["conversation", "messages:all"],
+      ["message", "messages:all"],
+    ]) {
+      const plan = planOf(command("MODEL:QUERY", model));
+      assert.equal("action" in plan ? plan.action : null, "forward", model);
+      assert.equal("capability" in plan ? plan.capability : null, capability, model);
+      assert.deepEqual(planOf(command("MODEL:EDIT", model)), { error: "carlOS does not give an app to change the " + model + " rows" }, model);
+    }
+    const plan = planOf(command("MODEL:QUERY", "person"));
+    assert.equal(capabilityRefusal(plan, ["people:read"]), "the app has not been given people:all");
+    assert.equal(capabilityRefusal(plan, ["people:all"]), null);
+    assert.equal(eventAllowed("person", ["people:all"]), true);
+    assert.equal(eventAllowed("person", ["people:read"]), false);
   });
 
   it("refuses a model that is not in the table, and a call it does not answer", () => {

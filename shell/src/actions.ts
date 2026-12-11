@@ -28,6 +28,44 @@ export interface Keepers {
 /** A handler that answers nothing once its work is done. */
 const done = (work: Promise<unknown>): Promise<unknown> => work.then(() => null);
 
+/** A payload's boolean field, false when it has none. */
+const boolField = (payload: unknown, key: string): boolean => {
+  if (typeof payload !== "object" || payload === null) return false;
+  return (payload as Record<string, unknown>)[key] === true;
+};
+
+/** Whether a payload names a field, so an update leaves the ones it does not name alone. */
+const hasField = (payload: unknown, key: string): boolean =>
+  typeof payload === "object" && payload !== null && Object.prototype.hasOwnProperty.call(payload, key);
+
+/** A payload's list of `{ value, label }` entries, as a person's numbers or mail addresses. */
+const contactList = (payload: unknown, key: string): Array<{ value: string; label: string }> => {
+  if (typeof payload !== "object" || payload === null) return [];
+  const value = (payload as Record<string, unknown>)[key];
+  if (!Array.isArray(value)) return [];
+  const entries: Array<{ value: string; label: string }> = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = item as Record<string, unknown>;
+    const text = typeof record["value"] === "string" ? record["value"] : "";
+    if (text.length === 0) continue;
+    entries.push({ value: text, label: typeof record["label"] === "string" ? record["label"] : "" });
+  }
+  return entries;
+};
+
+/** The person fields an update names. */
+const personFields = (payload: unknown): { name?: string; handles?: { kind: string; value: string; label: string }[]; emails?: { value: string; label: string }[]; birthday?: string; notes?: string; favorite?: boolean } => {
+  const fields: { name?: string; handles?: { kind: string; value: string; label: string }[]; emails?: { value: string; label: string }[]; birthday?: string; notes?: string; favorite?: boolean } = {};
+  if (hasField(payload, "name")) fields.name = textField(payload, "name");
+  if (hasField(payload, "tels")) fields.handles = contactList(payload, "tels").map((entry) => ({ kind: "tel", value: entry.value, label: entry.label }));
+  if (hasField(payload, "emails")) fields.emails = contactList(payload, "emails");
+  if (hasField(payload, "birthday")) fields.birthday = textField(payload, "birthday");
+  if (hasField(payload, "notes")) fields.notes = textField(payload, "notes");
+  if (hasField(payload, "favorite")) fields.favorite = boolField(payload, "favorite");
+  return fields;
+};
+
 /** Every action, by its name. */
 export const carlosActions = (keepers: Keepers): Record<string, (payload: unknown) => unknown> => ({
   "tasks.toggle": (payload: unknown): unknown => done(keepers.tasks.toggleTask(textField(payload, "id"))),
@@ -84,6 +122,24 @@ export const carlosActions = (keepers: Keepers): Record<string, (payload: unknow
       }),
     );
   },
+  "people.create": (payload: unknown): unknown =>
+    keepers.people.create(personFields(payload)).then((person) => ({ id: person.id })),
+  "people.update": (payload: unknown): unknown => done(keepers.people.update(textField(payload, "id"), personFields(payload))),
+  "people.remove": (payload: unknown): unknown => done(keepers.people.remove(textField(payload, "id"))),
+  "people.favorite": (payload: unknown): unknown => done(keepers.people.setFavorite(textField(payload, "id"), boolField(payload, "on"))),
+  "people.setMe": (payload: unknown): unknown => {
+    const value = typeof payload === "object" && payload !== null ? (payload as Record<string, unknown>)["id"] : null;
+    return done(keepers.people.setMe(typeof value === "string" ? value : null));
+  },
+  "people.link": (payload: unknown): unknown =>
+    keepers.people.link(textField(payload, "a"), textField(payload, "b")).then((person) => ({ id: person?.id ?? textField(payload, "a") })),
+  "people.unlink": (payload: unknown): unknown => done(keepers.people.unlink(textField(payload, "person"), textField(payload, "record"))),
+  "people.export": (payload: unknown): unknown => keepers.people.exportVcf(textField(payload, "id")).then((vcard) => ({ vcard })),
+  "calls.place": (payload: unknown): unknown =>
+    keepers.calls.dial(textField(payload, "handle")).then((call) => ({ ok: call.id.length > 0 && call.state !== "ended" })),
+  "calls.forget": (payload: unknown): unknown => done(keepers.calls.forget(textField(payload, "id"))),
+  "messages.remove": (payload: unknown): unknown => done(keepers.messages.remove(textField(payload, "conversation"))),
+  "messages.draft": (payload: unknown): unknown => done(keepers.messages.setDraft(textField(payload, "conversation"), textField(payload, "text"))),
   "apps.install": (payload: unknown): unknown => done(keepers.store.installApp(recordField(payload, "app"), recordField(payload, "choice"))),
   "apps.update": (payload: unknown): unknown => done(keepers.store.updateInstalled(textField(payload, "id"), recordField(payload, "choice"))),
   "apps.upgrade": (payload: unknown): unknown => done(keepers.store.upgradeApp(textField(payload, "id"))),
