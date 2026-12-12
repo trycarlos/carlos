@@ -245,8 +245,9 @@ export class People {
 
   /** The region Settings keeps: the chosen tag's ISO part, else the language's, else Brazil. */
   private async regionNow(): Promise<string> {
-    if (this.regionOption !== undefined) {
-      const value = typeof this.regionOption === "function" ? await this.regionOption() : this.regionOption;
+    const option = this.regionOption;
+    if (option !== undefined) {
+      const value = typeof option === "function" ? await option() : option;
       const iso = isoOf(value);
       return iso.length > 0 ? iso : "BR";
     }
@@ -578,6 +579,20 @@ export class People {
     }
   }
 
+  /** change() for work that answers nothing. */
+  private async changeDone(work: () => Promise<void>): Promise<void> {
+    await this.ready();
+    const prior = this.internal;
+    this.internal = true;
+    try {
+      await work();
+      await this.reload();
+      await this.mirrorContacts();
+    } finally {
+      this.internal = prior;
+    }
+  }
+
   private async change<T>(work: () => Promise<T>): Promise<T> {
     await this.ready();
     const prior = this.internal;
@@ -808,7 +823,7 @@ export class People {
 
   /** Remove a person: its phone record goes with it, other sources' records stay unlinked. */
   async remove(personId: string): Promise<void> {
-    await this.change(async () => {
+    await this.changeDone(async () => {
       for (const row of await recordModel.getAll({ where: { person: personId } })) {
         if (stringOf(row["source"]) === "phone") await recordModel.remove(String(row["id"]));
         else await recordModel.edit(String(row["id"]), { person: "" });
@@ -917,7 +932,7 @@ export class People {
     const pulled = await source.pull();
     let added = 0;
     let removed = 0;
-    await this.change(async () => {
+    await this.changeDone(async () => {
       await this.loadRegion();
       const existing = (await recordModel.getAll({ where: { source: id } })).map(recordOf);
       const seen = new Set<string>();
@@ -1005,7 +1020,7 @@ export class People {
       return { added: 0, contacts: this.contacts() };
     }
     const before = await personModel.count();
-    await this.change(async () => {
+    await this.changeDone(async () => {
       await this.loadRegion();
       for (const card of parseVCards(text)) {
         const sourceId = card.uid.trim() || "h" + hashOf(JSON.stringify(card));

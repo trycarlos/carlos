@@ -415,8 +415,8 @@ export class Calls {
     this.emitted = false;
     this.emittedCall = null;
     this.work = Promise.resolve();
-    const providers = options.providers ?? [new ModemCallProvider({ run: this.run, watch: options.watch })];
-    for (const provider of providers) this.addProvider(provider);
+    if (options.providers === undefined) this.addProvider(new ModemCallProvider({ run: this.run, watch: options.watch }));
+    else for (const provider of options.providers) this.addProvider(provider);
   }
 
   /** Add a provider and let it push its calls; adding the same id twice keeps the first. */

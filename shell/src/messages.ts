@@ -336,8 +336,9 @@ export class Messages {
       await conversationModel.edit(id, { ...row, draft });
       return conversationOf({ ...row, draft } as unknown as Record<string, unknown>);
     }
-    await conversationModel.add({ id, ...row, draft: "" });
-    return conversationOf({ id, ...row, draft: "" } as unknown as Record<string, unknown>);
+    const added = { id, number: row.number, name: row.name, last: row.last, at: row.at, unread: row.unread, provider: row.provider, handle: row.handle, person: row.person, draft: "" };
+    await conversationModel.add(added);
+    return conversationOf(added as unknown as Record<string, unknown>);
   }
 
   /** Store what a provider handed over, keep its conversation in step, and push both to the page. */
