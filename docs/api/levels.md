@@ -6,7 +6,7 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 4 — not released yet
+## Level 4 — carlOS 0.5.0
 
 People, calls and messages: the system's picker, dialer and composer; people as rows; an app's own people, calls and messages as providers.
 

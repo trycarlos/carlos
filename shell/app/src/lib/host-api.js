@@ -62,7 +62,7 @@ export const LEVELS = Object.freeze({
     summary: "The window: its mode, size class, size and input; its title. Moving and copying files and folders. A game's save and progress, signed so an edited one is noticed, the live tile, vibration, and the app's pause and resume.",
   }),
   4: Object.freeze({
-    released: null,
+    released: "0.5.0",
     summary: "People, calls and messages: the system's picker, dialer and composer; people as rows; an app's own people, calls and messages as providers.",
   }),
 });
