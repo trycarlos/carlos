@@ -65,5 +65,6 @@ printf '%s\n' "$echo" | grep '^PAGE ' | grep -q '"webdriver":false'; check "navi
 printf '%s\n' "$echo" | grep '^PAGE ' | grep -qv 'ControlledFrame'; check "the page's brands have no ControlledFrame" $?
 printf '%s\n' "$echo" | grep '^HEADERS ' | grep -q 'ControlledFrame'; [ $? -ne 0 ]; check "no request carries the ControlledFrame brand" $?
 printf '%s\n' "$echo" | grep '^PAGE ' | grep -q '"width":360,'; check "a site lays out at the phone's 360 px ($(printf '%s\n' "$echo" | grep '^PAGE ' | grep -o '"screen":"[^"]*","width":[0-9]*,"dpr":[0-9.]*'))" $?
+[ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/carlos/terminal.sock" ]; check "the terminal agent's socket is up (Terminal opens the phone's shell)" $?
 echo "$pass passed, $fail failed"
 REMOTE

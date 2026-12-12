@@ -113,7 +113,8 @@ done
 ls "$out/share/carlos-shell/apps"
 cd ..
 zig cc -target $arch-linux-musl -static -O2 pkgs/chromium-launch/launch.c -o "$out/bin/chromium-launch"
-file "$out/bin/carlos-shell" "$out/bin/chromium-launch"
+zig cc -target $arch-linux-musl -static -O2 pkgs/devvm-agent/agent.c -o "$out/bin/carlos-devvm-agent"
+file "$out/bin/carlos-shell" "$out/bin/chromium-launch" "$out/bin/carlos-devvm-agent"
 cd /tmp && COPYFILE_DISABLE=1 tar --no-xattrs --uid 0 --gid 0 --uname root --gname root -czf "phone-exp$suffix.tgz" phone-exp
 echo DONE
 JOB

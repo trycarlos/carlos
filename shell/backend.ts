@@ -80,6 +80,9 @@ const updateRequestsArg = valueAfter(args, "--requests");
 const updateStateArg = valueAfter(args, "--update-state");
 const webArg = valueAfter(args, "--web");
 const web = webArg.length > 0 ? webArg : join(dirname(process.execPath), "web");
+// The agent's own Unix socket when there is no VM: a container's (nixos/devvm.nix), or the phone's,
+// which session.sh starts for the person.
+const terminalSocketArg = valueAfter(args, "--terminal-socket");
 const systemAppsArg = valueAfter(args, "--system-apps");
 const systemAppsDir = systemAppsArg.length > 0 ? systemAppsArg : join(dirname(web), "apps");
 const dash = args.indexOf("--");
@@ -194,11 +197,11 @@ const passwords = new Passwords({ dir: stateDir });
 const carddavAccounts = new CardDavAccounts({ dir: stateDir, people, passwords });
 
 // The development environment's agent: over cloud-hypervisor's vsock in a VM, or its own socket
-// in the container (nixos/devvm.nix).
+// in the container (nixos/devvm.nix), or the phone's own, which session.sh starts for the person.
 const security = new Security({ requestsDir: requestsArg });
 const terminals = new Terminals({
   vsockPath: "/run/carlos-devvm/vsock",
-  unixPath: "/run/carlos-devvm/sock/agent.sock",
+  unixPath: terminalSocketArg.length > 0 ? terminalSocketArg : "/run/carlos-devvm/sock/agent.sock",
   emit: (value) => route("terminal", "terminal", value),
 });
 // The page's bytes to the paired AI host on the home network, which its Isolated Web App cannot

@@ -137,6 +137,7 @@ if [ "$vm" -eq 0 ] && grep -qs hypervisor /proc/cpuinfo; then vm=1; fi
 stop_old_session() {
   pkill -TERM -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' || true
   pkill -TERM -u "$(id -u)" -f '/carlos-autosuspend$' || true
+  pkill -TERM -u "$(id -u)" -f '^[^ ]*/carlos-devvm-agent( |$)' || true
   i=0
   while pgrep -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' >/dev/null && [ "$i" -lt 12 ]; do
     sleep 0.5
@@ -144,9 +145,20 @@ stop_old_session() {
   done
   pkill -KILL -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' || true
   pkill -KILL -u "$(id -u)" -f '/carlos-autosuspend$' || true
+  pkill -KILL -u "$(id -u)" -f '^[^ ]*/carlos-devvm-agent( |$)' || true
 }
 trap 'stop_old_session; exit 0' TERM HUP
 stop_old_session
+
+# The Terminal app's shell: carlos-devvm-agent gives this session's user a login shell on a pty
+# over a socket under their own runtime directory. The backend is pointed at it (--terminal-socket
+# in the sway config below), so Terminal opens the phone's own shell as the person, not a VM's. A
+# dev build brings its own bin/carlos-devvm-agent; the package's is beside carlos-shell.
+terminal_socket=$XDG_RUNTIME_DIR/carlos/terminal.sock
+mkdir -p "$XDG_RUNTIME_DIR/carlos"
+if [ -x "$prefix/bin/carlos-devvm-agent" ]; then
+  "$prefix/bin/carlos-devvm-agent" --unix "$terminal_socket" --shell "${SHELL:-/bin/sh}" >/dev/null 2>&1 &
+fi
 
 # Count this start; the third within two minutes makes it a safe one, and the backend is told.
 guard_record_start
@@ -487,7 +499,10 @@ exec "$session_start"
 # Scrolling): a phone draws no scrollbar. Cameras come through PipeWire and the portal (libcamera),
 # not the raw V4L2 nodes, which on Qualcomm phones are the camera block's internal pieces.
 # One feature per flag: a comma ends a command in sway's config (the backend merges the flags).
-exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist --windowed -- --ozone-platform=wayland --no-startup-window --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
+# --disable-pinch: a two-finger pinch must not rescale the shell or the frames inside it. The
+# viewport meta cannot do it (desktop Chromium ignores it; checked on the phone), and the shell
+# sets its own scale (size.js; the Browser's own zoom controls).
+exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist --terminal-socket $terminal_socket --windowed -- --ozone-platform=wayland --no-startup-window --disable-pinch --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
 CONF
 # Settings of the system's own for sway, from packages (carlos-phone-screen: a phone's screen in a
 # virtual machine); only the files that exist, so sway never reports a missing one.

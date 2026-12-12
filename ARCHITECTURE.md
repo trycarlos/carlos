@@ -134,6 +134,12 @@ never reaches it: only the page's own context at the page's origin may post on i
   app's current bundle on Host `<id>.apps.localhost` (a route without an extension is
   `index.html`; every path is held inside the bundle's folder). Every app origin also gets the
   shell's fonts, icons and wallpapers under `/.carlos/`, same-origin.
+- **Terminal** (`shell/src/terminal.ts`) reaches a login shell through `carlos-devvm-agent`
+  (`pkgs/devvm-agent/agent.c`), a small static helper that forks a shell on a pty and carries its
+  bytes in frames: over cloud-hypervisor's vsock in a development VM, or over a Unix socket
+  (`--terminal-socket`; default `/run/carlos-devvm/sock/agent.sock`). On the phone `phone/session.sh`
+  starts the agent as the person under `$XDG_RUNTIME_DIR/carlos/terminal.sock`, so the Terminal app
+  opens the phone's own shell, not a VM's.
 - **System packages**: bundles shipped with carlOS in `--system-apps` (beside the page's folder),
   in the installed layout, served like installed ones and never uninstalled; the built-in lock
   screens and homes are these (`phone/build.sh` lays out the page's `locks/` and `homes/` as
