@@ -53,3 +53,15 @@ The phone's store at the desktop's size: the same three places (discover, catego
 - Store: Store: discover
 - StoreApp: An app's page
 - StoreInstall: Install: a dialog
+
+## People, calls and messages · Dec 12
+
+People is an app of its own; Phone and Messages name people through it. Every record says where it came from, and every call and conversation carries its provider's mark (calls lime, SMS teal, WhatsApp green). On a desktop each is a wide window with its places in a nav pane, the list beside it and the detail in the right pane; the picker and the dialer's confirm are dialogs over the app that asked.
+
+- PeopleDesktop: People: the list by letter, the person on the right
+- PeopleEditDesktop: Editing a person in the right pane
+- PeopleAccountsDesktop: Accounts: the CardDAV account, and Add account open beside it
+- PhoneDesktop: Phone: recents grouped by person, the keypad beside
+- MessagesDesktop: Messages: the conversations, and one open beside them
+- PickPersonDesktop: The people picker: a dialog over the app that asked
+- DialConfirmDesktop: A site's tel: link asks before it calls

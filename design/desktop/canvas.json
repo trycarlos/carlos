@@ -124,6 +124,55 @@
       "w": 1920,
       "h": 1200,
       "title": "Install: a dialog"
+    },
+    "PeopleDesktop.dc.html": {
+      "x": 0,
+      "y": 12552,
+      "w": 1440,
+      "h": 900,
+      "title": "People: the list by letter, the person on the right"
+    },
+    "PeopleEditDesktop.dc.html": {
+      "x": 1560,
+      "y": 12552,
+      "w": 1440,
+      "h": 900,
+      "title": "Editing a person in the right pane"
+    },
+    "PeopleAccountsDesktop.dc.html": {
+      "x": 3120,
+      "y": 12552,
+      "w": 1440,
+      "h": 900,
+      "title": "Accounts: the CardDAV account, and Add account open beside it"
+    },
+    "PhoneDesktop.dc.html": {
+      "x": 4680,
+      "y": 12552,
+      "w": 1440,
+      "h": 900,
+      "title": "Phone: recents grouped by person, the keypad beside"
+    },
+    "MessagesDesktop.dc.html": {
+      "x": 6240,
+      "y": 12552,
+      "w": 1440,
+      "h": 900,
+      "title": "Messages: the conversations, and one open beside them"
+    },
+    "PickPersonDesktop.dc.html": {
+      "x": 7800,
+      "y": 12552,
+      "w": 1440,
+      "h": 900,
+      "title": "The people picker: a dialog over the app that asked"
+    },
+    "DialConfirmDesktop.dc.html": {
+      "x": 9360,
+      "y": 12552,
+      "w": 1440,
+      "h": 900,
+      "title": "A site's tel: link asks before it calls"
     }
   },
   "order": [
@@ -143,7 +192,14 @@
     "Tasks.dc.html",
     "Store.dc.html",
     "StoreApp.dc.html",
-    "StoreInstall.dc.html"
+    "StoreInstall.dc.html",
+    "PeopleDesktop.dc.html",
+    "PeopleEditDesktop.dc.html",
+    "PeopleAccountsDesktop.dc.html",
+    "PhoneDesktop.dc.html",
+    "MessagesDesktop.dc.html",
+    "PickPersonDesktop.dc.html",
+    "DialConfirmDesktop.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -338,6 +394,61 @@
       "y": 12004,
       "w": 620,
       "text": "The phone's sheet as a dialog: the tile it gets and the three switches."
+    },
+    "band-7": {
+      "x": 0,
+      "y": 12294,
+      "text": "People, calls and messages · Dec 12",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-7-note": {
+      "x": 0,
+      "y": 12374,
+      "w": 900,
+      "text": "People is an app of its own; Phone and Messages name people through it. Every record says where it came from, and every call and conversation carries its provider's mark (calls lime, SMS teal, WhatsApp green). On a desktop each is a wide window with its places in a nav pane, the list beside it and the detail in the right pane; the picker and the dialer's confirm are dialogs over the app that asked."
+    },
+    "PeopleDesktop": {
+      "x": 0,
+      "y": 13482,
+      "w": 620,
+      "text": "The list keeps the phone's letters, now in People's violet; the selected person's page takes the right pane with every handle, the history across providers and the records it is made of."
+    },
+    "PeopleEditDesktop": {
+      "x": 1560,
+      "y": 13482,
+      "w": 620,
+      "text": "Editing a person changes this phone's own record only; every other source keeps its record as it came. Save and Cancel sit in the command bar."
+    },
+    "PeopleAccountsDesktop": {
+      "x": 3120,
+      "y": 13482,
+      "w": 620,
+      "text": "A CardDAV account and when it last synced; Add account's form open in the right pane; import from a .vcf or the SIM; export all. The SIM line is honest: not every modem exposes a phonebook."
+    },
+    "PhoneDesktop": {
+      "x": 4680,
+      "y": 13482,
+      "w": 620,
+      "text": "The phone's recents, grouped by person and marked by provider, with the keypad beside instead of behind a pivot. Missed calls stay crimson."
+    },
+    "MessagesDesktop": {
+      "x": 6240,
+      "y": 13482,
+      "w": 620,
+      "text": "The conversation list keeps SMS and WhatsApp apart, one conversation per provider, and the unread count as a square in Messages' teal. The bubbles are square: theirs raised, mine teal; the composer sits at the foot."
+    },
+    "PickPersonDesktop": {
+      "x": 7800,
+      "y": 13482,
+      "w": 620,
+      "text": "The system's picker is a dialog over the dimmed app that asked; it names the asking app and says only the person picked, and only the field asked for, is shared."
+    },
+    "DialConfirmDesktop": {
+      "x": 9360,
+      "y": 13482,
+      "w": 620,
+      "text": "A site's tel: link never places a call on its own: the shell's confirm names the number and the person, with Cancel the same size as Call."
     }
   },
   "designSystems": []
