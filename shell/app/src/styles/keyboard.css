@@ -26,6 +26,18 @@
 :where(html)[data-size="compact"] body.keyboard-open .menu {
   bottom: calc(var(--layout-navbar-clear) + var(--carlos-keyboard));
 }
+/* The first-use steps are above the lock (z-index 100), but their name field needs the keyboard:
+   it shows over them, and the step ends above it so the field and Continue stay reachable. */
+:where(html)[data-size="compact"]:has(#onboarding) :where(carlos-keyboard, carlos-keyboard *)#keyboard.keyboard {
+  z-index: 101;
+}
+/* The first-use steps run over the lock, which hides the keyboard; theirs is shown anyway. */
+:where(html)[data-size="compact"]:has(#onboarding) :where(carlos-keyboard, carlos-keyboard *)#keyboard.keyboard:not([hidden]) {
+  display: flex;
+}
+:where(html)[data-size="compact"] body.keyboard-open :where(carlos-onboarding, carlos-onboarding *)#onboarding .onboarding-panel {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--layout-navbar-clear) + var(--carlos-keyboard) + 16px);
+}
 :where(html)[data-size="compact"] body.keyboard-open .fwin .win-content {
   padding-bottom: 0;
 }
