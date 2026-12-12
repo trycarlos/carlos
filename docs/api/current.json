@@ -811,6 +811,16 @@
       ],
       "level": 4
     },
+    "people.importSim": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
     "people.link": {
       "capability": "people:all",
       "kinds": [

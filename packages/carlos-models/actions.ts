@@ -56,6 +56,8 @@ export interface CarlosActions {
   "people.unlink": { payload: { person: string; record: string }; result: null };
   /** A person as a vCard. */
   "people.export": { payload: { id: string }; result: { vcard: string } };
+  /** The SIM's phonebook read over QMI, its contacts added to the `sim` source. */
+  "people.importSim": { payload: null; result: { added: number } };
   /** A call placed straight from the dialer, with no confirmation sheet. */
   "calls.place": { payload: { handle: string }; result: { ok: boolean } };
   /** One call log entry forgotten, or every entry when no id is named. */
@@ -128,6 +130,7 @@ export const ACTION_NAMES: ActionName[] = [
   "people.link",
   "people.unlink",
   "people.export",
+  "people.importSim",
   "calls.place",
   "calls.forget",
   "messages.remove",

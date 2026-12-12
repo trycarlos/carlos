@@ -263,6 +263,35 @@ describe("people", () => {
     });
   });
 
+  it("imports the SIM's phonebook into the sim source and links it by number", async () => {
+    await withStore(async ({ home, dir }) => {
+      const answer = [
+        "token t1",
+        "ADN 1 41:4E:41:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:07:91:55:12:55:05:10:46:FF:FF:FF:FF:FF:FF",
+      ].join("\n");
+      const people = new People({ dir, home, region: "BR", simPhonebook: async () => answer });
+      opened.push(people);
+      await people.open();
+      assert.deepEqual(await people.importSim(), { added: 1 });
+      const rows = await recordModel.getAll({ where: { source: "sim" } });
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0]?.["sourceId"], "ADN:1");
+      assert.equal(rows[0]?.["name"], "ANA");
+      assert.deepEqual(handlesOf(rows[0]), [{ kind: "tel", value: "tel:+552155500164", label: "tel" }]);
+      assert.deepEqual(await people.importSim(), { added: 0 }, "a second import upserts the same record");
+      assert.equal((await personModel.getAll({})).length, 1);
+    });
+  });
+
+  it("says why the SIM could not be read", async () => {
+    await withStore(async ({ home, dir }) => {
+      const people = new People({ dir, home, region: "BR", simPhonebook: async () => "token t\nerror no-sim\n" });
+      opened.push(people);
+      await people.open();
+      await assert.rejects(people.importSim(), /no-sim/);
+    });
+  });
+
   it("keeps at most one person as Me, and sets a favourite", async () => {
     await withStore(async ({ home, dir }) => {
       const people = await openPeople(dir, home);

@@ -1,7 +1,7 @@
 /**
  * @file People's settings: the CardDAV accounts the records come from, a disabled Add account,
- * importing a .vcf from a path under the home, exporting every person as one .vcf, and the note
- * that the SIM's contacts cannot be read.
+ * importing a .vcf from a path under the home or the contacts on the SIM, exporting every person
+ * as one .vcf.
  */
 import View from "@lightstart/light";
 import { html, key } from "@lightstart/light/html";
@@ -25,6 +25,17 @@ class PeopleSettings extends View {
     const added = await people.importVcf(path);
     if (added < 0) this.notice.value = t("people.settings.importInside");
     else this.notice.value = t("people.settings.imported", { count: added });
+  }
+
+  async _importSim() {
+    this.notice.value = "";
+    const answer = await people.importSim();
+    if (answer.reason === "inside") this.notice.value = t("people.settings.importInside");
+    else if (answer.reason === "no-modem") this.notice.value = t("people.settings.simNoModem");
+    else if (answer.reason === "no-sim") this.notice.value = t("people.settings.simNoSim");
+    else if (answer.reason === "read-failed") this.notice.value = t("people.settings.simFailed");
+    else if (answer.added > 0) this.notice.value = t("people.settings.simImported", { count: answer.added });
+    else this.notice.value = t("people.settings.simEmpty");
   }
 
   async _exportAll() {
@@ -63,11 +74,14 @@ class PeopleSettings extends View {
             <button type="button" class="pl-act primary" @click=${() => this._import()}>${t("people.settings.import")}</button>
           </div>
         </div>
+        <button type="button" class="pl-link-row" @click=${() => this._importSim()}>
+          <span class="pl-kind"><lc-icon name="phone" size="18"></lc-icon></span>
+          <div class="pl-contact-text"><div class="pl-contact-title">${t("people.settings.simImport")}</div><div class="pl-contact-sub">${t("people.settings.simImportHint")}</div></div>
+        </button>
         <button type="button" class="pl-link-row" @click=${() => this._exportAll()}>
           <span class="pl-kind"><lc-icon name="send" size="18"></lc-icon></span>
           <div class="pl-contact-text"><div class="pl-contact-title">${t("people.settings.exportAll")}</div><div class="pl-contact-sub">${t("people.settings.exportHint")}</div></div>
         </button>
-        <div class="pl-note">${t("people.settings.sim")}</div>
         ${this.notice.value.length > 0 ? html`<div class="pl-note">${this.notice.value}</div>` : ""}
       </div>
     </div>`;

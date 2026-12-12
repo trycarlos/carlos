@@ -353,6 +353,24 @@ class People extends Controller {
     }
   }
 
+  /**
+   * Import the SIM's phonebook; answers how many were added, or why not.
+   * @returns {Promise<{ added: number, reason: string }>}
+   */
+  async importSim() {
+    if (standalone()) return { added: 0, reason: "inside" };
+    const carlos = await this.host();
+    if (carlos === null) return { added: 0, reason: "inside" };
+    try {
+      const answer = /** @type {{ added?: unknown }} */ (await carlos.request("people.importSim", []));
+      await this.refreshAll();
+      const added = typeof answer?.added === "number" ? answer.added : 0;
+      return { added, reason: added > 0 ? "" : "empty" };
+    } catch (error) {
+      return { added: 0, reason: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
   async refreshAll() {
     await Promise.all([this.rows.refresh(), this.records.refresh(), this.links.refresh()]).catch(() => {});
   }

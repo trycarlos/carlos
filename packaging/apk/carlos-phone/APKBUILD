@@ -16,7 +16,7 @@
 # stays as a shim that depends on this one (packaging/README.md).
 pkgname=carlos-phone
 pkgver=0.1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="carlOS, a Linux distribution for phones and PCs: what its images are built from (experimental)"
 url="https://trycarlos.dev"
 arch="noarch"
@@ -34,7 +34,7 @@ license="MIT"
 # backend, which owns /etc/conf.d/wpa_supplicant that starts wpa_supplicant the way NetworkManager
 # needs) would be left an orphan; the postmarketos-base-ui-wifi virtual, provided by that backend or
 # by -iwd, keeps one installed so the setup never breaks.
-depends="bluez bluez-openrc carlos carlos-autologin carlos-base carlos-bootsplash carlos-sleep-inhibitor carlos-xfs-growfs chrony modemmanager pipewire-spa-bluez polkit-elogind postmarketos-base-ui-wifi upower"
+depends="bluez bluez-openrc carlos carlos-autologin carlos-base carlos-bootsplash carlos-sleep-inhibitor carlos-xfs-growfs chrony libqmi-tools modemmanager pipewire-spa-bluez polkit-elogind postmarketos-base-ui-wifi upower"
 install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
 triggers="$pkgname.trigger=/etc/init.d"
 source="carlos-packages.rsa.pub enable-services mobile-data.nmconnection 50-carlos-chrony carlos-clock.initd carlos-upower.initd carlos-gnss.initd carlos-sleep

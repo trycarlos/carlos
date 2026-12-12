@@ -6,7 +6,7 @@
  * models, and a lookup names who is calling or writing. Numbers and message text are never logged.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import type { Contact, ContactNumber } from "../contract.ts";
 import { readJson } from "../host/json-file.ts";
@@ -21,6 +21,7 @@ import settingModel from "@carlos/models/setting.ts";
 import { matchNumbers, telHandle } from "@carlos/models/phone-number.ts";
 import { sameNumber } from "@carlos/models/rules.ts";
 import { parseVCards, writeVCard, type CardInput } from "./vcard.ts";
+import { decodeAdn, parseSimPhonebook } from "./sim-phonebook.ts";
 
 /** The largest vCard file this will read. */
 const MAX_VCARD = 5 * 1024 * 1024;
@@ -98,6 +99,14 @@ export interface PeopleOptions {
   /** The region for national numbers: an ISO code, or a getter (the Settings row's `pt-BR` too). */
   region?: string | (() => string | Promise<string>);
   clock?: () => number;
+  /** How the SIM's phonebook text is read; carlos-root's answer file when absent. */
+  simPhonebook?: () => Promise<string>;
+  /** Where carlos-root's requests are left, and what it answers about the SIM. */
+  requestsDir?: string;
+  simAnswerFile?: string;
+  /** How long to wait for carlos-root's SIM answer, and how to wait. */
+  simTimeoutMs?: number;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 interface RecordCard {
@@ -222,6 +231,11 @@ export class People {
   private sources: Map<string, PersonSource>;
   private stops: (() => void)[];
   private queue: Promise<void>;
+  private simPhonebook: (() => Promise<string>) | undefined;
+  private requestsDir: string;
+  private simAnswerFile: string;
+  private simTimeoutMs: number;
+  private sleep: (ms: number) => Promise<void>;
 
   constructor(options: PeopleOptions) {
     this.dir = options.dir;
@@ -237,6 +251,11 @@ export class People {
     this.sources = new Map();
     this.stops = [];
     this.queue = Promise.resolve();
+    this.simPhonebook = options.simPhonebook;
+    this.requestsDir = options.requestsDir ?? "/run/carlos-root/requests";
+    this.simAnswerFile = options.simAnswerFile ?? "/run/carlos-root/sim-phonebook.txt";
+    this.simTimeoutMs = options.simTimeoutMs ?? 120000;
+    this.sleep = options.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
   }
 
   private marker(): string {
@@ -1011,6 +1030,61 @@ export class People {
       return "";
     }
     return real;
+  }
+
+  /** carlos-root's answer to a fresh `sim-phonebook` request, or "" when it did not answer in time. */
+  private async readSimPhonebook(): Promise<string> {
+    if (this.simPhonebook !== undefined) return this.simPhonebook();
+    const token = String(this.clock()) + "-" + String(Math.floor(Math.random() * 1000000000));
+    try {
+      mkdirSync(this.requestsDir, { recursive: true });
+      const request = join(this.requestsDir, "sim-phonebook");
+      rmSync(request, { force: true });
+      writeFileSync(request, token + "\n", { mode: 0o644 });
+    } catch {
+      return "";
+    }
+    const deadline = this.clock() + this.simTimeoutMs;
+    while (this.clock() < deadline) {
+      let text = "";
+      try {
+        text = readFileSync(this.simAnswerFile, "utf8");
+      } catch {
+        text = "";
+      }
+      if ((text.split("\n")[0] ?? "") === "token " + token) return text;
+      await this.sleep(250);
+    }
+    return "";
+  }
+
+  /** The SIM's phonebook, decoded and upserted into the `sim` source, linked by number. */
+  async importSim(): Promise<{ added: number }> {
+    await this.ready();
+    const text = await this.readSimPhonebook();
+    if (text.length === 0) throw new Error("no-modem");
+    const answer = parseSimPhonebook(text);
+    if (answer.error.length > 0) throw new Error(answer.error);
+    const before = await personModel.count();
+    await this.changeDone(async () => {
+      await this.loadRegion();
+      for (const entry of answer.entries) {
+        const decoded = decodeAdn(entry.bytes);
+        if (decoded === null) continue;
+        const number = decoded.number.trim();
+        const name = decoded.name.trim().length > 0 ? decoded.name.trim() : number;
+        if (name.length === 0) continue;
+        const handles: HandleInput[] = number.length > 0 ? [{ kind: "tel", value: number }] : [];
+        const { record } = await this.upsert(
+          { name, handles, updatedAt: this.clock() },
+          "sim",
+          entry.phonebook + ":" + String(entry.record),
+        );
+        await this.relinkRecord(record.id);
+      }
+    });
+    const after = await personModel.count();
+    return { added: Math.max(0, after - before) };
   }
 
   /** Add the cards of a `.vcf` under the home, merging each into the person whose handle it shares. */

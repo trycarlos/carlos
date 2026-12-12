@@ -232,7 +232,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("calls.report"), "calls:provide");
     assert.equal(capabilityOf("messages.compose"), null);
     assert.equal(capabilityOf("messages.deliver"), "messages:provide");
-    for (const method of ["people.create", "people.update", "people.remove", "people.favorite", "people.setMe", "people.link", "people.unlink", "people.import", "people.export"])
+    for (const method of ["people.create", "people.update", "people.remove", "people.favorite", "people.setMe", "people.link", "people.unlink", "people.import", "people.importSim", "people.export"])
       assert.equal(capabilityOf(method), "people:all", method);
     for (const method of ["calls.place", "calls.forget"]) assert.equal(capabilityOf(method), "calls:all", method);
     for (const method of ["messages.send", "messages.markRead", "messages.remove", "messages.draft"])
@@ -286,6 +286,7 @@ describe("the host API's methods and capabilities", () => {
       "people.link",
       "people.unlink",
       "people.import",
+      "people.importSim",
       "people.export",
       "calls.dial",
       "calls.place",
@@ -680,6 +681,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("people.unlink", [{ person: "", record: "r1" }]), null);
     assert.equal(argumentError("people.import", [{ path: "Downloads/contacts.vcf" }]), null);
     assert.equal(argumentError("people.import", [{ path: "/contacts.vcf" }]), "people.import needs a path of 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL");
+    assert.equal(argumentError("people.importSim", []), null);
+    assert.equal(argumentError("people.importSim", [{}]), "people.importSim takes no arguments");
     assert.equal(argumentError("people.export", [{ id: "p1" }]), null);
     assert.equal(argumentError("calls.place", [{ handle: "+5511" }]), null);
     assert.equal(argumentError("calls.place", [{ handle: "" }]), "calls.place needs a handle of 1 to " + String(MAX_HANDLE) + " characters");

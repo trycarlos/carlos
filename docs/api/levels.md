@@ -12,7 +12,7 @@ People, calls and messages: the system's picker, dialer and composer; people as 
 
 Added:
 
-- Methods: `calls.dial`, `calls.forget`, `calls.place`, `calls.report`, `messages.compose`, `messages.deliver`, `messages.draft`, `messages.markRead`, `messages.remove`, `messages.send`, `people.create`, `people.export`, `people.favorite`, `people.import`, `people.link`, `people.pick`, `people.remove`, `people.rows`, `people.save`, `people.setMe`, `people.unlink`, `people.update`.
+- Methods: `calls.dial`, `calls.forget`, `calls.place`, `calls.report`, `messages.compose`, `messages.deliver`, `messages.draft`, `messages.markRead`, `messages.remove`, `messages.send`, `people.create`, `people.export`, `people.favorite`, `people.import`, `people.importSim`, `people.link`, `people.pick`, `people.remove`, `people.rows`, `people.save`, `people.setMe`, `people.unlink`, `people.update`.
 - Events: `calls.on`, `messages.onSend`.
 - Mirrored values: none.
 - Models: `call`, `conversation`, `link`, `message`, `person`, `record`.

@@ -272,6 +272,7 @@ export const demoKeeper = (load) => {
         if (await person.exists({ id })) await person.remove(id);
         return null;
       },
+      "people.importSim": () => ({ added: 0 }),
       "calls.place": () => ({ ok: true }),
       "calls.forget": async (payload) => {
         const id = textField(payload, "id");

@@ -26,7 +26,7 @@ the level 4 `people.*` calls (`create`, `update`, `remove`, `favorite`, `setMe`,
 | `/person/:id/edit` | Edit that person |
 | `/new` | A new person |
 | `/person/:id/sources` | The linked records, Unlink, Link another person |
-| `/settings` | Accounts, Import a .vcf, Export all, the SIM's contacts note |
+| `/settings` | Accounts, Import a .vcf, Import from SIM, Export all |
 
 ## What lives where
 
@@ -42,7 +42,7 @@ the level 4 `people.*` calls (`create`, `update`, `remove`, `favorite`, `setMe`,
 | `src/views/people-person.js` | A person |
 | `src/views/people-edit.js` | New and edit |
 | `src/views/people-sources.js` | Linked records, Link and Unlink |
-| `src/views/people-settings.js` | Accounts, import, export and the SIM note |
+| `src/views/people-settings.js` | Accounts, import from a file or the SIM, export |
 | `src/seed.js` | The demo people a tab shows |
 | `src/locales/en.js`, `src/locales/pt.js` | The app's words |
 

@@ -28,6 +28,7 @@ interface Tree {
   localtime: string;
   timezoneFile: string;
   timezoneState: string;
+  simAnswer: string;
   bin: string;
   env: NodeJS.ProcessEnv;
   log(): string;
@@ -108,6 +109,57 @@ const FAKE_PASSWD = `#!/bin/sh
 exit 0
 `;
 
+// A made-up qmicli: the SIM's file attributes and records, as the phone's QMI service answers them.
+const FAKE_QMICLI = `#!/bin/sh
+[ -n "\${FAKE_QMICLI_LOG:-}" ] && printf '%s\\n' "$*" >> "$FAKE_QMICLI_LOG"
+mode=\${FAKE_QMICLI_MODE:-ok}
+args="$*"
+case $args in
+  *--uim-get-card-status*)
+    [ "$mode" = nomodem ] && exit 1
+    if [ "$mode" = nosim ]; then echo "Card state: 'absent'"; exit 0; fi
+    echo "Card state: 'present'"
+    exit 0 ;;
+  *--uim-get-file-attributes=*)
+    case $args in
+      *0x5F3A,0x4F30*) printf 'Record size: 24\\nRecord count: 1\\n' ;;
+      *0x6F3A*) printf 'Record size: 29\\nRecord count: 2\\n' ;;
+      *0x5F3A,0x4F3A*) printf 'Record size: 29\\nRecord count: 1\\n' ;;
+      *) exit 1 ;;
+    esac
+    exit 0 ;;
+  *--uim-read-record=*)
+    case $args in
+      *'file=0x3F00-0x7F10-0x6F3A'*)
+        echo 'Read result:'
+        case $args in
+          *record-number=1*) echo '41:4E:41:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:07:91:55:12:55:05:10:46:FF:FF:FF:FF:FF:FF:FF' ;;
+          *) echo 'FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF:FF' ;;
+        esac ;;
+      *'file=0x3F00-0x7F10-0x5F3A-0x4F30'*)
+        echo 'Read result:'
+        echo 'A8:0F:C0:03:4F:3A:02:C5:03:4F:09:01:C9:03:4F:21:0C:AA:05:CB:03:4F:3D:10' ;;
+      *'file=0x3F00-0x7F10-0x5F3A-0x4F3A'*)
+        echo 'Read result:'
+        echo '80:00:4A:00:6F:00:73:00:E9:FF:FF:FF:FF:FF:FF:07:91:55:12:55:05:10:46:FF:FF:FF:FF:FF:FF:FF' ;;
+      *) exit 1 ;;
+    esac
+    exit 0 ;;
+esac
+exit 1
+`;
+
+// A made-up mmcli: one modem on QRTR, unless the test says there is none.
+const FAKE_MMCLI = `#!/bin/sh
+[ -n "\${FAKE_MMCLI_LOG:-}" ] && printf '%s\\n' "$*" >> "$FAKE_MMCLI_LOG"
+case "$*" in
+  *-J*)
+    if [ -n "\${FAKE_MMCLI_EMPTY:-}" ]; then printf '{}\\n'; else printf '{"modem":{"generic":{"primary-port":"qrtr://0"}}}\\n'; fi
+    exit 0 ;;
+esac
+exit 0
+`;
+
 const makeTree = (): Tree => {
   const root = mkdtempSync(join(tmpdir(), "carlos-root-"));
   const run = join(root, "run");
@@ -122,6 +174,7 @@ const makeTree = (): Tree => {
   const localtime = join(root, "localtime");
   const timezoneFile = join(root, "timezone");
   const timezoneState = join(run, "timezone.json");
+  const simAnswer = join(run, "sim-phonebook.txt");
   const bin = join(root, "bin");
   for (const dir of [run, requests, previous, cache, bin, join(zoneInfo, "America"), join(zoneInfo, "Europe")]) {
     mkdirSync(dir, { recursive: true });
@@ -135,6 +188,8 @@ const makeTree = (): Tree => {
   writeFileSync(join(bin, "chpasswd"), FAKE_CHPASSWD, { mode: 0o755 });
   writeFileSync(join(bin, "passwd"), FAKE_PASSWD, { mode: 0o755 });
   writeFileSync(join(bin, "wget"), FAKE_WGET, { mode: 0o755 });
+  writeFileSync(join(bin, "qmicli"), FAKE_QMICLI, { mode: 0o755 });
+  writeFileSync(join(bin, "mmcli"), FAKE_MMCLI, { mode: 0o755 });
   writeFileSync(shadow, "user::0:0:::::\n");
   writeFileSync(userFile, "user\n");
   const env: NodeJS.ProcessEnv = {
@@ -150,6 +205,7 @@ const makeTree = (): Tree => {
     CARLOS_ROOT_ZONEINFO: zoneInfo,
     CARLOS_ROOT_LOCALTIME: localtime,
     CARLOS_ROOT_TIMEZONE_FILE: timezoneFile,
+    CARLOS_ROOT_SIM_PHONEBOOK: simAnswer,
     FAKE_APK_LOG: join(root, "apk.log"),
     FAKE_LOGGER_LOG: join(root, "logger.log"),
     FAKE_APK_VERSION: join(root, "version.txt"),
@@ -159,6 +215,8 @@ const makeTree = (): Tree => {
     FAKE_CRYPT_LOG: join(root, "crypt.log"),
     FAKE_CHPASSWD_LOG: join(root, "chpasswd.log"),
     FAKE_PASSWD_LOG: join(root, "passwd.log"),
+    FAKE_QMICLI_LOG: join(root, "qmicli.log"),
+    FAKE_MMCLI_LOG: join(root, "mmcli.log"),
   };
   return {
     root,
@@ -174,6 +232,7 @@ const makeTree = (): Tree => {
     localtime,
     timezoneFile,
     timezoneState,
+    simAnswer,
     bin,
     env,
     log(): string {
@@ -487,6 +546,42 @@ describe("carlos-root", () => {
         assert.equal(tree.zoneState()?.["state"], "error");
         assert.match(tree.log(), /time zone refused/);
       }
+    });
+  });
+
+  it("reads the SIM's classic and USIM phonebooks over qmicli, read only", () => {
+    withTree((tree) => {
+      writeFileSync(join(tree.requests, "sim-phonebook"), "token-1\n");
+      run(tree, "sim-phonebook");
+      assert.equal(existsSync(join(tree.requests, "sim-phonebook")), false, "the request is gone");
+      const answer = readFileSync(tree.simAnswer, "utf8");
+      assert.match(answer, /^token token-1$/m);
+      assert.match(answer, /^ADN 1 41:4E:41:/m, "the GSM name and number came from the classic ADN");
+      assert.match(answer, /^USIM 1 80:/m, "the UCS2 name came from the USIM ADN the PBR names");
+      assert.doesNotMatch(answer, /^ADN 2 /m, "an all-FF record is left out");
+      assert.doesNotMatch(answer, /^error /m);
+      const log = readFileSync(tree.env.FAKE_QMICLI_LOG ?? "", "utf8");
+      assert.match(log, /--uim-read-record=record-number=1,record-length=29,file=0x3F00-0x7F10-0x5F3A-0x4F3A/);
+      assert.doesNotMatch(log, /--uim-write|--uim-set|--uim-reset/, "nothing is written to the SIM");
+      assert.match(tree.log(), /sim phonebook read/);
+    });
+  });
+
+  it("answers no modem when there is none to read the SIM with", () => {
+    withTree((tree) => {
+      writeFileSync(join(tree.requests, "sim-phonebook"), "token-2\n");
+      run(tree, "sim-phonebook", { FAKE_QMICLI_MODE: "nomodem", FAKE_MMCLI_EMPTY: "1" });
+      assert.equal(readFileSync(tree.simAnswer, "utf8"), "token token-2\nerror no-modem\n");
+      assert.match(tree.log(), /sim phonebook: no modem/);
+    });
+  });
+
+  it("answers no SIM when the modem holds no card", () => {
+    withTree((tree) => {
+      writeFileSync(join(tree.requests, "sim-phonebook"), "token-3\n");
+      run(tree, "sim-phonebook", { FAKE_QMICLI_MODE: "nosim" });
+      assert.equal(readFileSync(tree.simAnswer, "utf8"), "token token-3\nerror no-sim\n");
+      assert.match(tree.log(), /sim phonebook: no SIM/);
     });
   });
 });

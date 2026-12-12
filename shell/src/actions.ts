@@ -135,6 +135,7 @@ export const carlosActions = (keepers: Keepers): Record<string, (payload: unknow
     keepers.people.link(textField(payload, "a"), textField(payload, "b")).then((person) => ({ id: person?.id ?? textField(payload, "a") })),
   "people.unlink": (payload: unknown): unknown => done(keepers.people.unlink(textField(payload, "person"), textField(payload, "record"))),
   "people.export": (payload: unknown): unknown => keepers.people.exportVcf(textField(payload, "id")).then((vcard) => ({ vcard })),
+  "people.importSim": (): unknown => keepers.people.importSim().then((answer) => ({ added: answer.added })),
   "calls.place": (payload: unknown): unknown =>
     keepers.calls.dial(textField(payload, "handle")).then((call) => ({ ok: call.id.length > 0 && call.state !== "ended" })),
   "calls.forget": (payload: unknown): unknown => done(keepers.calls.forget(textField(payload, "id"))),
