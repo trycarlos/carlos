@@ -571,7 +571,9 @@ describe("typing in a page's field (typeInto)", () => {
     document.body.append(frame);
     const doc = frame.contentDocument;
     if (doc === null) throw new Error("the frame has no document");
-    new (/** @type {Window} */ (frame.contentWindow).Function)(fieldScript("test-token"))();
+    const win = /** @type {(Window & typeof globalThis) | null} */ (frame.contentWindow);
+    if (win === null) throw new Error("the frame has no window");
+    new win.Function(fieldScript("test-token"))();
     const first = doc.createElement("input");
     const second = doc.createElement("input");
     doc.body.append(first, second);
