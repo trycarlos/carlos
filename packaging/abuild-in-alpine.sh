@@ -23,6 +23,11 @@ if [ ! -x "$root/sbin/apk" ]; then
   curl -fsSL "$base/$file" | tar -xz -C "$root"
 fi
 [ -x "$root/usr/bin/abuild" ] || bw /bin/sh -c 'apk add -q abuild'
+# The sources fetched by earlier builds (the kernel's 200 MB tarball) stay in the VM, in
+# ~/carlos-src, and go into this build's SRCDEST first: GitHub refuses the same download after a
+# few in a day, and a build then failed at its checksum.
+mkdir -p "$HOME/carlos-src" "$work/src"
+cp "$HOME"/carlos-src/* "$work/src/" 2>/dev/null || true
 bw /bin/sh -euc '
   key=$(ls /work/*.rsa)
   cp "$key.pub" /etc/apk/keys/
@@ -58,3 +63,5 @@ bw /bin/sh -euc '
     ls -l /work/repo/carlos/$target
   done
 '
+# What this build fetched is kept for the next one.
+cp "$work"/src/*.tar.* "$HOME/carlos-src/" 2>/dev/null || true
