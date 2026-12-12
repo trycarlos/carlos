@@ -31,6 +31,12 @@
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -175,6 +181,40 @@
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -889,6 +929,35 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
 .dialgo { display: flex; gap: 4px; padding: 4px var(--margin) 0; }
 .dialgo .call { flex: 1; display: grid; place-items: center; height: 58px; background: var(--lime); color: #fff; }
 .dialgo .back { display: grid; place-items: center; width: 33%; height: 58px; background: var(--surface); color: var(--text2); }
+/* People, calls and messages (Dec 11): the person is records from sources linked into one card;
+   every call and conversation carries the mark of the provider it came from. */
+.pm { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; color: #fff; }
+.pm.sms { background: var(--teal); }
+.pm.wa { background: #128c4a; }
+.pm.tel { background: var(--lime); }
+.jumpgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 10px var(--margin); }
+.jumpgrid span { display: grid; place-items: center; aspect-ratio: 1; background: var(--raised); color: var(--text3); font: 300 22px/1 var(--font); }
+.jumpgrid span.on { background: var(--lime); color: #fff; }
+.jumpgrid span.dim { opacity: .4; }
+.linked { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 var(--margin); }
+.linked .grow { min-width: 0; }
+.linked .act { flex: none; font: var(--type-label); color: var(--accent); }
+.form { padding: 2px var(--margin) 0; }
+.form .fl { margin: 14px 0 6px; font: var(--type-caption); color: var(--text2); }
+.form .add { margin-left: auto; font: var(--type-label); color: var(--accent); }
+.form .fr { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 14px; background: var(--raised); margin-bottom: 4px; }
+.form .fr .grow { min-width: 0; }
+.form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.note2 { margin: 14px var(--margin) 0; padding: 12px 14px; background: var(--raised); color: var(--text2); font: var(--type-caption); }
+.histrow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 var(--margin); }
+.histrow .grow { min-width: 0; }
+.histrow .ic { display: grid; place-items: center; width: 32px; height: 32px; flex: none; }
+.histrow .when { flex: none; font: var(--type-caption); color: var(--text3); }
+.personchip { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 4px; background: var(--raised); font: var(--type-body); }
+.personchip .avatar { width: 28px; height: 28px; font: 600 13px/1 var(--font); }
+.personchip .x { color: var(--text2); margin-left: 4px; }
+.pickrow { display: flex; align-items: center; gap: 14px; min-height: 56px; }
+.pickrow .grow { min-width: 0; }
 .contact .bigname { padding: 6px var(--margin) 0; font: 300 36px/1.1 var(--font); }
 .contact .photo { width: 120px; height: 120px; margin: 18px var(--margin) 8px; display: grid; place-items: center; color: #fff; font: 200 56px/1 var(--font); }
 .callscreen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(var(--statusbar) + 22px) var(--margin) calc(var(--navbar-clear) + 20px); background: var(--bg); }
@@ -1251,6 +1320,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -1324,6 +1399,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(221 55% 42%);
   --color-hover-darker: hsl(221 55% 32%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -1645,6 +1754,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(20, 24, 40, 0.22), 0 6px 18px rgba(20, 24, 40, 0.1);
   --shadow3: 0 16px 44px rgba(20, 24, 40, 0.24), 0 4px 12px rgba(20, 24, 40, 0.12);
   --shadow4: 0 30px 90px rgba(20, 24, 40, 0.3), 0 8px 24px rgba(20, 24, 40, 0.14);
+  --layer: #fbf7ef;
+  --layer-text: #2a2320;
+  --layer-text2: #6b5f57;
+  --layer-quiet: #ece4d6;
+  --layer-primary: #2a2320;
+  --on-layer-primary: #fbf7ef;
   --cobalt: #0abfbc;
   --emerald: #13747d;
   --crimson: #f26b78;
@@ -1718,6 +1833,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(179 85% 26%);
   --color-hover-darker: hsl(179 85% 16%);
   --color-on-hover: #000000;
+  --color-layer: #fbf7ef;
+  --color-layer-lighter: hsl(40 60% 100%);
+  --color-layer-light: hsl(40 60% 100%);
+  --color-layer-dark: hsl(40 60% 86%);
+  --color-layer-darker: hsl(40 60% 76%);
+  --color-on-layer: #000000;
+  --color-layer-text: #2a2320;
+  --color-layer-text-lighter: hsl(18 14% 35%);
+  --color-layer-text-light: hsl(18 14% 25%);
+  --color-layer-text-dark: hsl(18 14% 5%);
+  --color-layer-text-darker: hsl(18 14% 0%);
+  --color-on-layer-text: #ffffff;
+  --color-layer-text-secondary: #6b5f57;
+  --color-layer-text-secondary-lighter: hsl(24 10% 58%);
+  --color-layer-text-secondary-light: hsl(24 10% 48%);
+  --color-layer-text-secondary-dark: hsl(24 10% 28%);
+  --color-layer-text-secondary-darker: hsl(24 10% 18%);
+  --color-on-layer-text-secondary: #ffffff;
+  --color-layer-quiet: #ece4d6;
+  --color-layer-quiet-lighter: hsl(38 37% 100%);
+  --color-layer-quiet-light: hsl(38 37% 98%);
+  --color-layer-quiet-dark: hsl(38 37% 78%);
+  --color-layer-quiet-darker: hsl(38 37% 68%);
+  --color-on-layer-quiet: #000000;
+  --color-layer-primary: #2a2320;
+  --color-layer-primary-lighter: hsl(18 14% 35%);
+  --color-layer-primary-light: hsl(18 14% 25%);
+  --color-layer-primary-dark: hsl(18 14% 5%);
+  --color-layer-primary-darker: hsl(18 14% 0%);
+  --color-on-layer-primary: #fbf7ef;
+  --color-on-layer-primary-lighter: hsl(40 60% 100%);
+  --color-on-layer-primary-light: hsl(40 60% 100%);
+  --color-on-layer-primary-dark: hsl(40 60% 86%);
+  --color-on-layer-primary-darker: hsl(40 60% 76%);
   --color-success: #1f9d55;
   --color-success-lighter: hsl(146 67% 57%);
   --color-success-light: hsl(146 67% 47%);
@@ -2039,6 +2188,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -2112,6 +2267,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -2433,6 +2622,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(20, 24, 40, 0.22), 0 6px 18px rgba(20, 24, 40, 0.1);
   --shadow3: 0 16px 44px rgba(20, 24, 40, 0.24), 0 4px 12px rgba(20, 24, 40, 0.12);
   --shadow4: 0 30px 90px rgba(20, 24, 40, 0.3), 0 8px 24px rgba(20, 24, 40, 0.14);
+  --layer: #fbf7ef;
+  --layer-text: #2a2320;
+  --layer-text2: #6b5f57;
+  --layer-quiet: #ece4d6;
+  --layer-primary: #2a2320;
+  --on-layer-primary: #fbf7ef;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -2506,6 +2701,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(220 18% 80%);
   --color-hover-darker: hsl(220 18% 70%);
   --color-on-hover: #000000;
+  --color-layer: #fbf7ef;
+  --color-layer-lighter: hsl(40 60% 100%);
+  --color-layer-light: hsl(40 60% 100%);
+  --color-layer-dark: hsl(40 60% 86%);
+  --color-layer-darker: hsl(40 60% 76%);
+  --color-on-layer: #000000;
+  --color-layer-text: #2a2320;
+  --color-layer-text-lighter: hsl(18 14% 35%);
+  --color-layer-text-light: hsl(18 14% 25%);
+  --color-layer-text-dark: hsl(18 14% 5%);
+  --color-layer-text-darker: hsl(18 14% 0%);
+  --color-on-layer-text: #ffffff;
+  --color-layer-text-secondary: #6b5f57;
+  --color-layer-text-secondary-lighter: hsl(24 10% 58%);
+  --color-layer-text-secondary-light: hsl(24 10% 48%);
+  --color-layer-text-secondary-dark: hsl(24 10% 28%);
+  --color-layer-text-secondary-darker: hsl(24 10% 18%);
+  --color-on-layer-text-secondary: #ffffff;
+  --color-layer-quiet: #ece4d6;
+  --color-layer-quiet-lighter: hsl(38 37% 100%);
+  --color-layer-quiet-light: hsl(38 37% 98%);
+  --color-layer-quiet-dark: hsl(38 37% 78%);
+  --color-layer-quiet-darker: hsl(38 37% 68%);
+  --color-on-layer-quiet: #000000;
+  --color-layer-primary: #2a2320;
+  --color-layer-primary-lighter: hsl(18 14% 35%);
+  --color-layer-primary-light: hsl(18 14% 25%);
+  --color-layer-primary-dark: hsl(18 14% 5%);
+  --color-layer-primary-darker: hsl(18 14% 0%);
+  --color-on-layer-primary: #fbf7ef;
+  --color-on-layer-primary-lighter: hsl(40 60% 100%);
+  --color-on-layer-primary-light: hsl(40 60% 100%);
+  --color-on-layer-primary-dark: hsl(40 60% 86%);
+  --color-on-layer-primary-darker: hsl(40 60% 76%);
   --color-success: #1f9d55;
   --color-success-lighter: hsl(146 67% 57%);
   --color-success-light: hsl(146 67% 47%);
@@ -2827,6 +3056,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -2900,6 +3135,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(154 29% 24%);
   --color-hover-darker: hsl(154 29% 14%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -3221,6 +3490,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -3294,6 +3569,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(351 50% 34%);
   --color-hover-darker: hsl(351 50% 24%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -3615,6 +3924,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -3688,6 +4003,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(214 4% 24%);
   --color-hover-darker: hsl(214 4% 14%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -4009,6 +4358,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -4082,6 +4437,40 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-hover-dark: hsl(286 29% 28%);
   --color-hover-darker: hsl(286 29% 18%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);

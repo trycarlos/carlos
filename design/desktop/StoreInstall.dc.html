@@ -30,6 +30,12 @@
   --shadow2: 0 22px 60px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.25);
   --shadow3: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --layer: #2a2320;
+  --layer-text: #f3ead8;
+  --layer-text2: #b9ad9c;
+  --layer-quiet: #3a322e;
+  --layer-primary: #f3ead8;
+  --on-layer-primary: #2a2320;
   --cobalt: #0050ef;
   --emerald: #008a00;
   --crimson: #a20025;
@@ -174,6 +180,40 @@
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -674,6 +714,70 @@ carlos-taskbar .app-icon.browser { background: var(--cobalt); }
 carlos-taskbar .app-icon.files { background: var(--amber); }
 carlos-taskbar .app-icon.music { background: var(--magenta); }
 carlos-taskbar .app-icon.settings { background: var(--steel); }
+/* People, calls and messages (Dec 12): the same cards, recents and conversations as the phone's,
+   laid out as a wide window with its places in a nav pane and the detail beside the list. */
+.plist { overflow: hidden; }
+.prow { position: relative; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 18px; }
+.prow:hover { background: var(--hover); }
+.prow.sel { background: var(--accent-soft); }
+.prow.sel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; color: #fff; font: 600 16px/1 var(--font); }
+.avatar.lg { width: 120px; height: 120px; font: 200 54px/1 var(--font); }
+.pletter { display: grid; place-items: center; width: 28px; height: 28px; margin: 16px 18px 6px; background: var(--violet); color: #fff; font: 300 16px/1 var(--font); }
+.pm { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; color: #fff; }
+.pm.sms { background: var(--teal); } .pm.wa { background: #128c4a; } .pm.tel { background: var(--lime); }
+.callrow { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px; }
+.callrow:hover { background: var(--hover); }
+.callrow .who { font: 300 20px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.callrow .who.missed { color: var(--crimson); }
+.callrow .how { display: flex; align-items: center; gap: 6px; color: var(--text2); font: var(--type-caption); }
+.callrow .how svg { width: 14px; height: 14px; }
+.callrow .time { font: var(--type-caption); color: var(--text3); flex: none; }
+.callrow .dial { display: grid; place-items: center; width: 36px; height: 36px; color: var(--lime); flex: none; }
+.histrow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 20px; }
+.histrow .ic { display: grid; place-items: center; width: 32px; height: 32px; flex: none; }
+.histrow .when { flex: none; font: var(--type-caption); color: var(--text3); }
+.linked { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 20px; }
+.linked .kind { display: grid; place-items: center; width: 40px; height: 40px; flex: none; color: #fff; }
+.linked .act { flex: none; font: var(--type-label); color: var(--accent); }
+.form { padding: 0; }
+.form .fl { margin: 14px 0 6px; font: var(--type-caption); color: var(--text2); }
+.form .fr { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; background: var(--raised); margin-bottom: 4px; }
+.form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.form .add { margin-left: auto; font: var(--type-label); color: var(--accent); }
+.note2 { margin: 16px 20px 0; padding: 12px 14px; background: var(--raised); color: var(--text2); font: var(--type-caption); }
+.thread { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 18px; }
+.thread:hover { background: var(--hover); }
+.thread.sel { background: var(--accent-soft); }
+.thread .msgline { color: var(--text2); font: var(--type-caption); }
+.thread .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.thread .time { font: var(--type-caption); color: var(--text3); }
+.unread { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; background: var(--teal); color: #fff; font: 600 11px/1 var(--font); }
+.msgs { display: flex; flex-direction: column; gap: 4px; padding: 20px 28px; overflow: hidden; }
+.msg { max-width: 70%; padding: 10px 14px; font: var(--type-body); }
+.msg.them { align-self: flex-start; background: var(--raised); }
+.msg.me { align-self: flex-end; background: var(--teal); color: #04211f; }
+.msgtime { align-self: flex-start; margin: 2px 0 10px; font: var(--type-caption); color: var(--text3); }
+.msgtime.me { align-self: flex-end; }
+.composer { display: flex; align-items: center; gap: 10px; padding: 12px 20px; background: var(--chrome); flex: none; }
+.composer .send { display: grid; place-items: center; width: 40px; height: 40px; background: var(--teal); color: #04211f; flex: none; }
+.dialnum { padding: 8px 0 4px; font: 200 36px/1.1 var(--font); letter-spacing: 1px; text-align: center; min-height: 54px; }
+.dialmatch { text-align: center; color: var(--text2); font: var(--type-body); min-height: 24px; }
+.dialpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 10px 0 0; }
+.dialpad span { display: grid; place-items: center; align-content: center; height: 54px; background: var(--raised); font: 300 26px/1 var(--font); }
+.dialpad small { display: block; margin-top: 2px; color: var(--text3); font: 600 10px/1 var(--font); letter-spacing: 1.5px; }
+.dialgo { display: flex; gap: 4px; margin-top: 6px; }
+.dialgo .call { flex: 1; display: grid; place-items: center; height: 54px; background: var(--lime); color: #fff; }
+.dialgo .back { display: grid; place-items: center; width: 33%; height: 54px; background: var(--surface); color: var(--text2); }
+.pickrow { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 4px; }
+.pickrow:hover { background: var(--hover); }
+.scrim { position: absolute; inset: 0; background: rgba(6, 8, 18, 0.55); z-index: 40; }
+.dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 480px; background: var(--chrome); box-shadow: var(--shadow3); z-index: 41; }
+.dialog .dhead { padding: 20px 22px 8px; }
+.dialog .dbody { padding: 0 22px; }
+.dialog .dfoot { padding: 16px 22px 20px; }
+.setrow { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; }
+.setrow .k2 { display: grid; place-items: center; width: 38px; height: 38px; flex: none; color: #fff; }
 
 </style>
 <style type="text/css">/* packages/carlos-ui/sheet/sheet.css */
@@ -682,6 +786,71 @@ carlos-taskbar .app-icon.settings { background: var(--steel); }
 }
 :where(.carlos-sheet, carlos-sheet):not([open]) {
   display: none;
+}
+.on-layer {
+  --layer-text-fallback: var(--text-color);
+  --layer-text-secondary-fallback: var(--text-secondary);
+  --layer-text-muted-fallback: var(--text-muted);
+  --layer-primary-fallback: var(--color-primary);
+  --layer-on-primary-fallback: var(--color-on-primary);
+  --layer-surface-fallback: var(--color-surface);
+  --layer-chrome-fallback: var(--color-chrome);
+  --layer-raised-fallback: var(--color-raised);
+  --layer-field-fallback: var(--color-field);
+  --layer-hover-fallback: var(--color-hover);
+  --layer-border-fallback: var(--border-color);
+  --layer-lc-switch-thumb-checked-fallback: var(--lc-switch-thumb-checked-background);
+  background: var(--color-layer, var(--color-chrome));
+  color: var(--color-layer-text, var(--layer-text-fallback));
+}
+.on-layer *:not(.on-layer) {
+  --text-color: var(--color-layer-text, var(--layer-text-fallback));
+  --text-secondary: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --text-muted: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --color-primary: var(--color-layer-primary, var(--layer-primary-fallback));
+  --color-on-primary: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --color-surface: var(--color-layer-quiet, var(--layer-surface-fallback));
+  --color-chrome: var(--color-layer-quiet, var(--layer-chrome-fallback));
+  --color-raised: var(--color-layer-quiet, var(--layer-raised-fallback));
+  --color-field: var(--color-layer-quiet, var(--layer-field-fallback));
+  --color-hover: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --border-color: var(--color-layer-quiet, var(--layer-border-fallback));
+  --lc-switch-track-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-switch-checked-track-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-switch-thumb-background: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-switch-thumb-checked-background: var(--color-on-layer-primary, var(--layer-lc-switch-thumb-checked-fallback));
+  --lc-segmented-track-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-segmented-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-segmented-hover-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-segmented-hover-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-segmented-selected-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-segmented-selected-color: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --lc-input-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-input-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-input-placeholder-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-input-focus-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-search-background: var(--color-layer-quiet, var(--layer-field-fallback));
+  --lc-search-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-search-icon-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-search-placeholder: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-button-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-button-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-button-default-hover-background: var(--color-layer-quiet, var(--layer-chrome-fallback));
+  --lc-button-primary-background: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-button-primary-border-color: var(--color-layer-primary, var(--layer-primary-fallback));
+  --lc-button-primary-color: var(--color-on-layer-primary, var(--layer-on-primary-fallback));
+  --lc-button-primary-hover-background: var(--color-layer-primary, var(--color-primary-light));
+  --lc-button-primary-hover-border-color: var(--color-layer-primary, var(--color-primary-light));
+  --lc-slider-fill-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-slider-track-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-empty-state-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-list-row-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-list-row-hint-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
+  --lc-list-row-meta-color: var(--color-layer-text-secondary, var(--layer-text-muted-fallback));
+  --lc-list-row-hover-background: var(--color-layer-quiet, var(--layer-hover-fallback));
+  --lc-setting-row-background: var(--color-layer-quiet, var(--layer-raised-fallback));
+  --lc-setting-row-label-color: var(--color-layer-text, var(--layer-text-fallback));
+  --lc-setting-row-description-color: var(--color-layer-text-secondary, var(--layer-text-secondary-fallback));
 }
 :where(.carlos-sheet, carlos-sheet) [part~=carlos-sheet-overlay] {
   position: absolute;
@@ -707,7 +876,7 @@ carlos-taskbar .app-icon.settings { background: var(--steel); }
   margin: var(--carlos-sheet-margin, 0);
   padding: var(--carlos-sheet-padding, 20px);
   overflow-y: auto;
-  background: var(--carlos-sheet-background, var(--color-chrome));
+  background: var(--carlos-sheet-background, var(--color-layer, var(--color-chrome)));
   border-radius: var(--carlos-sheet-border-radius, 0);
   box-shadow: var(--carlos-sheet-shadow, var(--shadow-4));
   animation: var(--carlos-sheet-animation, none);
@@ -1105,6 +1274,23 @@ carlos-app-mark .store-glyph-text {
 /* packages/carlos-ui/status-bar/status-bar.css */
 :where(carlos-status-bar) {
   display: contents;
+  --carlos-status-bar-using: #00a300;
+}
+[data-size=compact] :where(carlos-status-bar) .using {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+[data-size=compact] :where(carlos-status-bar) .using.camera,
+[data-size=compact] :where(carlos-status-bar) .using.microphone {
+  background: var(--carlos-status-bar-using);
+}
+[data-size=compact] :where(carlos-status-bar) .using.location {
+  background: var(--color-primary);
+}
+[data-size=compact] :where(carlos-status-bar) .using.other {
+  background: var(--text-secondary);
 }
 [data-size=compact] :where(carlos-status-bar) .statusbar-state {
   display: flex;
@@ -1167,6 +1353,11 @@ carlos-app-mark .store-glyph-text {
   display: flex;
   align-items: center;
   gap: 5px;
+}
+[data-size=compact] :where(carlos-status-bar) .battery .bolt lc-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
 }
 [data-size=compact] :where(carlos-status-bar) .battery .gauge {
   position: relative;
@@ -1412,8 +1603,67 @@ carlos-app-mark .store-glyph-text {
   height: 21px;
 }
 :where(carlos-taskbar) .start lc-icon {
-  width: 21px;
-  height: 21px;
+  width: 28px;
+  height: 28px;
+}
+:where(carlos-taskbar) .workspaces {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0 4px;
+}
+:where(carlos-taskbar) .workspace {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font: 600 13px/1 var(--font-family-base);
+  font-variant-numeric: tabular-nums;
+}
+:where(carlos-taskbar) .workspace:hover {
+  background: var(--color-hover);
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .workspace.has::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transform: translateX(-50%);
+}
+:where(carlos-taskbar) .workspace.on {
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .workspace.on::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 0;
+  height: 3px;
+  background: var(--color-primary);
+}
+:where(carlos-taskbar) .workspace.on.has::after {
+  background: var(--color-primary);
+}
+:where(carlos-taskbar) .arrange {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .arrange:hover {
+  background: var(--color-hover);
+}
+:where(carlos-taskbar) .arrange lc-icon {
+  width: 20px;
+  height: 20px;
 }
 :where(carlos-taskbar) .search {
   display: flex;
@@ -1439,8 +1689,18 @@ carlos-app-mark .store-glyph-text {
 :where(carlos-taskbar) .search input {
   flex: 1;
   min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
   background: transparent;
   color: var(--text-color);
+}
+:where(carlos-taskbar) .search input:focus-visible {
+  outline: none;
+}
+:where(carlos-taskbar) .search:focus-within {
+  outline: 2px solid var(--text-color);
+  outline-offset: -2px;
 }
 :where(carlos-taskbar) .search input::placeholder {
   color: var(--text-muted);
@@ -1500,13 +1760,126 @@ carlos-app-mark .store-glyph-text {
   color: var(--text-secondary);
 }
 :where(carlos-taskbar) .tray .clock {
-  min-width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 72px;
+  gap: 1px;
   text-align: right;
-  font: var(--font-caption);
-  line-height: 1.35;
 }
-:where(carlos-taskbar) .clock-time,
+:where(carlos-taskbar) .clock-time {
+  font: 300 20px/1 var(--font-family-base);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
 :where(carlos-taskbar) .clock-date {
+  font: 600 9.5px/1.2 var(--font-family-base);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+:where(carlos-taskbar) .tray-status,
+:where(carlos-taskbar) .tray-notify {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 4px;
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .tray-status:hover,
+:where(carlos-taskbar) .tray-notify:hover {
+  color: var(--text-color);
+  background: var(--color-hover);
+}
+:where(carlos-taskbar) .tray-status[hidden] {
+  display: none;
+}
+:where(carlos-taskbar) .tray-net {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+:where(carlos-taskbar) .tray-net .bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+:where(carlos-taskbar) .tray-net .bars i {
+  width: 3px;
+  background: currentColor;
+  opacity: 0.35;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(1) {
+  height: 3px;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(2) {
+  height: 5px;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(3) {
+  height: 7px;
+}
+:where(carlos-taskbar) .tray-net .bars i:nth-child(4) {
+  height: 9px;
+}
+:where(carlos-taskbar) .tray-net .bars i.on {
+  opacity: 1;
+}
+:where(carlos-taskbar) .tray-net .tech {
+  font: 600 10px/1 var(--font-family-base);
+  letter-spacing: 0.02em;
+}
+:where(carlos-taskbar) .tray-net.data-off {
+  opacity: 0.45;
+}
+:where(carlos-taskbar) .tray-vol {
+  display: flex;
+  align-items: center;
+}
+:where(carlos-taskbar) .tray-batt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px/1 var(--font-family-base);
+  font-variant-numeric: tabular-nums;
+}
+:where(carlos-taskbar) .tray-batt lc-icon {
+  width: 14px;
+  height: 14px;
+}
+:where(carlos-taskbar) .tray-batt .gauge {
+  position: relative;
+  width: 18px;
+  height: 9px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+:where(carlos-taskbar) .tray-batt .gauge i {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  max-width: 14px;
+  background: currentColor;
+}
+:where(carlos-taskbar) .tray-batt.charging .gauge i {
+  background: var(--color-primary);
+}
+:where(carlos-taskbar) .tray-batt.low .gauge i {
+  background: var(--color-danger);
+}
+:where(carlos-taskbar) .tray-notify {
+  position: relative;
+}
+:where(carlos-taskbar) .tray-notify .badge {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 10px/15px var(--font-family-base);
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1521,6 +1894,7 @@ carlos-app-mark .store-glyph-text {
   pointer-events: auto;
 }
 :where(carlos-window) .titlebar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1529,6 +1903,27 @@ carlos-app-mark .store-glyph-text {
   background: var(--color-chrome);
   font: var(--font-label);
   touch-action: none;
+}
+:where(carlos-window).fwin.focused .titlebar {
+  background: var(--color-raised);
+}
+:where(carlos-window).fwin.focused .titlebar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--color-primary);
+}
+:where(carlos-window).fwin.focused .titlebar.tabbar {
+  background: var(--color-bar);
+}
+:where(carlos-window).fwin:not(.focused) .titlebar-title {
+  color: var(--text-muted);
+}
+:where(carlos-window).fwin.focused .cap-btn {
+  color: var(--text-color);
 }
 :where(carlos-window) .titlebar.tabbar {
   padding-left: 0;
@@ -1553,6 +1948,8 @@ carlos-app-mark .store-glyph-text {
   flex: 1;
 }
 :where(carlos-window) .caption {
+  position: relative;
+  z-index: 8;
   display: flex;
   height: 100%;
   flex: none;
@@ -1600,12 +1997,26 @@ carlos-app-mark .store-glyph-text {
   position: absolute;
   z-index: 6;
 }
+:where(carlos-window) .rz-l {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  cursor: ew-resize;
+}
 :where(carlos-window) .rz-r {
   top: 0;
   right: 0;
   bottom: 0;
   width: 7px;
   cursor: ew-resize;
+}
+:where(carlos-window) .rz-t {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  cursor: ns-resize;
 }
 :where(carlos-window) .rz-b {
   left: 0;
@@ -1614,11 +2025,32 @@ carlos-app-mark .store-glyph-text {
   height: 7px;
   cursor: ns-resize;
 }
+:where(carlos-window) .rz-tl,
+:where(carlos-window) .rz-tr,
+:where(carlos-window) .rz-bl,
+:where(carlos-window) .rz-br {
+  z-index: 7;
+  width: 14px;
+  height: 14px;
+}
+:where(carlos-window) .rz-tl {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+:where(carlos-window) .rz-tr {
+  right: 0;
+  top: 0;
+  cursor: nesw-resize;
+}
+:where(carlos-window) .rz-bl {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+}
 :where(carlos-window) .rz-br {
   right: 0;
   bottom: 0;
-  width: 14px;
-  height: 14px;
   cursor: nwse-resize;
 }
 [data-size=compact] :where(carlos-window).fwin .win-content {
@@ -1649,6 +2081,13 @@ carlos-app-mark .store-glyph-text {
 }
 [data-size=compact] :where(carlos-window).fwin .titlebar {
   display: none;
+}
+:where(carlos-windows) .snap-preview {
+  position: absolute;
+  z-index: 9000;
+  background: var(--color-primary);
+  opacity: 0.22;
+  pointer-events: none;
 }
 
 /* packages/carlos-ui/nav-bar/nav-bar.css */
@@ -3800,10 +4239,13 @@ lc-button {
   border: var(--lc-button-border-width, var(--border-width, 0)) solid var(--lc-button-border-color, transparent);
 }
 
+:where(.lc-icon,lc-icon)[name="arrow-down"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 5v14m7-7l-7 7l-7-7'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="arrow-right"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 12h14m-7-7l7 7l-7 7'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="chevron-right"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18l6-6l-6-6'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="cloud"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="download"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m7 10l5 5l5-5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="globe"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20M2 12h20'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="keyboard"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10m-9-4h.01'/%3E%3Crect width='20' height='16' x='2' y='4' rx='2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="lock"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-browser"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E %3Cpath d='M3.5 12h17M12 3.5c2.3 2.5 3.4 5.3 3.4 8.5s-1.1 6-3.4 8.5c-2.3-2.5-3.4-5.3-3.4-8.5s1.1-6 3.4-8.5z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-camera"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z'/%3E %3Ccircle cx='12' cy='13.2' r='3.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -3811,25 +4253,32 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-app-claude"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.2v17.6M3.2 12h17.6M6 6l12 12M18 6L6 18'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-deepseek"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12.5C3 9.3 6.4 7 11 7c3.6 0 6.4 1.6 7.4 4L21 8.5V13c0 3.6-3.9 6-9.5 6C6.2 19 3 16.4 3 12.5z'/%3E %3Cpath d='M5.5 14.6c1.6 1 3.6 1.2 5.6.5'/%3E %3Ccircle cx='8' cy='11.3' r='0.9' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-files"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.5a2 2 0 0 1 2-2h3.8l2 2h7.2a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z' fill='%23000' fill-opacity='0.22'/%3E %3Cpath d='M3.5 10.5h17'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-app-games"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8h10a5 5 0 0 1 5 5v1.5a3 3 0 0 1-5.3 1.9L15 14.5H9l-1.7 1.9A3 3 0 0 1 2 14.5V13a5 5 0 0 1 5-5z'/%3E %3Cpath d='M7.5 10.5v4M5.5 12.5h4'/%3E %3Cpath d='M15.5 11.5h.01M18 13.5h.01'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-instagram"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='3.5' width='17' height='17' rx='4.5'/%3E %3Ccircle cx='12' cy='12' r='4'/%3E %3Ccircle cx='17' cy='7' r='0.9' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-messages"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5.5h16v11H9.5l-4.5 3.5v-3.5H4z' fill='%23000' fill-opacity='0.22'/%3E %3Cpath d='M8 9.5h8M8 12.5h5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-app-minesweeper"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E %3Cpath d='M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-music"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5V6.5l10-2v11'/%3E %3Ccircle cx='6.6' cy='17.5' r='2.4' fill='%23000' stroke='none'/%3E %3Ccircle cx='16.6' cy='15.5' r='2.4' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-notes"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 18V6A1.5 1.5 0 0 1 7 4.5z' fill='%23000' fill-opacity='0.2'/%3E %3Cpath d='M8.5 9h7M8.5 12.5h7M8.5 16h4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-app-people"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9.5' cy='8.5' r='3.5' fill='%23000' fill-opacity='0.22'/%3E %3Cpath d='M3 19.5c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5'/%3E %3Cpath d='M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.4.8 2.4 2.3 3 4.7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-phone"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3.5h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 5 5.5a2 2 0 0 1 2-2z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-photos"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.2' fill='%23000' fill-opacity='0.3' stroke='none'/%3E %3Ccircle cx='8' cy='14' r='3.2' fill='%23000' fill-opacity='0.3' stroke='none'/%3E %3Ccircle cx='16' cy='14' r='3.2' fill='%23000' fill-opacity='0.3' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-settings"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E %3Cpath d='M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-app-solitaire"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='12' height='15' rx='1'/%3E %3Cpath d='M9 10c1.4-1.8 4-1.1 4 .8 0 1.4-1.6 2.6-4 4.2-2.4-1.6-4-2.8-4-4.2 0-1.9 2.6-2.6 4-.8z'/%3E %3Cpath d='M9 15v2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-store"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V9.5'/%3E %3Cpath d='M3.5 9.5l1.1-4.2A1.5 1.5 0 0 1 6.1 4h11.8a1.5 1.5 0 0 1 1.5 1.3l1.1 4.2'/%3E %3Cpath d='M3.5 9.5a2.5 2.5 0 0 0 4.3 1.7 2.5 2.5 0 0 0 4.2 0 2.5 2.5 0 0 0 4.3 0 2.5 2.5 0 0 0 4.2-1.7'/%3E %3Cpath d='M9.5 20.5v-4a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5v4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-tasks"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='16' height='16' rx='1.5' fill='%23000' fill-opacity='0.22'/%3E %3Cpath d='M8 12.2l2.8 2.8L16.5 9'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-terminal"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l4.5 4.5L5 16.5M12 17h7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-whatsapp"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 0 0-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1 0 12 3.5z'/%3E %3Cpath d='M9.2 8.2c-.6.6-.6 1.8.3 3.3 1 1.7 2.4 2.9 3.9 3.4 1.1.4 2 .1 2.4-.5l.3-.9-1.9-1-.8.8c-1-.4-2-1.4-2.5-2.4l.7-.8-.8-2z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-apps"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h12v12H8z'/%3E %3Cpath d='M16 20H4V8'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-archive"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2'/%3E %3Cpath d='M12 3v2M12 7v2M12 11v2'/%3E %3Crect x='10.5' y='14' width='3' height='4' rx='1'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-arrange"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='7' height='16' rx='1.5'/%3E %3Crect x='13' y='4' width='7' height='7' rx='1.5'/%3E %3Crect x='13' y='13' width='7' height='7' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-backspace"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 6H9.5L4 12l5.5 6H21z'/%3E %3Cpath d='M12 9.5l5 5M17 9.5l-5 5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-bluetooth"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7l10 10-5 4V3l5 4L7 17'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-bolt"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-calendar"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E %3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-callin"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6L8 16M8 9v7h7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-callout"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 16L18 6M11 6h7v7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-camera"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z'/%3E %3Ccircle cx='12' cy='13.2' r='3.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-check"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-chevron"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 7l5 5-5 5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-clock"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E %3Cpath d='M12 7v5l3 2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-cloud"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -3889,6 +4338,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-shuffle"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h4l8 10h4M4 17h4l2-2.5M16 7h4M17 4l3 3-3 3M17 14l3 3-3 3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-snow"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 15a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 15z'/%3E %3Cpath d='M8 18h.01M12 20h.01M16 18h.01'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-square"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6h12v12H6z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-star"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-storm"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 15a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 15z'/%3E %3Cpath d='M12 15l-2 4h4l-2 4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-sun"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E %3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-terminal"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E %3Cpath d='M7 9l3 3-3 3M13 15h4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -3902,15 +4352,16 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="search"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='m21 21l-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="settings"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0a2.34 2.34 0 0 0 3.319 1.915a2.34 2.34 0 0 1 2.33 4.033a2.34 2.34 0 0 0 0 3.831a2.34 2.34 0 0 1-2.33 4.033a2.34 2.34 0 0 0-3.319 1.915a2.34 2.34 0 0 1-4.659 0a2.34 2.34 0 0 0-3.32-1.915a2.34 2.34 0 0 1-2.33-4.033a2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="shield"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="sun"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="terminal"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 19h8M4 17l6-6l-6-6'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="volume"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="x"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[size="14"]{--lc-icon-size:14px}
+:where(.lc-icon,lc-icon)[size="16"]{--lc-icon-size:16px}
 :where(.lc-icon,lc-icon)[size="17"]{--lc-icon-size:17px}
 :where(.lc-icon,lc-icon)[size="18"]{--lc-icon-size:18px}
 :where(.lc-icon,lc-icon)[size="20"]{--lc-icon-size:20px}
-:where(.lc-icon,lc-icon)[size="22"]{--lc-icon-size:22px}
-:where(.lc-icon,lc-icon)[size="24"]{--lc-icon-size:24px}
-:where(.lc-icon,lc-icon)[size="48"]{--lc-icon-size:48px}
+:where(.lc-icon,lc-icon)[size="28"]{--lc-icon-size:28px}
 
 :root {
   --name: carlos-night;
@@ -3973,6 +4424,40 @@ lc-button {
   --color-hover-dark: hsl(223 14% 10%);
   --color-hover-darker: hsl(223 14% 0%);
   --color-on-hover: #ffffff;
+  --color-layer: #2a2320;
+  --color-layer-lighter: hsl(18 14% 35%);
+  --color-layer-light: hsl(18 14% 25%);
+  --color-layer-dark: hsl(18 14% 5%);
+  --color-layer-darker: hsl(18 14% 0%);
+  --color-on-layer: #ffffff;
+  --color-layer-text: #f3ead8;
+  --color-layer-text-lighter: hsl(40 53% 100%);
+  --color-layer-text-light: hsl(40 53% 100%);
+  --color-layer-text-dark: hsl(40 53% 80%);
+  --color-layer-text-darker: hsl(40 53% 70%);
+  --color-on-layer-text: #000000;
+  --color-layer-text-secondary: #b9ad9c;
+  --color-layer-text-secondary-lighter: hsl(35 17% 87%);
+  --color-layer-text-secondary-light: hsl(35 17% 77%);
+  --color-layer-text-secondary-dark: hsl(35 17% 57%);
+  --color-layer-text-secondary-darker: hsl(35 17% 47%);
+  --color-on-layer-text-secondary: #000000;
+  --color-layer-quiet: #3a322e;
+  --color-layer-quiet-lighter: hsl(20 12% 40%);
+  --color-layer-quiet-light: hsl(20 12% 30%);
+  --color-layer-quiet-dark: hsl(20 12% 10%);
+  --color-layer-quiet-darker: hsl(20 12% 0%);
+  --color-on-layer-quiet: #ffffff;
+  --color-layer-primary: #f3ead8;
+  --color-layer-primary-lighter: hsl(40 53% 100%);
+  --color-layer-primary-light: hsl(40 53% 100%);
+  --color-layer-primary-dark: hsl(40 53% 80%);
+  --color-layer-primary-darker: hsl(40 53% 70%);
+  --color-on-layer-primary: #2a2320;
+  --color-on-layer-primary-lighter: hsl(18 14% 35%);
+  --color-on-layer-primary-light: hsl(18 14% 25%);
+  --color-on-layer-primary-dark: hsl(18 14% 5%);
+  --color-on-layer-primary-darker: hsl(18 14% 0%);
   --color-success: #6fcf97;
   --color-success-lighter: hsl(145 50% 82%);
   --color-success-light: hsl(145 50% 72%);
@@ -4280,7 +4765,7 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
 </lc-icon><!--/r--></carlos-app-mark>Home</div><div class="ic"><carlos-app-mark style="--carlos-app-mark-size: 48px; --carlos-app-mark-color: #3d8bf2;" class="carlos-app-mark"><!--$r--><lc-icon class="store-glyph-img lc-icon" part="carlos-app-mark-glyph" name="os-download" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path>
 </svg>
-</lc-icon><!--/r--></carlos-app-mark>Downloads</div></div><carlos-window focused="" style="--layout-titlebar:40px;left:180px;top:50px;width:1560px;height:1050px" class="carlos-window fwin focused" title="Store"><!--$r-->
+</lc-icon><!--/r--></carlos-app-mark>Downloads</div></div><carlos-window focused="" style="--layout-titlebar:40px;left:180px;top:50px;width:1560px;height:1050px" resizable="" class="carlos-window fwin focused" title="Store"><!--$r-->
       <header class="titlebar">
         <!--$--><!--$--><carlos-app-mark class="app-icon small carlos-app-mark" style="--carlos-app-mark-color: var(--color-cyan);"><!--$r--><lc-icon class="store-glyph-img lc-icon" part="carlos-app-mark-glyph" name="os-app-store" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M4.5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V9.5"></path>
@@ -4296,10 +4781,10 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
   <path d="M5 12h14"></path>
 </svg>
 </lc-icon></button>
-          <button type="button" class="cap-btn" aria-label="Maximise"><lc-icon name="os-max" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <!--$--><button type="button" class="cap-btn" aria-label="Maximise"><lc-icon name="os-max" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <rect x="5" y="5" width="14" height="14"></rect>
 </svg>
-</lc-icon></button>
+</lc-icon></button><!--/-->
           <button type="button" class="cap-btn close" aria-label="Close"><lc-icon name="os-x" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M6 6l12 12M18 6L6 18"></path>
 </svg>
@@ -4313,7 +4798,10 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
             <!--$--><!--/-->
             <!--$--><!--$-->
               <button type="button" class="item on">
-                <lc-icon name="os-star" class="lc-icon"><!--$r--><!--/r--></lc-icon>
+                <lc-icon name="os-star" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path>
+</svg>
+</lc-icon>
                 <span><!--$-->Discover<!--/--></span>
               </button>
             <!--/--><!--$-->
@@ -4349,7 +4837,10 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
               </button>
             <!--/--><!--$-->
               <button type="button" class="item">
-                <lc-icon name="os-star" class="lc-icon"><!--$r--><!--/r--></lc-icon>
+                <lc-icon name="os-star" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path>
+</svg>
+</lc-icon>
                 <span><!--$-->AI<!--/--></span>
               </button>
             <!--/--><!--$-->
@@ -4390,11 +4881,12 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
     <!--/-->
         </button>
       <!--/r--></lc-button></div></div><div style="padding:36px 44px;overflow:hidden"><div style="font:var(--type-body);color:var(--text2);max-width:640px;margin-bottom:14px">Your chats and calls, from the account on your phone: link it once with its QR code.</div><div class="dfact"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M7 3.5h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 5 5.5a2 2 0 0 1 2-2z"></path></svg><div><div>Phone layout</div><div class="caption">On a phone, an adapter lays it out one pane at a time with a back button. Layout only: it never reads your messages. On the desktop it opens as it is.</div></div></div><div class="dfact"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><div><div>Notifications</div><div class="caption">New messages on its tile and in the tray.</div></div></div><div class="dfact"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 3l8 3v6c0 4.5-3.3 8.3-8 9-4.7-.7-8-4.5-8-9V6z"></path></svg><div><div>Tested</div><div class="caption">Redmi Note 9 Pro Max and the carlOS VM · 21 November · works</div></div></div><div class="dfact"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.5-1.3.1-2.7 0 0 .8-.3 2.8 1a9.5 9.5 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"></path></svg><div><div>From</div><div class="caption">carlOS/apps, reviewed in the open</div></div></div></div></main></div></div></slot>
-      <div class="rz rz-r"></div><div class="rz rz-b"></div><div class="rz rz-br"></div>
+      <!--$--><div class="rz rz-l"></div><div class="rz rz-t"></div><div class="rz rz-r"></div><div class="rz rz-b"></div>
+          <div class="rz rz-tl"></div><div class="rz rz-tr"></div><div class="rz rz-bl"></div><div class="rz rz-br"></div><!--/-->
     <!--/r--></carlos-window><carlos-sheet open="" title="Install WhatsApp" caption="It opens as an app of its own, logged in as it is in the browser." class="carlos-sheet"><!--$r-->
       <div part="carlos-sheet-overlay">
         <div part="carlos-sheet-scrim"></div>
-        <div part="carlos-sheet-panel">
+        <div class="on-layer" part="carlos-sheet-panel">
           <!--$--><!--/-->
           <!--$--><div part="carlos-sheet-title"><!--$--><!--$-->Install WhatsApp<!--/--><!--/--></div><!--/-->
           <!--$--><div part="carlos-sheet-caption"><!--$-->It opens as an app of its own, logged in as it is in the browser.<!--/--></div><!--/-->
@@ -4456,11 +4948,19 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
       </div>
     <!--/r--></carlos-sheet><carlos-taskbar blocked="12" time="14:32" date="21/11/2026" class="carlos-taskbar taskbar"><!--$r-->
       <button type="button" part="carlos-taskbar-start" aria-label="Start" data-start="true" class="start">
-        <lc-icon name="os-grid" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="4" y="4" width="6" height="6" rx="1.5"></rect>
-  <rect x="14" y="4" width="6" height="6" rx="1.5"></rect>
-  <rect x="4" y="14" width="6" height="6" rx="1.5"></rect>
-  <rect x="14" y="14" width="6" height="6" rx="1.5"></rect>
+        <lc-icon name="os-nav-mustache" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0.5 6.6) scale(0.0943) translate(-6 -76)" fill="currentColor" stroke="none"><path d="M128 114 C136 104 146 101 156 102 C170 104 182 116 195 127 C205 135 217 133 223 124 C229 114 228 99 217 93 C209 89 199 90 192 96 C199 84 214 79 228 83 C242 88 247 106 243 124 C239 146 224 161 200 168 C180 174 160 175 146 172 C138 170 132 165 128 158 Z M 128 114 C 120 104 110 101 100 102 C 86 104 74 116 61 127 C 51 135 39 133 33 124 C 27 114 28 99 39 93 C 47 89 57 90 64 96 C 57 84 42 79 28 83 C 14 88 9 106 13 124 C 17 146 32 161 56 168 C 76 174 96 175 110 172 C 118 170 124 165 128 158 Z"></path></g>
+</svg>
+</lc-icon>
+      </button>
+      <div class="workspaces" part="carlos-taskbar-workspaces">
+        <!--$--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace on" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->1<!--/--></button><!--/--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->2<!--/--></button><!--/--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->3<!--/--></button><!--/--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->4<!--/--></button><!--/--><!--/-->
+      </div>
+      <button type="button" part="carlos-taskbar-arrange" class="arrange" aria-label="Arrange windows" title="Arrange windows">
+        <lc-icon name="os-arrange" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="4" y="4" width="7" height="16" rx="1.5"></rect>
+  <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
+  <rect x="13" y="13" width="7" height="7" rx="1.5"></rect>
 </svg>
 </lc-icon>
       </button>
@@ -4470,7 +4970,7 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
   <path d="M20 20l-4-4"></path>
 </svg>
 </lc-icon>
-        <input type="text" part="carlos-taskbar-input" spellcheck="false" autocomplete="off" placeholder="Search apps and the web" aria-label="Search apps and the web" value="">
+        <input type="text" part="carlos-taskbar-input" data-search="true" spellcheck="false" autocomplete="off" placeholder="Search apps and the web" aria-label="Search apps and the web" value="">
       </label>
       <!--$--><!--$-->
         <button type="button" part="carlos-taskbar-slot" class="slot run" data-app="browser" aria-label="Browser" title="Browser">
@@ -4514,6 +5014,19 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
 </svg>
 </lc-icon><span><!--$-->12<!--/--></span>
         </span>
+        <button type="button" class="tray-status" part="carlos-taskbar-tray-status" data-tray="quick" aria-label="Quick settings and notifications" title="Quick settings and notifications">
+          <!--$--><!--/-->
+          <!--$--><!--/-->
+          <!--$--><!--/-->
+        </button>
+        <button type="button" class="tray-notify" part="carlos-taskbar-tray-notify" data-tray="notifications" aria-label="Notifications" title="Notifications">
+          <lc-icon name="os-message" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 5h16v11h-7l-5 4v-4H4z"></path>
+  <path d="M8 9h8M8 12h5"></path>
+</svg>
+</lc-icon>
+          <!--$--><!--/-->
+        </button>
         <div class="clock" part="carlos-taskbar-clock">
           <div class="clock-time" part="carlos-taskbar-clock-time"><!--$-->14:32<!--/--></div>
           <div class="clock-date" part="carlos-taskbar-clock-date"><!--$-->21/11/2026<!--/--></div>
