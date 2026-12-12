@@ -114,7 +114,7 @@ export function typeInto(op, fallback) {
  * @param {import("../lib/keyboard.js").KeyOp} op
  * @returns {string}
  */
-export const typeCode = (op) => "(" + typeInto.toString() + ")(" + JSON.stringify(op) + ")";
+export const typeCode = (op) => "(" + typeInto.toString() + ")(" + JSON.stringify(op) + ', document.querySelector("[data-carlos-field]"))';
 
 /**
  * A field's attributes, as the keyboard reads what it asks for (lib/keyboard.js, describeField).

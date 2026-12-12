@@ -202,7 +202,17 @@ export const fieldScript = (token) => `(() => {
     for (const input of form.querySelectorAll("input")) if (roleOf(input) === "username") return input.value;
     return "";
   };
-  const report = (node) => console.log(token + JSON.stringify({ edit: true, field: attrs(node), origin: location.origin, role: roleOf(node) }));
+  // The last focused field, marked in the DOM (shared across the content script's world and the
+  // page's). A tap on the on-screen keyboard takes the focus from the frame and the frame element's
+  // focus does not give it back to the page inside, so the keys find the field through this mark.
+  const mark = (node) => {
+    for (const old of document.querySelectorAll("[data-carlos-field]")) if (old !== node) old.removeAttribute("data-carlos-field");
+    node.setAttribute("data-carlos-field", "");
+  };
+  const report = (node) => {
+    mark(node);
+    console.log(token + JSON.stringify({ edit: true, field: attrs(node), origin: location.origin, role: roleOf(node) }));
+  };
   addEventListener("focusin", (event) => {
     if (editable(event.target)) report(event.target);
   }, true);

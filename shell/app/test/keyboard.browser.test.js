@@ -10,6 +10,7 @@ import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
 import { CARET_STEP, REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js";
 import { typeCode, typeInto } from "../src/attach/type.js";
+import { fieldScript } from "../src/lib/frame.js";
 import { createSuggest } from "../src/lib/suggest.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
@@ -550,6 +551,36 @@ describe("typing in a page's field (typeInto)", () => {
     assert.equal(new Function("return " + typeCode({ text: "q" }))(), true);
     assert.equal(box.value, "q");
     box.remove();
+  });
+
+  it("finds the field the frame marked when a tap on the keyboard took the focus from it", () => {
+    const box = document.createElement("input");
+    box.setAttribute("data-carlos-field", "");
+    document.body.append(box);
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.focus();
+    assert.equal(new Function("return " + typeCode({ text: "m" }))(), true);
+    assert.equal(box.value, "m");
+    box.remove();
+    button.remove();
+  });
+
+  it("marks the last field a frame focused, in the DOM the keys read", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const doc = frame.contentDocument;
+    if (doc === null) throw new Error("the frame has no document");
+    new (/** @type {Window} */ (frame.contentWindow).Function)(fieldScript("test-token"))();
+    const first = doc.createElement("input");
+    const second = doc.createElement("input");
+    doc.body.append(first, second);
+    first.focus();
+    assert.equal(first.hasAttribute("data-carlos-field"), true);
+    second.focus();
+    assert.equal(first.hasAttribute("data-carlos-field"), false);
+    assert.equal(second.hasAttribute("data-carlos-field"), true);
+    frame.remove();
   });
 
   it("inserts at the caret, deletes before it, and says so in an input event", () => {
