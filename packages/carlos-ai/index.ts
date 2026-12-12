@@ -12,3 +12,5 @@ export { pairWithHost, pairWithLink } from "./pairing.ts";
 export type { PairWithHostOptions, PairWithLinkOptions, PairedHost, Pairing } from "./pairing.ts";
 export { runTurn } from "./loop.ts";
 export type { RunTurnOptions, TurnEvent } from "./loop.ts";
+export { brazilianAccent, brazilianWord, phonemeIds } from "./voice.ts";
+export type { PhonemeIdMap } from "./voice.ts";

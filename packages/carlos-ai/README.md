@@ -31,3 +31,13 @@ rule, the models and the loop.
 
 Node runs the TypeScript directly (25 and later, erasable syntax only). `pnpm test` runs
 `node --test test/*.test.ts`.
+
+## Carlos's voice
+
+`voice.ts`: English said with a Brazilian accent by Piper's Brazilian Portuguese voice Cadu
+(`pt_BR-cadu-medium`). A sentence is phonemized as American English (espeak-ng, `en-us`), then
+`brazilianAccent` turns each sound English has and Portuguese lacks into the one a Brazilian says (θ
+and ð as t and d, æ as é, the English r as the tap, h as the "rr", the flapped t as t), and adds the
+accent's "i" after a final stop with "ti" and "di" said "tchi" and "dji". `phonemeIds` gives Piper the
+ids its voice reads (start, pad, each phoneme and a pad, end). The cases in
+`test/fixtures/voice-golden.json` are the sentences Alan tuned it on by ear.
