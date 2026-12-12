@@ -478,3 +478,19 @@ is in `measurements/carlos-suite-2026-12-10-*.json`.
   often do not try the tool the phone would refuse. Tools shaped as a person speaks gained them 4
   to 7 tasks; what is left for a small model on the phone is the distillation of Claude's passing
   runs (`docs/ai.md`, "The task suite").
+
+## Carlos's voice on the phone (2026-12-11)
+
+Piper's Brazilian Portuguese voice Cadu (`pt_BR-cadu-medium`, 63 MB, 22 050 Hz) speaking English with
+the accent of `packages/carlos-ai/voice.ts`, run on the Redmi Note 9 Pro Max by onnxruntime 1.2x
+(Alpine's `py3-onnxruntime`, unpacked unprivileged for the measurement only), from the ids of the 11
+tuned sentences (`length_scale` 1.12, `noise_scale` 0.45, `noise_w` 0.6). `phone/tts-bench/bench.py`.
+
+| Threads | Making 35.8 s of speech | Real-time factor | A sentence (1 to 3 s) | Loading the voice |
+|---|---|---|---|---|
+| 2 | 5.8 s | 0.16 | 0.2 to 0.5 s | 2.3 s |
+| 4 | 10.1 s | 0.28 | 0.4 to 0.9 s | 2.3 s |
+
+Two threads, six times faster than speech: Carlos can start talking about half a second after his
+answer arrives, with the voice loaded once. Four threads reach the slow cores and lose. The
+phonemes (espeak-ng's `en-us`) and the runtime that will carry it on the phone are still to choose.
