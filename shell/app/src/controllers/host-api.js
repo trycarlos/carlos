@@ -34,14 +34,17 @@ import {
   readMessagesRemove,
   readMessagesSend,
   readNotify,
+  readPeopleAddAccount,
   readPeopleCreate,
   readPeopleExport,
   readPeopleFavorite,
   readPeopleImport,
   readPeopleLink,
   readPeopleRemove,
+  readPeopleRemoveAccount,
   readPeopleSave,
   readPeopleSetMe,
+  readPeopleSyncAccount,
   readPeopleUnlink,
   readPeopleUpdate,
   readPick,
@@ -958,6 +961,30 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await act("people.export", read.value);
+    } else if (method === "people.accounts") {
+      value = await act("people.accounts", null);
+    } else if (method === "people.addAccount") {
+      const read = readPeopleAddAccount(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.addAccount", read.value);
+    } else if (method === "people.removeAccount") {
+      const read = readPeopleRemoveAccount(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await act("people.removeAccount", read.value);
+      value = null;
+    } else if (method === "people.syncAccount") {
+      const read = readPeopleSyncAccount(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await act("people.syncAccount", read.value);
     } else if (method === "calls.place") {
       const read = readCallPlace(args);
       if ("error" in read) {

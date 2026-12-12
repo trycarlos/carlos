@@ -232,7 +232,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("calls.report"), "calls:provide");
     assert.equal(capabilityOf("messages.compose"), null);
     assert.equal(capabilityOf("messages.deliver"), "messages:provide");
-    for (const method of ["people.create", "people.update", "people.remove", "people.favorite", "people.setMe", "people.link", "people.unlink", "people.import", "people.importSim", "people.export"])
+    for (const method of ["people.create", "people.update", "people.remove", "people.favorite", "people.setMe", "people.link", "people.unlink", "people.import", "people.importSim", "people.accounts", "people.addAccount", "people.removeAccount", "people.syncAccount", "people.export"])
       assert.equal(capabilityOf(method), "people:all", method);
     for (const method of ["calls.place", "calls.forget"]) assert.equal(capabilityOf(method), "calls:all", method);
     for (const method of ["messages.send", "messages.markRead", "messages.remove", "messages.draft"])
@@ -288,6 +288,10 @@ describe("the host API's methods and capabilities", () => {
       "people.import",
       "people.importSim",
       "people.export",
+      "people.accounts",
+      "people.addAccount",
+      "people.removeAccount",
+      "people.syncAccount",
       "calls.dial",
       "calls.place",
       "calls.forget",
@@ -683,6 +687,14 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("people.import", [{ path: "/contacts.vcf" }]), "people.import needs a path of 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL");
     assert.equal(argumentError("people.importSim", []), null);
     assert.equal(argumentError("people.importSim", [{}]), "people.importSim takes no arguments");
+    assert.equal(argumentError("people.accounts", []), null);
+    assert.equal(argumentError("people.accounts", [{}]), "people.accounts takes no arguments");
+    assert.equal(argumentError("people.addAccount", [{ url: "https://cloud.example.com", username: "ana", password: "s3cret" }]), null);
+    assert.equal(argumentError("people.addAccount", [{}]), "people.addAccount needs a server URL of 1 to " + String(MAX_PATH) + " characters");
+    assert.equal(argumentError("people.addAccount", [{ url: "https://cloud.example.com", username: "ana", password: "" }]), "people.addAccount's password is text of 1 to 512 characters");
+    assert.equal(argumentError("people.removeAccount", [{ id: "carddav-1" }]), null);
+    assert.equal(argumentError("people.removeAccount", [{}]), "people.removeAccount needs id of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("people.syncAccount", [{ id: "carddav-1" }]), null);
     assert.equal(argumentError("people.export", [{ id: "p1" }]), null);
     assert.equal(argumentError("calls.place", [{ handle: "+5511" }]), null);
     assert.equal(argumentError("calls.place", [{ handle: "" }]), "calls.place needs a handle of 1 to " + String(MAX_HANDLE) + " characters");

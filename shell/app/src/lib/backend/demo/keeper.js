@@ -135,6 +135,8 @@ export const demoKeeper = (load) => {
   const device = demoDeviceParts();
   /** @type {Map<string, Record<string, unknown>>} */
   const catalogueApps = new Map();
+  /** @type {Array<Record<string, unknown>>} */
+  const carddavAccounts = [];
   /** @type {Record<string, Emitter<unknown>>} */
   const relay = {};
   for (const name of BACKEND_EVENTS) relay[name] = event();
@@ -273,6 +275,30 @@ export const demoKeeper = (load) => {
         return null;
       },
       "people.importSim": () => ({ added: 0 }),
+      "people.accounts": () => carddavAccounts,
+      "people.addAccount": (payload) => {
+        const id = rowId("carddav-");
+        const url = textField(payload, "url");
+        carddavAccounts.push({
+          id,
+          name: textField(payload, "name") || url,
+          url,
+          username: textField(payload, "username"),
+          principal: "",
+          home: "",
+          books: [],
+          lastSync: Date.now(),
+          lastError: "",
+        });
+        return { id };
+      },
+      "people.removeAccount": (payload) => {
+        const id = textField(payload, "id");
+        const at = carddavAccounts.findIndex((entry) => entry["id"] === id);
+        if (at >= 0) carddavAccounts.splice(at, 1);
+        return null;
+      },
+      "people.syncAccount": () => ({ added: 0, removed: 0 }),
       "calls.place": () => ({ ok: true }),
       "calls.forget": async (payload) => {
         const id = textField(payload, "id");

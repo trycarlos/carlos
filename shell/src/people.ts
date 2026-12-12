@@ -925,6 +925,19 @@ export class People {
     this.sources.set(source.id, source);
   }
 
+  /** Remove a source and every record it brought, with the persons left holding none. */
+  async removeSource(id: string): Promise<void> {
+    await this.ready();
+    this.sources.delete(id);
+    await this.changeDone(async () => {
+      for (const record of (await recordModel.getAll({ where: { source: id } })).map(recordOf)) {
+        const person = record.person;
+        await recordModel.remove(record.id);
+        await this.prunePerson(person);
+      }
+    });
+  }
+
   /**
    * One app's card in its own source, `app:<id>`: an app that provides people writes through here,
    * and a record keeps only what its source holds. A card without an id is keyed by its content.

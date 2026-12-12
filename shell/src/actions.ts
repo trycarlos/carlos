@@ -5,6 +5,7 @@
  * most answer nothing.
  */
 import { numberField, recordField, textField } from "@carlos/models/actions.ts";
+import type { CardDavAccounts } from "./carddav-accounts.ts";
 import type { Calls } from "./calls.ts";
 import type { Contacts } from "./contacts.ts";
 import type { Messages } from "./messages.ts";
@@ -22,6 +23,7 @@ export interface Keepers {
   calls: Calls;
   contacts: Contacts;
   people: People;
+  accounts: CardDavAccounts;
   store: Store;
 }
 
@@ -136,6 +138,23 @@ export const carlosActions = (keepers: Keepers): Record<string, (payload: unknow
   "people.unlink": (payload: unknown): unknown => done(keepers.people.unlink(textField(payload, "person"), textField(payload, "record"))),
   "people.export": (payload: unknown): unknown => keepers.people.exportVcf(textField(payload, "id")).then((vcard) => ({ vcard })),
   "people.importSim": (): unknown => keepers.people.importSim().then((answer) => ({ added: answer.added })),
+  "people.accounts": (): unknown => keepers.accounts.list(),
+  "people.addAccount": (payload: unknown): unknown =>
+    keepers.accounts
+      .add({
+        name: textField(payload, "name"),
+        url: textField(payload, "url"),
+        username: textField(payload, "username"),
+        password: textField(payload, "password"),
+      })
+      .then((answer) => ({ id: answer.id }))
+      .catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) })),
+  "people.removeAccount": (payload: unknown): unknown => done(keepers.accounts.remove(textField(payload, "id"))),
+  "people.syncAccount": (payload: unknown): unknown =>
+    keepers.accounts
+      .sync(textField(payload, "id"))
+      .then((answer) => ({ added: answer.added, removed: answer.removed }))
+      .catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) })),
   "calls.place": (payload: unknown): unknown =>
     keepers.calls.dial(textField(payload, "handle")).then((call) => ({ ok: call.id.length > 0 && call.state !== "ended" })),
   "calls.forget": (payload: unknown): unknown => done(keepers.calls.forget(textField(payload, "id"))),

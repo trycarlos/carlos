@@ -58,6 +58,14 @@ export interface CarlosActions {
   "people.export": { payload: { id: string }; result: { vcard: string } };
   /** The SIM's phonebook read over QMI, its contacts added to the `sim` source. */
   "people.importSim": { payload: null; result: { added: number } };
+  /** The CardDAV accounts People's settings keeps, without their passwords. */
+  "people.accounts": { payload: null; result: CardDavAccountInfo[] };
+  /** A CardDAV account discovered and added, its books pulled into People. */
+  "people.addAccount": { payload: { name: string; url: string; username: string; password: string }; result: { id: string } | { error: string } };
+  /** A CardDAV account forgotten, with its password and every record it brought. */
+  "people.removeAccount": { payload: { id: string }; result: null };
+  /** A CardDAV account pulled now. */
+  "people.syncAccount": { payload: { id: string }; result: { added: number; removed: number } | { error: string } };
   /** A call placed straight from the dialer, with no confirmation sheet. */
   "calls.place": { payload: { handle: string }; result: { ok: boolean } };
   /** One call log entry forgotten, or every entry when no id is named. */
@@ -90,6 +98,27 @@ export interface PersonInput {
   birthday: string;
   notes: string;
   favorite: boolean;
+}
+
+/** One CardDAV address book as an account keeps it. */
+export interface CardDavBookInfo {
+  href: string;
+  name: string;
+  syncToken: string;
+  ctag: string;
+}
+
+/** One CardDAV account as `people.accounts` lists it; the password stays in the password store. */
+export interface CardDavAccountInfo {
+  id: string;
+  name: string;
+  url: string;
+  username: string;
+  principal: string;
+  home: string;
+  books: CardDavBookInfo[];
+  lastSync: number;
+  lastError: string;
 }
 
 /** A message of a conversation, as `messages.read` answers it. */
@@ -131,6 +160,10 @@ export const ACTION_NAMES: ActionName[] = [
   "people.unlink",
   "people.export",
   "people.importSim",
+  "people.accounts",
+  "people.addAccount",
+  "people.removeAccount",
+  "people.syncAccount",
   "calls.place",
   "calls.forget",
   "messages.remove",

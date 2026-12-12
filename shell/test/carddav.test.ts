@@ -11,7 +11,7 @@ const HOME = "/remote.php/dav/addressbooks/users/alice/";
 const PASSWORD = "s3cret";
 const user = "alice";
 
-const VCARD_ONE = [
+export const VCARD_ONE = [
   "BEGIN:VCARD",
   "VERSION:3.0",
   "UID:one",
@@ -21,7 +21,7 @@ const VCARD_ONE = [
   "",
 ].join("\r\n");
 
-const VCARD_TWO = [
+export const VCARD_TWO = [
   "BEGIN:VCARD",
   "VERSION:3.0",
   "UID:two",
@@ -66,7 +66,7 @@ const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g,
  * A local CardDAV server that answers like Nextcloud (a sync-token and `d:`/`card:` prefixes) or
  * Radicale (no sync-token, `D:`/`C:` prefixes and compact whitespace), over one user and two books.
  */
-class FakeDav {
+export class FakeDav {
   readonly sync: boolean;
   readonly d: string;
   readonly c: string;
@@ -320,13 +320,13 @@ const bodyOf = async (req: IncomingMessage): Promise<string> => {
   return Buffer.concat(chunks).toString("utf8");
 };
 
-interface Harness {
+export interface Harness {
   url: string;
   fake: FakeDav;
   close: () => Promise<void>;
 }
 
-const withServer = async (
+export const withServer = async (
   style: "nextcloud" | "radicale",
   run: (harness: Harness) => Promise<void>,
 ): Promise<void> => {

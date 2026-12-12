@@ -160,6 +160,10 @@ export const CAPABILITIES = Object.freeze({
   "people.import": "people:all",
   "people.export": "people:all",
   "people.importSim": "people:all",
+  "people.accounts": "people:all",
+  "people.addAccount": "people:all",
+  "people.removeAccount": "people:all",
+  "people.syncAccount": "people:all",
   "calls.place": "calls:all",
   "calls.forget": "calls:all",
   "messages.send": "messages:all",
@@ -235,6 +239,10 @@ export const METHOD_LEVELS = Object.freeze({
   "people.import": 4,
   "people.export": 4,
   "people.importSim": 4,
+  "people.accounts": 4,
+  "people.addAccount": 4,
+  "people.removeAccount": 4,
+  "people.syncAccount": 4,
   "calls.place": 4,
   "calls.forget": 4,
   "messages.send": 4,
@@ -774,6 +782,44 @@ export const readPeopleExport = (args) => {
   return "error" in read ? read : { value: { id: read.value } };
 };
 
+/**
+ * A CardDAV account added in People's settings, checked: a name, server URL, username and password.
+ * The password is only checked for its size here; it never reaches a log, a model row or a file
+ * other than the password store.
+ * @param {unknown[]} args
+ * @returns {{ value: { name: string, url: string, username: string, password: string } } | { error: string }}
+ */
+export const readPeopleAddAccount = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "people.addAccount takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const name = record.name === undefined ? "" : record.name;
+  const url = record.url;
+  const username = record.username === undefined ? "" : record.username;
+  const password = record.password === undefined ? "" : record.password;
+  if (typeof name !== "string" || name.length > MAX_HANDLE)
+    return { error: "people.addAccount's name is text of at most " + String(MAX_HANDLE) + " characters" };
+  if (typeof url !== "string" || url.trim().length === 0 || url.length > MAX_PATH)
+    return { error: "people.addAccount needs a server URL of 1 to " + String(MAX_PATH) + " characters" };
+  if (typeof username !== "string" || username.length > MAX_HANDLE)
+    return { error: "people.addAccount's username is text of at most " + String(MAX_HANDLE) + " characters" };
+  if (typeof password !== "string" || password.length < 1 || password.length > 512)
+    return { error: "people.addAccount's password is text of 1 to 512 characters" };
+  return { value: { name: name.trim(), url: url.trim(), username, password } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readPeopleRemoveAccount = (args) => {
+  const read = readOneId(args, "people.removeAccount", "id");
+  return "error" in read ? read : { value: { id: read.value } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readPeopleSyncAccount = (args) => {
+  const read = readOneId(args, "people.syncAccount", "id");
+  return "error" in read ? read : { value: { id: read.value } };
+};
+
 /** @param {unknown[]} args @param {string} method @returns {{ value: { handle: string } } | { error: string }} */
 const readHandle = (args, method) => {
   if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
@@ -983,6 +1029,18 @@ export const argumentError = (method, args) => {
   }
   if (method === "people.export") {
     const read = readPeopleExport(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.addAccount") {
+    const read = readPeopleAddAccount(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.removeAccount") {
+    const read = readPeopleRemoveAccount(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "people.syncAccount") {
+    const read = readPeopleSyncAccount(args);
     return "error" in read ? read.error : null;
   }
   if (method === "calls.place") {

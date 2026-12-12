@@ -464,6 +464,18 @@ body {
   padding: 0 var(--layout-margin, 16px) 8px;
 }
 
+:where(people-root) .pl-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--layout-margin, 16px);
+}
+
+:where(people-root) .pl-account .pl-contact-text {
+  flex: 1;
+  min-width: 0;
+}
+
 :where(people-root) .pl-import-row {
   display: flex;
   align-items: center;

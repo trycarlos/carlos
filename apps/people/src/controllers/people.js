@@ -17,6 +17,7 @@ import { buildPersonCard, contactsOf, filterPeople, recordsOf, searchPeople, sor
 
 /** @import { Person, PersonCard, RecordRow, LinkRow } from "../lib/people.js" */
 /** @typedef {{ request: (method: string, args?: unknown[]) => Promise<unknown>, ready: Promise<unknown> }} Carlos */
+/** @typedef {{ id: string, name: string, url: string, username: string, lastSync: number, lastError: string }} CardDavAccount */
 
 /**
  * The stand-in the app itself installed in a tab. carlOS never sets it.
@@ -43,6 +44,8 @@ class People extends Controller {
   notice = signal("");
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   jump = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<CardDavAccount[]>} */
+  carddavAccounts = signal(/** @type {CardDavAccount[]} */ ([]));
   ready = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<number>} */
   width = signal(env.width);
@@ -373,6 +376,95 @@ class People extends Controller {
 
   async refreshAll() {
     await Promise.all([this.rows.refresh(), this.records.refresh(), this.links.refresh()]).catch(() => {});
+  }
+
+  /**
+   * Read the CardDAV accounts into `carddavAccounts`.
+   * @returns {Promise<CardDavAccount[]>}
+   */
+  async loadAccounts() {
+    if (standalone()) return this.carddavAccounts.value;
+    const carlos = await this.host();
+    if (carlos === null) return this.carddavAccounts.value;
+    try {
+      const answer = await carlos.request("people.accounts", []);
+      this.carddavAccounts.value = Array.isArray(answer) ? /** @type {CardDavAccount[]} */ (answer) : [];
+    } catch (error) {
+      this.say(error instanceof Error ? error.message : String(error));
+    }
+    return this.carddavAccounts.value;
+  }
+
+  /**
+   * Add a CardDAV account; answers its id, or why the server could not be added.
+   * @param {{ name: string, url: string, username: string, password: string }} input
+   * @returns {Promise<{ id: string } | { error: string }>}
+   */
+  async addAccount(input) {
+    if (standalone()) {
+      const id = newId();
+      this.carddavAccounts.value = [
+        ...this.carddavAccounts.value,
+        { id, name: input.name.length > 0 ? input.name : input.url, url: input.url, username: input.username, lastSync: Date.now(), lastError: "" },
+      ];
+      return { id };
+    }
+    const carlos = await this.host();
+    if (carlos === null) return { error: "Accounts work inside carlOS." };
+    try {
+      const answer = await carlos.request("people.addAccount", [input]);
+      const record = typeof answer === "object" && answer !== null ? /** @type {Record<string, unknown>} */ (answer) : {};
+      const id = typeof record["id"] === "string" ? record["id"] : "";
+      const problem = typeof record["error"] === "string" ? record["error"] : "";
+      await this.loadAccounts();
+      if (id.length > 0) return { id };
+      return { error: problem.length > 0 ? problem : "The account could not be added." };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  /**
+   * Forget a CardDAV account and every record it brought.
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  async removeAccount(id) {
+    if (standalone()) {
+      this.carddavAccounts.value = this.carddavAccounts.value.filter((account) => account.id !== id);
+      await this.refreshAll();
+      return;
+    }
+    const carlos = await this.host();
+    if (carlos === null) return;
+    try {
+      await carlos.request("people.removeAccount", [{ id }]);
+      await Promise.all([this.loadAccounts(), this.refreshAll()]);
+    } catch (error) {
+      this.say(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  /**
+   * Pull a CardDAV account now.
+   * @param {string} id
+   * @returns {Promise<{ added: number, removed: number } | { error: string }>}
+   */
+  async syncAccount(id) {
+    if (standalone()) return { added: 0, removed: 0 };
+    const carlos = await this.host();
+    if (carlos === null) return { error: "Accounts work inside carlOS." };
+    try {
+      const answer = await carlos.request("people.syncAccount", [{ id }]);
+      const record = typeof answer === "object" && answer !== null ? /** @type {Record<string, unknown>} */ (answer) : {};
+      await Promise.all([this.loadAccounts(), this.refreshAll()]);
+      const problem = typeof record["error"] === "string" ? record["error"] : "";
+      if (problem.length > 0) return { error: problem };
+      return { added: typeof record["added"] === "number" ? record["added"] : 0, removed: typeof record["removed"] === "number" ? record["removed"] : 0 };
+    } catch (error) {
+      await this.loadAccounts();
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
   }
 
   /** @param {string} id @returns {Promise<void>} */

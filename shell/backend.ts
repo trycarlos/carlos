@@ -23,6 +23,7 @@ import { Security } from "./src/security.ts";
 import { Messages } from "./src/messages.ts";
 import { Contacts } from "./src/contacts.ts";
 import { People } from "./src/people.ts";
+import { CardDavAccounts } from "./src/carddav-accounts.ts";
 import { Calls } from "./src/calls.ts";
 import { Tasks } from "./src/tasks.ts";
 import { Store } from "./src/store.ts";
@@ -189,6 +190,8 @@ setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store
 
 // carlOS's own logins for sites live in the state folder, on the phone only.
 const passwords = new Passwords({ dir: stateDir });
+// The CardDAV accounts People syncs from; their passwords live in the password store, never here.
+const carddavAccounts = new CardDavAccounts({ dir: stateDir, people, passwords });
 
 // The development environment's agent: over cloud-hypervisor's vsock in a VM, or its own socket
 // in the container (nixos/devvm.nix).
@@ -268,7 +271,7 @@ watchPower(() => void device.refresh(["battery"]));
 
 /** carlOS's actions, the device's and the contract's methods (the services' on the app), one serve table. */
 const servedActions = (): Record<string, (payload: unknown) => unknown> => {
-  const table = carlosActions({ tasks, photos, music, messages, calls, contacts, people, store });
+  const table = carlosActions({ tasks, photos, music, messages, calls, contacts, people, accounts: carddavAccounts, store });
   const deviceActions = device.actions();
   for (const name of Object.keys(deviceActions)) {
     const action = deviceActions[name];
@@ -401,6 +404,7 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
       });
     void opened("tasks", tasks.open()).then(() => tasks.start());
     void opened("contacts", contacts.open());
+    void opened("CardDAV accounts", carddavAccounts.open());
     void opened("calls", calls.open());
     void opened("messages", messages.open()).then(() => messages.start());
     void opened("photos", photos.open());

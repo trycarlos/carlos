@@ -26,10 +26,17 @@ interface StoredLogin {
   used: number;
 }
 
+/** A secret kept under an id of carlOS's own (a CardDAV account's password), never offered to a site. */
+interface StoredSecret {
+  id: string;
+  secret: string;
+}
+
 interface StoredFile {
   version: 1;
   logins: StoredLogin[];
   never: string[];
+  secrets: StoredSecret[];
 }
 
 /** The scheme and host an origin may have: https anywhere, http only on this machine. */
@@ -67,6 +74,22 @@ const passwordOf = (password: string): string => {
 const idOf = (id: string): string => {
   if (typeof id !== "string") throw new Error("id must be a string");
   return id;
+};
+
+/** A secret's id: 1 to 256 characters, with no NUL. */
+const secretIdOf = (id: string): string => {
+  if (typeof id !== "string" || id.length < 1 || id.length > 256) throw new Error("secret id must be 1 to 256 characters");
+  if (id.includes("\0")) throw new Error("secret id must not contain NUL");
+  return id;
+};
+
+const secretOf = (value: unknown): StoredSecret | null => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const id = record["id"];
+  const secret = record["secret"];
+  if (typeof id !== "string" || typeof secret !== "string") return null;
+  return { id, secret };
 };
 
 const loginOf = (value: unknown): StoredLogin | null => {
@@ -108,6 +131,7 @@ export class Passwords {
   private damaged = false;
   private saved: StoredLogin[] = [];
   private never: string[] = [];
+  private secrets: StoredSecret[] = [];
 
   constructor(options: PasswordsOptions = {}) {
     this.dir = options.dir ?? "/var/lib/carlos";
@@ -148,20 +172,77 @@ export class Passwords {
       }
       never.push(value);
     }
+    const rawSecrets = record["secrets"];
+    const secrets: StoredSecret[] = [];
+    if (rawSecrets !== undefined) {
+      if (!Array.isArray(rawSecrets)) {
+        this.damaged = true;
+        return;
+      }
+      for (const value of rawSecrets as unknown[]) {
+        const secret = secretOf(value);
+        if (secret === null) {
+          this.damaged = true;
+          return;
+        }
+        secrets.push(secret);
+      }
+    }
     this.saved = saved;
     this.never = never;
+    this.secrets = secrets;
   }
 
   /** Write the file whole through a temporary beside it, 0600; a damaged file is never replaced. */
   private persist(): void {
     if (this.damaged) throw new Error(DAMAGED);
-    const document: StoredFile = { version: 1, logins: this.saved, never: this.never };
+    const document: StoredFile = { version: 1, logins: this.saved, never: this.never, secrets: this.secrets };
     writeJson(this.file, document, 0o600);
   }
 
   private find(id: string): StoredLogin | null {
     for (const login of this.saved) if (login.id === id) return login;
     return null;
+  }
+
+  /** A secret kept under carlOS's own id (a CardDAV account's password), or null when unknown. */
+  secret(id: string): string | null {
+    const wanted = secretIdOf(id);
+    this.load();
+    if (this.damaged) return null;
+    for (const entry of this.secrets) if (entry.id === wanted) return entry.secret;
+    return null;
+  }
+
+  /** Keep a secret under carlOS's own id, replacing one already there. */
+  saveSecret(id: string, secret: string): void {
+    const wanted = secretIdOf(id);
+    const value = passwordOf(secret);
+    this.load();
+    if (this.damaged) throw new Error(DAMAGED);
+    for (const entry of this.secrets) {
+      if (entry.id !== wanted) continue;
+      entry.secret = value;
+      this.persist();
+      return;
+    }
+    this.secrets.push({ id: wanted, secret: value });
+    this.persist();
+  }
+
+  /** Remove a secret kept under carlOS's own id; false when the id is unknown. */
+  removeSecret(id: string): boolean {
+    const wanted = secretIdOf(id);
+    this.load();
+    if (this.damaged) throw new Error(DAMAGED);
+    for (let index = 0; index < this.secrets.length; index += 1) {
+      const entry = this.secrets[index];
+      if (entry === undefined || entry.id !== wanted) continue;
+      this.secrets.splice(index, 1);
+      this.persist();
+      return true;
+    }
+    return false;
   }
 
   /** The saved logins for `origin`, or every one when it is "", sorted by origin then username. */

@@ -771,6 +771,26 @@
       ],
       "level": 1
     },
+    "people.accounts": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.addAccount": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
     "people.create": {
       "capability": "people:all",
       "kinds": [
@@ -851,6 +871,16 @@
       ],
       "level": 4
     },
+    "people.removeAccount": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
     "people.rows": {
       "capability": "people:read",
       "kinds": [
@@ -872,6 +902,16 @@
       "level": 4
     },
     "people.setMe": {
+      "capability": "people:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 4
+    },
+    "people.syncAccount": {
       "capability": "people:all",
       "kinds": [
         "shell",
