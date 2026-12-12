@@ -89,6 +89,9 @@ export interface VoiceChild {
 
 export type VoiceSpawn = (command: string, args: string[]) => VoiceChild;
 
+/** The real child process, its three streams piped (scriptc calls `spawn` only directly, never as a value). */
+const spawnChild: VoiceSpawn = (command, args) => spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] }) as unknown as VoiceChild;
+
 /** Plays one sentence's PCM, answering once it has finished (or was stopped). */
 export interface VoicePlayer {
   play(bytes: Uint8Array, rate: number): Promise<void>;
@@ -186,7 +189,7 @@ export class Voice {
     this.helper = helper;
     this.espeakData = options.espeakData ?? join(base, "..", "lib", "espeak-ng-data");
     this.model = options.voice ?? join(home, ".local", "share", "carlos", "voice", "carlos-voice.onnx");
-    this.spawn = options.spawn ?? (spawn as unknown as VoiceSpawn);
+    this.spawn = options.spawn ?? spawnChild;
     this.player = options.player ?? new PipeWirePlayer(this.spawn);
     this.exists = options.exists ?? existsSync;
     this.map = options.map ?? null;
