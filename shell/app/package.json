@@ -45,6 +45,9 @@
   },
   "light": {
     "check": {
+      "ignore": [
+        "public/apps/"
+      ],
       "rules": {
         "carlos-os/controller-no-dom": "error",
         "carlos-os/view-no-backend": "error",
