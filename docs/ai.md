@@ -344,6 +344,14 @@ then "set the brightness to 40 percent" went through the backend's relay, the se
 Claude, and the phone's backlight read 40% (1638 of 4095) 3.5 s after the request. Speech is not
 wired on the phone yet: the face offered its text field.
 
+**Carlos speaks, 2026-12-11:** his answer said aloud on the phone in his own voice, a Brazilian
+speaking English: the American phonemes (`pkgs/carlos-voice`, a C helper over Alpine's espeak-ng and
+onnxruntime, Piper's phonemizer ported byte for byte) given the accent tuned by ear with Alan
+(`packages/carlos-ai/voice.ts`), a Brazilian Portuguese Piper model speaking them at six times real
+time, played by `pw-play`; "The brightness is now at 70%" heard 3.9 s after the request. The
+development build carries the helper and its libraries (54 MB); the release wants a package that
+depends on Alpine's `onnxruntime` and `espeak-ng`, and the voice as a package of its own.
+
 **Next:** pairing by a QR code instead of an address and a typed code (the host shows it in the
 terminal with `@lightstart/qr`, the phone's camera reads it: the address, the host's public key and a
 one-time secret, so nothing is typed and the host is known before the first byte); Parakeet for
