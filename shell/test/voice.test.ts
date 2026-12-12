@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { brazilianAccent, phonemeIds, type PhonemeIdMap } from "@carlos/ai/voice.ts";
-import { Voice, VoiceReader, type VoiceChild, type VoicePlayer, type VoiceSpawn } from "../src/voice.ts";
+import { PipeWirePlayer, Voice, VoiceReader, type VoiceChild, type VoicePlayer, type VoiceSpawn } from "../src/voice.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = join(here, "fixtures", "carlos-voice-fake.mjs");
@@ -185,4 +185,34 @@ describe("the voice", () => {
       stopChildren(made.children);
     }
   });
+});
+
+describe("the PipeWire player", () => {
+  it("asks pw-play for raw 16-bit mono at the voice's rate, and a dead player ends the sentence quietly", async () => {
+  const calls: { command: string; args: string[] }[] = [];
+  let errorListener: ((error: unknown) => void) | null = null;
+  let exitListener: ((value?: unknown) => void) | null = null;
+  const player = new PipeWirePlayer((command, args) => {
+    calls.push({ command, args });
+    return {
+      stdin: {
+        write: () => true,
+        end: () => {
+          errorListener?.(new Error("write EPIPE"));
+        },
+        on: (_event: "error", listener: (error: unknown) => void) => {
+          errorListener = listener;
+        },
+      },
+      stdout: null,
+      kill: () => true,
+      on: (event: "exit" | "error", listener: (value?: unknown) => void) => {
+        if (event === "exit") exitListener = listener;
+      },
+    };
+  });
+  await player.play(new Uint8Array(4), 22050);
+  assert.deepEqual(calls, [{ command: "pw-play", args: ["--raw", "--rate", "22050", "--channels", "1", "--format", "s16", "-"] }]);
+  assert.equal(exitListener !== null, true);
+});
 });

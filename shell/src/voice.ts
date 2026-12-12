@@ -78,6 +78,8 @@ export class VoiceReader {
 export interface VoiceStdin {
   write(data: string | Uint8Array): unknown;
   end?(data?: string | Uint8Array): unknown;
+  /** A child that died leaves its input closed: writing then fails here, not as an uncaught EPIPE. */
+  on?(event: "error", listener: (error: unknown) => void): unknown;
 }
 
 export interface VoiceChild {
@@ -90,7 +92,7 @@ export interface VoiceChild {
 export type VoiceSpawn = (command: string, args: string[]) => VoiceChild;
 
 /** The real child process, its three streams piped (scriptc calls `spawn` only directly, never as a value). */
-const spawnChild: VoiceSpawn = (command, args) => spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] }) as unknown as VoiceChild;
+const spawnChild: VoiceSpawn = (command, args) => spawn(command, args, { stdio: ["pipe", "pipe", "ignore"] }) as unknown as VoiceChild;
 
 /** Plays one sentence's PCM, answering once it has finished (or was stopped). */
 export interface VoicePlayer {
@@ -112,7 +114,7 @@ export class PipeWirePlayer implements VoicePlayer {
     return new Promise((resolve) => {
       let child: VoiceChild;
       try {
-        child = this.spawn("pw-play", ["--rate", String(rate), "--channels", "1", "--format", "s16", "-"]);
+        child = this.spawn("pw-play", ["--raw", "--rate", String(rate), "--channels", "1", "--format", "s16", "-"]);
       } catch {
         resolve();
         return;
@@ -132,6 +134,7 @@ export class PipeWirePlayer implements VoicePlayer {
         finish();
         return;
       }
+      if (stdin.on !== undefined) stdin.on("error", finish);
       if (stdin.end !== undefined) stdin.end(bytes);
       else stdin.write(bytes);
     });
@@ -275,7 +278,15 @@ export class Voice {
     });
     child.on("exit", () => {
       if (this.child === child) this.child = null;
+      this.failPending("the helper stopped");
     });
+    const input = child.stdin;
+    if (input !== null && input.on !== undefined)
+      input.on("error", () => {
+        if (this.child === child) this.child = null;
+        this.failure = "the helper failed";
+        this.failPending("the helper failed");
+      });
     const stdout = child.stdout;
     if (stdout !== null) {
       stdout.on("data", (chunk: Uint8Array) => {
