@@ -39,6 +39,8 @@ export default {
   ai: {
     carlos: "Carlos",
     carlosCaption: "Segure o bigode para perguntar. Desligado, nenhum modelo roda.",
+    speaks: "Carlos fala",
+    speaksCaption: "Fala as respostas em voz alta, com a própria voz.",
     answersWith: "Responde com",
     answersCaption: "Claude ou DeepSeek, pelo seu computador.",
     pair: "Parear um computador",

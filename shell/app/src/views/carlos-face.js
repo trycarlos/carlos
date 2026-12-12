@@ -8,6 +8,7 @@ import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import carlos from "../controllers/carlos.js";
+import { confirmHeadline, recipientOf } from "../lib/carlos-confirm.js";
 import { createVoice } from "../attach/carlos-voice.js";
 
 /** @import { TurnEvent } from "@carlos/ai" */
@@ -31,16 +32,6 @@ const stepText = (step) => {
   if (step.status === "refused") return label("carlos.refused", "unlock to do this");
   if (step.status === "declined") return label("carlos.declined", "not confirmed");
   return step.text.length > 0 ? step.text : label("carlos.done", "done");
-};
-
-/**
- * Who a message goes to, as the phone found them: the contact's name, else the number.
- * @param {unknown} input
- * @returns {string}
- */
-const recipientOf = (input) => {
-  const fields = recordOf(input);
-  return String(fields["name"] ?? fields["number"] ?? fields["to"] ?? "");
 };
 
 class CarlosFace extends View {
@@ -86,8 +77,7 @@ class CarlosFace extends View {
         return carlos.error.value.length > 0 ? carlos.error.value : label("carlos.error", "Something went wrong");
       case "confirm": {
         const pending = carlos.pending.value;
-        if (pending?.tool === "send_message") return t("carlos.textWho", { name: recipientOf(pending.input) });
-        return label("carlos.confirm", "Confirm");
+        return pending === null ? label("carlos.confirm", "Confirm") : confirmHeadline(pending.tool, pending.input);
       }
       case "done":
         return carlos.answer.value.length > 0 ? carlos.answer.value : label("carlos.done", "Done");

@@ -10,10 +10,16 @@ import language from "../controllers/language.js";
 import carlos from "../controllers/carlos.js";
 import carlosAi from "../controllers/carlos-ai.js";
 import settings from "../controllers/settings.js";
+import carlosSpeech from "../lib/carlos-speech.js";
 import { LANGUAGE_CHOICES, choiceLabel } from "../lib/settings.js";
 import { actionItem, button, choices, group, item, toggle, valueText } from "./carlos-settings-parts.js";
 
 class SettingsAi extends View {
+  connected() {
+    void carlosSpeech.refresh();
+    return null;
+  }
+
   computer() {
     const name = carlos.paired.value;
     if (name.length === 0)
@@ -32,12 +38,20 @@ class SettingsAi extends View {
 
   render() {
     const current = language.current.value;
+    const voiceCaption = !carlosSpeech.ready.value && carlosSpeech.reason.value.length > 0
+      ? carlosSpeech.reason.value
+      : t("settings.ai.speaksCaption");
     return html`
       ${group("", [
         item(
           t("settings.ai.carlos"),
           t("settings.ai.carlosCaption"),
           toggle(carlosAi.enabled.value, t("settings.ai.carlos"), false, () => carlosAi.setEnabled(!carlosAi.enabled.value)),
+        ),
+        item(
+          t("settings.ai.speaks"),
+          voiceCaption,
+          toggle(carlosSpeech.speaks.value, t("settings.ai.speaks"), false, () => carlosSpeech.setSpeaks(!carlosSpeech.speaks.value)),
         ),
         item(
           t("settings.ai.answersWith"),

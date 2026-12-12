@@ -39,6 +39,8 @@ export default {
   ai: {
     carlos: "Carlos",
     carlosCaption: "Hold the mustache to ask. Off, no model runs.",
+    speaks: "Carlos speaks",
+    speaksCaption: "Says his answers aloud, in his own voice.",
     answersWith: "Answers with",
     answersCaption: "Claude or DeepSeek, through your computer.",
     pair: "Pair a computer",

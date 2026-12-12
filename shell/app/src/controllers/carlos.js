@@ -14,6 +14,8 @@ import navigation from "./navigation.js";
 import { act } from "../lib/actions.js";
 import { isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
+import carlosSpeech from "../lib/carlos-speech.js";
+import { confirmHeadline } from "../lib/carlos-confirm.js";
 
 /** @import { Environment, Model, PairedHostModelOptions, TurnEvent } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
@@ -22,6 +24,7 @@ import { relayFetch } from "../lib/carlos-relay.js";
 
 /** @typedef {"idle" | "listening" | "heard" | "working" | "confirm" | "done" | "cancelled" | "error"} Phase */
 /** @typedef {{ url: string, token: string, agent: "claude" | "opencode" }} Config */
+/** @typedef {{ sayAnswer: (text: string) => Promise<void> | void, stop: () => void }} Speech */
 /** @typedef {Extract<TurnEvent, { type: "step" }>} Step */
 /** @typedef {{
  *   model?: Model,
@@ -31,6 +34,7 @@ import { relayFetch } from "../lib/carlos-relay.js";
  *   phoneKey?: () => Promise<KeyPair>,
  *   env?: Environment,
  *   voice?: Voice | null,
+ *   speech?: Speech,
  *   config?: Config,
  *   language?: () => string,
  *   locked?: () => boolean,
@@ -97,6 +101,8 @@ class Carlos extends Controller {
   _env = null;
   /** @type {Voice | null} */
   _voice = null;
+  /** @type {Speech} */
+  _speech = carlosSpeech;
   /** @type {Config | null} */
   _config = null;
   /** @type {Model | null} */
@@ -129,6 +135,7 @@ class Carlos extends Controller {
     if (options.phoneKey !== undefined) this._phoneKeyFn = options.phoneKey;
     if (options.env !== undefined) this._env = options.env;
     if (options.voice !== undefined) this._voice = options.voice;
+    if (options.speech !== undefined) this._speech = options.speech;
     if (options.config !== undefined) this._config = options.config;
     if (options.language !== undefined) this._language = options.language;
     if (options.locked !== undefined) this._lockedFn = options.locked;
@@ -232,6 +239,7 @@ class Carlos extends Controller {
   /** Start listening: the face rises, the microphone records while the finger stays. @returns {void} */
   startListening() {
     if (this.phase.value === "listening" || this.phase.value === "working") return;
+    this._speech.stop();
     this._reset();
     this.phase.value = "listening";
     this.typed.value = false;
@@ -277,6 +285,7 @@ class Carlos extends Controller {
   /** Drop the hold without transcribing. @returns {void} */
   cancel() {
     this._turn += 1;
+    this._speech.stop();
     if (this._voice !== null) void this._voice.cancel().catch(() => undefined);
     this._decline();
     this.typed.value = false;
@@ -349,6 +358,7 @@ class Carlos extends Controller {
   change() {
     const words = this.heard.value;
     this._turn += 1;
+    this._speech.stop();
     this._decline();
     this.steps.value = [];
     this.answer.value = "";
@@ -386,6 +396,7 @@ class Carlos extends Controller {
     const phase = this.phase.value;
     if (phase === "listening" || phase === "working" || phase === "heard" || phase === "confirm") return;
     this._turn += 1;
+    this._speech.stop();
     this._reset();
     this.typed.value = false;
     this.phase.value = "idle";
@@ -413,7 +424,11 @@ class Carlos extends Controller {
       case "done":
         this.answeredBy.value = event.answeredBy;
         this.undo.value = event.undo ?? null;
-        if (this.phase.value !== "error") this.phase.value = "done";
+        if (this.phase.value !== "error") {
+          this.phase.value = "done";
+          const words = this.answer.value.trim();
+          if (words.length > 0) void this._speech.sayAnswer(words);
+        }
         break;
       case "error":
         this.error.value = event.message;
@@ -435,6 +450,7 @@ class Carlos extends Controller {
     this._decline();
     this.pending.value = { tool: tool.name, input };
     this.phase.value = "confirm";
+    void this._speech.sayAnswer(confirmHeadline(tool.name, input));
     return new Promise((resolve) => {
       this._confirm = resolve;
     });
