@@ -316,6 +316,24 @@ describe("calls", () => {
     });
   });
 
+  it("still shows a ringing call when People cannot answer who it is", async () => {
+    await withDir(async (dir) => {
+      const fake = fakeModem({ [INCOMING]: { number: "+55 21 5550-0128", direction: "in", state: "ringing-in" } });
+      const calls = new Calls({
+        dir,
+        run: fake.run,
+        watch: () => {},
+        ring: () => {},
+        clock: () => 7600,
+        lookup: { lookup: () => Promise.reject(new Error("People could not open")) },
+      });
+      await calls.refresh();
+      const current = (await calls.state()).current;
+      assert.equal(current?.state, "ringing");
+      assert.equal(current?.name, "");
+    });
+  });
+
   it("refreshes when the monitor reports a call event", async () => {
     await withDir(async (dir) => {
       const fake = fakeModem();

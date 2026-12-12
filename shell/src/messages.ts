@@ -320,7 +320,15 @@ export class Messages {
       return null;
     }
     const stored = handle.length > 0 ? handle : provider === "sms" ? telHandle(id, "") : id;
-    const found = this.lookup === null ? null : await this.lookup.lookup(stored);
+    // A People that cannot answer leaves the sender unnamed; the message is kept all the same.
+    let found: { person: string; name: string; picture: string } | null = null;
+    if (this.lookup !== null) {
+      try {
+        found = await this.lookup.lookup(stored);
+      } catch {
+        found = null;
+      }
+    }
     const row = {
       number: id,
       name: found === null ? "" : found.name,

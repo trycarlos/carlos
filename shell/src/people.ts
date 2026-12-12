@@ -251,7 +251,14 @@ export class People {
       const iso = isoOf(value);
       return iso.length > 0 ? iso : "BR";
     }
-    const row = await settingModel.get("device");
+    // The Settings row, when it can be read: on the phone a row whose stored values do not match
+    // the model (a boolean kept as a number) refuses to load, and People must open all the same.
+    let row: Record<string, unknown> | null = null;
+    try {
+      row = (await settingModel.get("device")) as Record<string, unknown> | null;
+    } catch {
+      row = null;
+    }
     const region = isoOf(stringOf(row?.["region"]));
     if (region.length > 0) return region;
     const language = stringOf(row?.["language"]).trim().toLowerCase();

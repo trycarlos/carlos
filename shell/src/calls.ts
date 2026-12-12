@@ -463,10 +463,18 @@ export class Calls {
     this.work = this.work.then(() => this.apply(state)).catch(() => undefined);
   }
 
-  /** The caller's person and name from People, else the old contacts cache, else "". */
+  /**
+   * The caller's person and name from People, else the old contacts cache, else "". A People that
+   * cannot answer leaves the caller unnamed: the call itself must still ring and show.
+   */
   private async infoOf(handle: string, number: string): Promise<{ person: string; name: string }> {
     if (this.lookup !== null) {
-      const found = await this.lookup.lookup(handle);
+      let found: { person: string; name: string; picture: string } | null = null;
+      try {
+        found = await this.lookup.lookup(handle);
+      } catch {
+        found = null;
+      }
       if (found !== null) return { person: found.person, name: found.name };
     }
     return { person: "", name: this.contacts.nameFor(number) };
