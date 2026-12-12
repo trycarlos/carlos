@@ -4,6 +4,12 @@
  * shell serves the real `call`, `person` and `record` rows instead, and this file is not used.
  */
 
+/** The stand-in the app installs in a tab opened on its own; carlOS never sets it. */
+const dev = typeof globalThis !== "undefined" ? Reflect.get(globalThis, "__dev") : undefined;
+
+/** Whether this run uses the demo rows. */
+const demo = dev !== undefined && dev !== null;
+
 const now = Date.now();
 const minute = 60 * 1000;
 const hour = 60 * minute;
@@ -81,4 +87,7 @@ const calls = [
 /** @type {Readonly<Record<string, readonly Record<string, unknown>[]>>} */
 const seed = { call: calls, person: people, record: records };
 
-export default seed;
+/** @type {Readonly<Record<string, readonly Record<string, unknown>[]>>} */
+const demoSeed = demo ? seed : {};
+
+export default demoSeed;
