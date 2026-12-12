@@ -43,6 +43,8 @@ import type { Terminals } from "./src/terminal.ts";
 import { terminalService } from "./src/terminal.ts";
 import type { AiRelay } from "./src/ai-relay.ts";
 import { aiService } from "./src/ai-relay.ts";
+import type { Voice } from "./src/voice.ts";
+import { voiceService } from "./src/voice.ts";
 import type { Passwords } from "./src/passwords.ts";
 import { passwordsService } from "./src/passwords.ts";
 import type { MemoryWatch } from "./src/memory.ts";
@@ -69,6 +71,7 @@ export interface Parts {
   store: Store;
   terminals: Terminals;
   ai: AiRelay;
+  voice: Voice;
   passwords: Passwords;
   memory: MemoryWatch;
   session: SessionOptions;
@@ -95,6 +98,7 @@ export const composeServices = (parts: Parts): Service[] => [
   storeService(parts.store),
   terminalService(parts.terminals),
   aiService(parts.ai),
+  voiceService(parts.voice),
   passwordsService(parts.passwords),
   memoryService(parts.memory),
   reportService(parts.app),

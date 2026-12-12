@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@carlos/ai':
+        specifier: link:../packages/carlos-ai
+        version: link:../packages/carlos-ai
       '@carlos/models':
         specifier: link:../packages/carlos-models
         version: link:../packages/carlos-models

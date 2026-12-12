@@ -99,6 +99,12 @@ export interface Api {
   insertText(text: string): boolean;
   /** Press one key there: "Backspace", "Enter", "ArrowLeft", "ArrowRight" or "Tab". */
   pressKey(key: string): boolean;
+  /** Speak a sentence aloud with Carlos's voice; a new say stops what plays and replaces the queue. */
+  say(text: string): void;
+  /** Stop speaking and drop what was queued. */
+  sayStop(): void;
+  /** Whether Carlos's voice can speak now, and plain words for why not when it cannot. */
+  voiceStatus(): VoiceStatus;
   /** Whether a modem with messaging is available (mmcli and a modem). */
   messagesAvailable(): boolean;
   /** The current call, the recent calls (newest first) and the call audio. */
@@ -1003,6 +1009,13 @@ export interface TerminalStatus {
   available: boolean;
   /** "vm": cloud-hypervisor's vsock; "direct": the agent's own socket (a container); "none". */
   mode: "vm" | "direct" | "none";
+}
+
+/** Whether Carlos's voice can speak now, and why not when it cannot. */
+export interface VoiceStatus {
+  ready: boolean;
+  /** Plain words when not ready ("no helper", "no voice file", "the helper failed"); "" when ready. */
+  reason: string;
 }
 
 /** What the AI relay answered to a plain request: its status and text. */

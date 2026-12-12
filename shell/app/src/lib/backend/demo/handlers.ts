@@ -1153,6 +1153,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("aiRequest", () => Promise.resolve({ status: 501, body: "" }));
   app.handle("aiOpen", () => Promise.resolve(""));
   app.handle("aiCancel", () => Promise.resolve(undefined));
+  app.handle("say", () => Promise.resolve(undefined));
+  app.handle("sayStop", () => Promise.resolve(undefined));
+  app.handle("voiceStatus", () => Promise.resolve({ ready: false, reason: "the demo has no voice" }));
   app.handle("terminalStatus", () => Promise.resolve({ available: false, mode: "none" } satisfies TerminalStatus));
   app.handle("terminalOpen", () => Promise.resolve(""));
   app.handle("terminalWrite", () => Promise.resolve(undefined));

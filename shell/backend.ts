@@ -18,6 +18,7 @@ import { Camera } from "./src/camera.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
 import { AiRelay } from "./src/ai-relay.ts";
+import { Voice } from "./src/voice.ts";
 import { Security } from "./src/security.ts";
 import { Messages } from "./src/messages.ts";
 import { Contacts } from "./src/contacts.ts";
@@ -200,6 +201,8 @@ const terminals = new Terminals({
 // The page's bytes to the paired AI host on the home network, which its Isolated Web App cannot
 // reach itself; a streamed turn's lines come back as `ai` events.
 const ai = new AiRelay({ emit: (value) => route("ai", "ai", value) });
+// Carlos's voice: the helper beside this binary, the voice under the person's state, played by PipeWire.
+const voice = new Voice({ home });
 // The machine's memory, watched so the page can put the least recently used hidden app to sleep;
 // Chromium's processes are mapped to their sites only when the switcher asks.
 const processMemory = new ProcessMemory({ cdp: () => app.cdp, shellOrigin: () => app.origin });
@@ -227,6 +230,7 @@ host = new ServiceHost(
     store,
     terminals,
     ai,
+    voice,
     passwords,
     memory,
     session: {},
