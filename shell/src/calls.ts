@@ -270,17 +270,17 @@ const defaultRing = ((): ((on: boolean) => void) => {
 })();
 
 /**
- * The audio controls for a call, the phone's only route (the loudspeaker): the q6voice path opened
- * by q6voiced, then the codec's playback and capture mixers. Kept in one place, on and off. They go
- * on as soon as there is a call, before it is answered: q6voiced opens the voice stream the moment
- * the call is active, and the stream refuses to open while no route reaches it. The uplink's DSP
- * chain is the plain one (VPM_TX_NONE): the single-mic echo canceller the driver picks by default
- * needs the phone's calibration, which carlOS does not have, and without it sends silence. The chain
- * is read when the voice session starts, so it is set with the routes.
+ * The audio controls for a call: the q6voice path opened by q6voiced, the uplink from the bottom
+ * microphone, and the downlink to the earpiece or, when the person asks, the loudspeaker. Kept in
+ * one place, on and off. They go on as soon as there is a call, before it is answered: q6voiced
+ * opens the voice stream the moment the call is active, and the stream refuses to open while no
+ * route reaches it. The uplink's DSP chain is the plain one (VPM_TX_NONE): the single-mic echo
+ * canceller the driver picks by default needs the phone's calibration, which carlOS does not have,
+ * and without it sends silence. The chain is read when the voice session starts, so it is set
+ * with the routes.
  */
 const AUDIO_ON: [string, string][] = [
   ["VoiceMMode1 TX Topology", "69488"],
-  ["TERT_MI2S_RX Voice Mixer VoiceMMode1", "1"],
   ["VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "1"],
   ["TX DEC0 MUX", "SWR_MIC"],
   ["TX SMIC MUX0", "ADC0"],
@@ -290,13 +290,45 @@ const AUDIO_ON: [string, string][] = [
 ];
 
 const AUDIO_OFF: [string, string][] = [
-  ["TERT_MI2S_RX Voice Mixer VoiceMMode1", "0"],
   ["VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "0"],
   ["ADC1_MIXER Switch", "0"],
   ["ADC1 Switch", "0"],
   ["TX SMIC MUX0", "ZERO"],
   ["TX_AIF1_CAP Mixer DEC0", "0"],
 ];
+
+/**
+ * The earpiece: the voice downlink into the codec's RX0, through the left headphone stage to the
+ * EAR DAC, as Android routes this phone's handset. The left SoundWire port's switch comes last:
+ * the codec takes it only once the rest is set (set earlier, the earpiece stays silent). EAR_PA
+ * Volume counts down, 0 the loudest and 4 unity.
+ */
+const EARPIECE_ON: [string, string][] = [
+  ["RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"],
+  ["RX_MACRO RX0 MUX", "AIF1_PB"],
+  ["RX INT0_1 MIX1 INP0", "RX0"],
+  ["RX INT0 DEM MUX", "CLSH_DSM_OUT"],
+  ["RX_EAR Mode Switch", "1"],
+  ["HPHL_RDAC Switch", "1"],
+  ["RDAC3_MUX", "RX1"],
+  ["EAR_RDAC Switch", "1"],
+  ["EAR_PA Volume", "4"],
+  ["HPHL Volume", "12"],
+  ["HPHL Switch", "1"],
+];
+
+const EARPIECE_OFF: [string, string][] = [
+  ["HPHL Switch", "0"],
+  ["HPHL_RDAC Switch", "0"],
+  ["EAR_RDAC Switch", "0"],
+  ["RX_EAR Mode Switch", "0"],
+  ["RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "0"],
+];
+
+/** The loudspeaker: the voice downlink into the TAS2562 amplifier's I2S link. */
+const SPEAKER_ON: [string, string][] = [["TERT_MI2S_RX Voice Mixer VoiceMMode1", "1"]];
+
+const SPEAKER_OFF: [string, string][] = [["TERT_MI2S_RX Voice Mixer VoiceMMode1", "0"]];
 
 const MUTE_CONTROL = "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3";
 
@@ -386,6 +418,8 @@ export class Calls {
   private call: CallInfo | null;
   private currentHandle: string;
   private muted: boolean;
+  /** Whether the downlink goes to the loudspeaker; the earpiece otherwise. */
+  private speaker: boolean;
   private audioOn: boolean;
   private lastState: CallInfo["state"] | null;
   private emitted: boolean;
@@ -410,6 +444,7 @@ export class Calls {
     this.call = null;
     this.currentHandle = "";
     this.muted = false;
+    this.speaker = false;
     this.audioOn = false;
     this.lastState = null;
     this.emitted = false;
@@ -528,7 +563,7 @@ export class Calls {
   }
 
   private audioState(): CallAudio {
-    return { available: this.voiceDevice(), speaker: true, muted: this.muted };
+    return { available: this.voiceDevice(), speaker: this.speaker, muted: this.muted };
   }
 
   /** The current call, the log and the audio; it does not ask a provider. */
@@ -546,11 +581,19 @@ export class Calls {
 
   private async audioSetOn(): Promise<void> {
     for (const [control, value] of AUDIO_ON) await this.amixer(control, value);
+    for (const [control, value] of this.speaker ? SPEAKER_ON : EARPIECE_ON) await this.amixer(control, value);
     if (this.muted) await this.amixer(MUTE_CONTROL, "0");
   }
 
   private async audioSetOff(): Promise<void> {
+    for (const [control, value] of this.speaker ? SPEAKER_OFF : EARPIECE_OFF) await this.amixer(control, value);
     for (const [control, value] of AUDIO_OFF) await this.amixer(control, value);
+  }
+
+  /** The downlink moved from one route to the other while the call's audio is on. */
+  private async audioSwitch(speaker: boolean): Promise<void> {
+    for (const [control, value] of speaker ? EARPIECE_OFF : SPEAKER_OFF) await this.amixer(control, value);
+    for (const [control, value] of speaker ? SPEAKER_ON : EARPIECE_ON) await this.amixer(control, value);
   }
 
   private emitCurrent(): void {
@@ -574,6 +617,7 @@ export class Calls {
       await this.audioSetOff();
     }
     this.muted = false;
+    this.speaker = false;
     this.lastState = null;
     const current = this.call !== null && this.call.id === call.id && this.call.provider === call.provider;
     if (current) {
@@ -749,12 +793,19 @@ export class Calls {
     return this.router.routes();
   }
 
-  /** Mute or unmute the uplink; the loudspeaker stays the only route. */
+  /**
+   * The loudspeaker or the earpiece for the downlink, and the uplink muted or not. A route chosen
+   * before the call's audio is on is used when it comes on; chosen during the call, it is switched
+   * at once. A call ends on the earpiece again.
+   */
   async setAudio(speaker: boolean, muted: boolean): Promise<CallAudio> {
-    void speaker;
+    const routeChanged = speaker !== this.speaker;
+    const muteChanged = muted !== this.muted;
+    this.speaker = speaker;
     this.muted = muted;
-    if (this.audioOn && this.call !== null && (this.call.state === "active" || this.call.state === "held")) {
-      await this.amixer(MUTE_CONTROL, muted ? "0" : "1");
+    if (this.audioOn) {
+      if (routeChanged) await this.audioSwitch(speaker);
+      if (muteChanged) await this.amixer(MUTE_CONTROL, muted ? "0" : "1");
     }
     return this.audioState();
   }

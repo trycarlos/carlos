@@ -109,19 +109,45 @@ const amixer = (control: string, value: string): { command: string; args: string
   args: ["-c0", "-q", "cset", "name=" + control, value],
 });
 
+const EARPIECE_ON = [
+  amixer("RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"),
+  amixer("RX_MACRO RX0 MUX", "AIF1_PB"),
+  amixer("RX INT0_1 MIX1 INP0", "RX0"),
+  amixer("RX INT0 DEM MUX", "CLSH_DSM_OUT"),
+  amixer("RX_EAR Mode Switch", "1"),
+  amixer("HPHL_RDAC Switch", "1"),
+  amixer("RDAC3_MUX", "RX1"),
+  amixer("EAR_RDAC Switch", "1"),
+  amixer("EAR_PA Volume", "4"),
+  amixer("HPHL Volume", "12"),
+  amixer("HPHL Switch", "1"),
+];
+
+const EARPIECE_OFF = [
+  amixer("HPHL Switch", "0"),
+  amixer("HPHL_RDAC Switch", "0"),
+  amixer("EAR_RDAC Switch", "0"),
+  amixer("RX_EAR Mode Switch", "0"),
+  amixer("RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "0"),
+];
+
+const SPEAKER_ON = [amixer("TERT_MI2S_RX Voice Mixer VoiceMMode1", "1")];
+const SPEAKER_OFF = [amixer("TERT_MI2S_RX Voice Mixer VoiceMMode1", "0")];
+
+/** The uplink and the DSP chain, then the earpiece: what a call turns on by default. */
 const AUDIO_ON = [
   amixer("VoiceMMode1 TX Topology", "69488"),
-  amixer("TERT_MI2S_RX Voice Mixer VoiceMMode1", "1"),
   amixer("VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "1"),
   amixer("TX DEC0 MUX", "SWR_MIC"),
   amixer("TX SMIC MUX0", "ADC0"),
   amixer("TX_AIF1_CAP Mixer DEC0", "1"),
   amixer("ADC1_MIXER Switch", "1"),
   amixer("ADC1 Switch", "1"),
+  ...EARPIECE_ON,
 ];
 
 const AUDIO_OFF = [
-  amixer("TERT_MI2S_RX Voice Mixer VoiceMMode1", "0"),
+  ...EARPIECE_OFF,
   amixer("VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "0"),
   amixer("ADC1_MIXER Switch", "0"),
   amixer("ADC1 Switch", "0"),
@@ -281,23 +307,31 @@ describe("calls", () => {
         clock: () => 7000,
         voiceDevice: () => true,
       });
-      assert.deepEqual((await calls.state()).audio, { available: true, speaker: true, muted: false });
+      assert.deepEqual((await calls.state()).audio, { available: true, speaker: false, muted: false });
       await calls.refresh();
       assert.deepEqual(amixerRuns(fake), AUDIO_ON);
 
       fake.runs.length = 0;
-      assert.deepEqual(await calls.setAudio(false, true), { available: true, speaker: true, muted: true });
+      assert.deepEqual(await calls.setAudio(false, true), { available: true, speaker: false, muted: true });
       assert.deepEqual(amixerRuns(fake), [amixer("VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "0")]);
 
       fake.runs.length = 0;
-      assert.deepEqual(await calls.setAudio(false, false), { available: true, speaker: true, muted: false });
+      assert.deepEqual(await calls.setAudio(false, false), { available: true, speaker: false, muted: false });
       assert.deepEqual(amixerRuns(fake), [amixer("VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3", "1")]);
+
+      // Speaker pressed during the call: the earpiece off, the loudspeaker on; and back.
+      fake.runs.length = 0;
+      assert.deepEqual(await calls.setAudio(true, false), { available: true, speaker: true, muted: false });
+      assert.deepEqual(amixerRuns(fake), [...EARPIECE_OFF, ...SPEAKER_ON]);
+      fake.runs.length = 0;
+      assert.deepEqual(await calls.setAudio(false, false), { available: true, speaker: false, muted: false });
+      assert.deepEqual(amixerRuns(fake), [...SPEAKER_OFF, ...EARPIECE_ON]);
 
       fake.runs.length = 0;
       fake.setState(OUTGOING, "terminated");
       await calls.refresh();
       assert.deepEqual(amixerRuns(fake), AUDIO_OFF.concat([]));
-      assert.deepEqual((await calls.state()).audio, { available: true, speaker: true, muted: false });
+      assert.deepEqual((await calls.state()).audio, { available: true, speaker: false, muted: false });
     });
   });
 
@@ -363,7 +397,7 @@ describe("calls", () => {
       assert.deepEqual((await calls.state()), {
         current: null,
         log: [],
-        audio: { available: false, speaker: true, muted: false },
+        audio: { available: false, speaker: false, muted: false },
       });
       const answer = await calls.dial("+55 21 5550-0127");
       assert.equal(answer.state, "ended");
@@ -579,7 +613,7 @@ describe("calls service", () => {
       assert.deepEqual(service.events, ["call", "callLog", "callProvider"]);
       assert.deepEqual(await service.methods[5]?.invoke(new Args([false, true])), {
         available: false,
-        speaker: true,
+        speaker: false,
         muted: true,
       });
       const answer = await service.methods[1]?.invoke(new Args(["12ab"]));

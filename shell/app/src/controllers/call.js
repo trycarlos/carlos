@@ -9,7 +9,7 @@ class Call extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<CallInfo | null>} */
   call = signal(/** @type {CallInfo | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<CallAudio>} */
-  audio = signal(/** @type {CallAudio} */ ({ available: true, speaker: true, muted: false }));
+  audio = signal(/** @type {CallAudio} */ ({ available: true, speaker: false, muted: false }));
   keypadOpen = signal(false);
   now = signal(Date.now());
   /** @type {ReturnType<typeof setInterval> | null} */
