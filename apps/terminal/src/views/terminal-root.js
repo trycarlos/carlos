@@ -20,8 +20,10 @@ import { exitText, tokenOf } from "../lib/terminal.js";
  * @typedef {{ FitAddon: new () => Fit }} FitModule
  */
 
-const XTERM_URL = "/xterm/xterm.mjs";
-const FIT_URL = "/xterm/addon-fit.mjs";
+// xterm is a sibling of the bundle, reached through the page's base: the app root on carlOS, its
+// folder (/apps/terminal/) in the shell's tab, and public/ in a dev serve.
+const XTERM_URL = new URL("xterm/xterm.mjs", document.baseURI).href;
+const FIT_URL = new URL("xterm/addon-fit.mjs", document.baseURI).href;
 
 class TerminalRoot extends View {
   /** @type {Xterm | null} */
@@ -32,6 +34,8 @@ class TerminalRoot extends View {
   _stopData = null;
   /** @type {(() => void) | null} */
   _stopExit = null;
+  /** @type {(() => void) | null} */
+  _stopSynthetic = null;
   /** @type {ResizeObserver | null} */
   _observer = null;
   /** @type {{ cols: number, rows: number }} */
@@ -87,10 +91,27 @@ class TerminalRoot extends View {
     }
     this._size = { cols: instance.cols, rows: instance.rows };
 
-    instance.onData((data) => {
+    /** @param {string} data */
+    const send = (data) => {
       if (this._exited || terminal.session.length === 0) return;
       terminal.write(terminal.session, data);
-    });
+    };
+    instance.onData(send);
+
+    // The shell's keyboard types by editing a field and firing `input` (attach/type.js); xterm
+    // only reads real key events, so its text area's synthetic input is forwarded to the pty here.
+    const textarea = host.querySelector(".xterm-helper-textarea");
+    if (textarea instanceof HTMLTextAreaElement) {
+      const onInput = (/** @type {Event} */ event) => {
+        if (event.isTrusted || !(event instanceof InputEvent)) return;
+        const data = event.data;
+        if (typeof data !== "string" || data.length === 0) return;
+        textarea.value = "";
+        send(data);
+      };
+      textarea.addEventListener("input", onInput);
+      this._stopSynthetic = () => textarea.removeEventListener("input", onInput);
+    }
 
     this._stopData = terminal.onData((data) => {
       if (this._term !== null) this._term.write(data);
@@ -124,6 +145,10 @@ class TerminalRoot extends View {
     if (this._stopExit !== null) {
       this._stopExit();
       this._stopExit = null;
+    }
+    if (this._stopSynthetic !== null) {
+      this._stopSynthetic();
+      this._stopSynthetic = null;
     }
     if (this._term !== null) {
       this._term.dispose();
