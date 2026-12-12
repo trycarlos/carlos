@@ -1,4 +1,4 @@
-# Cadu on the phone: the time from a sentence's ids to its audio, at 1, 2 (the A76 cores) and 4 threads.
+# Carlos's voice on the phone: the time from a sentence's ids to its audio, at 1, 2 (the A76 cores) and 4 threads.
 import json, time, os, sys, wave
 import numpy as np
 import onnxruntime as ort
@@ -25,7 +25,7 @@ for threads in (2, 4):
         rows.append((case["text"][:38], took, seconds))
     print(f"threads={threads} load={load:.2f}s total synth={total_time:.2f}s for {total_audio:.1f}s of speech, RTF={total_time/total_audio:.2f}")
     for text, took, seconds in rows[:4]: print(f"   {took:.2f}s for {seconds:.1f}s  {text}")
-with wave.open("/tmp/cadu-phone.wav", "wb") as w:
+with wave.open("/tmp/carlos-voice.wav", "wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
     w.writeframes((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes())
-print("last sentence written to /tmp/cadu-phone.wav")
+print("last sentence written to /tmp/carlos-voice.wav")

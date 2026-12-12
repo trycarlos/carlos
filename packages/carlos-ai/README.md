@@ -34,8 +34,8 @@ Node runs the TypeScript directly (25 and later, erasable syntax only). `pnpm te
 
 ## Carlos's voice
 
-`voice.ts`: English said with a Brazilian accent by Piper's Brazilian Portuguese voice Cadu
-(`pt_BR-cadu-medium`). A sentence is phonemized as American English (espeak-ng, `en-us`), then
+`voice.ts`: English said with a Brazilian accent by Carlos's voice, a Brazilian Portuguese Piper
+model (made from rhasspy/piper-voices' `pt_BR-cadu-medium`). A sentence is phonemized as American English (espeak-ng, `en-us`), then
 `brazilianAccent` turns each sound English has and Portuguese lacks into the one a Brazilian says (θ
 and ð as t and d, æ as é, the English r as the tap, h as the "rr", the flapped t as t), and adds the
 accent's "i" after a final stop with "ti" and "di" said "tchi" and "dji". `phonemeIds` gives Piper the

@@ -1,6 +1,6 @@
 /**
- * @file Carlos's voice: English said with a Brazilian accent by a Brazilian Portuguese Piper voice
- * (Cadu). The sentence is phonemized as American English (espeak-ng's `en-us`), then every sound
+ * @file Carlos's voice: English said with a Brazilian accent by a Brazilian Portuguese Piper voice.
+ * The sentence is phonemized as American English (espeak-ng's `en-us`), then every sound
  * English has and Portuguese lacks becomes the one a Brazilian says in its place, so the voice only
  * meets sounds it learned: θ and ð as t and d, æ as é, the schwa as the Portuguese unstressed a, the
  * English r as the tap (and as the "rr" at a word's start), h as the "rr", the flapped t and d as t

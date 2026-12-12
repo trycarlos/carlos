@@ -481,7 +481,7 @@ is in `measurements/carlos-suite-2026-12-10-*.json`.
 
 ## Carlos's voice on the phone (2026-12-11)
 
-Piper's Brazilian Portuguese voice Cadu (`pt_BR-cadu-medium`, 63 MB, 22 050 Hz) speaking English with
+Carlos's voice (a Brazilian Portuguese Piper model, rhasspy/piper-voices' `pt_BR-cadu-medium`, 63 MB, 22 050 Hz) speaking English with
 the accent of `packages/carlos-ai/voice.ts`, run on the Redmi Note 9 Pro Max by onnxruntime 1.2x
 (Alpine's `py3-onnxruntime`, unpacked unprivileged for the measurement only), from the ids of the 11
 tuned sentences (`length_scale` 1.12, `noise_scale` 0.45, `noise_w` 0.6). `phone/tts-bench/bench.py`.
