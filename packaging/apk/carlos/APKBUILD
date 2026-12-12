@@ -7,7 +7,7 @@
 # zig, all static), and released as carlos-$pkgver-$CARCH.tar.gz; this package lays them out
 # under /usr/lib/carlos with the session that starts them (phone/session.sh).
 pkgname=carlos
-pkgver=0.4.2
+pkgver=0.5.0
 pkgrel=0
 pkgdesc="carlOS, a Linux distribution for phones and PCs: live tiles, its own apps and a browser (experimental)"
 url="https://trycarlos.dev"
