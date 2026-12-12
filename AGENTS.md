@@ -32,8 +32,7 @@ behaviour in controllers, drawing in views with `html` templates, `lc-*` compone
 - The phone's backend cross-compiles for aarch64 with scriptc and zig; `phone/build.sh` runs that on
   a Mac (`CARLOS_MAC=user@host`), in a clone of its own.
 - The packages and the phone and VM images build in an Alpine VM on a Mac (`scripts/pmb-vm`,
-  `scripts/build-packages`, `scripts/phone-image-mac`). The Mac's nix-darwin configuration,
-  `darwin/workshop.nix`, is only Nix with flakes.
+  `scripts/build-packages`, `scripts/phone-image-mac`).
 
 ## Changes
 
