@@ -324,7 +324,7 @@ describe("the host API's methods and capabilities", () => {
       assert.equal(refusal({ name: "Notes", api: 4 }, method), null, method);
     }
     assert.equal(LEVELS[3].released, "0.4.1");
-    assert.equal(LEVELS[4].released, null);
+    assert.equal(LEVELS[4].released, "0.5.0");
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
