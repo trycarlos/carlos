@@ -188,7 +188,7 @@ class QuickView extends QuickBase {
     this._settle(target);
   }
   /** @param {Event} event */
-  _onControl(event) { return event.target instanceof Element && event.target.closest(".qs-tile, .qs-slider, .qs-track, .qs-notifications") !== null; }
+  _onControl(event) { return event.target instanceof Element && event.target.closest(".qs-tile, .qs-slider, .qs-track, .qs-action, .qs-notifications") !== null; }
   /** @param {TogglesEvent} detail */
   _onToggles(detail) {
     if (detail.type === "wifi") void quick.toggleWifi();
@@ -231,15 +231,17 @@ class QuickView extends QuickBase {
           if (!this._onControl(e)) quick.close();
         }}>
         <carlos-quick-head .time=${clockText(now)} .when=${battery.length > 0 ? date + " · " + battery : date}
-          .using=${using}
-          @carlos-quick-head-open=${() => this._onUsing()}></carlos-quick-head>
+          .using=${using} .actions=${true}
+          @carlos-quick-head-open=${() => this._onUsing()}
+          @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-head>
         <carlos-quick-toggles .wifi=${quick.wifi.value} .bluetooth=${quick.bluetooth.value} .mobile=${quick.mobile.value} .airplane=${quick.airplane.value}
           .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value}
+          .wide=${true}
           @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>
         <div class="qs-sliders">
-          ${brightness.present ? html`<carlos-quick-slider .kind=${"brightness"} .level=${brightness.level}
+          ${brightness.present ? html`<carlos-quick-slider .kind=${"brightness"} .level=${brightness.level} .wide=${true}
             @carlos-quick-slider=${(/** @type {CustomEvent<SliderEvent>} */ event) => this._onSlider(event.detail)}></carlos-quick-slider>` : nothing}
-          ${volume.present ? html`<carlos-quick-slider .kind=${"volume"} .level=${volume.level} .muted=${volume.muted}
+          ${volume.present ? html`<carlos-quick-slider .kind=${"volume"} .level=${volume.level} .muted=${volume.muted} .wide=${true}
             @carlos-quick-slider=${(/** @type {CustomEvent<SliderEvent>} */ event) => this._onSlider(event.detail)}></carlos-quick-slider>` : nothing}
         </div>
         <carlos-quick-notices .items=${notifications.items.value}

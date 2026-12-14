@@ -30,6 +30,8 @@ export default {
     noNotifications: "No notifications",
     mute: "Mute",
     unmute: "Unmute",
+    on: "On",
+    off: "Off",
     using: "{who} is using the {permission}",
   },
   tray: {

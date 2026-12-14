@@ -4,7 +4,7 @@
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
-import { html } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 
@@ -14,6 +14,7 @@ const SliderProps = View.props({
   kind: T.string({ defaultValue: "brightness" }),
   level: T.number({ defaultValue: 0 }),
   muted: T.boolean({ defaultValue: false }),
+  wide: T.boolean({ defaultValue: false }),
 });
 
 const SliderBase = /** @type {typeof SliderProps} */ (View.createClass("carlos-quick-slider", { mixins: [withPointerDrag({ handle: ".qs-track", capture: false })] }, SliderProps));
@@ -25,6 +26,8 @@ class QuickSlider extends SliderBase {
   _track = null;
   /** @type {HTMLElement | null} */
   _fill = null;
+  /** @type {HTMLElement | null} */
+  _value = null;
 
   /**
    * @param {Element} track
@@ -44,7 +47,9 @@ class QuickSlider extends SliderBase {
   /** @param {number} x */
   _show(x) {
     if (this._track === null || this._fill === null) return;
-    this._fill.style.width = this._levelAt(this._track, x) + "%";
+    const level = this._levelAt(this._track, x);
+    this._fill.style.width = level + "%";
+    if (this._value !== null) this._value.textContent = level + "%";
   }
 
   /** @param {{ event: Event }} gesture */
@@ -53,6 +58,8 @@ class QuickSlider extends SliderBase {
     this._track = track instanceof HTMLElement ? track : null;
     const fill = this._track?.querySelector(".qs-fill") ?? null;
     this._fill = fill instanceof HTMLElement ? fill : null;
+    const value = this._track?.querySelector(".qs-value") ?? null;
+    this._value = value instanceof HTMLElement ? value : null;
   }
 
   /** @param {{ x: number }} gesture */
@@ -65,6 +72,7 @@ class QuickSlider extends SliderBase {
     const track = this._track;
     this._track = null;
     this._fill = null;
+    this._value = null;
     if (cancelled || track === null) return;
     this._commit(this._levelAt(track, x));
   }
@@ -89,6 +97,7 @@ class QuickSlider extends SliderBase {
       ${icon}
       <div class="qs-track" data-quick-track=${this.kind} tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${String(this.level)} @keydown=${(/** @type {KeyboardEvent} */ event) => this._trackKey(event)}>
         <div class="qs-track-line"><i class="qs-fill" style=${"width:" + this.level + "%"}></i></div>
+        ${this.wide ? html`<span class="qs-value">${this.level}%</span>` : nothing}
       </div>
     </div>`;
   }

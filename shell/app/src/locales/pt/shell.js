@@ -30,6 +30,8 @@ export default {
     noNotifications: "Sem notificações",
     mute: "Silenciar",
     unmute: "Ativar som",
+    on: "Ligado",
+    off: "Desligado",
     using: "{who} está usando {permission}",
   },
   tray: {

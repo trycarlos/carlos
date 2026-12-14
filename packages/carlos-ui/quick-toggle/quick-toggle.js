@@ -5,7 +5,7 @@
 
 import { defineComponent } from "@lightstart/light";
 import T from "@lightstart/light/types";
-import { html } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 
 export default defineComponent({
   tag: "carlos-quick-toggle",
@@ -13,6 +13,7 @@ export default defineComponent({
   props: {
     icon: T.string({ defaultValue: "" }),
     label: T.string({ defaultValue: "" }),
+    detail: T.string({ defaultValue: "" }),
     on: T.boolean({ defaultValue: false }),
   },
   events: {
@@ -27,7 +28,7 @@ export default defineComponent({
     return html`
       <button type="button" part="carlos-quick-toggle-tile" class=${"qs-tile" + (this.on ? " on" : "")}
         aria-pressed=${this.on ? "true" : "false"} @click=${() => this._press()}>
-        <span class="qs-icon" part="carlos-quick-toggle-icon"><lc-icon name=${this.icon}></lc-icon></span><span class="qs-label" part="carlos-quick-toggle-label">${this.label}</span>
+        <span class="qs-icon" part="carlos-quick-toggle-icon"><lc-icon name=${this.icon}></lc-icon></span><span class="qs-label" part="carlos-quick-toggle-label">${this.label}</span>${this.detail.length === 0 ? nothing : html`<span class="qs-detail" part="carlos-quick-toggle-detail">${this.detail}</span>`}
       </button>
     `;
   },
@@ -45,6 +46,7 @@ export default defineComponent({
  *
  * @prop {string} icon The `lc-icon` name, as the icon set writes it (`os-wifi`).
  * @prop {string} label The tile's label.
+ * @prop {string} detail An optional state line under the label.
  * @prop {boolean} on Use the accent, and mark the button pressed.
  *
  * @event toggle - The tile was pressed.
@@ -52,4 +54,5 @@ export default defineComponent({
  * @part carlos-quick-toggle-tile - The tile's button.
  * @part carlos-quick-toggle-icon - The glyph's box.
  * @part carlos-quick-toggle-label - The label.
+ * @part carlos-quick-toggle-detail - The optional state line.
  */
