@@ -12,7 +12,7 @@
  *   status icons open it at the quick settings, the notifications button at the notices.
  */
 import { Controller } from "@lightstart/light/controller/class";
-import { batch, computed, signal } from "@lightstart/light/signals";
+import { batch, computed, effect, signal } from "@lightstart/light/signals";
 import bluetoothRadio from "./bluetooth.js";
 import device from "./device.js";
 import navigation, { LAYER } from "./navigation.js";
@@ -33,6 +33,13 @@ import { chooseEdge, edgePixels } from "../lib/quick-pull.js";
  * @typedef {{ present: boolean, on: boolean, connected?: boolean }} Radio
  */
 
+/**
+ * Whether the device's reading has reached a level the panel asked for: within a point, as the
+ * backend rounds through the device's own range and never sets the backlight below 1%.
+ * @param {number | undefined} reading @param {number} asked @returns {boolean}
+ */
+const settled = (reading, asked) => reading !== undefined && Math.abs(reading - asked) <= 1;
+
 class Quick extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<QuickEdge>} */
   edge = signal(/** @type {QuickEdge} */ ("closed"));
@@ -46,10 +53,30 @@ class Quick extends Controller {
   traySection = signal(/** @type {"quick" | "notifications"} */ ("quick"));
   /** @type {QuickEdges | null} */
   _edges = null;
+  /** @type {import("@lightstart/light/signals").Signal<number | null>} */
+  _brightnessAsked = signal(/** @type {number | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<number | null>} */
+  _volumeAsked = signal(/** @type {number | null} */ (null));
+  /** @type {Promise<void> | null} */
+  _brightnessDrain = null;
+  /** @type {Promise<void> | null} */
+  _volumeDrain = null;
+  /** @type {number | null} */
+  _brightnessNext = null;
+  /** @type {number | null} */
+  _volumeNext = null;
   /** @type {import("@lightstart/light/signals").Computed<Level>} */
-  brightness = computed(() => device.now("brightness") ?? { present: false, level: 0 });
+  brightness = computed(() => {
+    const reading = device.now("brightness") ?? { present: false, level: 0 };
+    const asked = this._brightnessAsked.value;
+    return asked !== null && reading.present ? { ...reading, level: asked } : reading;
+  });
   /** @type {import("@lightstart/light/signals").Computed<Volume>} */
-  volume = computed(() => device.now("volume") ?? { present: false, level: 0, muted: false });
+  volume = computed(() => {
+    const reading = device.now("volume") ?? { present: false, level: 0, muted: false };
+    const asked = this._volumeAsked.value;
+    return asked !== null && reading.present ? { ...reading, level: asked } : reading;
+  });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
   wifi = computed(/** @returns {Radio} */ () => device.now("wifi") ?? { present: false, on: false, connected: false });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
@@ -82,6 +109,16 @@ class Quick extends Controller {
       this._layer?.();
     });
     this.$own(backend().on("shortcut", (name) => this._shortcut(name)));
+    const brightnessSettled = effect(() => {
+      const asked = this._brightnessAsked.value;
+      if (this._brightnessDrain === null && asked !== null && settled(device.now("brightness")?.level, asked)) this._brightnessAsked.value = null;
+    });
+    this.$own(() => brightnessSettled.dispose());
+    const volumeSettled = effect(() => {
+      const asked = this._volumeAsked.value;
+      if (this._volumeDrain === null && asked !== null && settled(device.now("volume")?.level, asked)) this._volumeAsked.value = null;
+    });
+    this.$own(() => volumeSettled.dispose());
     return null;
   }
 
@@ -96,12 +133,14 @@ class Quick extends Controller {
     if (name === "notifications") this.toggleTray("notifications");
   }
 
-  /** A change the panel asks of the device; a refusal goes to the journal, the reading stays as it was. @param {() => Promise<unknown>} change */
+  /** A change the panel asks of the device; a refusal goes to the journal, the reading stays as it was. @param {() => Promise<unknown>} change @returns {Promise<boolean>} */
   async _attempt(change) {
     try {
       await change();
+      return true;
     } catch (error) {
       void backend().log("warn", "quick settings: " + String(error));
+      return false;
     }
   }
 
@@ -225,14 +264,64 @@ class Quick extends Controller {
     this._rest(this.resting(this._pullFrom + distance, velocity));
   }
 
-  /** @param {number} level */
-  async setBrightness(level) {
-    await this._attempt(() => act("device.setBrightness", { level }));
+  /** @param {number} level @returns {Promise<void>} */
+  setBrightness(level) {
+    this._brightnessAsked.value = level;
+    if (this._brightnessDrain !== null) {
+      this._brightnessNext = level;
+      return this._brightnessDrain;
+    }
+    this._brightnessDrain = this._sendBrightness(level);
+    return this._brightnessDrain;
   }
 
-  /** @param {number} level */
-  async setVolume(level) {
-    await this._attempt(() => act("device.setVolume", { level }));
+  /** @param {number} level @returns {Promise<void>} */
+  async _sendBrightness(level) {
+    try {
+      let sent = level;
+      for (;;) {
+        const ok = await this._attempt(() => act("device.setBrightness", { level: sent }));
+        const next = this._brightnessNext;
+        this._brightnessNext = null;
+        if (!ok && sent === this._brightnessAsked.value) this._brightnessAsked.value = null;
+        if (next === null || next === sent) break;
+        sent = next;
+      }
+    } finally {
+      this._brightnessDrain = null;
+      const asked = this._brightnessAsked.value;
+      if (asked !== null && settled(device.now("brightness")?.level, asked)) this._brightnessAsked.value = null;
+    }
+  }
+
+  /** @param {number} level @returns {Promise<void>} */
+  setVolume(level) {
+    this._volumeAsked.value = level;
+    if (this._volumeDrain !== null) {
+      this._volumeNext = level;
+      return this._volumeDrain;
+    }
+    this._volumeDrain = this._sendVolume(level);
+    return this._volumeDrain;
+  }
+
+  /** @param {number} level @returns {Promise<void>} */
+  async _sendVolume(level) {
+    try {
+      let sent = level;
+      for (;;) {
+        const ok = await this._attempt(() => act("device.setVolume", { level: sent }));
+        const next = this._volumeNext;
+        this._volumeNext = null;
+        if (!ok && sent === this._volumeAsked.value) this._volumeAsked.value = null;
+        if (next === null || next === sent) break;
+        sent = next;
+      }
+    } finally {
+      this._volumeDrain = null;
+      const asked = this._volumeAsked.value;
+      if (asked !== null && settled(device.now("volume")?.level, asked)) this._volumeAsked.value = null;
+    }
   }
 
   async toggleMute() {

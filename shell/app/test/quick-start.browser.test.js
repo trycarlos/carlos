@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
+import { effect } from "@lightstart/light/signals";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import desktop from "../src/controllers/desktop.js";
+import device from "../src/controllers/device.js";
 import lock from "../src/controllers/lock.js";
 import quick from "../src/controllers/quick.js";
 import system from "../src/controllers/system.js";
@@ -138,6 +140,64 @@ describe("quick settings and the desktop Start, on the demo backend", () => {
     await until(() => quick.brightness.value.level !== before && quick.brightness.value.level >= 70);
     quick.close();
     await opened().settle();
+  });
+
+  it("reports a slider's level while the finger drags, throttled, and the final level on release", async () => {
+    quick.open();
+    await opened().settle();
+    const slider = document.querySelector("carlos-quick .qs-sliders carlos-quick-slider");
+    assert.ok(slider instanceof HTMLElement);
+    const track = slider.querySelector(".qs-track");
+    assert.ok(track instanceof HTMLElement);
+    capture(track);
+    const rect = track.getBoundingClientRect();
+    const xOf = (/** @type {number} */ fraction) => rect.left + rect.width * fraction;
+    const y = rect.top + rect.height / 2;
+    /** @type {number[]} */
+    const levels = [];
+    /** @param {Event} event */
+    const onLevel = (event) => {
+      if (event instanceof CustomEvent && /** @type {{ type?: string }} */ (event.detail).type === "level") levels.push(/** @type {{ level: number }} */ (event.detail).level);
+    };
+    slider.addEventListener("carlos-quick-slider", onLevel);
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    point(track, "pointerdown", { x: xOf(0.2), y });
+    point(track, "pointermove", { x: xOf(0.8), y });
+    await frame();
+    assert.deepEqual(levels, [80], "the first move is sent at once");
+    point(track, "pointermove", { x: xOf(0.6), y });
+    point(track, "pointermove", { x: xOf(0.5), y });
+    await frame();
+    assert.deepEqual(levels, [80], "further moves inside 100 ms wait for the next send");
+    await wait(120);
+    assert.deepEqual(levels, [80, 50], "the last level inside the window is sent when it ends");
+    point(track, "pointerup", { x: xOf(0.3), y });
+    await wait(20);
+    assert.deepEqual(levels, [80, 50, 30], "the release sends its final level");
+    slider.removeEventListener("carlos-quick-slider", onLevel);
+    quick.close();
+    await opened().settle();
+  });
+
+  it("sends one request per level at a time, latest wins, and shows the asked level until the device reports it", async () => {
+    await until(() => device.now("brightness") !== null && device.now("volume") !== null);
+    /** @type {number[]} */
+    const seen = [];
+    const stop = effect(() => seen.push(quick.brightness.value.level));
+    const first = quick.setBrightness(11);
+    quick.setBrightness(42);
+    const last = quick.setBrightness(67);
+    assert.equal(quick.brightness.value.level, 67, "the asked level shows while the device has not reported it");
+    seen.length = 0;
+    await Promise.all([first, last]);
+    await until(() => device.now("brightness")?.level === 67 && quick.brightness.value.level === 67);
+    stop.dispose();
+    assert.ok(!seen.includes(11) && !seen.includes(42), "a stale reading or skipped level never shows");
+    const volume = quick.setVolume(13);
+    quick.setVolume(88);
+    assert.equal(quick.volume.value.level, 88);
+    await volume;
+    await until(() => device.now("volume")?.level === 88 && quick.volume.value.level === 88);
   });
 
   it("closes on Escape", async () => {

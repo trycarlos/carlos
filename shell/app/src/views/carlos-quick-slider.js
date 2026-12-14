@@ -28,6 +28,15 @@ class QuickSlider extends SliderBase {
   _fill = null;
   /** @type {HTMLElement | null} */
   _value = null;
+  _lastSent = -Infinity;
+  _sendTimer = 0;
+  /** @type {number | null} */
+  _pending = null;
+
+  connected() {
+    this.$own(() => this._cancelSend());
+    return null;
+  }
 
   /**
    * @param {Element} track
@@ -44,16 +53,52 @@ class QuickSlider extends SliderBase {
     this.$emit("carlos-quick-slider", { type: "level", kind: this.kind, level });
   }
 
-  /** @param {number} x */
+  _cancelSend() {
+    if (this._sendTimer !== 0) window.clearTimeout(this._sendTimer);
+    this._sendTimer = 0;
+    this._pending = null;
+  }
+
+  /** @param {number} level */
+  _send(level) {
+    this._lastSent = performance.now();
+    this._commit(level);
+  }
+
+  /** @param {number} level */
+  _live(level) {
+    const wait = 100 - (performance.now() - this._lastSent);
+    if (wait <= 0) {
+      this._cancelSend();
+      this._send(level);
+      return;
+    }
+    this._pending = level;
+    if (this._sendTimer !== 0) return;
+    this._sendTimer = window.setTimeout(() => {
+      this._sendTimer = 0;
+      const pending = this._pending;
+      this._pending = null;
+      if (pending !== null) this._send(pending);
+    }, wait);
+  }
+
+  /**
+   * @param {number} x
+   * @returns {number | null}
+   */
   _show(x) {
-    if (this._track === null || this._fill === null) return;
+    if (this._track === null) return null;
     const level = this._levelAt(this._track, x);
-    this._fill.style.width = level + "%";
+    if (this._fill !== null) this._fill.style.width = level + "%";
     if (this._value !== null) this._value.textContent = level + "%";
+    return level;
   }
 
   /** @param {{ event: Event }} gesture */
   onDragStart({ event }) {
+    this._cancelSend();
+    this._lastSent = -Infinity;
     const track = event.target instanceof Element ? event.target.closest(".qs-track") : null;
     this._track = track instanceof HTMLElement ? track : null;
     const fill = this._track?.querySelector(".qs-fill") ?? null;
@@ -64,7 +109,8 @@ class QuickSlider extends SliderBase {
 
   /** @param {{ x: number }} gesture */
   onDragMove({ x }) {
-    this._show(x);
+    const level = this._show(x);
+    if (level !== null) this._live(level);
   }
 
   /** @param {{ x: number, cancelled: boolean }} gesture */
@@ -73,6 +119,7 @@ class QuickSlider extends SliderBase {
     this._track = null;
     this._fill = null;
     this._value = null;
+    this._cancelSend();
     if (cancelled || track === null) return;
     this._commit(this._levelAt(track, x));
   }
