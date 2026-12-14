@@ -23,6 +23,10 @@ carlOS's own version is the `carlos` package's `pkgver` in
 - **The next version** after today's `0.2.0-r13` is **`0.3.0`**: the permission broker and what
   follows it are features, not fixes.
 
+A fix release while `main` holds unreleased features (0.6.1 beside the creator apps) is cut from a
+branch `release/X.Y` made from the last tag, with the fixes cherry-picked onto it (`git cherry-pick
+-x`); `scripts/release` runs there as on `main`, and the next feature release comes from `main`.
+
 The tag is annotated (`git tag -a vX.Y.Z -m "carlOS X.Y.Z"`), sits on the release commit (the one
 that sets `pkgver`), and is pushed with the commit.
 

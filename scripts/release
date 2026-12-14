@@ -7,7 +7,7 @@
 #
 # A version is a promise: carlOS's `carlos` package's pkgver names one build forever, and a tag
 # vVERSION marks the commit it came from. This script refuses a tree that is not clean and on
-# main, a version that is not semver or not newer than the last v* tag (or the APKBUILD's pkgver
+# main or a release/* branch (a fix release from an earlier tag, as 0.6.1 from v0.6.0), a version that is not semver or not newer than the last v* tag (or the APKBUILD's pkgver
 # when there is no tag), and a tag that already exists. It runs the laptop checks, bumps and
 # commits the APKBUILD, tags, builds both architectures on the Mac, writes the release notes and
 # stops before the Mac's package build (which runs on the Mac; see docs/releasing.md).
@@ -218,7 +218,10 @@ main() {
   [ -f "$apkbuild" ] || die "no $apkbuild"
   [ -z "$(git status --porcelain)" ] || die "the working tree is not clean"
   _branch=$(git rev-parse --abbrev-ref HEAD)
-  [ "$_branch" = "main" ] || die "not on main (on $_branch)"
+  case $_branch in
+    main|release/*) ;;
+    *) die "not on main or a release/* branch (on $_branch)" ;;
+  esac
   version_gt "$version" "$_base" || die "VERSION $version is not newer than $_base${_tag:+ ($_tag)}"
   if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
     die "tag v$version already exists"
