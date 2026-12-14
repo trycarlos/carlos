@@ -79,6 +79,7 @@ source="carlos-$pkgver-$CARCH.tar.gz::https://github.com/trycarlos/carlos/releas
 	carlos-autologin.initd
 	carlos-root
 	carlos-root.initd
+	carlos-hugepages.initd
 	80-carlos-feedbackd.rules
 	50-carlos-logind.conf
 	carlos-apk-cache
@@ -102,6 +103,7 @@ package() {
 	install -Dm755 "$srcdir"/carlos-apk-cache "$pkgdir"/etc/apk/commit_hooks.d/carlos-apk-cache
 	install -Dm755 "$srcdir"/carlos-root "$pkgdir"/usr/lib/carlos/carlos-root
 	install -Dm755 "$srcdir"/carlos-root.initd "$pkgdir"/etc/init.d/carlos-root
+	install -Dm755 "$srcdir"/carlos-hugepages.initd "$pkgdir"/etc/init.d/carlos-hugepages
 }
 
 release() {

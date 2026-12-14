@@ -23,6 +23,10 @@ user=$(getent passwd 10000 | cut -d: -f1)
 addgroup -S carlos-root >/dev/null 2>&1
 [ -n "$user" ] && addgroup "$user" carlos-root >/dev/null 2>&1
 rc-update add carlos-root default >/dev/null 2>&1
+# Transparent huge pages only where a program asks (carlos-hugepages): some kernels back every
+# fresh region with a 2 MiB page, which cost the session some 40 MiB at rest. Set at each boot,
+# and now on a running system.
+rc-update add carlos-hugepages boot >/dev/null 2>&1
 mkdir -p /run/carlos-root/requests
 chmod 0755 /run/carlos-root
 chown root:carlos-root /run/carlos-root/requests 2>/dev/null
@@ -35,6 +39,7 @@ chmod 0700 /var/lib/carlos-root/previous
 # Running now, on a running system (not in an image being built): an update must not wait for a
 # reboot, and a new handler is picked up by a restart.
 if [ -e /run/openrc/softlevel ]; then
+	rc-service carlos-hugepages start >/dev/null 2>&1 || :
 	# An install carlos-root itself is running (its lock is held) must not restart it from inside:
 	# that killed the watcher mid-install and it never came back. It restarts itself when done.
 	if [ -d /run/carlos-root/lock ]; then

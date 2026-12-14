@@ -1,0 +1,25 @@
+#!/sbin/openrc-run
+# carlos-hugepages (OpenRC): transparent huge pages only for the programs that ask for them
+# (madvise), on any kernel that has them. Some kernels default to "always" (postmarketOS's for the
+# Redmi Note 9 Pro Max does), which backs any fresh region a program touches with a 2 MiB page even
+# when it needs a few KB: the backend's sixty fiber stacks took 120 MiB as it started, and the
+# session at rest held some 40 MiB more than at madvise (measurements.md, 2026-12-14). Ubuntu and
+# Fedora default to madvise. Set at boot, before the session starts.
+
+description="Transparent huge pages only for programs that ask for them"
+
+depend() {
+	need sysfs
+	before greetd
+}
+
+start() {
+	setting=/sys/kernel/mm/transparent_hugepage/enabled
+	if [ ! -w "$setting" ]; then
+		einfo "This kernel has no transparent huge pages"
+		return 0
+	fi
+	ebegin "Transparent huge pages only where asked (madvise)"
+	echo madvise > "$setting"
+	eend $?
+}
