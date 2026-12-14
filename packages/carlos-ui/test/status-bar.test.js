@@ -19,7 +19,14 @@ describe("the status bar's permission signs", () => {
     assert.equal(out.includes("in use"), false);
   });
 
-  it("draws one square dot per permission in use, before the other state icons", async () => {
+  it("draws each permission in use as its icon, and a dot for one with no icon", async () => {
+    const out = await draw(["camera", "microphone", "location", "screen", "workout", "clipboard"]);
+    for (const icon of ["os-camera", "os-mic", "os-location", "os-screen", "os-activity"]) assert.match(out, new RegExp('name="' + icon + '"'));
+    assert.match(out, /aria-label="Clipboard in use"/);
+    assert.equal((out.match(/<lc-icon/g) ?? []).length >= 5, true);
+  });
+
+  it("draws one sign per permission in use, before the other state icons", async () => {
     const out = await draw(["microphone", "location"]);
     assert.match(out, /aria-label="Microphone in use"/);
     assert.match(out, /aria-label="Location in use"/);

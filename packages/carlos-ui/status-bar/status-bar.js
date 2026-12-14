@@ -18,19 +18,22 @@ const fill = (text, params) => text.replace(/\{(\w+)\}/g, (match, key) => (key i
 /** @type {(key: string, english: string, params?: Record<string, unknown>) => string} */
 const word = (key, english, params = {}) => translate("shell.statusbar." + key, params) ?? fill(english, params);
 
-/** The words for the permissions that show a sign, and the colour each dot takes. */
-const USING = /** @type {Readonly<Record<string, { name: string, tone: string }>>} */ (Object.freeze({
-  camera: { name: "Camera", tone: "camera" },
-  microphone: { name: "Microphone", tone: "microphone" },
-  location: { name: "Location", tone: "location" },
+/** The words for the permissions that show a sign, the colour it takes and its icon. */
+const USING = /** @type {Readonly<Record<string, { name: string, tone: string, icon: string }>>} */ (Object.freeze({
+  camera: { name: "Camera", tone: "camera", icon: "os-camera" },
+  microphone: { name: "Microphone", tone: "microphone", icon: "os-mic" },
+  location: { name: "Location", tone: "location", icon: "os-location" },
+  screen: { name: "Screen", tone: "screen", icon: "os-screen" },
+  workout: { name: "Workout", tone: "workout", icon: "os-activity" },
 }));
 
 /**
- * A permission's words and tone, or its id and a plain tone when the table has no entry.
+ * A permission's words, tone and icon, or its id, a plain tone and no icon (a dot) when the table
+ * has no entry.
  * @param {string} id
- * @returns {{ name: string, tone: string }}
+ * @returns {{ name: string, tone: string, icon: string }}
  */
-const usingOf = (id) => USING[id] ?? { name: id.length > 0 ? id[0].toUpperCase() + id.slice(1) : "Permission", tone: "other" };
+const usingOf = (id) => USING[id] ?? { name: id.length > 0 ? id[0].toUpperCase() + id.slice(1) : "Permission", tone: "other", icon: "" };
 
 export default defineComponent({
   tag: "carlos-status-bar",
@@ -53,7 +56,7 @@ export default defineComponent({
       <span class="statusbar-state" part="carlos-status-bar-state">
         ${this.using.map((id) => {
           const sign = usingOf(id);
-          return html`<span class=${"using " + sign.tone} part="carlos-status-bar-using" aria-label=${word("inUse", "{name} in use", { name: word(id, sign.name) })} title=${word("inUse", "{name} in use", { name: word(id, sign.name) })}></span>`;
+          return html`<span class=${"using " + sign.tone} part="carlos-status-bar-using" aria-label=${word("inUse", "{name} in use", { name: word(id, sign.name) })} title=${word("inUse", "{name} in use", { name: word(id, sign.name) })}>${sign.icon.length > 0 ? html`<lc-icon name=${sign.icon}></lc-icon>` : nothing}</span>`;
         })}
         ${this.quiet ? html`<span class="quiet" part="carlos-status-bar-quiet" aria-label=${word("quiet", "Do not disturb")}><lc-icon name="os-moon"></lc-icon></span>` : nothing}
         ${cell === null ? nothing : html`<span part="carlos-status-bar-signal" class=${"signal" + (cell.data ? "" : " data-off")}>
@@ -91,7 +94,7 @@ export default defineComponent({
  * @prop {boolean} wifi Draw the Wi-Fi mark.
  * @prop {Bluetooth | null} bluetooth The system's Bluetooth, or null; a connected one draws a dot.
  * @prop {Battery | null} battery The battery, or null without one; a charging one draws its bolt.
- * @prop {string[]} using The permissions in use, each drawn as a small square dot.
+ * @prop {string[]} using The permissions in use, each drawn as its icon in its colour (a dot for one with no icon).
  *
  * @part carlos-status-bar-time - The clock.
  * @part carlos-status-bar-state - The readings' group.
