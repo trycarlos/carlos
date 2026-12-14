@@ -24,11 +24,26 @@ import { recordOf } from "../host/check.ts";
 import { readJson } from "../host/json-file.ts";
 import { asyncMethod, defineService, method, type Service } from "../host/service.ts";
 import { run, runSync, type RunResult, type Runner } from "../host/run.ts";
+import type { Devices } from "./devices.ts";
 
 export type Run = (command: string, args: string[]) => RunResult;
 
 /** The network path's runner: a Promise that never rejects. */
 export type RunAsync = Runner;
+
+/** The timers the settings use to debounce saved levels, injected so tests can drive the clock. */
+export interface Timers {
+  setTimeout: (fn: () => void, ms: number) => unknown;
+  clearTimeout: (id: unknown) => void;
+}
+
+/** How long a brightness or volume level waits after its last change before it is written. */
+const LEVEL_SAVE_DELAY = 1000;
+
+const defaultTimers: Timers = {
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+};
 
 export interface SettingsOptions {
   run?: Run;
@@ -60,6 +75,8 @@ export interface SettingsOptions {
   /** The home whose filesystem About's storage describes. */
   home?: string;
   now?: () => number;
+  timers?: Timers;
+  log?: (text: string) => void;
   hostname?: () => string;
   kernel?: () => string;
   uptime?: () => number;
@@ -314,6 +331,11 @@ export class Settings {
   blocklistHosts: number;
   home: string;
   now: () => number;
+  timers: Timers;
+  log: (text: string) => void;
+  /** The debounced brightness and volume writes waiting for their second to pass. */
+  private levelTimers: Map<string, unknown>;
+  private pendingLevels: Map<string, number>;
   hostnameFn: () => string;
   kernelFn: () => string;
   uptimeFn: () => number;
@@ -340,6 +362,10 @@ export class Settings {
     this.blocklistHosts = -1;
     this.home = options.home ?? "/var/lib/carlos/home";
     this.now = options.now ?? ((): number => Date.now());
+    this.timers = options.timers ?? defaultTimers;
+    this.log = options.log ?? ((text) => process.stderr.write("carlos-shell: " + text + "\n"));
+    this.levelTimers = new Map();
+    this.pendingLevels = new Map();
     this.hostnameFn = options.hostname ?? ((): string => osHostname());
     this.kernelFn = options.kernel ?? ((): string => osKernel());
     this.uptimeFn = options.uptime ?? ((): number => osUptime());
@@ -519,6 +545,75 @@ export class Settings {
   async setBlocking(on: boolean): Promise<Privacy> {
     await this.write({ blocking: on });
     return this.privacy();
+  }
+
+  /** The saved screen brightness (0 to 100), or null when the person has never set it. */
+  brightnessLevel(): number | null {
+    return this.savedLevel("brightness");
+  }
+
+  /** The saved sound volume (0 to 100), or null when the person has never set it. */
+  volumeLevel(): number | null {
+    return this.savedLevel("volume");
+  }
+
+  /** Save a brightness level, written once about a second after the last change. */
+  saveBrightness(level: number): void {
+    this.saveLevel("brightness", level);
+  }
+
+  /** Save a volume level, written once about a second after the last change. */
+  saveVolume(level: number): void {
+    this.saveLevel("volume", level);
+  }
+
+  private savedLevel(key: string): number | null {
+    const value = this.row[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    return Math.max(0, Math.min(100, Math.round(value)));
+  }
+
+  private saveLevel(key: string, level: number): void {
+    if (typeof level !== "number" || !Number.isFinite(level)) return;
+    const value = Math.max(0, Math.min(100, Math.round(level)));
+    this.pendingLevels.set(key, value);
+    const pending = this.levelTimers.get(key);
+    if (pending !== undefined) this.timers.clearTimeout(pending);
+    const handle = this.timers.setTimeout(() => {
+      this.levelTimers.delete(key);
+      const saved = this.pendingLevels.get(key);
+      this.pendingLevels.delete(key);
+      if (saved === undefined) return;
+      const changes: Record<string, unknown> = {};
+      changes[key] = saved;
+      void this.write(changes).catch((error: Error) => {
+        this.log("could not save the " + key + ": " + error.message);
+      });
+    }, LEVEL_SAVE_DELAY);
+    this.levelTimers.set(key, handle);
+  }
+
+  /**
+   * Put the saved brightness and volume back on the devices that are present. Each failure is
+   * logged and ignored, so a machine without the device or a failing tool never stops the start.
+   */
+  async restoreLevels(devices: Devices): Promise<void> {
+    const brightness = this.brightnessLevel();
+    if (brightness !== null) {
+      try {
+        if ((await devices.brightness()).present) await devices.setBrightness(brightness);
+      } catch (error) {
+        this.log("could not restore the brightness: " + messageOf(error));
+      }
+    }
+    const volume = this.volumeLevel();
+    if (volume !== null) {
+      try {
+        if ((await devices.volume()).present) await devices.setVolume(volume);
+      } catch (error) {
+        this.log("could not restore the volume: " + messageOf(error));
+      }
+    }
   }
 
   /** Screen off after and Lock, from the person's row; a value it does not know leaves the default. */

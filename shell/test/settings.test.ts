@@ -10,7 +10,8 @@ import { models } from "@carlos/models/index.ts";
 import settingModel from "@carlos/models/setting.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { RunResult } from "../host/run.ts";
-import { countBlocklistHosts, readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync } from "../src/settings.ts";
+import { countBlocklistHosts, readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync, type Timers } from "../src/settings.ts";
+import { Devices, type Run as DeviceRun } from "../src/devices.ts";
 
 const result = (stdout: string, status = 0, stderr = ""): RunResult => new RunResult(status, stdout, stderr, false);
 
@@ -27,6 +28,37 @@ const withRoot = async (run: (root: string) => void | Promise<void>): Promise<vo
 };
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Timers a test drives by hand, as Location's test does. */
+class FakeTimers implements Timers {
+  now = 0;
+  next = 1;
+  tasks = new Map<number, { at: number; fn: () => void }>();
+
+  setTimeout(fn: () => void, ms: number): number {
+    const id = this.next++;
+    this.tasks.set(id, { at: this.now + ms, fn });
+    return id;
+  }
+
+  clearTimeout(id: unknown): void {
+    if (typeof id === "number") this.tasks.delete(id);
+  }
+
+  advance(ms: number): void {
+    this.now += ms;
+    let ran = true;
+    while (ran) {
+      ran = false;
+      for (const [id, task] of [...this.tasks]) {
+        if (task.at > this.now) continue;
+        this.tasks.delete(id);
+        task.fn();
+        ran = true;
+      }
+    }
+  }
+}
 
 const write = (path: string, body: string): void => {
   mkdirSync(join(path, ".."), { recursive: true });
@@ -592,6 +624,116 @@ describe("settings", () => {
       assert.equal(about().version, "0.1.5");
       writeFileSync(osRelease, 'NAME="postmarketOS"\nPRETTY_NAME="postmarketOS v26.06"\nID="postmarketos"\nVERSION_ID="v26.06"\n');
       assert.equal(about().version, "");
+    });
+  });
+
+  it("saves brightness and volume levels once, a second after the last change", async () => {
+    await withRoot(async (root) => {
+      const timers = new FakeTimers();
+      const settings = new Settings({ settingsFile: join(root, "settings.json"), timers, now: () => timers.now });
+      await settings.open();
+      assert.equal(settings.brightnessLevel(), null, "absent until first set");
+      assert.equal(settings.volumeLevel(), null, "absent until first set");
+
+      settings.saveBrightness(10);
+      timers.advance(600);
+      settings.saveBrightness(25);
+      timers.advance(999);
+      await delay(20);
+      assert.equal((await settingModel.get("device"))?.["brightness"] ?? null, null, "not written while the slider is moving");
+      timers.advance(1);
+      await delay(20);
+      assert.equal((await settingModel.get("device"))?.["brightness"], 25, "written once a second after the last change");
+      assert.equal(settings.brightnessLevel(), 25);
+
+      settings.saveVolume(40);
+      settings.saveVolume(75);
+      timers.advance(999);
+      await delay(20);
+      assert.equal((await settingModel.get("device"))?.["volume"] ?? null, null);
+      timers.advance(1);
+      await delay(20);
+      assert.equal((await settingModel.get("device"))?.["volume"], 75);
+      assert.equal(settings.volumeLevel(), 75);
+      assert.equal((await settingModel.get("device"))?.["brightness"], 25, "the other level is left alone");
+    });
+  });
+
+  it("puts the saved brightness and volume back at start, only where the device is present", async () => {
+    await withRoot(async (root) => {
+      await settingModel.add({ id: "device", brightness: 35, volume: 70 });
+      const backlightRoot = join(root, "backlight");
+      mkdirSync(join(backlightRoot, "intel_backlight"), { recursive: true });
+      writeFileSync(join(backlightRoot, "intel_backlight", "max_brightness"), "100\n");
+      const brightnessFile = join(backlightRoot, "intel_backlight", "brightness");
+      writeFileSync(brightnessFile, "80\n");
+      let volume = 80;
+      const calls: string[][] = [];
+      const run: DeviceRun = async (command, args) => {
+        calls.push([command, ...args]);
+        if (command === "busctl" && args[0] === "call") {
+          writeFileSync(brightnessFile, (args[args.length - 1] ?? "0") + "\n");
+          return result("");
+        }
+        if (command === "wpctl" && args[0] === "get-volume") return result("Volume: " + String(volume / 100) + "\n");
+        if (command === "wpctl" && args[0] === "set-volume") {
+          volume = Math.round(Number(args[2]) * 100);
+          return result("");
+        }
+        if (command === "pactl" && args[0] === "get-sink-volume") return result("", 1, "no pulseaudio");
+        return result("", 1, "unexpected command");
+      };
+      const logs: string[] = [];
+      const settings = new Settings({ settingsFile: join(root, "settings.json"), log: (text) => logs.push(text) });
+      await settings.open();
+      await settings.restoreLevels(new Devices({ run, backlightRoot }));
+      assert.equal(readFileSync(brightnessFile, "utf8").trim(), "35");
+      assert.equal(volume, 70);
+      assert.deepEqual(logs, []);
+      assert.ok(calls.some((call) => call[0] === "busctl" && call[5] === "SetBrightness" && call[call.length - 1] === "35"));
+      assert.ok(calls.some((call) => call[0] === "wpctl" && call[1] === "set-volume" && call[3] === "0.7"));
+    });
+  });
+
+  it("leaves absent devices alone at start and logs a failed restore without stopping the other", async () => {
+    await withRoot(async (root) => {
+      await settingModel.add({ id: "device", brightness: 35, volume: 70 });
+      const backlightRoot = join(root, "backlight");
+      mkdirSync(join(backlightRoot, "intel_backlight"), { recursive: true });
+      writeFileSync(join(backlightRoot, "intel_backlight", "max_brightness"), "100\n");
+      writeFileSync(join(backlightRoot, "intel_backlight", "brightness"), "80\n");
+      let volume = 80;
+      const calls: string[][] = [];
+      const run: DeviceRun = async (command, args) => {
+        calls.push([command, ...args]);
+        if (command === "busctl") throw new Error("logind did not answer");
+        if (command === "wpctl" && args[0] === "get-volume") return result("Volume: " + String(volume / 100) + "\n");
+        if (command === "wpctl" && args[0] === "set-volume") {
+          volume = Math.round(Number(args[2]) * 100);
+          return result("");
+        }
+        if (command === "pactl" && args[0] === "get-sink-volume") return result("", 1, "no pulseaudio");
+        return result("", 1, "unexpected command");
+      };
+      const logs: string[] = [];
+      const settings = new Settings({ settingsFile: join(root, "settings.json"), log: (text) => logs.push(text) });
+      await settings.open();
+      await settings.restoreLevels(new Devices({ run, backlightRoot }));
+      assert.equal(logs.length, 1);
+      assert.match(logs[0] ?? "", /brightness.*logind did not answer/);
+      assert.equal(volume, 70, "the volume is still restored after the brightness failed");
+
+      const noneRun: DeviceRun = async (command, args) => {
+        calls.push([command, ...args]);
+        return result("", 1, "no device");
+      };
+      calls.length = 0;
+      logs.length = 0;
+      await settings.restoreLevels(new Devices({ run: noneRun, backlightRoot: join(root, "missing") }));
+      assert.equal(calls.length, 3, "only the volume checks ran, no setter on an absent device");
+      assert.equal(calls.some((call) => call[0] === "busctl"), false);
+      assert.equal(calls.some((call) => call[0] === "wpctl" && call[1] === "set-volume"), false);
+      assert.deepEqual(logs, []);
     });
   });
 

@@ -64,6 +64,10 @@ const setting = defineModel("setting", {
   mode: T.string({ defaultValue: "auto" }),
   /** The gap between tiled windows on a desktop, in pixels (0, 8 or 16). */
   gap: T.number({ defaultValue: 8 }),
+  /** The person's screen brightness, 0 to 100; null until they set one. */
+  brightness: T.number({ defaultValue: null, nullable: true }),
+  /** The person's sound volume, 0 to 100; null until they set one. */
+  volume: T.number({ defaultValue: null, nullable: true }),
 });
 
 /** The phone's own choices, one row kept on the device. */
