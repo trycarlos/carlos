@@ -63,5 +63,11 @@ export default {
   },
   errors: {
     failed: "O Bluetooth não fez a mudança.",
+    change: "Não foi possível mudar o Bluetooth: {reason}",
+    power: "Não foi possível mudar o Bluetooth: {reason}",
+    pair: "Não foi possível parear: {reason}",
+    connect: "Não foi possível conectar: {reason}",
+    disconnect: "Não foi possível desconectar: {reason}",
+    forget: "Não foi possível esquecer: {reason}",
   },
 };

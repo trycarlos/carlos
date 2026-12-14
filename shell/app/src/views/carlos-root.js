@@ -243,6 +243,7 @@ class Root extends View {
       <carlos-keyboard id="keyboard" hidden></carlos-keyboard>
       <carlos-onboarding></carlos-onboarding>
       <carlos-navbar id="navbar" class="navbar"></carlos-navbar>
+      <carlos-alert></carlos-alert>
     `;
   }
 }

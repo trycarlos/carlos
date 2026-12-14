@@ -12,6 +12,7 @@ import { t } from "@lightstart/i18n";
 import { resource } from "@lightstart/light/controller/resource";
 import { computed, signal } from "@lightstart/light/signals";
 import { act } from "../lib/actions.js";
+import alerts from "./alerts.js";
 import { backend } from "../lib/backend/index.js";
 import device from "./device.js";
 import fitness from "./fitness.js";
@@ -184,6 +185,17 @@ class Settings extends Controller {
   }
 
   /**
+   * An action the person took failed: kept for its area as `fail` does, and said in the alert bar
+   * too (a reading that fails in the background, as the security poll's, stays quiet).
+   * @param {string} area
+   * @param {string} message
+   */
+  failed(area, message) {
+    this.fail(area, message);
+    if (message.length > 0) alerts.show(message, { tone: "error" });
+  }
+
+  /**
    * @param {string} area
    * @param {boolean} on
    */
@@ -212,7 +224,7 @@ class Settings extends Controller {
       apply?.(answer);
       return true;
     } catch (error) {
-      this.fail(area, messageOf(error));
+      this.failed(area, messageOf(error));
       return false;
     } finally {
       this.mark(area, false);
@@ -470,7 +482,7 @@ class Settings extends Controller {
   async joinNetwork(ssid) {
     this.wifiStatus.value = t("settings.network.connecting");
     const went = await this.change("wifi", () => backend().call.joinWifi(ssid, ""), (answer) => {
-      if (!answer.ok) this.fail("wifi", answer.error);
+      if (!answer.ok) this.failed("wifi", answer.error);
     });
     const joined = went && !this.failures.value.has("wifi");
     this.wifiStatus.value = joined ? t("settings.network.connected") : "";
@@ -509,11 +521,14 @@ class Settings extends Controller {
         this.join.value = null;
         this.wifiStatus.value = t("settings.network.connected");
         await this.refreshWifi();
-      } else
+      } else {
         this.join.value = { ...join, busy: false, error: answer.error };
-
+        if (answer.error.length > 0) alerts.show(answer.error, { tone: "error" });
+      }
     } catch (error) {
-      this.join.value = { ...join, busy: false, error: messageOf(error) };
+      const reason = messageOf(error);
+      this.join.value = { ...join, busy: false, error: reason };
+      alerts.show(reason, { tone: "error" });
     }
   }
 
@@ -718,7 +733,7 @@ class Settings extends Controller {
     try {
       await act("device.setVolume", { level });
     } catch (error) {
-      this.fail("sound", messageOf(error));
+      this.failed("sound", messageOf(error));
     }
     if (this.volumeTimer === null && this.volumePending === null) this.volumePreview.value = null;
   }
@@ -729,7 +744,7 @@ class Settings extends Controller {
     try {
       await act("device.setBrightness", { level });
     } catch (error) {
-      this.fail("brightness", messageOf(error));
+      this.failed("brightness", messageOf(error));
     }
     if (this.brightnessTimer === null && this.brightnessPending === null) this.brightnessPreview.value = null;
   }

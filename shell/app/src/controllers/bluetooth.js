@@ -8,6 +8,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { t } from "@lightstart/i18n";
 import { signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
+import alerts from "./alerts.js";
 
 /** @import { BluetoothAppDevice, BluetoothAppFound, BluetoothAsk, BluetoothDevice, BluetoothResult, BluetoothState, BluetoothStateResult } from "../../../contract.ts" */
 /** @import { Signal } from "@lightstart/light/signals" */
@@ -98,7 +99,7 @@ class Bluetooth extends Controller {
       const state = await backend().call.bluetoothState();
       if (isState(state)) this.state.value = state;
     } catch (error) {
-      this.error.value = messageOf(error);
+      this._failed(messageOf(error));
     }
   }
 
@@ -140,8 +141,7 @@ class Bluetooth extends Controller {
       await this.loadAppDevices([app]);
       return ok;
     } catch (error) {
-      this.error.value = messageOf(error);
-      return false;
+      return this._failed(messageOf(error), "bluetooth.errors.change");
     }
   }
 
@@ -295,14 +295,30 @@ class Bluetooth extends Controller {
     entry.resolve(answer);
   }
 
-  /** @param {unknown} result @returns {boolean} */
-  _apply(result) {
+  /**
+   * Keep a failure in plain words and, for an action, raise the alert too.
+   * @param {string} reason
+   * @param {string | null} [lead] the locale key of the alert's lead sentence, null to stay quiet
+   * @returns {false}
+   */
+  _failed(reason, lead = null) {
+    this.error.value = reason;
+    if (lead !== null) alerts.show(t(lead, { reason }), { tone: "error" });
+    return false;
+  }
+
+  /**
+   * @param {unknown} result
+   * @param {string | null} [lead]
+   * @returns {boolean}
+   */
+  _apply(result, lead = "bluetooth.errors.change") {
     if (typeof result !== "object" || result === null) return true;
     const answer = /** @type {BluetoothResult & Partial<BluetoothStateResult>} */ (result);
     if (answer.state !== undefined && isState(answer.state)) this.state.value = answer.state;
     if (answer.ok === false) {
-      this.error.value = typeof answer.reason === "string" && answer.reason.length > 0 ? answer.reason : t("bluetooth.errors.failed");
-      return false;
+      const reason = typeof answer.reason === "string" && answer.reason.length > 0 ? answer.reason : t("bluetooth.errors.failed");
+      return this._failed(reason, lead);
     }
     return true;
   }
@@ -310,17 +326,17 @@ class Bluetooth extends Controller {
   /**
    * Run one change, once at a time, keeping its failure in plain words.
    * @param {() => Promise<BluetoothResult | BluetoothStateResult>} call
+   * @param {string} [lead]
    * @returns {Promise<boolean>}
    */
-  async _change(call) {
+  async _change(call, lead = "bluetooth.errors.change") {
     if (this.busy.value) return false;
     this.busy.value = true;
     this.error.value = "";
     try {
-      return this._apply(await call());
+      return this._apply(await call(), lead);
     } catch (error) {
-      this.error.value = messageOf(error);
-      return false;
+      return this._failed(messageOf(error), lead);
     } finally {
       this.busy.value = false;
     }
@@ -328,7 +344,7 @@ class Bluetooth extends Controller {
 
   /** @param {boolean} on @returns {Promise<boolean>} */
   setPowered(on) {
-    return this._change(() => backend().call.bluetoothSetPowered(on));
+    return this._change(() => backend().call.bluetoothSetPowered(on), "bluetooth.errors.power");
   }
 
   /** @param {string} name @returns {Promise<boolean>} */
@@ -371,7 +387,7 @@ class Bluetooth extends Controller {
     if (this.state.value?.scanning !== true) return;
     try {
       const result = await backend().call.bluetoothScan(false);
-      this._apply(result);
+      this._apply(result, null);
     } catch {}
   }
 
@@ -381,10 +397,9 @@ class Bluetooth extends Controller {
     this.pairing.value = true;
     this.error.value = "";
     try {
-      return this._apply(await backend().call.bluetoothPair(id));
+      return this._apply(await backend().call.bluetoothPair(id), "bluetooth.errors.pair");
     } catch (error) {
-      this.error.value = messageOf(error);
-      return false;
+      return this._failed(messageOf(error), "bluetooth.errors.pair");
     } finally {
       this.pairing.value = false;
     }
@@ -406,14 +421,14 @@ class Bluetooth extends Controller {
   connectSelected() {
     const id = this.selected.value;
     if (id.length === 0) return Promise.resolve(false);
-    return this._change(() => backend().call.bluetoothConnect(id));
+    return this._change(() => backend().call.bluetoothConnect(id), "bluetooth.errors.connect");
   }
 
   /** Disconnect the paired device whose actions are open. @returns {Promise<boolean>} */
   disconnectSelected() {
     const id = this.selected.value;
     if (id.length === 0) return Promise.resolve(false);
-    return this._change(() => backend().call.bluetoothDisconnect(id));
+    return this._change(() => backend().call.bluetoothDisconnect(id), "bluetooth.errors.disconnect");
   }
 
   askForget() {
@@ -428,7 +443,7 @@ class Bluetooth extends Controller {
   async forgetSelected() {
     const id = this.selected.value;
     if (id.length === 0) return false;
-    const ok = await this._change(() => backend().call.bluetoothForget(id));
+    const ok = await this._change(() => backend().call.bluetoothForget(id), "bluetooth.errors.forget");
     if (ok) this.closeDevice();
     return ok;
   }

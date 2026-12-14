@@ -31,4 +31,5 @@
 @import "./styles/themes.css";
 @import "./styles/shell.css";
 @import "./styles/notifications.css";
+@import "./styles/alerts.css";
 @import "./styles/tray.css";

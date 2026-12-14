@@ -1,0 +1,56 @@
+/* The alert bar (carlos-alert): a solid surface on the second colour at the bottom of the screen,
+   above the phone's navigation bar or a desktop's taskbar, with one line of text that keeps its
+   ellipsis when it is too long. Its motion is played by attach/motion.js (250 ms ease-out in, 150
+   ms ease-in out, a cross-fade with reduced motion). */
+:where(carlos-alert) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--layout-taskbar) + var(--spacing-3));
+  z-index: 47;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--layout-margin);
+  pointer-events: none;
+}
+
+:where(html)[data-size="compact"] :where(carlos-alert) {
+  bottom: var(--layout-navbar-clear);
+}
+
+:where(carlos-alert) .alert {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  max-width: min(560px, 100%);
+  min-height: 48px;
+  padding: var(--spacing-1) var(--spacing-4);
+  background: var(--color-layer, var(--color-raised));
+  color: var(--color-layer-text, var(--text-color));
+  box-shadow: var(--shadow-3);
+  font: var(--font-body);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+:where(carlos-alert) .alert-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:where(carlos-alert) .alert-action {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--spacing-3);
+  background: var(--color-layer-quiet, var(--color-hover));
+  color: inherit;
+  font: var(--font-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:where(carlos-alert) .alert-action:active {
+  transform: scale(var(--motion-press-scale));
+}
