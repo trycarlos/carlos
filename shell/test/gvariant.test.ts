@@ -75,3 +75,15 @@ describe("GVariant text", () => {
     assert.equal(kindOfDevice(headphones), "headset");
   });
 });
+
+describe("parseGVariant's byte strings", () => {
+  it("reads b'...' as its bytes, octal and letter escapes included, inside a dictionary", () => {
+    const text = "({'org.bluez.MediaEndpoint1': {'UUID': <'0000110a-0000-1000-8000-00805f9b34fb'>, 'Codec': <byte 0x02>, 'Capabilities': <b'\\200\\001\\004\\202\\356'>, 'Device': <objectpath '/org/bluez/hci0/dev_D8_E3_74_12_4C_68'>}},)";
+    const parsed = parseGVariant(text) as [Record<string, Record<string, unknown>>];
+    const endpoint = parsed[0]["org.bluez.MediaEndpoint1"];
+    assert.deepEqual(endpoint?.["Capabilities"], [128, 1, 4, 130, 238]);
+    assert.equal(endpoint?.["Codec"], 2);
+    assert.deepEqual(parseGVariant("b''"), []);
+    assert.deepEqual(parseGVariant('b"ab\\n\\\\"'), [97, 98, 10, 92]);
+  });
+});

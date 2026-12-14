@@ -2,7 +2,8 @@
  * @file GVariant's text format as `gdbus` prints it, read into plain JavaScript values: strings
  * (single or double quoted, with escapes), numbers (including the typed literals `uint16 76`,
  * `byte 0x10`, `int16 -60`), `true`/`false`, arrays, dictionaries, variants and tuples, and the
- * `@a{sv} {}` / `@as []` type annotations around a value. A dictionary becomes an object whose keys
+ * `@a{sv} {}` / `@as []` type annotations around a value, and byte strings (`b'\200\001'`) as
+ * arrays of their bytes. A dictionary becomes an object whose keys
  * are the printed keys (an object path, a UUID, a number in decimal). A variant's payload is the
  * value itself, and a tuple is an array.
  */
@@ -75,6 +76,7 @@ class Parser {
     const char = this.peek();
     if (char === "") this.fail("unexpected end");
     if (char === "'" || char === '"') return this.string(char);
+    if (char === "b" && (this.text[this.at + 1] === "'" || this.text[this.at + 1] === '"')) return this.bytes();
     if (char === "[") return this.array();
     if (char === "{") return this.dictionary();
     if (char === "(") return this.tuple();
@@ -108,6 +110,47 @@ class Parser {
       else if (escape === "u") out += this.unicode(4);
       else if (escape === "x") out += this.unicode(2);
       else out += escape;
+    }
+  }
+
+  /**
+   * A byte string, `b'\200\001'`, which gdbus prints for a byte array that reads as text (BlueZ's
+   * codec capabilities): its bytes, octal escapes and C's single-letter ones read.
+   */
+  private bytes(): number[] {
+    this.at += 1;
+    const quote = this.peek();
+    this.at += 1;
+    const out: number[] = [];
+    for (;;) {
+      if (this.at >= this.text.length) this.fail("unterminated byte string");
+      const char = this.peek();
+      this.at += 1;
+      if (char === quote) return out;
+      if (char !== "\\") {
+        out.push(char.charCodeAt(0) & 0xff);
+        continue;
+      }
+      if (this.at >= this.text.length) this.fail("unterminated escape");
+      const escape = this.peek();
+      if (escape >= "0" && escape <= "7") {
+        let value = 0;
+        for (let i = 0; i < 3 && this.peek() >= "0" && this.peek() <= "7"; i += 1) {
+          value = value * 8 + (this.peek().charCodeAt(0) - 48);
+          this.at += 1;
+        }
+        out.push(value & 0xff);
+        continue;
+      }
+      this.at += 1;
+      if (escape === "n") out.push(10);
+      else if (escape === "t") out.push(9);
+      else if (escape === "r") out.push(13);
+      else if (escape === "b") out.push(8);
+      else if (escape === "f") out.push(12);
+      else if (escape === "a") out.push(7);
+      else if (escape === "v") out.push(11);
+      else out.push(escape.charCodeAt(0) & 0xff);
     }
   }
 
