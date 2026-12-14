@@ -21,7 +21,7 @@ export const fixedDevice = (): DeviceParts => {
     battery: () => Promise.resolve({ present: true, level: 82, charging: "no" }),
     modem: () => Promise.resolve({ present: true, signal: 71, tech: "4G", operator: "Operator", data: true }),
     network: () => Promise.resolve({ interfaces: [], dns: [], online: true }),
-    wifi: () => Promise.resolve({ present: true, on: true, connected: true }),
+    wifi: () => Promise.resolve({ present: true, on: true, connected: true, network: "Home-5G" }),
     mobileData: () => Promise.resolve({ present: false, on: false, problem: "", carrier: { name: "", code: "" }, apn: { mode: "auto", name: "", username: "", hasPassword: false, ipType: "" } }),
     airplane: () => Promise.resolve({ present: true, on: false }),
     volume: () => Promise.resolve({ present: true, level: 40, muted: false }),

@@ -43,6 +43,44 @@ import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
 
 /** @typedef {{ granted: string[], refused: string[] }} Kept */
 
+/** @param {number} now @returns {string} */
+const localDay = (now) => {
+  const date = new Date(now);
+  return String(date.getFullYear()) + "-" + String(date.getMonth() + 1) + "-" + String(date.getDate());
+};
+
+/** Where the day's blocked count is kept on the phone: `day count`, as "2026-12-14 1284". */
+const BLOCKED_KEY = "carlos.blockedToday";
+
+/** The kept `{ day, count }`, or an empty day when there is none. @returns {{ day: string, count: number }} */
+const storedBlocked = () => {
+  let text = "";
+  try {
+    text = globalThis.localStorage?.getItem(BLOCKED_KEY) ?? "";
+  } catch {
+    text = "";
+  }
+  const [day = "", count = ""] = text.split(" ");
+  const value = Number(count);
+  return { day, count: Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0 };
+};
+
+/** @param {string} day @param {number} count */
+const storeBlocked = (day, count) => {
+  try {
+    globalThis.localStorage?.setItem(BLOCKED_KEY, day + " " + String(count));
+  } catch {
+    // Nowhere to keep it: the count lasts until the page reloads.
+  }
+};
+
+/** @param {number} now @returns {number} */
+const untilMidnight = (now) => {
+  const date = new Date(now);
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  return Math.max(1, next.getTime() - now);
+};
+
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
 
 class Browser extends Controller {
@@ -76,6 +114,8 @@ class Browser extends Controller {
   tabCount = computed(() => this.tabs.value.length);
   /** @type {import("@lightstart/light/signals").Computed<number>} */
   blockedCount = computed(() => this.activeTab()?.blocked ?? 0);
+  /** Requests blocked today, reset at local midnight and kept on the phone (localStorage). @type {Signal<number>} */
+  blockedToday = signal(0);
   /** @type {import("@lightstart/light/signals").Computed<string>} */
   activeTitle = computed(() => {
     const tab = this.activeTab();
@@ -98,6 +138,11 @@ class Browser extends Controller {
   _pullTab = "";
 
   _identityReported = false;
+  _blockedDay = "";
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _blockedSaveTimer = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _blockedMidnightTimer = null;
 
   constructor() {
     super("browser");
@@ -106,9 +151,52 @@ class Browser extends Controller {
   connected() {
     this.$own(windows.onBack("browser", () => this.back()));
     this.$own(this._listen());
+    this._blockedDay = localDay(Date.now());
+    const kept = storedBlocked();
+    if (kept.day === this._blockedDay) this.blockedToday.value = kept.count;
+    this._scheduleBlockedMidnight();
+    this.$own(() => {
+      if (this._blockedSaveTimer !== null) clearTimeout(this._blockedSaveTimer);
+      if (this._blockedMidnightTimer !== null) clearTimeout(this._blockedMidnightTimer);
+    });
     void this._loadBlocklist();
     return null;
   }
+
+  _scheduleBlockedMidnight() {
+    this._blockedMidnightTimer = setTimeout(() => {
+      this._blockedMidnightTimer = null;
+      if (this._rollBlockedDay()) this._scheduleBlockedSave();
+      this._scheduleBlockedMidnight();
+    }, untilMidnight(Date.now()));
+  }
+
+  _rollBlockedDay() {
+    const today = localDay(Date.now());
+    if (today === this._blockedDay) return false;
+    this._blockedDay = today;
+    this.blockedToday.value = 0;
+    return true;
+  }
+
+  _countBlocked() {
+    this._rollBlockedDay();
+    this.blockedToday.value += 1;
+    this._scheduleBlockedSave();
+  }
+
+  _scheduleBlockedSave() {
+    if (this._blockedSaveTimer !== null) return;
+    this._blockedSaveTimer = setTimeout(() => {
+      this._blockedSaveTimer = null;
+      this._saveBlockedToday();
+    }, 1000);
+  }
+
+  _saveBlockedToday() {
+    if (this._blockedDay === localDay(Date.now())) storeBlocked(this._blockedDay, this.blockedToday.value);
+  }
+
 
   /**
    * A key the page heard (carlos-root): the browser's shortcut for it, if it has one.
@@ -241,6 +329,7 @@ class Browser extends Controller {
 
   /** @param {string} id @param {string} host */
   blockRequest(id, host) {
+    this._countBlocked();
     const tab = this.get(id);
     if (tab === null) return;
     const blocked = tab.blocked + 1;

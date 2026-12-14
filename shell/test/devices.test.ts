@@ -172,17 +172,35 @@ describe("devices", () => {
     const run: Run = async (command, args) => {
       if (command !== "nmcli") return result("", 1, "unexpected command");
       if (args[0] === "-t" && args[2] === "WIFI") return result("enabled\n");
-      if (args[0] === "-t" && args[2] === "TYPE,STATE") return result("wifi:connected\nethernet:connected\n");
+      if (args[0] === "-t" && args[2] === "TYPE,STATE,CONNECTION") return result("wifi:connected:Home-5G\nethernet:connected:Wired\n");
       return result("", 1, "unexpected arguments");
     };
     const devices = new Devices({ run });
-    assert.deepEqual(await devices.wifi(), { present: true, on: true, connected: true });
+    assert.deepEqual(await devices.wifi(), { present: true, on: true, connected: true, network: "Home-5G" });
   });
 
-  it("reports Wi-Fi absent when nmcli is missing", async () => {
+  it("reads a Wi-Fi name with colons and backslashes from nmcli's terse output", async () => {
+    const run: Run = async (command, args) => {
+      if (command !== "nmcli") return result("", 1, "unexpected command");
+      if (args[0] === "-t" && args[2] === "WIFI") return result("enabled\n");
+      if (args[0] === "-t" && args[2] === "TYPE,STATE,CONNECTION") return result("wifi:connected:Home\\:5G\\:Casa\\\\back\n");
+      return result("", 1, "unexpected arguments");
+    };
+    const devices = new Devices({ run });
+    assert.deepEqual(await devices.wifi(), { present: true, on: true, connected: true, network: "Home:5G:Casa\\back" });
+  });
+
+  it("reports Wi-Fi on without a name when it is not connected, and absent when nmcli is missing", async () => {
+    const idle: Run = async (command, args) => {
+      if (command !== "nmcli") return result("", 1, "unexpected command");
+      if (args[0] === "-t" && args[2] === "WIFI") return result("enabled\n");
+      if (args[0] === "-t" && args[2] === "TYPE,STATE,CONNECTION") return result("wifi:disconnected:\n");
+      return result("", 1, "unexpected arguments");
+    };
+    assert.deepEqual(await new Devices({ run: idle }).wifi(), { present: true, on: true, connected: false, network: "" });
     const devices = new Devices({ run: async () => result("", 1, "spawn nmcli ENOENT") });
-    assert.deepEqual(await devices.wifi(), { present: false, on: false, connected: false });
-    assert.deepEqual(await devices.setWifi(false), { present: false, on: false, connected: false });
+    assert.deepEqual(await devices.wifi(), { present: false, on: false, connected: false, network: "" });
+    assert.deepEqual(await devices.setWifi(false), { present: false, on: false, connected: false, network: "" });
   });
 
   it("runs two Wi-Fi calls at once without one waiting for the other", async () => {
@@ -190,7 +208,7 @@ describe("devices", () => {
       await delay(50);
       if (command !== "nmcli") return result("", 1, "unexpected command");
       if (args[0] === "-t" && args[2] === "WIFI") return result("enabled\n");
-      if (args[0] === "-t" && args[2] === "TYPE,STATE") return result("wifi:connected\n");
+      if (args[0] === "-t" && args[2] === "TYPE,STATE,CONNECTION") return result("wifi:connected:Home-5G\n");
       return result("", 1, "unexpected arguments");
     };
     const devices = new Devices({ run: slow });

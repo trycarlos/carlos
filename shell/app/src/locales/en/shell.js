@@ -16,6 +16,7 @@ export default {
   },
   quick: {
     connected: "Connected",
+    blockedToday: "{count} today",
     wifi: "Wi-Fi",
     bluetooth: "Bluetooth",
     bluetoothConnected: "Bluetooth connected",

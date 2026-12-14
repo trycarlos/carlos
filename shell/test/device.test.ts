@@ -58,7 +58,7 @@ describe("the device's state", () => {
     const parts: DeviceParts = {
       ...fixedDevice(),
       setVolume: (level) => Promise.resolve({ present: true, level, muted: false }),
-      wifi: () => Promise.resolve({ present: true, on: wifiOn, connected: wifiOn }),
+      wifi: () => Promise.resolve({ present: true, on: wifiOn, connected: wifiOn, network: wifiOn ? "Home-5G" : "" }),
       setAirplane: (on) => {
         wifiOn = !on;
         return Promise.resolve({ present: true, on });
@@ -73,7 +73,7 @@ describe("the device's state", () => {
     await assert.rejects(Promise.resolve(actions["device.setVolume"]?.({ level: "loud" })), /a level is a number/);
     await actions["device.setAirplane"]?.({ on: true });
     assert.deepEqual(device.reading("airplane").value, { present: true, on: true });
-    assert.deepEqual(device.reading("wifi").value, { present: true, on: false, connected: false }, "the radios airplane mode turns off are read again");
+    assert.deepEqual(device.reading("wifi").value, { present: true, on: false, connected: false, network: "" }, "the radios airplane mode turns off are read again");
     await assert.rejects(Promise.resolve(actions["device.setBrightness"]?.({ level: 10 })), /changes nothing/);
     assert.deepEqual(device.reading("brightness").value, { present: true, level: 60 }, "a refused change leaves the reading as it was");
   });

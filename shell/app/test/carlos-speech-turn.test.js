@@ -36,7 +36,7 @@ const fakeEnv = () => ({
     return {
       brightness: { present: true, level: 60 },
       volume: { present: true, level: 40, muted: false },
-      wifi: { present: true, on: true, connected: true },
+      wifi: { present: true, on: true, connected: true, network: "Home-5G" },
     };
   },
 });

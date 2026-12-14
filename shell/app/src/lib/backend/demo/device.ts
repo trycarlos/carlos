@@ -46,7 +46,7 @@ const NETWORK: Network = {
 export const createDemoDevice = (): DemoDevice => {
   let brightness: Brightness = { present: true, level: 60 };
   let volume: Volume = { present: true, level: 40, muted: false };
-  let wifi: Wifi = { present: true, on: true, connected: true };
+  let wifi: Wifi = { present: true, on: true, connected: true, network: "Home-5G" };
   let mobile: MobileData = {
     present: true,
     on: true,
@@ -77,7 +77,7 @@ export const createDemoDevice = (): DemoDevice => {
   return {
     readings: () => ({
       battery: { present: true, level: 82, charging: "no" },
-      modem: { present: true, signal: 71, tech: "4G", operator: "Operator", data: mobile.on },
+      modem: { present: true, signal: 71, tech: "4G", operator: "Claro", data: mobile.on },
       network: NETWORK,
       wifi: { ...wifi },
       mobileData: { ...mobile, carrier: { ...mobile.carrier }, apn: { ...mobile.apn } },
@@ -92,7 +92,7 @@ export const createDemoDevice = (): DemoDevice => {
       else if (name === "device.setMuted") volume = { ...volume, muted: flagOf(payload, "muted") };
       else if (name === "device.setWifi") {
         const on = flagOf(payload, "on");
-        wifi = { ...wifi, on, connected: on };
+        wifi = { ...wifi, on, connected: on, network: on ? "Home-5G" : "" };
       } else if (name === "device.setMobileData") mobile = { ...mobile, on: flagOf(payload, "on") };
       else if (name === "device.setMobileApn") {
         const choice = field(payload, "choice");
@@ -100,7 +100,7 @@ export const createDemoDevice = (): DemoDevice => {
       } else if (name === "device.setAirplane") {
         const on = flagOf(payload, "on");
         airplane = { ...airplane, on };
-        wifi = { ...wifi, on: !on, connected: !on };
+        wifi = { ...wifi, on: !on, connected: !on, network: !on ? "Home-5G" : "" };
         mobile = { ...mobile, on: !on && mobile.on };
       } else if (name === "device.setBlocking") privacy = { ...privacy, blocking: flagOf(payload, "on") };
     },

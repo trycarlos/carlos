@@ -118,7 +118,7 @@ class AppSite extends View {
   async _mount(frame, record) {
     if (this._mounted.has(frame)) return;
     this._mounted.add(frame);
-    attachFrameBlocking(frame, (host) => browser.isBlocked(host), (host) => this._log("info", "blocked " + host));
+    attachFrameBlocking(frame, (host) => browser.isBlocked(host), (host) => { this._log("info", "blocked " + host); browser.blockRequest("", host); });
     try {
       const adapter = await apps.adapterOf(record.id);
       this._access(frame, record, originOfUrl(record.entry));

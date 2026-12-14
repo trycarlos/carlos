@@ -41,6 +41,24 @@ const defaultRun: Run = (command, args, options) =>
 
 const percent = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));
 
+/** One nmcli terse line's fields: ':' splits, a backslash keeps the next character literal. */
+const terseFields = (line: string): string[] => {
+  const fields: string[] = [];
+  let field = "";
+  for (let at = 0; at < line.length; at += 1) {
+    const char = line[at];
+    if (char === "\\" && at + 1 < line.length) {
+      field += line[at + 1];
+      at += 1;
+    } else if (char === ":") {
+      fields.push(field);
+      field = "";
+    } else field += char;
+  }
+  fields.push(field);
+  return fields;
+};
+
 export class Devices {
   run: Run;
   backlightRoot: string;
@@ -201,27 +219,30 @@ export class Devices {
   async wifi(): Promise<Wifi> {
     const [radio, devices] = await Promise.all([
       this.run("nmcli", ["-t", "-f", "WIFI", "g"]),
-      this.run("nmcli", ["-t", "-f", "TYPE,STATE", "dev"]),
+      this.run("nmcli", ["-t", "-f", "TYPE,STATE,CONNECTION", "dev"]),
     ]);
-    if (radio.code !== 0) return { present: false, on: false, connected: false };
+    if (radio.code !== 0) return { present: false, on: false, connected: false, network: "" };
     const on = radio.stdout.trim() === "enabled";
     let connected = false;
+    let network = "";
     if (devices.code === 0) {
       for (const rawLine of devices.stdout.split("\n")) {
         const line = rawLine.trim();
         if (line.length === 0) continue;
-        const fields = line.split(":");
+        const fields = terseFields(line);
         if ((fields[0] ?? "") === "wifi" && (fields[1] ?? "") === "connected") {
           connected = true;
+          network = fields[2] ?? "";
           break;
         }
       }
     }
-    return { present: true, on, connected: on && connected };
+    const up = on && connected;
+    return { present: true, on, connected: up, network: up ? network : "" };
   }
 
   async setWifi(on: boolean): Promise<Wifi> {
-    if (!(await this.wifi()).present) return { present: false, on: false, connected: false };
+    if (!(await this.wifi()).present) return { present: false, on: false, connected: false, network: "" };
     await this.run("nmcli", ["radio", "wifi", on ? "on" : "off"]);
     return this.wifi();
   }

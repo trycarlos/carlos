@@ -49,7 +49,7 @@ const fakeEnv = () => {
       return {
         brightness: { present: true, level: state.brightness },
         volume: { present: true, level: 40, muted: false },
-        wifi: { present: true, on: true, connected: true },
+        wifi: { present: true, on: true, connected: true, network: "Home-5G" },
         mobileData: { present: true, on: true, problem: "", carrier: { name: "", code: "" }, apn: { mode: "auto", name: "", username: "", hasPassword: false, ipType: "" } },
         airplane: { present: true, on: false },
         privacy: { blocking: true, hosts: 0 },

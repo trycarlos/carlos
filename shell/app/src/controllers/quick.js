@@ -14,6 +14,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { batch, computed, effect, signal } from "@lightstart/light/signals";
 import bluetoothRadio from "./bluetooth.js";
+import browser from "./browser.js";
 import device from "./device.js";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
@@ -30,7 +31,16 @@ import { chooseEdge, edgePixels } from "../lib/quick-pull.js";
  * shows only when the system reports it (a slider without its device hides).
  * @typedef {{ present: boolean, level: number }} Level
  * @typedef {{ present: boolean, level: number, muted: boolean }} Volume
- * @typedef {{ present: boolean, on: boolean, connected?: boolean }} Radio
+ * @typedef {{
+ *   present: boolean,
+ *   on: boolean,
+ *   connected?: boolean,
+ *   network?: string,
+ *   carrier?: string,
+ *   tech?: string,
+ *   name?: string,
+ *   battery?: number,
+ * }} Radio
  */
 
 /**
@@ -39,6 +49,32 @@ import { chooseEdge, edgePixels } from "../lib/quick-pull.js";
  * @param {number | undefined} reading @param {number} asked @returns {boolean}
  */
 const settled = (reading, asked) => reading !== undefined && Math.abs(reading - asked) <= 1;
+
+/** @type {Record<string, string>} */
+const TECHS = {
+  "5g": "5G",
+  "5gnr": "5G",
+  nr: "5G",
+  "4g": "4G",
+  lte: "4G",
+  "3g": "3G",
+  umts: "3G",
+  hsdpa: "3G",
+  hsupa: "3G",
+  hspa: "3G",
+  "hspa-plus": "3G",
+  "2g": "2G",
+  gsm: "2G",
+  gprs: "2G",
+  edge: "2G",
+};
+
+/** @param {string} value @returns {string} */
+const techName = (value) => {
+  const raw = value.trim();
+  if (raw.length === 0) return "";
+  return TECHS[/** @type {keyof typeof TECHS} */ (raw.toLowerCase())] ?? raw;
+};
 
 class Quick extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<QuickEdge>} */
@@ -78,19 +114,39 @@ class Quick extends Controller {
     return asked !== null && reading.present ? { ...reading, level: asked } : reading;
   });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
-  wifi = computed(/** @returns {Radio} */ () => device.now("wifi") ?? { present: false, on: false, connected: false });
+  wifi = computed(/** @returns {Radio} */ () => {
+    const reading = device.now("wifi");
+    if (reading === null) return { present: false, on: false, connected: false, network: "" };
+    return { present: reading.present, on: reading.on, connected: reading.connected, network: reading.network ?? "" };
+  });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
-  mobile = computed(/** @returns {Radio} */ () => device.now("mobileData") ?? { present: false, on: false });
+  mobile = computed(/** @returns {Radio} */ () => {
+    const reading = device.now("mobileData");
+    if (reading === null) return { present: false, on: false, carrier: "", tech: "" };
+    const modem = device.now("modem");
+    const operator = modem !== null && modem.present ? modem.operator.trim() : "";
+    const carrier = operator.length > 0 ? operator : reading.carrier.name.trim();
+    const tech = techName(modem !== null && modem.present ? modem.tech : "");
+    return { present: reading.present, on: reading.on, carrier, tech };
+  });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
   airplane = computed(/** @returns {Radio} */ () => device.now("airplane") ?? { present: false, on: false });
   /** The system's Bluetooth, present only when BlueZ answers. @type {import("@lightstart/light/signals").Computed<Radio>} */
   bluetooth = computed(/** @returns {Radio} */ () => {
     const state = bluetoothRadio.state.value;
-    return state === null || state.available !== true
-      ? { present: false, on: false, connected: false }
-      : { present: true, on: state.powered, connected: state.devices.some((device) => device.connected) };
+    if (state === null || state.available !== true) return { present: false, on: false, connected: false, name: "", battery: -1 };
+    const connected = state.devices.find((entry) => entry.connected);
+    return {
+      present: true,
+      on: state.powered,
+      connected: connected !== undefined,
+      name: connected?.name ?? "",
+      battery: connected !== undefined && connected.battery >= 0 ? connected.battery : -1,
+    };
   });
   blocking = computed(() => device.now("privacy")?.blocking !== false);
+  /** Requests blocked today, from the Browser. @type {import("@lightstart/light/signals").Computed<number>} */
+  blockedToday = computed(() => browser.blockedToday.value);
   battery = computed(() => {
     const info = device.now("battery");
     return info !== null && info.present ? String(info.level) + "%" : "";

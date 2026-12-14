@@ -49,8 +49,10 @@ export interface Wifi {
   present: boolean;
   /** The radio is on. */
   on: boolean;
-  /** The radio is on and associated with a network. The network's name is never part of this. */
+  /** The radio is on and associated with a network. */
   connected: boolean;
+  /** The connected network's name, "" when not connected. */
+  network: string;
 }
 
 export interface MobileCarrier {
