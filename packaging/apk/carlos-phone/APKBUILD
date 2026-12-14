@@ -22,7 +22,7 @@
 # stays as a shim that depends on this one (packaging/README.md).
 pkgname=carlos-phone
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="carlOS, a Linux distribution for phones: its base and the services a phone needs (experimental)"
 url="https://trycarlos.dev"
 arch="noarch"
@@ -126,8 +126,6 @@ source="
 	deferred-initcalls
 	50-connectivity.conf
 	50-hostname-mode.conf
-	50-random-mac.conf
-	60-carlos.conf
 	syslog.confd
 	01_wwan.nft
 	50_carlos_ssh.nft
@@ -169,11 +167,8 @@ package() {
 		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-connectivity.conf
 	install -Dm644 "$srcdir"/50-hostname-mode.conf \
 		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-hostname-mode.conf
-	install -Dm644 "$srcdir"/50-random-mac.conf \
-		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-random-mac.conf
 	install -Dm644 "$srcdir"/50-nftables.conf \
 		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-nftables.conf
-	install -Dm644 "$srcdir"/60-carlos.conf "$pkgdir"/etc/ssh/sshd_config.d/60-carlos.conf
 	install -Dm644 "$srcdir"/syslog.confd "$pkgdir"/etc/conf.d/syslog
 	install -Dm644 "$srcdir"/01_wwan.nft "$pkgdir"/etc/nftables.d/01_wwan.nft
 	install -Dm644 "$srcdir"/50_carlos_ssh.nft \

@@ -11,9 +11,9 @@
 # sshd stays in its runlevels when openssh-server is in /etc/apk/world: a development image put it
 # there (scripts/phone-image --ssh) and a developer must not lose the way in to a phone they reach
 # over ssh. The firewall's SSH rule and its USB-networking rule follow the same test, so a normal
-# phone accepts neither. On an image without openssh-server, sshd leaves every runlevel. The package
-# also ships /etc/ssh/sshd_config.d/60-carlos.conf, which makes SSH key only: the account's
-# password is the person's PIN.
+# phone accepts neither. On an image without openssh-server, sshd leaves every runlevel. The carlos
+# package ships /etc/ssh/sshd_config.d/60-carlos-ssh.conf, which makes SSH key only on every carlOS:
+# the account's password is the person's PIN.
 enable() {
 	[ -e "/etc/init.d/$1" ] || return 0
 	rc-update add "$1" "$2" >/dev/null 2>&1 || true

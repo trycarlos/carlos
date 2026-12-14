@@ -51,9 +51,9 @@ tethering. Its dependencies name only real carlOS needs; the lock's PIN goes thr
 OpenRC and Plymouth are known to hang.
 
 It carries the files of those layers carlOS relies on: the `tmpfs` and `deferred-initcalls` init
-scripts (not `swapfile`: zram is the swap), NetworkManager's `50-connectivity.conf`,
-`50-hostname-mode.conf` and `50-random-mac.conf` (its random MAC is a privacy feature), and
-wpa_supplicant's `conf.d`.
+scripts (not `swapfile`: zram is the swap), NetworkManager's `50-connectivity.conf` and
+`50-hostname-mode.conf`, and wpa_supplicant's `conf.d`. Wi-Fi's random MAC address, a privacy
+feature, is carlOS's own on every device: `carlos` ships `50-carlos-random-mac.conf`.
 
 **Logs are a file.** carlOS uses BusyBox syslogd, not postmarketOS's logbookd (an SQLite database
 whose `logread` shows 100 lines by default). `/etc/conf.d/syslog` writes `/var/log/messages` with
@@ -61,7 +61,8 @@ rotation (`-s 1024 -b 4`, about 5 MB), and `klogd` feeds the kernel's messages t
 lines survive a crash or a dead battery.
 
 **SSH is key only, for a developer.** On carlOS the account's password is the person's PIN, four to
-six digits, so password login over SSH must never be possible: `60-carlos.conf` sets
+six digits, so password login over SSH must never be possible on any carlOS, a phone or a PC:
+the `carlos` package's `60-carlos-ssh.conf` sets
 `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitEmptyPasswords no` and
 `PermitRootLogin no` (Alpine's `sshd_config` includes `sshd_config.d` first, and the `60` sorts after
 postmarketOS's `50-postmarketos-ui-policy.conf`, which only sets `UsePAM`). On install and upgrade

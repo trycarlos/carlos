@@ -22,6 +22,18 @@ license="MIT"
 # with every program's translations. !sway-wallpapers: sway's wallpapers, 4.8 MB carlOS never shows
 # (its background is a colour), would come with sway. Chromium at least the build carlOS 0.2.0 was
 # tried with, so an upgrade brings it.
+# pipewire-spa-bluez: PipeWire's Bluetooth audio and its codecs (LC3, AAC, aptX, LDAC), on every
+# carlOS, a phone or a PC: without it a desktop paired headphones that never played (carlos-desktop
+# had bluez, and only carlos-phone this).
+# The programs the backend runs itself, named here rather than left to what a base brings:
+# pipewire-tools for pw-play (Carlos's voice), glib for gdbus (it watches BlueZ, the modem and
+# power), gst-plugins-base for gst-discoverer (the library's durations).
+# What every carlOS needs, a phone or a PC, on postmarketOS or on Alpine alone (carlos-phone had
+# these, and a phone on Alpine with carlos-desktop went without): linux-pam, as the lock's PIN is
+# checked by unix_chkpwd; pipewire-alsa for ALSA's programs; pipewire-spa-libcamera for the camera
+# the Browser gets through PipeWire; wireless-regdb for Wi-Fi's channels and power where it is. The
+# same goes for two files: SSH keys only (60-carlos-ssh.conf: the password is the PIN) and Wi-Fi's
+# random addresses (50-carlos-random-mac.conf).
 depends="
 	alsa-utils
 	alsa-utils-udev
@@ -34,21 +46,29 @@ depends="
 	elogind-openrc
 	eudev
 	feedbackd
+	glib
 	greetd
 	greetd-openrc
 	grim
+	gst-plugins-base
 	gst-plugins-good
 	gstreamer-tools
 	libcamera-gstreamer
+	linux-pam
 	networkmanager-cli
 	pipewire
+	pipewire-alsa
 	pipewire-pulse
+	pipewire-spa-bluez
+	pipewire-spa-libcamera
+	pipewire-tools
 	polkit-elogind
 	pulseaudio-utils
 	sound-theme-freedesktop
 	sway
 	udev-init-scripts
 	udev-init-scripts-openrc
+	wireless-regdb
 	wireplumber
 	xdg-desktop-portal
 	xdg-desktop-portal-wlr
@@ -80,6 +100,8 @@ source="carlos-$pkgver-$CARCH.tar.gz::https://github.com/trycarlos/carlos/releas
 	carlos-root
 	carlos-root.initd
 	carlos-hugepages.initd
+	60-carlos-ssh.conf
+	50-carlos-random-mac.conf
 	80-carlos-feedbackd.rules
 	50-carlos-logind.conf
 	carlos-apk-cache
@@ -104,6 +126,9 @@ package() {
 	install -Dm755 "$srcdir"/carlos-root "$pkgdir"/usr/lib/carlos/carlos-root
 	install -Dm755 "$srcdir"/carlos-root.initd "$pkgdir"/etc/init.d/carlos-root
 	install -Dm755 "$srcdir"/carlos-hugepages.initd "$pkgdir"/etc/init.d/carlos-hugepages
+	install -Dm644 "$srcdir"/60-carlos-ssh.conf "$pkgdir"/etc/ssh/sshd_config.d/60-carlos-ssh.conf
+	install -Dm644 "$srcdir"/50-carlos-random-mac.conf \
+		"$pkgdir"/usr/lib/NetworkManager/conf.d/50-carlos-random-mac.conf
 }
 
 release() {
