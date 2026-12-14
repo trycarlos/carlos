@@ -561,3 +561,37 @@ The two sessions sit 100 MiB apart on the laptop's own load, and within the seco
 runs spread over 7 MiB (363.7, 371.0, 364.5) while the flag-on ones held at 371. So the flag costs
 between nothing and about 7 MiB at rest here, inside the noise and not shown to be zero; the second
 run puts what there is in the renderers. To measure on the phone, where it matters.
+
+## The blocklist out of the backend's heap (2026-12-14)
+
+On the Redmi (carlOS 0.5.2, a development build at scriptc's -O0, 11 h after boot, idle at home),
+the backend (`carlos-shell`) held 113 MiB: 85 MiB anonymous, 28 MiB of its 48 MB binary, a peak
+(`VmHWM`) of 173 MiB, steady over 30 minutes of two-minute samples. The anonymous part sits in
+scriptc 0.5.0's two reservations (24 GiB for its small objects, 64 GiB for its malloc, both
+`MAP_NORESERVE`, hence the 92 GB `VmSize`); its runtime reuses freed small objects only within their
+size class and the backend never calls the one path that gives pages back.
+
+The cause was the ad blocklist: the backend parsed `/usr/share/carlos/blocklist.hosts` (2.4 MB,
+80,620 names) into one string per name at start and kept them, then sent the page the whole array;
+Settings rebuilt a Set of the same names to count them. Now the page asks for the file's text in
+256 KB pieces read from disk (`blocklist(from)`), parses it itself (lib/browser.js
+`parseBlocklist`), and Settings counts the names into one table of hashes, once. One answer of the
+whole text instead of pieces still left 20 MiB behind (the bridge's copies of it).
+
+The compiled backend on the laptop (x86_64, -O0, headless Chromium 158, a new profile, the phone's
+blocklist file, 45 s after start, the page having loaded the list), `/proc/<pid>/status`:
+
+| Backend | Anonymous | Resident | Peak |
+|---|---|---|---|
+| Before | 36.3 MiB | 71.2 MiB | 71.3 MiB |
+| The text in one answer | 25.3 MiB | 61.8 MiB | 61.8 MiB |
+| The text in pieces (this change) | 9.3 MiB | 44.8 MiB | 44.9 MiB |
+| No blocklist | 4.8 MiB | 41.3 MiB | 41.3 MiB |
+
+About 27 MiB less, and 26 MiB off the peak. What remains above no list is the malloc's 4 MiB of
+freed large blocks, which it keeps by design. `SCR_SA_PREFAULT=0` and `SCR_CYCLE_GROWTH_CAP=1`
+change nothing (9.3 MiB each). The page's Set of the 80,620 names is 5.5 MiB of V8 heap (node);
+one sorted string would be about 2 MiB. At -O2 the binary is 36 MB instead of 54 (code 31 MB
+instead of 42), but 0.5.0's -O2 still stops at start on a model write (vercel-labs/scriptc#4887).
+The phone's backend has more than the laptop's 36 MiB besides (its modem, messages, music and
+photos services): to measure there once this is installed.

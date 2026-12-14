@@ -6,7 +6,7 @@
  * the registered methods between the page and the backend. The public surface mirrors
  * `DesktopApp` where it applies.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
 import { hostname, release, uptime } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import type { ChildProcess } from "node:child_process";
@@ -199,37 +199,34 @@ const safeFileName = (value: string): string => {
   return name.replace(/[\u0000-\u001f\u007f]/g, "").trim();
 };
 
-/**
- * The host names a hosts-format blocklist names (`0.0.0.0 example.com`, `#` comments). A line
- * may carry several names after its address; duplicates are dropped. Anything before the first
- * name (an address, usually) is not a host and never blocks a request.
- */
-export const parseBlocklist = (text: string): string[] => {
-  const hosts: string[] = [];
-  const seen = new Set<string>();
-  for (const raw of text.split("\n")) {
-    const comment = raw.indexOf("#");
-    const line = (comment >= 0 ? raw.slice(0, comment) : raw).trim();
-    if (line.length === 0) continue;
-    const fields = line.split(/\s+/);
-    for (let i = 1; i < fields.length; i += 1) {
-      const host = (fields[i] ?? "").toLowerCase().replace(/\.$/, "");
-      if (host.length === 0 || seen.has(host)) continue;
-      seen.add(host);
-      hosts.push(host);
-    }
-  }
-  return hosts;
-};
+/** How many bytes of the blocklist one `blocklist` answer carries at most. */
+export const BLOCKLIST_PIECE = 256 * 1024;
 
-/** The blocklist at `path`, or no hosts when it is absent or unreadable. */
-export const readBlocklist = (path: string | undefined): string[] => {
-  if (path === undefined || path.length === 0) return [];
+/**
+ * The hosts-format blocklist at `path` from byte `from`, up to the last line's end within
+ * BLOCKLIST_PIECE bytes, as text; "" at its end or when it can't be read. The page asks piece by
+ * piece and parses the whole (lib/browser.js `parseBlocklist`), so the backend never holds the
+ * list: as one string per host the image's 80,000 names took some 31 MiB of its heap, and as one
+ * answer of the whole 2.4 MB text some 20 MiB, which scriptc's allocator does not give back.
+ */
+export const readBlocklistPiece = (path: string, from: number): string => {
+  if (path.length === 0) return "";
+  let fd = -1;
   try {
-    return parseBlocklist(readFileSync(path, "utf8"));
+    fd = openSync(path, "r");
+    const buffer = Buffer.alloc(BLOCKLIST_PIECE);
+    const read = readSync(fd, buffer, 0, BLOCKLIST_PIECE, from);
+    let end = read;
+    if (read === BLOCKLIST_PIECE) {
+      const newline = buffer.lastIndexOf(10, read - 1);
+      if (newline >= 0) end = newline + 1;
+    }
+    return buffer.subarray(0, end).toString("utf8");
   } catch (error) {
     process.stderr.write("carlos-shell: could not read the blocklist: " + (error instanceof Error ? error.message : String(error)) + "\n");
-    return [];
+    return "";
+  } finally {
+    if (fd >= 0) closeSync(fd);
   }
 };
 
@@ -455,8 +452,8 @@ export class ChromiumApp {
   downloads: Map<string, DownloadRecord>;
   /** Names already handed out but not yet on disk, so two downloads never pick the same file. */
   downloadReserved: Set<string>;
-  /** The hosts the page blocks, lowercased; served once over the bridge (see start). */
-  blockedHosts: string[];
+  /** The hosts-format blocklist the page blocks from; "" for none. */
+  blocklistPath: string;
   /** The hosts of the pinned sites whose notifications are caught; set by the page at startup. */
   notifyHosts: string[];
   /** The settings file that says whether blocking is on. */
@@ -522,7 +519,7 @@ export class ChromiumApp {
     this.downloadNames = new Map();
     this.downloads = new Map();
     this.downloadReserved = new Set();
-    this.blockedHosts = readBlocklist(options.blocklist);
+    this.blocklistPath = options.blocklist ?? "";
     this.notifyHosts = [];
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.blocking = () => readBlocking(this.settingsPath);
@@ -1639,9 +1636,9 @@ export const shellService = (app: ChromiumApp): Service =>
   defineService({
     name: "shell",
     methods: [
-      method("blocklist", [], () => {
-        const value: unknown = app.blocking() ? app.blockedHosts : [];
-        return Promise.resolve(value);
+      method("blocklist", ["number"], (args) => {
+        const from = Math.max(0, Math.floor(args.num(0)));
+        return Promise.resolve(app.blocking() ? readBlocklistPiece(app.blocklistPath, from) : "");
       }),
       method("locationInUse", ["boolean"], (args) => app.locationInUse(args.bool(0))),
       method("locateOnce", ["number"], (args) => app.locateOnce(args.num(0))),

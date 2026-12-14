@@ -9,7 +9,7 @@ import preferences from "./preferences.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
-import { clampZoom, hostForTab, hostOf, isBlockedHost, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
+import { clampZoom, hostForTab, hostOf, isBlockedHost, parseBlocklist, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
 import { sentLogin } from "../lib/frame.js";
 import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
 
@@ -143,8 +143,17 @@ class Browser extends Controller {
   /** @returns {Promise<void>} */
   async _loadBlocklist() {
     try {
-      const list = await backend().call.blocklist();
-      this._blockedHosts = new Set(list);
+      const utf8 = new TextEncoder();
+      /** @type {string[]} */
+      const pieces = [];
+      let from = 0;
+      for (;;) {
+        const piece = await backend().call.blocklist(from);
+        if (typeof piece !== "string" || piece.length === 0) break;
+        pieces.push(piece);
+        from += utf8.encode(piece).length;
+      }
+      this._blockedHosts = parseBlocklist(pieces.join(""));
     } catch {
       this._blockedHosts = new Set();
     }

@@ -762,9 +762,8 @@ describe("ChromiumApp", () => {
       assert.equal(up, true, "the browser app is up");
       await app.evaluate("window.__shell.open('browser')");
       await waitFor(async () => (await app.evaluate("window.__browser.count()")) === 1, 10000);
-      const blocked = await ask(app, "blocklist");
-      const loaded = Array.isArray(blocked) ? blocked.length : -1;
-      assert.equal(loaded, 1, "the backend returns the one blocked host");
+      const blocked = await ask(app, "blocklist", [0]);
+      assert.equal(typeof blocked === "string" && blocked.includes("0.0.0.0 ads.test.local"), true, "the backend returns the list's text");
 
       await app.evaluate("window.__browser.openTab(" + JSON.stringify(pageUrl) + ")");
       const allowed = await waitFor(async () => requests.some((entry) => entry.path === "/ok.png" && entry.host === "ok.test.local"), 30000);

@@ -13,8 +13,12 @@ export interface Api {
   me(): Me;
   /** Remember the name and picture chosen during setup; the picture is a data URL or null. */
   setMe(input: MeInput): Me;
-  /** Host names to block, lowercased from the image's hosts-format list; empty means none. */
-  blocklist(): string[];
+  /**
+   * A piece of the image's hosts-format blocklist as text, from byte `from` up to a line's end: the
+   * next piece starts at `from` plus this one's UTF-8 length, and the page asks until a piece comes
+   * back empty, then parses the whole. "" from 0 means none (or blocking off).
+   */
+  blocklist(from: number): string;
   /** The hosts of the sites the person pinned on Start, whose notifications the shell catches. */
   setNotifyHosts(hosts: string[]): boolean;
   /**

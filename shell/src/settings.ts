@@ -103,20 +103,87 @@ export const parseOsRelease = (raw: string): Record<string, string> => {
   return values;
 };
 
-/** The blocklist's host names, as app.ts reads them: the fields after the address, deduped. */
-const countHosts = (raw: string): number => {
-  const seen = new Set<string>();
-  for (const rawLine of raw.split("\n")) {
-    const comment = rawLine.indexOf("#");
-    const line = (comment >= 0 ? rawLine.slice(0, comment) : rawLine).trim();
-    if (line.length === 0) continue;
-    const fields = line.split(/\s+/);
-    for (let i = 1; i < fields.length; i += 1) {
-      const host = (fields[i] ?? "").toLowerCase().replace(/\.$/, "");
-      if (host.length > 0) seen.add(host);
+/** Space, tab, carriage return, vertical tab and form feed: what separates a hosts line's fields. */
+const isBlank = (code: number): boolean => code === 32 || code === 9 || code === 13 || code === 11 || code === 12;
+
+/**
+ * Each host name a hosts-format list names (the fields after a line's address, up to a `#`), as
+ * two 32-bit hashes of the name lowercased with a trailing dot dropped: the names the page's
+ * `parseBlocklist` (lib/browser.js) reads. Read character by character, so no string is made per
+ * name: scriptc's heap keeps the pages its small objects once took, and the image's 80,000 names
+ * as a Set of strings held some 31 MiB for the rest of the session.
+ */
+const eachHostHash = (text: string, visit: (a: number, b: number) => void): void => {
+  const end = text.length;
+  let i = 0;
+  let field = 0;
+  while (i < end) {
+    const code = text.charCodeAt(i);
+    if (code === 10) {
+      field = 0;
+      i += 1;
+    } else if (code === 35) {
+      while (i < end && text.charCodeAt(i) !== 10) i += 1;
+    } else if (isBlank(code)) {
+      i += 1;
+    } else {
+      // One field; the last character waits a step so a trailing dot can be left out.
+      let a = 0x811c9dc5;
+      let b = 5381;
+      let length = 0;
+      let held = -1;
+      while (i < end) {
+        let c = text.charCodeAt(i);
+        if (c === 10 || c === 35 || isBlank(c)) break;
+        if (c >= 65 && c <= 90) c += 32;
+        if (held >= 0) {
+          a = Math.imul(a ^ held, 0x01000193) >>> 0;
+          b = (Math.imul(b, 33) ^ held) >>> 0;
+          length += 1;
+        }
+        held = c;
+        i += 1;
+      }
+      if (held >= 0 && held !== 46) {
+        a = Math.imul(a ^ held, 0x01000193) >>> 0;
+        b = (Math.imul(b, 33) ^ held) >>> 0;
+        length += 1;
+      }
+      if (field > 0 && length > 0) visit(a, b === 0 ? 1 : b);
+      field += 1;
     }
   }
-  return seen.size;
+};
+
+/**
+ * How many different host names a hosts-format list names, as the page reads them: duplicates
+ * once. The names' hash pairs go into one open-addressed table, a single allocation freed after.
+ */
+export const countBlocklistHosts = (text: string): number => {
+  let names = 0;
+  eachHostHash(text, () => {
+    names += 1;
+  });
+  let slots = 16;
+  while (slots < names * 2) slots *= 2;
+  const table = new Uint32Array(slots * 2);
+  const mask = slots - 1;
+  let distinct = 0;
+  eachHostHash(text, (a, b) => {
+    let slot = a & mask;
+    for (;;) {
+      const held = table[slot * 2 + 1] ?? 0;
+      if (held === 0) {
+        table[slot * 2] = a;
+        table[slot * 2 + 1] = b;
+        distinct += 1;
+        return;
+      }
+      if (held === b && table[slot * 2] === a) return;
+      slot = (slot + 1) & mask;
+    }
+  });
+  return distinct;
 };
 
 /** The settings file as a record; a missing or broken file is empty. */
@@ -243,6 +310,8 @@ export class Settings {
   resolvConf: string;
   sysBlock: string;
   blocklistPath: string;
+  /** The blocklist's host count once read (it changes only with the image); -1 before. */
+  blocklistHosts: number;
   home: string;
   now: () => number;
   hostnameFn: () => string;
@@ -268,6 +337,7 @@ export class Settings {
     this.resolvConf = options.resolvConf ?? "/etc/resolv.conf";
     this.sysBlock = options.sysBlock ?? "/sys/block";
     this.blocklistPath = options.blocklist ?? "";
+    this.blocklistHosts = -1;
     this.home = options.home ?? "/var/lib/carlos/home";
     this.now = options.now ?? ((): number => Date.now());
     this.hostnameFn = options.hostname ?? ((): string => osHostname());
@@ -439,10 +509,10 @@ export class Settings {
   }
 
   privacy(): Privacy {
-    const hosts = this.blocklistPath.length > 0 ? countHosts(readText(this.blocklistPath)) : 0;
+    if (this.blocklistHosts < 0) this.blocklistHosts = this.blocklistPath.length > 0 ? countBlocklistHosts(readText(this.blocklistPath)) : 0;
     return {
       blocking: this.blocking(),
-      hosts,
+      hosts: this.blocklistHosts,
     };
   }
 

@@ -313,6 +313,30 @@ export const shortcutFor = (data) => {
 };
 
 /**
+ * The host names a hosts-format blocklist names (`0.0.0.0 example.com`, `#` comments), lowercased
+ * and without a trailing dot. A line may carry several names after its address; anything before the
+ * first name (an address, usually) is not a host and never blocks a request. The backend sends the
+ * list's text as it is (Settings counts the same names, settings.ts `countBlocklistHosts`).
+ * @param {string} text
+ * @returns {Set<string>}
+ */
+export const parseBlocklist = (text) => {
+  /** @type {Set<string>} */
+  const hosts = new Set();
+  for (const raw of text.split("\n")) {
+    const comment = raw.indexOf("#");
+    const line = (comment >= 0 ? raw.slice(0, comment) : raw).trim();
+    if (line.length === 0) continue;
+    const fields = line.split(/\s+/);
+    for (let i = 1; i < fields.length; i += 1) {
+      const host = (fields[i] ?? "").toLowerCase().replace(/\.$/, "");
+      if (host.length > 0) hosts.add(host);
+    }
+  }
+  return hosts;
+};
+
+/**
  * Whether a host, or a parent domain of it, is in the blocklist.
  * @param {string} host
  * @param {ReadonlySet<string>} blocked

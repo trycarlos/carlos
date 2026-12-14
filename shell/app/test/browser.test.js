@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { appForSiteNotification, colourFor, downloadIcon, downloadMeta, formatBytes, hostForTab, hostOf, isBlockedHost, letterFor, notifyHostsOf, opensInFrame, shortcutFor } from "../src/lib/browser.js";
+import { appForSiteNotification, colourFor, downloadIcon, downloadMeta, formatBytes, hostForTab, hostOf, isBlockedHost, letterFor, parseBlocklist, notifyHostsOf, opensInFrame, shortcutFor } from "../src/lib/browser.js";
 
 /**
  * An installed record with only the fields these tests read.
@@ -75,6 +75,14 @@ describe("shortcutFor", () => {
   it("leaves other keys alone", () => {
     assert.equal(shortcutFor({ key: "a" }), "");
     assert.equal(shortcutFor({ key: "l" }), "");
+  });
+});
+
+describe("parseBlocklist", () => {
+  it("reads the names after each address, lowercased, once each, without comments or a trailing dot", () => {
+    const text = "# a list\n0.0.0.0 Ads.Example.\n\n127.0.0.1 tracker.example ads.example # two\n  0.0.0.0\t\tpixel.example\r\n";
+    assert.deepEqual([...parseBlocklist(text)], ["ads.example", "tracker.example", "pixel.example"]);
+    assert.equal(parseBlocklist("").size, 0);
   });
 });
 

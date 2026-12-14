@@ -10,7 +10,7 @@ import { models } from "@carlos/models/index.ts";
 import settingModel from "@carlos/models/setting.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { RunResult } from "../host/run.ts";
-import { readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync } from "../src/settings.ts";
+import { countBlocklistHosts, readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync } from "../src/settings.ts";
 
 const result = (stdout: string, status = 0, stderr = ""): RunResult => new RunResult(status, stdout, stderr, false);
 
@@ -272,6 +272,14 @@ describe("settings", () => {
       assert.equal((await settingModel.get("device"))?.["blocking"], false, "kept in the person's setting row");
       assert.equal(settings.blocking(), false);
     });
+  });
+
+  it("counts the names the page parses from a hosts list, duplicates once", () => {
+    const text = "# a list\n0.0.0.0 Ads.Example.\n\n127.0.0.1 tracker.example ads.example # two\n  0.0.0.0\t\tpixel.example\r\n0.0.0.0 .\n0.0.0.0\n";
+    assert.equal(countBlocklistHosts(text), 3);
+    assert.equal(countBlocklistHosts(""), 0);
+    const many = Array.from({ length: 5000 }, (_, i) => "0.0.0.0 host" + String(i) + ".example").join("\n");
+    assert.equal(countBlocklistHosts(many + "\n" + many), 5000);
   });
 
   it("reads the screen settings, saves valid choices and refuses others", async () => {
