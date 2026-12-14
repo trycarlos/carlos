@@ -10,22 +10,19 @@ layout is in [`packaging/README.md`](../packaging/README.md).
 carlOS's own version is the `carlos` package's `pkgver` in
 [`packaging/apk/carlos/APKBUILD`](../packaging/apk/carlos/APKBUILD).
 
-- **Semantic versions.** Until 1.0 the version is `0.MINOR.PATCH`. A fix is a PATCH release
-  (`0.3.1`); a new feature is a MINOR one (`0.4.0`). A breaking change waits for 1.0, which needs a
-  decision of its own.
+- **Until 1.0 this isn't semantic versioning.** Each release moves the last number (`0.6.1`,
+  `0.6.2`, …). The middle number moves only when Alan decides.
 - **`pkgrel` stays `0`** for changes to carlOS's own code. It moves (`0.3.0-r1`, `r2`, …) only when
   the packaging changes and the code does not, as Alpine means it: a dependency edit, a new file in
   the package, an install script fix. A version with any `pkgrel` is still one build of that
-  version; a code change after a release needs a new semantic version, not a new `pkgrel`.
+  version; a code change after a release needs a new version, not a new `pkgrel`.
 - **One version, one build, forever.** A version that has been published is never rebuilt. The tag
   `vX.Y.Z` marks the commit the build came from and is never moved. A GitHub release's files are
   never replaced; a bad release is followed by a new, higher version.
-- **The next version** after today's `0.2.0-r13` is **`0.3.0`**: the permission broker and what
-  follows it are features, not fixes.
 
-A fix release while `main` holds unreleased features (0.6.1 beside the creator apps) is cut from a
-branch `release/X.Y` made from the last tag, with the fixes cherry-picked onto it (`git cherry-pick
--x`); `scripts/release` runs there as on `main`, and the next feature release comes from `main`.
+A release of only some of `main`'s changes (0.6.1: fixes, while the creator apps waited) is cut
+from a branch `release/X.Y` made from the last tag, with those changes cherry-picked onto it (`git
+cherry-pick -x`); `scripts/release` runs there as on `main`.
 
 The tag is annotated (`git tag -a vX.Y.Z -m "carlOS X.Y.Z"`), sits on the release commit (the one
 that sets `pkgver`), and is pushed with the commit.
