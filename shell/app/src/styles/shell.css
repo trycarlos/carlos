@@ -537,7 +537,9 @@ html[data-size="compact"] *::-webkit-scrollbar {
   padding: 0 max(var(--layout-navbar-side), calc((100% - var(--layout-navbar-width)) / 2));
 }
 /* Over an app the buttons read on a scrim of its ground (lib/bars.js), from clear to nearly solid at the edge;
-   over a site's band and a clear app (the camera, a photo) they are white. */
+   over a site's band and a clear app (the camera, a photo) they are white. Not while a sheet is up: it
+   is solid down to the bar, and the scrim washed over the buttons at its foot (a Bluetooth device's
+   Forget and Disconnect). */
 :where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar::before {
   content: "";
   position: absolute;
@@ -550,7 +552,7 @@ html[data-size="compact"] *::-webkit-scrollbar {
   background: linear-gradient(color-mix(in srgb, var(--carlos-nav-scrim, var(--canvas-background)) 0%, transparent), color-mix(in srgb, var(--carlos-nav-scrim, var(--canvas-background)) 88%, transparent) 70%);
   pointer-events: none;
 }
-:where(html)[data-size="compact"][data-front="app"] body:not(.home):not(.keyboard-open):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))) .navbar::before {
+:where(html)[data-size="compact"][data-front="app"] body:not(.home):not(.keyboard-open):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))):not(:has(carlos-sheet[open])) .navbar::before {
   display: block;
 }
 
