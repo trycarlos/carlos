@@ -1,0 +1,50 @@
+:where(carlos-busy-ring) {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  line-height: 0;
+}
+
+:where(carlos-busy-ring) .cbr-icon {
+  display: inline-grid;
+  place-items: center;
+}
+
+:where(carlos-busy-ring) .cbr-ring {
+  position: absolute;
+  inset: calc(-1 * var(--carlos-busy-ring-gap, 4px));
+  box-sizing: border-box;
+  border: var(--carlos-busy-ring-width, 2px) solid var(--carlos-busy-ring-color, var(--color-primary));
+  border-top-color: transparent;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+:where(carlos-busy-ring)[data-busy] .cbr-ring {
+  opacity: 1;
+  animation: carlos-busy-ring-turn 1s linear infinite;
+}
+
+@keyframes carlos-busy-ring-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes carlos-busy-ring-pulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(carlos-busy-ring)[data-busy] .cbr-ring {
+    border-color: var(--carlos-busy-ring-color, var(--color-primary));
+    animation: carlos-busy-ring-pulse 1.4s ease-in-out infinite;
+  }
+}

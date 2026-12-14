@@ -123,6 +123,23 @@
       "slots": []
     }
   },
+  "carlos-busy-ring": {
+    "module": "busy-ring/busy-ring.js",
+    "style": "busy-ring/busy-ring.css",
+    "extends": null,
+    "uses": [],
+    "loads": [],
+    "doc": {
+      "description": "A thin accent ring around an icon, turning while busy",
+      "parts": [
+        { "name": "carlos-busy-ring-icon", "description": "The icon's box" },
+        { "name": "carlos-busy-ring-ring", "description": "The arc that turns around it" }
+      ],
+      "slots": [
+        { "name": "", "description": "The icon the ring circles" }
+      ]
+    }
+  },
   "carlos-notice": {
     "module": "notice/notice.js",
     "style": "notice/notice.css",
