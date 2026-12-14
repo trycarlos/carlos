@@ -287,4 +287,27 @@ describe("quick settings and the desktop Start, on the demo backend", () => {
     system.width.value = 390;
     await opened().settle();
   });
+
+  it("opens the list behind Wi-Fi when its tile is held, and does not toggle it", async () => {
+    quick.open();
+    await opened().settle();
+    const tile = document.querySelector('carlos-quick carlos-quick-toggle[icon="os-wifi"]');
+    assert.ok(tile instanceof HTMLElement, "the Wi-Fi tile is there");
+    const button = tile.querySelector("button");
+    assert.ok(button instanceof HTMLElement);
+    /** @type {string[]} */
+    const asked = [];
+    const toggles = tile.closest("carlos-quick-toggles");
+    assert.ok(toggles !== null);
+    toggles.addEventListener("carlos-quick-toggles", (event) => {
+      if (event instanceof CustomEvent) asked.push(/** @type {{ type: string }} */ (event.detail).type);
+    });
+    point(button, "pointerdown");
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    point(button, "pointerup");
+    button.click();
+    await opened().settle();
+    assert.deepEqual(asked, ["wifi-list"], "a hold asks for the list, and its click toggles nothing");
+    quick.close();
+  });
 });

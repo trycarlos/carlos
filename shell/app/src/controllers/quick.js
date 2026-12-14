@@ -414,6 +414,13 @@ class Quick extends Controller {
     windows.launch("settings");
   }
 
+  /** A held tile: Settings at the page behind it (Network for Wi-Fi, Bluetooth). @param {string} page */
+  async openSettingsPage(page) {
+    this.close();
+    const { default: settings } = await import("./settings.js");
+    settings.openPage(page);
+  }
+
   async power() {
     this.close();
     const { default: power } = await import("./power.js");

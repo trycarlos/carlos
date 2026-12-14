@@ -1,7 +1,8 @@
 /**
  * @file Quick settings' toggles: Wi-Fi, mobile data, airplane mode, blocking, Do not disturb, power
  * and the way into all settings, each a tile; one the system cannot back is hidden. On the phone's
- * panel (`wide`) each tile names its state, and power and all settings live in the head.
+ * panel (`wide`) each tile names its state, and power and all settings live in the head. Holding
+ * Wi-Fi or Bluetooth opens its list in Settings.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -11,7 +12,7 @@ import quick from "../controllers/quick.js";
 import { formatCount } from "../lib/locale.js";
 
 /** @typedef {{ present: boolean, on: boolean, connected?: boolean, network?: string, carrier?: string, tech?: string, name?: string, battery?: number }} Radio */
-/** @typedef {"wifi" | "bluetooth" | "mobile" | "airplane" | "blocking" | "quiet" | "power" | "settings"} ToggleEventType */
+/** @typedef {"wifi" | "bluetooth" | "mobile" | "airplane" | "blocking" | "quiet" | "power" | "settings" | "wifi-list" | "bluetooth-list"} ToggleEventType */
 /** @typedef {{ type: ToggleEventType }} TogglesEvent */
 
 const TogglesProps = View.props({
@@ -65,9 +66,9 @@ class QuickToggles extends TogglesProps {
       };
       return html`<div class="qs-grid">
         ${wifi.present ? html`<carlos-quick-toggle icon="os-wifi" .label=${t("shell.quick.wifi")} .detail=${wifiDetail(wifi)} ?on=${wifi.on}
-          @toggle=${() => this._toggle("wifi")}></carlos-quick-toggle>` : nothing}
+          @toggle=${() => this._toggle("wifi")} @hold=${() => this._toggle("wifi-list")}></carlos-quick-toggle>` : nothing}
         ${this.bluetooth.present ? html`<carlos-quick-toggle icon="os-bluetooth" .label=${t("shell.quick.bluetooth")} .detail=${bluetoothDetail(this.bluetooth)} ?on=${this.bluetooth.on}
-          @toggle=${() => this._toggle("bluetooth")}></carlos-quick-toggle>` : nothing}
+          @toggle=${() => this._toggle("bluetooth")} @hold=${() => this._toggle("bluetooth-list")}></carlos-quick-toggle>` : nothing}
         ${this.mobile.present ? html`<carlos-quick-toggle icon="os-mobile" .label=${t("shell.quick.mobile")} .detail=${mobileDetail(this.mobile)} ?on=${this.mobile.on}
           @toggle=${() => this._toggle("mobile")}></carlos-quick-toggle>` : nothing}
         ${this.airplane.present ? html`<carlos-quick-toggle icon="os-plane" .label=${t("shell.quick.airplane")} .detail=${state(this.airplane.on)} ?on=${this.airplane.on}
@@ -80,9 +81,9 @@ class QuickToggles extends TogglesProps {
     }
     return html`<div class="qs-grid">
       ${wifi.present ? html`<carlos-quick-toggle icon="os-wifi" .label=${wifi.connected === true ? t("shell.quick.connected") : t("shell.quick.wifi")} ?on=${wifi.on}
-        @toggle=${() => this._toggle("wifi")}></carlos-quick-toggle>` : nothing}
+        @toggle=${() => this._toggle("wifi")} @hold=${() => this._toggle("wifi-list")}></carlos-quick-toggle>` : nothing}
       ${this.bluetooth.present ? html`<carlos-quick-toggle icon="os-bluetooth" .label=${this.bluetooth.connected === true ? t("shell.quick.bluetoothConnected") : t("shell.quick.bluetooth")} ?on=${this.bluetooth.on}
-        @toggle=${() => this._toggle("bluetooth")}></carlos-quick-toggle>` : nothing}
+        @toggle=${() => this._toggle("bluetooth")} @hold=${() => this._toggle("bluetooth-list")}></carlos-quick-toggle>` : nothing}
       ${this.mobile.present ? html`<carlos-quick-toggle icon="os-mobile" .label=${t("shell.quick.mobile")} ?on=${this.mobile.on}
         @toggle=${() => this._toggle("mobile")}></carlos-quick-toggle>` : nothing}
       ${this.airplane.present ? html`<carlos-quick-toggle icon="os-plane" .label=${t("shell.quick.airplane")} ?on=${this.airplane.on}

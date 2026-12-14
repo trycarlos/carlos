@@ -198,6 +198,8 @@ class QuickView extends QuickBase {
     else if (detail.type === "blocking") void quick.toggleBlocking();
     else if (detail.type === "quiet") notifications.setQuiet(!notifications.quiet.value);
     else if (detail.type === "power") void quick.power();
+    else if (detail.type === "wifi-list") void quick.openSettingsPage("network");
+    else if (detail.type === "bluetooth-list") void quick.openSettingsPage("bluetooth");
     else quick.openSettings();
   }
   /** @param {SliderEvent} detail */
