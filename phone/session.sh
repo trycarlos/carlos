@@ -246,8 +246,21 @@ chmod +x "$fit"
 runner=$XDG_RUNTIME_DIR/carlos-backend
 cat > "$runner" <<'BACKEND'
 #!/bin/sh
+# Watchers an earlier backend left behind: its D-Bus, udev and sway monitors outlive it (one
+# notices its reader is gone only when it next writes, and the modem's may never write), so every
+# restart of the session added two more. Those whose parent is gone (init) are stopped before the
+# backend starts and after it ends.
+orphans() {
+  for pattern in "gdbus monitor --system" "udevadm monitor" "swaymsg -m -t subscribe"; do
+    for pid in $(pgrep -u "$(id -u)" -f "$pattern"); do
+      [ "$(awk '{ print $4 }' "/proc/$pid/stat" 2>/dev/null)" = 1 ] && kill "$pid" 2>/dev/null
+    done
+  done
+}
+orphans
 "$@"
 code=$?
+orphans
 # A stop asked for (SIGHUP, SIGINT, SIGTERM: a new session, a logout, a shutdown) is not a crash.
 case $code in 0|129|130|143) exit "$code" ;; esac
 if [ -n "${CARLOS_GUARD_STATE:-}" ]; then
