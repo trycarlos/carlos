@@ -74,6 +74,8 @@ class Bluetooth extends Controller {
   unnamedOpen = signal(false);
   /** Whether a change is under way. */
   busy = signal(false);
+  /** The device whose pairing or connection is under way, "" for none. */
+  busyDevice = signal("");
   /** Whether the pairing call is waiting on the agent's question. */
   pairing = signal(false);
   /** The paired device whose actions are open, "" for none. */
@@ -296,14 +298,17 @@ class Bluetooth extends Controller {
   }
 
   /**
-   * Keep a failure in plain words and, for an action, raise the alert too.
+   * Keep a failure in plain words and, for an action, raise the alert instead.
    * @param {string} reason
-   * @param {string | null} [lead] the locale key of the alert's lead sentence, null to stay quiet
+   * @param {string | null} [lead] the locale key of the alert's lead sentence, null to stay inline
    * @returns {false}
    */
   _failed(reason, lead = null) {
-    this.error.value = reason;
-    if (lead !== null) alerts.show(t(lead, { reason }), { tone: "error" });
+    if (lead === null) this.error.value = reason;
+    else {
+      this.error.value = "";
+      alerts.show(t(lead, { reason }), { tone: "error" });
+    }
     return false;
   }
 
@@ -327,11 +332,13 @@ class Bluetooth extends Controller {
    * Run one change, once at a time, keeping its failure in plain words.
    * @param {() => Promise<BluetoothResult | BluetoothStateResult>} call
    * @param {string} [lead]
+   * @param {string} [device] the device whose icon turns while the change runs
    * @returns {Promise<boolean>}
    */
-  async _change(call, lead = "bluetooth.errors.change") {
+  async _change(call, lead = "bluetooth.errors.change", device = "") {
     if (this.busy.value) return false;
     this.busy.value = true;
+    if (device.length > 0) this.busyDevice.value = device;
     this.error.value = "";
     try {
       return this._apply(await call(), lead);
@@ -339,6 +346,7 @@ class Bluetooth extends Controller {
       return this._failed(messageOf(error), lead);
     } finally {
       this.busy.value = false;
+      if (device.length > 0) this.busyDevice.value = "";
     }
   }
 
@@ -395,6 +403,7 @@ class Bluetooth extends Controller {
   async pair(id) {
     if (this.pairing.value) return false;
     this.pairing.value = true;
+    this.busyDevice.value = id;
     this.error.value = "";
     try {
       return this._apply(await backend().call.bluetoothPair(id), "bluetooth.errors.pair");
@@ -402,6 +411,7 @@ class Bluetooth extends Controller {
       return this._failed(messageOf(error), "bluetooth.errors.pair");
     } finally {
       this.pairing.value = false;
+      if (this.busyDevice.value === id) this.busyDevice.value = "";
     }
   }
 
@@ -421,14 +431,14 @@ class Bluetooth extends Controller {
   connectSelected() {
     const id = this.selected.value;
     if (id.length === 0) return Promise.resolve(false);
-    return this._change(() => backend().call.bluetoothConnect(id), "bluetooth.errors.connect");
+    return this._change(() => backend().call.bluetoothConnect(id), "bluetooth.errors.connect", id);
   }
 
   /** Disconnect the paired device whose actions are open. @returns {Promise<boolean>} */
   disconnectSelected() {
     const id = this.selected.value;
     if (id.length === 0) return Promise.resolve(false);
-    return this._change(() => backend().call.bluetoothDisconnect(id), "bluetooth.errors.disconnect");
+    return this._change(() => backend().call.bluetoothDisconnect(id), "bluetooth.errors.disconnect", id);
   }
 
   askForget() {

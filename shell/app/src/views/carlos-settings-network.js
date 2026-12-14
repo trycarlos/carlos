@@ -11,6 +11,7 @@ import { actionItem, checkIcon, group, item, signalIcon, toggle, valueText } fro
 class SettingsNetwork extends View {
   /** @param {WifiNetwork} entry */
   wifiRow(entry) {
+    const joining = settings.joining.value === entry.ssid;
     return html`
       <div class="settings-item settings-wifi" tabindex=${entry.active ? nothing : "0"} role=${entry.active ? nothing : "button"} aria-label=${entry.active ? nothing : t("settings.network.join", { ssid: entry.ssid })}
         @click=${entry.active ? null : () => settings.chooseWifi(entry)}
@@ -22,7 +23,7 @@ class SettingsNetwork extends View {
         <lc-list-row static class="settings-row" label=${entry.ssid} hint=${entry.active ? t("settings.network.connected") : entry.secure ? t("settings.network.secured") : t("settings.network.open")}>
           <div slot="trailing" class="settings-row-end settings-wifi-end">
             ${entry.active ? checkIcon() : nothing}
-            ${signalIcon(entry.signal)}
+            <carlos-busy-ring ?busy=${joining}>${signalIcon(entry.signal)}</carlos-busy-ring>
             ${entry.secure ? html`<lc-icon name="os-lock"></lc-icon>` : nothing}
           </div>
         </lc-list-row>

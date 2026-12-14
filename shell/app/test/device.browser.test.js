@@ -3,6 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
+import alerts from "../src/controllers/alerts.js";
 import device from "../src/controllers/device.js";
 import quick from "../src/controllers/quick.js";
 import settings from "../src/controllers/settings.js";
@@ -65,9 +66,13 @@ describe("the device's state, mirrored from the demo's worker", () => {
     assert.equal(settings.sound.value?.level, 73);
   });
 
-  it("keeps a refused change by its area, and the reading as it was", async () => {
+  it("says a refused change in the alert bar, not inline, and leaves the reading as it was", async () => {
+    alerts.dismiss();
     await settings.change("sound", () => Promise.reject(new Error("no sink")));
-    assert.equal(settings.soundError.value, "no sink");
+    assert.equal(settings.soundError.value, "");
+    assert.equal(alerts.current.value?.text, "no sink");
+    assert.equal(alerts.current.value?.tone, "error");
     assert.equal(device.now("volume")?.level, 73);
+    alerts.dismiss();
   });
 });

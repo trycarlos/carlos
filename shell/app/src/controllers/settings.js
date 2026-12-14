@@ -58,6 +58,8 @@ class Settings extends Controller {
   busy = signal(/** @type {Set<string>} */ (new Set()));
   /** The last failed change of each area, until its next try. @type {import("@lightstart/light/signals").Signal<Map<string, string>>} */
   failures = signal(/** @type {Map<string, string>} */ (new Map()));
+  /** The SSID of the network being joined, "" for none. */
+  joining = signal("");
 
   network = computed(() => device.now("network"));
   networkError = computed(() => this.deviceError("network", "network"));
@@ -185,13 +187,13 @@ class Settings extends Controller {
   }
 
   /**
-   * An action the person took failed: kept for its area as `fail` does, and said in the alert bar
-   * too (a reading that fails in the background, as the security poll's, stays quiet).
+   * An action the person took failed: said in the alert bar, not kept inline (a reading that fails
+   * in the background, as the security poll's, stays inline through `fail`).
    * @param {string} area
    * @param {string} message
    */
   failed(area, message) {
-    this.fail(area, message);
+    this.fail(area, null);
     if (message.length > 0) alerts.show(message, { tone: "error" });
   }
 
@@ -481,12 +483,19 @@ class Settings extends Controller {
   /** @param {string} ssid */
   async joinNetwork(ssid) {
     this.wifiStatus.value = t("settings.network.connecting");
-    const went = await this.change("wifi", () => backend().call.joinWifi(ssid, ""), (answer) => {
-      if (!answer.ok) this.failed("wifi", answer.error);
-    });
-    const joined = went && !this.failures.value.has("wifi");
-    this.wifiStatus.value = joined ? t("settings.network.connected") : "";
-    if (joined) await this.refreshWifi();
+    this.joining.value = ssid;
+    let accepted = false;
+    try {
+      const went = await this.change("wifi", () => backend().call.joinWifi(ssid, ""), (answer) => {
+        if (answer.ok) accepted = true;
+        else this.failed("wifi", answer.error);
+      });
+      const joined = went && accepted;
+      this.wifiStatus.value = joined ? t("settings.network.connected") : "";
+      if (joined) await this.refreshWifi();
+    } finally {
+      if (this.joining.value === ssid) this.joining.value = "";
+    }
   }
 
   /** @param {string} ssid */
@@ -515,6 +524,7 @@ class Settings extends Controller {
     const join = this.join.value;
     if (join === null || join.busy) return;
     this.join.value = { ...join, busy: true, error: "" };
+    this.joining.value = join.ssid;
     try {
       const answer = await backend().call.joinWifi(join.ssid, join.password);
       if (answer.ok) {
@@ -522,13 +532,15 @@ class Settings extends Controller {
         this.wifiStatus.value = t("settings.network.connected");
         await this.refreshWifi();
       } else {
-        this.join.value = { ...join, busy: false, error: answer.error };
+        this.join.value = { ...join, busy: false, error: "" };
         if (answer.error.length > 0) alerts.show(answer.error, { tone: "error" });
       }
     } catch (error) {
       const reason = messageOf(error);
-      this.join.value = { ...join, busy: false, error: reason };
+      this.join.value = { ...join, busy: false, error: "" };
       alerts.show(reason, { tone: "error" });
+    } finally {
+      if (this.joining.value === join.ssid) this.joining.value = "";
     }
   }
 

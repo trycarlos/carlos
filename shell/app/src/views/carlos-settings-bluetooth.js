@@ -35,12 +35,17 @@ class SettingsBluetooth extends View {
   }
 
   /** @param {BluetoothDevice} device @returns {Template} */
+  deviceIcon(device) {
+    return html`<span slot="leading" part="lc-list-row-badge"><carlos-busy-ring ?busy=${bluetooth.busyDevice.value === device.id}><lc-icon name=${kindIcon(device.kind)} size="18"></lc-icon></carlos-busy-ring></span>`;
+  }
+
+  /** @param {BluetoothDevice} device @returns {Template} */
   deviceRow(device) {
     const parts = [device.connected ? t("bluetooth.connected") : t("bluetooth.notConnected")];
     if (device.battery >= 0) parts.push(t("bluetooth.battery", { level: Math.round(device.battery) }));
     return html`<lc-list-row class="settings-row bluetooth-device" data-device=${device.id}
-      icon=${kindIcon(device.kind)} label=${device.name} hint=${parts.join(" · ")}
-      @select=${() => bluetooth.openDevice(device.id)}></lc-list-row>`;
+      label=${device.name} hint=${parts.join(" · ")}
+      @select=${() => bluetooth.openDevice(device.id)}>${this.deviceIcon(device)}</lc-list-row>`;
   }
 
   /** @param {BluetoothDevice} device @returns {Template} */
@@ -48,8 +53,8 @@ class SettingsBluetooth extends View {
     const parts = [kindName(device.kind)];
     if (device.rssi !== null && Number.isFinite(device.rssi)) parts.push(t("bluetooth.signal", { value: Math.round(device.rssi) }));
     return html`<lc-list-row class="settings-row bluetooth-found" data-found=${device.id}
-      icon=${kindIcon(device.kind)} label=${isUnnamed(device) ? unnamedName(device) : device.name} hint=${parts.join(" · ")}
-      ?disabled=${bluetooth.busy.value || bluetooth.pairing.value} @select=${() => void bluetooth.pair(device.id)}></lc-list-row>`;
+      label=${isUnnamed(device) ? unnamedName(device) : device.name} hint=${parts.join(" · ")}
+      ?disabled=${bluetooth.busy.value || bluetooth.pairing.value} @select=${() => void bluetooth.pair(device.id)}>${this.deviceIcon(device)}</lc-list-row>`;
   }
 
   /** @param {BluetoothState} state @returns {Template} */

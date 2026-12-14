@@ -3,6 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
+import alerts from "../src/controllers/alerts.js";
 import bluetooth from "../src/controllers/bluetooth.js";
 import lock from "../src/controllers/lock.js";
 import quick from "../src/controllers/quick.js";
@@ -164,6 +165,11 @@ describe("Settings › Bluetooth, on the demo backend", () => {
     await until(() => bluetooth.ask.value !== null);
     await opened().settle();
     await opened().shows("Pair with JBL Flip 6?");
+    assert.notEqual(
+      document.querySelector('carlos-settings-bluetooth lc-list-row.bluetooth-found[data-found="F1:2A:3B:4C:5D:6E"] carlos-busy-ring[data-busy]'),
+      null,
+      "the device being paired turns the ring",
+    );
     const passkey = document.querySelector("carlos-bluetooth-pair .bluetooth-passkey");
     assert.equal(passkey?.getAttribute("aria-label"), "123456");
 
@@ -174,6 +180,19 @@ describe("Settings › Bluetooth, on the demo backend", () => {
     await opened().settle();
     const paired = bluetooth.paired().find((device) => device.name === "JBL Flip 6");
     assert.equal(paired?.connected, true);
+    assert.equal(bluetooth.busyDevice.value, "");
+    assert.equal(document.querySelector("carlos-settings-bluetooth carlos-busy-ring[data-busy]"), null);
+  });
+
+  it("says a failed action in the alert bar, not inline, and stops its ring", async () => {
+    alerts.dismiss();
+    const ok = await bluetooth.pair("no such device");
+    assert.equal(ok, false);
+    assert.equal(bluetooth.error.value, "");
+    assert.equal(bluetooth.busyDevice.value, "");
+    assert.equal(alerts.current.value?.tone, "error");
+    assert.match(alerts.current.value?.text ?? "", /Could not pair: the device was not found/);
+    alerts.dismiss();
   });
 
   it("follows the state in Quick settings and the status bar", async () => {
