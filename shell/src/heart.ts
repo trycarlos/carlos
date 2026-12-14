@@ -158,6 +158,12 @@ export const parseHeartRate = (bytes: number[]): HeartReading | null => {
 export const plainError = (text: string): string => {
   const line = text.split("\n")[0] ?? "";
   if (line.trim().length === 0) return "the device did not answer";
+  if (/Page Timeout|Host is down|ConnectionAttemptFailed/i.test(line)) return "the device did not answer: is it on, near and ready to pair?";
+  if (/Authentication ?Canceled|AuthenticationCanceled|Canceled by user/i.test(line)) return "the pairing was cancelled on the device";
+  if (/Authentication ?Rejected|AuthenticationRejected/i.test(line)) return "the device refused to pair";
+  if (/UnknownObject|doesn't exist|DoesNotExist/i.test(line)) return "the device is no longer in reach: look for it again";
+  if (/AlreadyExists|Already Exists/i.test(line)) return "the device is already paired";
+  if (/profile-unavailable|Protocol not available/i.test(line)) return "the device offers nothing this phone can use with it";
   if (/Authentication|Pairing/i.test(line)) return "the device did not pair";
   if (/InProgress/i.test(line)) return "the device is busy";
   if (/NotReady|not ready/i.test(line)) return "the adapter is not ready";
@@ -174,12 +180,14 @@ export const defaultCall: BusCall = async (service, path, iface, method, signatu
   const seconds = Math.ceil(timeoutMs / 1000);
   const argv = ["--timeout=" + String(seconds), "--json=short", "call", service, path, iface, method];
   if (signature.length > 0) argv.push(signature, ...args);
-  const result = await hostRun("busctl", argv, { timeoutMs: timeoutMs + 2000 });
+  // elogind's busctl writes its errors to syslog, not stderr, unless told otherwise: without
+  // this, every failed call came back with no reason at all.
+  const result = await hostRun("busctl", argv, { timeoutMs: timeoutMs + 2000, env: { SYSTEMD_LOG_TARGET: "console" } });
   if (result.code !== 0) {
     return {
       ok: false,
       data: null,
-      error: result.stderr.trim() || result.stdout.trim() || "Bluetooth could not do that",
+      error: result.stderr.trim().replace(/^Call failed:\s*/, "") || result.stdout.trim() || "the device did not answer",
       timedOut: result.timedOut,
     };
   }

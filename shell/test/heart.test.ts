@@ -3,15 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import {
-  Heart,
-  parseHeartRate,
-  type BusCall,
-  type BusMonitor,
-  type BusRead,
-  type ScanSession,
-  type HeartWorkout,
-} from "../src/heart.ts";
+import { Heart, parseHeartRate, type BusCall, type BusMonitor, type BusRead, type ScanSession, type HeartWorkout, plainError } from "../src/heart.ts";
 import { BluetoothGatt } from "../src/bluetooth-gatt.ts";
 import type { HeartRateEvent } from "../contract.ts";
 
@@ -274,5 +266,18 @@ describe("heart-rate sensors", () => {
       await flush();
       assert.deepEqual(notes, []);
     });
+  });
+});
+
+describe("plainError", () => {
+  it("names BlueZ's common failures in plain words", () => {
+    assert.equal(plainError("Page Timeout"), "the device did not answer: is it on, near and ready to pair?");
+    assert.equal(plainError("Authentication Canceled"), "the pairing was cancelled on the device");
+    assert.equal(plainError("org.bluez.Error.AuthenticationRejected: Authentication Rejected"), "the device refused to pair");
+    assert.equal(plainError('Method "Pair" with signature "" on interface "org.bluez.Device1" doesn\'t exist'), "the device is no longer in reach: look for it again");
+    assert.equal(plainError("org.bluez.Error.AlreadyExists: Already Exists"), "the device is already paired");
+    assert.equal(plainError("br-connection-profile-unavailable"), "the device offers nothing this phone can use with it");
+    assert.equal(plainError("org.bluez.Error.Failed: Something new"), "Something new");
+    assert.equal(plainError(""), "the device did not answer");
   });
 });
