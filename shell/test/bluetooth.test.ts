@@ -382,6 +382,8 @@ describe("the system's Bluetooth", () => {
     assert.equal(bus.calls.find((call) => call.method === "Pair")?.timeout, 60000);
 
     bus.timeouts.add("Connect");
+    const unconnected = interfaceProps(bus.objects, HEADSET_PATH, "org.bluez.Device1");
+    if (unconnected !== undefined) unconnected["Connected"] = prop("b", false);
     const connect = await bluetooth.connect(HEADSET);
     assert.deepEqual(connect, { ok: false, reason: "Sony WH-1000XM4 did not answer in time" });
     assert.equal(bus.calls.find((call) => call.method === "Connect" && call.path === HEADSET_PATH)?.timeout, 30000);
@@ -397,6 +399,16 @@ describe("the system's Bluetooth", () => {
     await bluetooth.setName("carlOS 2");
     const set = bus.calls.find((call) => call.method === "Set");
     assert.equal(set?.timeout, 5000, "property sets keep their five seconds");
+  });
+
+  it("answers a Connect that timed out as connected when BlueZ holds the device connected (a phone's profiles that never answer)", async () => {
+    const bus = new FakeBus();
+    const bluetooth = new Bluetooth({ call: bus.call, read: bus.read, monitor: bus.monitor, agent: new FakeAgent(bus) });
+    bus.timeouts.add("Connect");
+    const headset = interfaceProps(bus.objects, HEADSET_PATH, "org.bluez.Device1");
+    assert.ok(headset !== undefined);
+    headset["Connected"] = prop("b", true);
+    assert.deepEqual(await bluetooth.connect(HEADSET), { ok: true, reason: "" });
   });
 
   it("connecting after pairing answers a failed connect as a good pairing", async () => {

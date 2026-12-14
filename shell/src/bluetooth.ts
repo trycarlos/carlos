@@ -299,6 +299,12 @@ export class Bluetooth {
     const props = objects === null ? null : interfaceAt(objects, device, DEVICE);
     const name = props === null ? "" : stringOf(props, "Alias") || stringOf(props, "Name");
     const reply = await this.call("org.bluez", device, DEVICE, method, "", [], timeoutMs);
+    if (!reply.ok && method === "Connect" && (await this.isConnected(device))) {
+      // BlueZ answers Connect once every profile has; a phone's audio and hands-free profiles may
+      // never answer, while the link is up and the device in use: connected, not a failure.
+      await this.refreshNow();
+      return { ok: true, reason: "" };
+    }
     if (!reply.ok) {
       const reason = reply.timedOut === true ? this.timeoutReason(name) : plainError(reply.error);
       this.noteFailure(method === "Connect" ? "connecting" : "disconnecting", reason);
@@ -306,6 +312,13 @@ export class Bluetooth {
     }
     await this.refreshNow();
     return { ok: true, reason: "" };
+  }
+
+  /** Whether BlueZ holds the device at `path` connected now. */
+  private async isConnected(path: string): Promise<boolean> {
+    const objects = await this.objects();
+    const props = objects === null ? null : interfaceAt(objects, path, DEVICE);
+    return props !== null && boolProperty(props, "Connected");
   }
 
   /** Plain words for a call killed at its timeout, naming the device when it is known. */
