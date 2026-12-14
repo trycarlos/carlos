@@ -1,7 +1,7 @@
 /**
  * @file A screenshot taken with volume down and the power key (phone/session.sh): just before, the
  * shell's passing banner and volume level leave the screen; after, it flashes once, and a notice
- * says where it went and opens Photos.
+ * says where it went, even with Do not disturb, and opens the picture in Photos.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
@@ -46,12 +46,14 @@ class Screenshot extends Controller {
       this.flash.value = false;
     }, FLASH_MS);
     const name = path.split("/").pop() ?? "";
+    // Shown even with Do not disturb, as it answers the keys just pressed; it opens the picture.
     notifications.notify({
       app: "photos",
       appName: "Photos",
       title: "Screenshot saved",
       text: name.length > 0 ? "Pictures · " + name : "In Pictures",
-      onOpen: () => void apps.launch("photos"),
+      onOpen: () => void (name.length > 0 ? apps.open("photos", "/photo/" + encodeURIComponent(name)) : apps.launch("photos")),
+      answer: true,
     });
   }
 }

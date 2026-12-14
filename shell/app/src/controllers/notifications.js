@@ -7,10 +7,11 @@ import system from "./system.js";
  * A notice: from an app, with a title, a first line of text, what a tap opens, and up to two
  * actions. One banner shows at a time on a phone, for five seconds (ten with actions); a desktop
  * shows up to three toasts from the tray for the same times. The list keeps the last fifty for
- * quick settings and the tray. Do not disturb keeps them in the list without a banner or a toast.
+ * quick settings and the tray. Do not disturb keeps them in the list without a banner or a toast,
+ * except a notice that answers what the person just did (`answer`: a screenshot taken).
  * @typedef {{ label: string, run: () => void, primary: boolean }} NoticeAction
- * @typedef {{ id: string, app: string, appName: string, title: string, text: string, onOpen: (() => void) | null, actions: NoticeAction[], record: import("../../../contract.ts").App | null }} Notice
- * @typedef {{ app?: string, appName?: string, title?: string, text?: string, onOpen?: () => void, actions?: { label?: string, run?: () => void, primary?: boolean }[], record?: import("../../../contract.ts").App | null }} NoticeOptions
+ * @typedef {{ id: string, app: string, appName: string, title: string, text: string, onOpen: (() => void) | null, actions: NoticeAction[], record: import("../../../contract.ts").App | null, answer: boolean }} Notice
+ * @typedef {{ app?: string, appName?: string, title?: string, text?: string, onOpen?: () => void, actions?: { label?: string, run?: () => void, primary?: boolean }[], record?: import("../../../contract.ts").App | null, answer?: boolean }} NoticeOptions
  */
 
 const SHOW_MS = 5000;
@@ -68,9 +69,10 @@ class Notifications extends Controller {
       onOpen: typeof options.onOpen === "function" ? options.onOpen : null,
       actions,
       record: options.record ?? null,
+      answer: options.answer === true,
     };
     this.items.value = [notice, ...this.items.value].slice(0, LIMIT);
-    if (this.quiet.value) {
+    if (this.quiet.value && !notice.answer) {
       this._pump();
       return notice.id;
     }
@@ -123,9 +125,8 @@ class Notifications extends Controller {
 
   /** The pointer left a toast: give it its full time again. @param {string} id */
   releaseToast(id) {
-    if (this.quiet.value) return;
     const notice = this.toasts.value.find((item) => item.id === id);
-    if (notice !== undefined) this._armToast(notice);
+    if (notice !== undefined && (!this.quiet.value || notice.answer)) this._armToast(notice);
   }
 
   _clearToasts() {
@@ -135,11 +136,11 @@ class Notifications extends Controller {
   }
 
   _pump() {
-    if (this.quiet.value || this.banner.value !== null) return;
+    if (this.banner.value !== null) return;
     while (this._pending.length > 0) {
       const id = this._pending.shift();
       const notice = this.items.value.find((item) => item.id === id);
-      if (notice === undefined || system.size.value !== "compact") continue;
+      if (notice === undefined || system.size.value !== "compact" || (this.quiet.value && !notice.answer)) continue;
       this.banner.value = notice;
       this._timer = setTimeout(() => this.dismiss(notice.id), notice.actions.length > 0 ? SHOW_ACTIONS_MS : SHOW_MS);
       return;
