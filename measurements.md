@@ -605,3 +605,29 @@ night's (`/proc/<pid>/status`):
 About 48 MiB less, steady (the 4 MiB swing is the malloc's freed large blocks, before and after).
 The peak is not the blocklist's: something at the start takes some 100 MiB for a moment and gives
 it back.
+
+## Transparent huge pages on the phone (2026-12-14)
+
+The backend's peak of 160 MiB in its first second on the Redmi is not its data: frozen at the peak, it
+holds a 480 MiB region of sixty 8 MiB fiber stacks (scriptc runs each running async function on one),
+each with a few KB used at its top and 2 MiB resident: one transparent huge page each. The phone's
+kernel has `CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS=y` (`packaging/apk/linux-postmarketos-qcom-sm7125`);
+the laptop's Ubuntu has `madvise`, which is why it never showed there. A second backend in a scratch
+folder on the phone (no Chromium), two starts each: 161 and 164 MiB at `always`, 37 and 37 MiB at
+`madvise`.
+
+The whole session, set through `/sys/kernel/mm/transparent_hugepage/enabled` and the session
+restarted, four minutes after, three samples 20 s apart (summed PSS from `smaps_rollup`,
+`MemAvailable`). Rounds 2 and 3 had the same thirteen Chromium processes (round 1 had one renderer
+fewer, round 4 ten more, apps having been opened):
+
+| | `always` (round 3) | `madvise` (round 2) |
+|---|---|---|
+| AnonHugePages | 50 to 52 MiB | 12 MiB |
+| Backend | 59 to 61 MiB | 41 MiB |
+| sway | 39 MiB | 35 MiB |
+| Chromium, thirteen processes | 472 to 529 MiB | 466 to 468 MiB |
+| In use (MemTotal − MemAvailable) | 1149 to 1295 MiB | 1111 to 1119 MiB |
+
+About 40 MiB less at rest, and the backend's start no longer reaches 160 MiB. Speed not measured.
+The phone was put back to `always`.
