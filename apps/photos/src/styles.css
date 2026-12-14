@@ -79,7 +79,9 @@ body {
   padding: 0 var(--layout-margin, 16px);
 }
 
-:where(photos-grid, photos-grid *).photos-grid {
+/* Only the day's grid inside the view: the view's own element carries the class photos-grid too,
+   and matched it laid the whole app out as one 80 px cell. */
+:where(photos-grid *).photos-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   gap: 2px;
