@@ -593,5 +593,15 @@ freed large blocks, which it keeps by design. `SCR_SA_PREFAULT=0` and `SCR_CYCLE
 change nothing (9.3 MiB each). The page's Set of the 80,620 names is 5.5 MiB of V8 heap (node);
 one sorted string would be about 2 MiB. At -O2 the binary is 36 MB instead of 54 (code 31 MB
 instead of 42), but 0.5.0's -O2 still stops at start on a model write (vercel-labs/scriptc#4887).
-The phone's backend has more than the laptop's 36 MiB besides (its modem, messages, music and
-photos services): to measure there once this is installed.
+On the Redmi with this change (`phone/dev`, the same development build otherwise), sixteen samples
+two minutes apart over the half hour after the session started, against the 30 minutes of last
+night's (`/proc/<pid>/status`):
+
+| Backend on the Redmi | Anonymous | Resident | Peak |
+|---|---|---|---|
+| Before (11 h after its start) | 81 to 85 MiB | 109 to 113 MiB | 173 MiB |
+| After (its first 30 minutes) | 32 to 36 MiB | 62 to 67 MiB | 167 MiB |
+
+About 48 MiB less, steady (the 4 MiB swing is the malloc's freed large blocks, before and after).
+The peak is not the blocklist's: something at the start takes some 100 MiB for a moment and gives
+it back.
