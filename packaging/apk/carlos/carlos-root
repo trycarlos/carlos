@@ -650,6 +650,11 @@ do_set_pin() {
       ;;
   esac
   if printf '%s:%s\n' "$user" "$hashed" | chpasswd -e >/dev/null 2>&1; then
+    # Readable by the shadow group again in case chpasswd wrote it anew as root:root: the lock's
+    # check (unix_chkpwd, setgid shadow) reads it.
+    if grep -q '^shadow:' /etc/group 2>/dev/null; then
+      chown root:shadow "$shadow" 2>/dev/null && chmod 0640 "$shadow" 2>/dev/null || :
+    fi
     write_pin done "PIN changed."
     log "pin changed"
   else

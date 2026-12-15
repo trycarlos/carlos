@@ -20,6 +20,12 @@ depend() {
 }
 
 start_pre() {
+	# /etc/shadow readable by its group: unix_chkpwd (setgid shadow) checks the lock's PIN against it,
+	# and a file left root:root (a tool that rewrote it) failed every check, an empty password too, so
+	# the lock asked for a PIN it could never accept.
+	if grep -q '^shadow:' /etc/group 2>/dev/null; then
+		chown root:shadow /etc/shadow 2>/dev/null && chmod 0640 /etc/shadow 2>/dev/null || :
+	fi
 	checkpath -d -m 0755 /run/carlos-root
 	checkpath -d -m 0770 -o root:carlos-root /run/carlos-root/requests
 	# A request left from before the watch began would never be seen again (only a new file is), and
