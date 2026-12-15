@@ -57,6 +57,8 @@ export class Auth {
   pinStateFile: string;
   /** null until the first pinRequired(): whether the user has a password and the helper exists. */
   required: boolean | null = null;
+  /** Whether unix_chkpwd said it could not read the account's hash; said in the journal once. */
+  unreadable = false;
   /** Wrong tries since the last right one. */
   failures = 0;
   /** When the wait is over, ms since the epoch; 0 when there is none. */
@@ -78,6 +80,12 @@ export class Auth {
           const result = spawn(command, [user, "nullok"], pin + "\0");
           if (result.timedOut) return false;
           if (result.code === -1) continue;
+          // 9 (PAM_AUTHINFO_UNAVAIL): the helper could not read the account's hash, /etc/shadow not
+          // readable by its group; every PIN fails then, no PIN too. Said once, as it is no wrong PIN.
+          if (result.code === 9 && !this.unreadable) {
+            this.unreadable = true;
+            process.stderr.write("carlos-shell: the PIN cannot be checked: unix_chkpwd cannot read /etc/shadow (it must be root:shadow 0640; carlos-root sets it so at boot)\n");
+          }
           return result.code === 0;
         }
         throw new NoHelper("unix_chkpwd not found");
