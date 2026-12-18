@@ -190,6 +190,11 @@ class Settings extends Controller {
   }
 
   /** @param {boolean} on */
+  setNativePlayback(on) {
+    return preferences.save({ nativePlayback: on });
+  }
+
+  /** @param {boolean} on */
   setConvertOnOpen(on) {
     return preferences.save(/** @type {Partial<import("../models/setting.js").Setting>} */ (/** @type {unknown} */ ({ convertOnOpen: on })));
   }

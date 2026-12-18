@@ -25,7 +25,7 @@ KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
 API_LEVEL = 7
 API_FLOOR = 1
 # carlOS's own apps join this tuple as they move out of the shell; only these ids may set `system`.
-SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music", "people", "phone", "messages", "video", "image", "carousel", "audio", "posts", "deals", "coach")
+SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music", "people", "phone", "messages", "video", "image", "carousel", "audio", "posts", "deals", "coach", "player")
 # The folders the homes gather apps in (`folder` in an app's record); the shell names them
 # (system/shell/src/lib/folders.js).
 FOLDERS = ("studio",)

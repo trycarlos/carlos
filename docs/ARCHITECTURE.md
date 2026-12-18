@@ -165,8 +165,13 @@ never reaches it: only the page's own context at the page's origin may post on i
   its own origin, and answers anything else 404. Formats Chromium cannot show (HEVC videos,
   HEIC/HEIF pictures) are converted once into `<state>/library/playable/` by the table in
   `playable.ts` (ffmpeg for videos, libheif's `heif-dec` for pictures), and the library, Photos and
-  the media route use those copies. Settings › Videos holds two switches on the `setting` row: convert a
+  the media route use those copies. Settings › Videos holds two conversion switches on the `setting` row: convert a
   video when it is opened (off: Photos shows Convert), and convert ahead while the device charges.
+- **Player** (optional, experimental). Settings › Videos stores an independent `nativePlayback`
+  preference, off by default. Player calls `media.pick` and posts the granted hash to its own
+  media route. With the preference on, the backend starts `/usr/bin/carlos-media` with the
+  original path. With it off, Player uses the usual browser and conversion route. See
+  [Player](../apps/player/README.md).
 - **Transcoding** (`system/backend/src/transcode.ts`): a video's sound becomes AAC in an MP4 with its video
   stream copied, so Studio's Opus output (which WhatsApp and iOS Photos reject) becomes one they
   take. The backend runs GStreamer (`qtdemux` or `matroskademux`, the sound decoded, the first AAC

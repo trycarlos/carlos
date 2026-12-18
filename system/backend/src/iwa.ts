@@ -2,7 +2,7 @@
  * @file Serve the shell as an Isolated Web App: its page and light's client at the root of a
  * loopback origin, where Chromium's developer-mode installer looks for the manifest at
  * `/.well-known/manifest.webmanifest`. Also serve each installed Light app's bundle on
- * `<id>.apps.localhost`. Only GET and HEAD are answered.
+ * `<id>.apps.localhost`. Only Player may POST a request to open a granted original.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import { serve, type NodeServer } from "@lightstart/server/node";
 import { Static } from "@lightstart/server/static";
 import { BOUNDARY, type Camera } from "./camera.ts";
 import type { Library } from "./library.ts";
+import { openOriginal } from "./native-player.ts";
 import type { Music } from "./music.ts";
 import { conversionFor, playableFor, setPlayable, type Playable, type PlayableStatus } from "./playable.ts";
 
@@ -528,6 +529,18 @@ export const createIwaServer = (webDir: string, lightDir: string, port: number, 
   const app = new App()
     .onRequest((c) => {
       const host = c.header("host") ?? "";
+      if (c.method === "POST" && c.path.startsWith(MEDIA_PATH)) {
+        const served = apps !== undefined ? apps : lightApps;
+        if (appIdOf(host, handle.port) !== "player" || served === null || !served.installed("player") ||
+            c.header("origin") !== "http://" + host || !c.sameOrigin() || c.header("x-carlos-player") !== "open") {
+          return text("forbidden", 403);
+        }
+        const hash = c.path.slice(MEDIA_PATH.length);
+        if (!MEDIA_HASH.test(hash) || mediaLibrary === null || !mediaLibrary.granted("player", hash)) return text("not found", 404);
+        const source = mediaLibrary.sourceOf(hash);
+        if (source === null || (source.kind !== "video" && source.kind !== "audio")) return text("not found", 404);
+        return json({ mode: openOriginal(source.path) }, 200).header("cache-control", "no-store");
+      }
       if (c.method !== "GET" && c.method !== "HEAD") return text("not found", 404);
       if (host.startsWith("127.0.0.1:")) return null;
       const id = appIdOf(host, handle.port);

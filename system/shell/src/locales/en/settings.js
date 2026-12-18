@@ -109,6 +109,8 @@ export default {
     note: "The model is downloaded from Hugging Face. Nothing else leaves the phone, and transcription runs here.",
   },
   videos: {
+    nativePlayback: "Native playback in Player",
+    nativePlaybackCaption: "Open original files with carlos-media. Requires the optional package. Other apps and background conversion keep their settings.",
     convertOnOpen: "Convert when opened",
     convertOnOpenCaption: "A video in a format this browser can't play (HEVC, which iPhones and most phones record) is converted when you open it. Off: it waits for you to tap Convert.",
     convertAhead: "Convert while charging",

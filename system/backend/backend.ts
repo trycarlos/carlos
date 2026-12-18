@@ -34,6 +34,7 @@ import { Calls } from "./src/calls.ts";
 import { Tasks } from "./src/tasks.ts";
 import { Store } from "./src/store.ts";
 import { Passwords } from "./src/passwords.ts";
+import { setNativePlayback } from "./src/native-player.ts";
 import { setLightApps, setMediaLibrary, setPlayable } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
 import { Auth } from "./src/auth.ts";
@@ -212,6 +213,7 @@ setPlayable(playable);
 const reloadMediaSettings = async (): Promise<void> => {
   try {
     const row = (await settingModel.get("device")) as Record<string, unknown> | null;
+    setNativePlayback(row !== null && row["nativePlayback"] === true);
     mediaSettings.onOpen = row === null || row["convertOnOpen"] !== false;
     mediaSettings.ahead = row === null || row["convertAhead"] !== false;
   } catch {

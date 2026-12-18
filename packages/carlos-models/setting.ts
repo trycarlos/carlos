@@ -58,6 +58,8 @@ const setting = defineModel("setting", {
   callsSeenAt: T.number({ defaultValue: 0 }),
   /** Sites' ads and trackers blocked (the backend's blocklist). */
   blocking: T.boolean({ defaultValue: true }),
+  /** Let Player hand a selected original to the optional native player. */
+  nativePlayback: T.boolean({ defaultValue: false }),
   /** Videos Chromium cannot play: make an H.264 copy when the video is opened. */
   convertOnOpen: T.boolean({ defaultValue: true }),
   /** Videos Chromium cannot play: make their copies in the background while the device charges. */

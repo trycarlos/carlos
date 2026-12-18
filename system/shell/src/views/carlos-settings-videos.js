@@ -7,18 +7,25 @@ import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import preferences from "../controllers/preferences.js";
 import settings from "../controllers/settings.js";
-import { convertsAhead, convertsOnOpen } from "../lib/settings.js";
+import { convertsAhead, convertsOnOpen, usesNativePlayback } from "../lib/settings.js";
 import { endBox, group, item, toggle } from "./carlos-settings-parts.js";
 
 class SettingsVideos extends View {
   render() {
     const saved = preferences.saved.value;
+    const native = usesNativePlayback(saved);
+    const nativeLabel = t("settings.videos.nativePlayback");
     const onOpen = convertsOnOpen(saved);
     const ahead = convertsAhead(saved);
     const onOpenLabel = t("settings.videos.convertOnOpen");
     const aheadLabel = t("settings.videos.convertAhead");
     return html`
       ${group("", [
+        item(
+          nativeLabel,
+          t("settings.videos.nativePlaybackCaption"),
+          endBox(toggle(native, nativeLabel, false, () => void settings.setNativePlayback(!native))),
+        ),
         item(
           onOpenLabel,
           t("settings.videos.convertOnOpenCaption"),

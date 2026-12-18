@@ -87,6 +87,9 @@ export const pageFromRoute = (route) => {
 const settingField = (saved, name) =>
   typeof saved === "object" && saved !== null ? /** @type {Record<string, unknown>} */ (saved)[name] : undefined;
 
+/** Only explicit opt-in enables the native helper. @param {unknown} saved @returns {boolean} */
+export const usesNativePlayback = (saved) => settingField(saved, "nativePlayback") === true;
+
 /** Whether videos are converted when opened; a missing choice means on. @param {unknown} saved @returns {boolean} */
 export const convertsOnOpen = (saved) => settingField(saved, "convertOnOpen") !== false;
 

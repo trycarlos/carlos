@@ -1,0 +1,8 @@
+{
+  "id": "player", "kind": "light", "system": true, "name": "Player",
+  "description": "Open a video or song from your library in the browser or the optional native player.",
+  "icon": {"text": "P"}, "color": "#2761da",
+  "categories": ["Music"], "layouts": ["phone", "desktop"],
+  "entry": "bundle/", "window": null, "adapter": null, "uses": [],
+  "api": 6, "version": "0.1.0", "tested": []
+}

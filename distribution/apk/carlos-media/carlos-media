@@ -1,0 +1,125 @@
+#!/usr/bin/python3
+"""Play one local original in a foreground Wayland window."""
+import os
+import sys
+from pathlib import Path
+
+# The S21 port provides matching GL, EGL and Gallium libraries together.
+mesa = Path("/opt/s21-gpu/kde-glx")
+if (mesa / "libGL.so.1").is_file() and os.environ.get("CARLOS_MEDIA_GL_READY") != "1":
+    env = os.environ.copy()
+    env.update(CARLOS_MEDIA_GL_READY="1", LD_LIBRARY_PATH=str(mesa),
+               GBM_BACKENDS_PATH=str(mesa / "gbm"), LIBGL_DRIVERS_PATH=str(mesa / "dri"),
+               GST_GL_API="gles2", GST_GL_PLATFORM="egl", GST_GL_WINDOW="wayland",
+               GST_REGISTRY=str(Path.home() / ".cache" / "carlos-media-gl-v1.bin"))
+    os.execve(sys.executable, [sys.executable, *sys.argv], env)
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gst", "1.0")
+from gi.repository import GLib, Gst, Gtk
+
+
+def clock(seconds):
+    minutes, seconds = divmod(int(seconds), 60)
+    return f"{minutes}:{seconds:02}"
+
+
+def main(path):
+    Gst.init(None)
+    player = Gst.ElementFactory.make("playbin", None)
+    sink = Gst.ElementFactory.make("gtkglsink", None)
+    output = Gst.ElementFactory.make("glsinkbin", None) if sink else None
+    if output:
+        output.props.sink = sink
+    else:
+        sink = Gst.ElementFactory.make("gtkwaylandsink", None)
+        output = sink
+    if not player or not sink:
+        raise SystemExit("Missing GStreamer playback or GTK Wayland plugin")
+    player.props.video_sink = output
+    player.props.uri = path.as_uri()
+
+    window = Gtk.Window(title="Player")
+    window.set_default_size(360, 560)
+    window.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    window.add(box)
+    box.pack_start(sink.props.widget, True, True, 0)
+    status = Gtk.Label(label="Opening…")
+    status.set_line_wrap(True)
+    box.pack_start(status, False, False, 0)
+    seek = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 1, 1)
+    seek.set_draw_value(False)
+    seek.set_sensitive(False)
+    seek.set_size_request(-1, 48)
+    box.pack_start(seek, False, False, 0)
+    buttons = Gtk.Box(spacing=8, homogeneous=True)
+    buttons.set_border_width(8)
+    box.pack_start(buttons, False, False, 0)
+    pause = Gtk.Button(label="Pause")
+    close = Gtk.Button(label="Close")
+    for button in (pause, close):
+        button.set_size_request(-1, 54)
+        buttons.pack_start(button, True, True, 0)
+    close.connect("clicked", lambda *_: window.destroy())
+    paused = False
+    failed = False
+
+    def toggle(*_):
+        nonlocal paused
+        paused = not paused
+        player.set_state(Gst.State.PAUSED if paused else Gst.State.PLAYING)
+        pause.set_label("Play" if paused else "Pause")
+
+    def jump(_, scroll, seconds):
+        player.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT,
+                           int(max(0, seconds) * Gst.SECOND))
+        return True
+
+    def refresh():
+        if failed:
+            return False
+        ok, duration = player.query_duration(Gst.Format.TIME)
+        positioned, position = player.query_position(Gst.Format.TIME)
+        if ok and positioned and duration > 0:
+            seek.set_sensitive(True)
+            seek.set_range(0, duration / Gst.SECOND)
+            seek.set_value(position / Gst.SECOND)
+            status.set_text(clock(position / Gst.SECOND) + " / " + clock(duration / Gst.SECOND))
+        return True
+
+    def message(_, msg):
+        nonlocal failed
+        if msg.type == Gst.MessageType.ERROR:
+            failed = True
+            player.set_state(Gst.State.NULL)
+            pause.set_sensitive(False)
+            seek.set_sensitive(False)
+            status.set_text("Unable to play this file. Check the installed codecs.")
+            print(msg.parse_error()[0].message, file=sys.stderr)
+        elif msg.type == Gst.MessageType.EOS and not failed:
+            window.destroy()
+
+    bus = player.get_bus()
+    bus.add_signal_watch()
+    bus.connect("message", message)
+    pause.connect("clicked", toggle)
+    seek.connect("change-value", jump)
+    GLib.timeout_add(500, refresh)
+    window.show_all()
+    window.fullscreen()
+    try:
+        player.set_state(Gst.State.PLAYING)
+        Gtk.main()
+    finally:
+        player.set_state(Gst.State.NULL)
+        bus.remove_signal_watch()
+    return int(failed)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or not os.path.isabs(sys.argv[1]) or not Path(sys.argv[1]).is_file():
+        raise SystemExit("Expected one absolute local file path")
+    sys.exit(main(Path(sys.argv[1])))

@@ -1,0 +1,22 @@
+pkgname=carlos-media
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Native playback helper for carlOS Player"
+url="https://github.com/trycarlos/carlos"
+arch="noarch"
+license="AGPL-3.0-or-later"
+depends="python3 py3-gobject3 gtk+3.0 gstreamer gst-plugins-base gst-plugins-good gst-plugins-good-gtk gst-plugins-bad gst-libav"
+makedepends="python3"
+source="carlos-media"
+builddir="$srcdir"
+
+check() {
+	python3 -m py_compile carlos-media
+}
+
+package() {
+	install -Dm755 carlos-media "$pkgdir/usr/bin/carlos-media"
+}
+sha512sums="
+27eaa7814eef1fafab1f6cfb6a234a83a7ffee70f93221ccc2db5e2345724f70983ff00620600a38820f9717c3afb05594d513367c8c632303e76602bb2c5a57  carlos-media
+"
