@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "files": [
+    {
+      "path": "index.html",
+      "size": 681,
+      "sha256": "0ec736214673440b2910519bf13167c90ee004492f7a05d70ded967a1c9435d1"
+    },
+    {
+      "path": "player.css",
+      "size": 946,
+      "sha256": "c50f7988b06dc7603d91c9721d89180adcc926083a83189eb5fcd5d81a0c99aa"
+    },
+    {
+      "path": "player.js",
+      "size": 6495,
+      "sha256": "5adede129a806faaea7acd2a4cf8396206c1b952f6aa39ce9fb91d45eb6dc1f8"
+    }
+  ]
+}

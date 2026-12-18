@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player</title>
+<link rel="stylesheet" href="player.css">
+<main>
+<header><strong>Player</strong><span>Local library</span></header>
+<section>
+<div id="art" aria-hidden="true">▶</div>
+<video hidden controls playsinline></video>
+<h1>Play something</h1>
+<p role="status">Choose a song or video from your device.</p>
+<button id="convert" hidden>Convert</button>
+<button id="open" disabled>Choose media</button>
+</section>
+<footer>Settings › Videos › Native playback in Player</footer>
+</main>
+<script type="module" src="player.js"></script>
+</html>

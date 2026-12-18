@@ -63,6 +63,17 @@ describe("Settings' Videos on the demo backend", () => {
     assert.equal((await switchOf("Convert while charging")).checked, true);
   });
 
+  it("opts in to native playback independently", async () => {
+    const label = "Native playback in Player";
+    assert.equal((await switchOf(label)).checked, false);
+    (await switchOf(label)).click();
+    await until(() => saved()?.nativePlayback === true);
+    assert.equal((await switchOf("Convert when opened")).checked, true);
+    assert.equal((await switchOf("Convert while charging")).checked, true);
+    (await switchOf(label)).click();
+    await until(() => saved()?.nativePlayback === false);
+  });
+
   it("writes each switch to the setting row", async () => {
     (await switchOf("Convert when opened")).click();
     await until(() => saved()?.convertOnOpen === false);

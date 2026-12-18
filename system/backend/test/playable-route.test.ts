@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createIwaServer, setMediaLibrary, setPlayable, type IwaServer, type LightApps } from "../src/iwa.ts";
 import { Library, hashFile } from "../src/library.ts";
+import { setNativePlayback } from "../src/native-player.ts";
 import { Playable } from "../src/playable.ts";
 import { RunResult } from "../host/run.ts";
 
@@ -29,9 +30,9 @@ interface Answer {
   body: Buffer;
 }
 
-const answer = (port: number, host: string, path: string, extra: Record<string, string> = {}): Promise<Answer> =>
+const answer = (port: number, host: string, path: string, extra: Record<string, string> = {}, method = "GET"): Promise<Answer> =>
   new Promise((resolve, reject) => {
-    const req = httpRequest({ host: "127.0.0.1", port, path, method: "GET", headers: { host, ...extra } }, (res) => {
+    const req = httpRequest({ host: "127.0.0.1", port, path, method, headers: { host, ...extra } }, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
@@ -115,7 +116,7 @@ describe("the loopback server's playable video copies", () => {
     setMediaLibrary(library);
     setPlayable(playable);
     server = await new Promise((resolve) => {
-      const apps: LightApps = { dir: join(state, "apps"), installed: (id) => id === "demo" };
+      const apps: LightApps = { dir: join(state, "apps"), installed: (id) => id === "demo" || id === "player" };
       createIwaServer(home, home, 0, resolve, undefined, undefined, apps);
     });
   });
@@ -126,6 +127,29 @@ describe("the loopback server's playable video copies", () => {
     server.close();
     if (server.node !== null) await server.node.close();
     rmSync(root, { recursive: true, force: true });
+  });
+
+  it("only lets Player request a granted original from its own origin", async () => {
+    const host = "player.apps.localhost:" + String(server.port);
+    const url = "/.carlos/media/" + hevc;
+    const headers = { origin: "http://" + host, "x-carlos-player": "open" };
+    const post = (path: string, fields = headers) => answer(server.port, host, path, fields, "POST");
+    assert.equal((await post(url)).status, 404);
+    library.setGrants("player", [hevc, heic]);
+    try {
+      assert.equal((await post(url, { ...headers, origin: "https://example.com" })).status, 403);
+      assert.equal((await post(url, { ...headers, "x-carlos-player": "" })).status, 403);
+      const other = "demo.apps.localhost:" + String(server.port);
+      assert.equal((await answer(server.port, other, url, { ...headers, origin: "http://" + other }, "POST")).status, 403);
+      assert.equal((await post("/.carlos/media/" + heic)).status, 404);
+      assert.equal((await post(url)).body.toString(), '{"mode":"browser"}');
+      setNativePlayback(true);
+      assert.equal((await post("/.carlos/media/" + h264)).status, 404);
+      assert.equal(playable.status(hevc).state, "idle");
+    } finally {
+      setNativePlayback(false);
+      library.setGrants("player", []);
+    }
   });
 
   it("answers 503 with retry-after for an unplayable video with no copy, then serves the copy", async () => {

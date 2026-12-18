@@ -94,6 +94,9 @@ cp light/packages/light/native/desktop/client.js "$out/share/carlos-shell/light/
 # the repository's bundle. The page carries the same ids in web/ for its demo and tests, and names
 # which ones to build; their files come from apps/<id>/, from the repository root beside system/backend/.
 repo=$(cd ../.. && pwd)
+# Player ships with the shell so its private media route and app update together.
+mkdir -p "$out/share/carlos-shell/web/apps/player"
+cp -R "$repo/apps/player/bundle/." "$out/share/carlos-shell/web/apps/player/"
 for look in "$out"/share/carlos-shell/web/apps/*/ "$out"/share/carlos-shell/web/locks/*/ "$out"/share/carlos-shell/web/homes/*/ "$out"/share/carlos-shell/web/keyboards/*/; do
   id=$(basename "$look")
   app="$repo/apps/$id"

@@ -9,6 +9,7 @@ import {
   clampLevel,
   convertsAhead,
   convertsOnOpen,
+  usesNativePlayback,
   formatCount,
   formatUptime,
   gigabytes,
@@ -238,4 +239,11 @@ test("a list summary is built from what the page knows", () => {
   assert.equal(summaryFor("privacy", state), "Blocking · 10 hosts");
   assert.equal(summaryFor("security", state), "Encrypted");
   assert.equal(summaryFor("about", state), "carlOS 1 · sealed");
+});
+
+test("native playback requires explicit opt-in and ignores conversion settings", () => {
+  assert.equal(usesNativePlayback(null), false);
+  assert.equal(usesNativePlayback({ convertOnOpen: true }), false);
+  assert.equal(usesNativePlayback({ nativePlayback: "true" }), false);
+  assert.equal(usesNativePlayback({ nativePlayback: true, convertAhead: false }), true);
 });
