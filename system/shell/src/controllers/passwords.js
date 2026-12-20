@@ -328,7 +328,7 @@ class Passwords extends Controller {
     const sheet = this.pinSheet.value;
     if (sheet === null) return;
     this.pinSheet.value = { ...sheet, error: "" };
-    this._pin = sheet.kind === "pin" ? value.replace(/[^0-9]/g, "") : value;
+    this._pin = sheet.kind === "pin" ? value.replace(/[^0-9]/g, "") : value.normalize("NFC");
   }
 
   /** @type {string} */

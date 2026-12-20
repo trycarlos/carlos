@@ -401,6 +401,7 @@ export class TimeZones {
   requestsDir: string;
   answerFile: string;
   run: Runner;
+  zoneRead: ((zone: string) => void) | null = null;
 
   constructor(options: TimeZoneOptions = {}) {
     this.zoneInfo = options.zoneInfo ?? "/usr/share/zoneinfo";
@@ -462,8 +463,10 @@ export class TimeZones {
     const [operator, offset] = await Promise.all([this.operatorId(), this.networkOffset()]);
     const country = countryFromOperator(operator);
     const answer = this.answer();
+    const zone = this.currentZone();
+    this.zoneRead?.(zone);
     return {
-      zone: this.currentZone(),
+      zone,
       networkCountry: country,
       networkOffset: offset,
       countryZones: this.countryZones(country),

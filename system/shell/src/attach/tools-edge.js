@@ -1,7 +1,7 @@
 /**
  * @file The right-edge swipe over the shell, wired to the tools controller: a primary pointer down
  * in the outer 16 px of the window follows left into the tools pane, updating `tools.pull` as it
- * goes, and opens it when lifted past a third. It stays out of the way when the lock is showing or
+ * goes, and opens it when lifted past a third. It stays out of the way while the device is locked or
  * Carlos's face is up, and on an expanded desktop the key opens the docked pane instead.
  */
 import tools from "../controllers/tools.js";
@@ -24,8 +24,6 @@ export const attachToolsEdge = (document, options = {}) => {
   const isBlocked = () => {
     if (options.blocked !== undefined) return options.blocked();
     if (lock.locked.peek()) return true;
-    const lockElement = document.querySelector("carlos-lock");
-    if (lockElement !== null && !lockElement.hasAttribute("hidden")) return true;
     if (carlos.phase.peek() !== "idle" || carlos.typed.peek()) return true;
     return document.querySelector("carlos-face .face.open") !== null;
   };

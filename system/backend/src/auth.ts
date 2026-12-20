@@ -1,8 +1,8 @@
 /**
  * @file The owner's secret: every unlock, lock, change and reading of the secret's kind and rules is
  * one request to the identity service on the connection the launcher left open, which holds the
- * secret and keeps the retry limit. A failed request never opens the lock and, outside a safe start,
- * ends the session so the next one starts with a new connection.
+ * secret and keeps the retry limit. A failed request never opens the lock and, outside a safe start
+ * and the images' preparation, ends the session so the next one starts with a new connection.
  */
 import { readSync, writeSync } from "node:fs";
 import type { Change, SecretKind, SecretRules, Unlock } from "../contract.ts";
@@ -38,7 +38,7 @@ const BOUND_MS = 1000;
 const EINTR = -4;
 
 /** EX_TEMPFAIL tells the session runner to restart with the device locked. */
-const EXIT_RESTART = 75;
+export const EXIT_RESTART = 75;
 
 const CANNOT_UNLOCK = "The device cannot be unlocked right now.";
 
@@ -66,10 +66,10 @@ const CHANGES = new Map<string, Change["result"]>([
   [SAY_REFUSED, SAY_FAILED],
 ]);
 
-/** One reply from identity: the form it matched, and the whole numbers in that form's places, in order. */
 interface Reply {
   form: string;
   numbers: number[];
+  line: string;
 }
 
 /** Retry interrupted reads within the original deadline. */
@@ -93,13 +93,14 @@ const exchange = (fd: number, message: Buffer): string | null => {
 /** Reject incomplete replies and replies that do not match the request. */
 const replyIn = (text: string | null, forms: readonly string[]): Reply | null => {
   if (text === null || !text.endsWith("\n")) return null;
-  const tokens = text.slice(0, -1).split(" ");
+  const line = text.slice(0, -1);
+  const tokens = line.split(" ");
   for (const form of forms) {
     const places = form.split(" ");
     const fits =
       places.length === tokens.length &&
       places.every((place, index) => (place === NUMBER ? /^[0-9]+$/.test(tokens[index]) : place === tokens[index]));
-    if (fits) return { form, numbers: tokens.filter((_token, index) => places[index] === NUMBER).map(Number) };
+    if (fits) return { form, numbers: tokens.filter((_token, index) => places[index] === NUMBER).map(Number), line };
   }
   return null;
 };
@@ -107,17 +108,18 @@ const replyIn = (text: string | null, forms: readonly string[]): Reply | null =>
 export interface AuthOptions {
   /** The launcher supplies this descriptor with --identity-fd. */
   identityFd: number | null;
+  preparing?: boolean;
 }
 
 export class Auth {
   /** Discard a failed connection so a late reply cannot answer the next request. */
   private fd: number | null;
-  /** A safe start (`CARLOS_SAFE=1`) never ends the session over a failed request. */
-  private readonly safe = process.env["CARLOS_SAFE"] === "1";
+  private readonly safe: boolean;
   private answered = false;
 
   constructor(options: AuthOptions) {
     this.fd = options.identityFd;
+    this.safe = process.env["CARLOS_SAFE"] === "1" || options.preparing === true;
   }
 
   /** An unreadable record is an error even on a device that previously had no PIN. */
@@ -138,9 +140,13 @@ export class Auth {
   }
 
   unlock(pin: string): Unlock {
-    const reply = this.ask(ASK_UNLOCK + " " + pin, [SAY_UNLOCKED, WRONG, WAIT, SAY_REFUSED]);
-    if (reply === null) return this.cannotOpen();
+    const reply = this.unlockReply(pin);
     return { ok: reply.form === SAY_UNLOCKED, wait: reply.numbers[0] ?? 0 };
+  }
+
+  /** Forward Identity's reply to the native lock client unchanged. */
+  said(secret: string): string {
+    return this.unlockReply(secret).line;
   }
 
   lock(): void {
@@ -155,9 +161,14 @@ export class Auth {
     return { result, wait: reply.numbers[0] ?? 0 };
   }
 
+  private unlockReply(secret: string): Reply {
+    const reply = this.ask(ASK_UNLOCK + " " + secret, [SAY_UNLOCKED, WRONG, WAIT, SAY_REFUSED]);
+    return reply === null ? this.cannotOpen() : reply;
+  }
+
   private ask(request: string, forms: readonly string[]): Reply | null {
     const message = Buffer.from(request + "\n");
-    if (message.length > REQUEST_MAX) return { form: SAY_REFUSED, numbers: [] };
+    if (message.length > REQUEST_MAX) return { form: SAY_REFUSED, numbers: [], line: SAY_REFUSED };
     const reply = this.fd === null ? null : replyIn(exchange(this.fd, message), forms);
     if (reply === null) this.fd = null;
     else this.answered = true;

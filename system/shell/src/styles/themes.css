@@ -3,7 +3,7 @@
    on a near-black ground. Every rule is Compact only: Medium and Expanded keep solid's look.
    The tile's colours are the tag's variables, set on the tile's cell so carlos-tile inherits them. */
 
-/* The picture behind Start and the lock screen is now the person's choice (ui/appearance.js), which
+/* The picture behind Start is now the person's choice (ui/appearance.js), which
    puts --carlos-wallpaper on <html>. This is only the fallback for a page whose module has not run yet. */
 :root {
   --carlos-wallpaper: url("../../public/assets/wallpapers/dunes-mist.jpg");
@@ -12,29 +12,23 @@
   --carlos-themes-dark-veil: linear-gradient(rgba(2, 4, 10, 0.22), rgba(2, 4, 10, 0.46));
 }
 
-/* White text on a tile or the lock screen carries a soft shadow in every theme, so it reads on a
-   picture as well as on a colour. The search field is not a tile and keeps its own flat text. */
-:root[data-size="compact"] :is(.menu .tile:not(.ink), .menu .today-strip, .lockscreen .lock-tile) {
+/* White text on a tile carries a soft shadow in every theme, so it reads on a picture as well as
+   on a colour. The search field is not a tile and keeps its own flat text. */
+:root[data-size="compact"] :is(.menu .tile:not(.ink), .menu .today-strip) {
   text-shadow: var(--carlos-on-media-shadow);
 }
 
 /* Glass and tinted: a door is a pane over the picture the page already shows behind Start, so it
    needs no picture of its own. Leaving the wallpaper to #wallpaper keeps one continuous image
-   under tiles whose transformed ancestor would turn a fixed background into a scrolled one. The
-   lock screen's tiles are the same kinds of tile under its own root. */
+   under tiles whose transformed ancestor would turn a fixed background into a scrolled one. */
 :root[data-size="compact"][data-tiles="glass"] .menu .tile[data-role="door"],
 :root[data-size="compact"][data-tiles="tinted"] .menu .tile[data-role="door"] {
   --carlos-tile-background: var(--carlos-themes-glass);
   color: var(--carlos-on-colour);
 }
-:root[data-size="compact"][data-tiles="glass"] .lockscreen .lock-tile[data-role="door"],
-:root[data-size="compact"][data-tiles="tinted"] .lockscreen .lock-tile[data-role="door"] {
-  background: var(--carlos-themes-glass);
-  color: var(--carlos-on-colour);
-}
-:root[data-size="compact"][data-tiles="glass"] :is(.menu .tile, .lockscreen .lock-tile)[data-role="door"] .glyph,
-:root[data-size="compact"][data-tiles="tinted"] :is(.menu .tile, .lockscreen .lock-tile)[data-role="door"] .glyph,
-:root[data-size="compact"][data-tiles="dark"] :is(.menu .tile, .lockscreen .lock-tile)[data-role="door"] .glyph {
+:root[data-size="compact"][data-tiles="glass"] .menu .tile[data-role="door"] .glyph,
+:root[data-size="compact"][data-tiles="tinted"] .menu .tile[data-role="door"] .glyph,
+:root[data-size="compact"][data-tiles="dark"] .menu .tile[data-role="door"] .glyph {
   color: var(--carlos-mark, var(--carlos-on-colour));
 }
 
@@ -43,32 +37,20 @@
 :root[data-size="compact"][data-tiles="tinted"] .menu .today-strip {
   --carlos-tile-background: color-mix(in srgb, var(--carlos-tile) 66%, transparent);
 }
-:root[data-size="compact"][data-tiles="tinted"] .lockscreen .lock-tile[data-role="live"] {
-  background: color-mix(in srgb, var(--carlos-tile) 66%, transparent);
-}
 /* Dark glass: a door keeps its glyph's mark colour, with its name in white like the rest. */
-:root[data-size="compact"][data-tiles="dark"] :is(.menu .tile, .lockscreen .lock-tile)[data-role="door"] {
+:root[data-size="compact"][data-tiles="dark"] .menu .tile[data-role="door"] {
   color: var(--carlos-on-colour);
 }
 
 /* Dark glass: Start's ground is near black; every tile but the person's photo and an album cover
    (content) is a window onto the aurora, sharp and aligned to the screen, under a veil that gets
-   darker toward the foot where the names sit. The picture stays the colour's small marks. The
-   lock screen has its own ground, so its glass tiles stop blurring and show the same picture. */
-:root[data-size="compact"][data-tiles="dark"] #wallpaper,
-:root[data-size="compact"][data-tiles="dark"] .lockscreen {
+   darker toward the foot where the names sit. The picture stays the colour's small marks. */
+:root[data-size="compact"][data-tiles="dark"] #wallpaper {
   background: var(--carlos-themes-dark-ground);
 }
 :root[data-size="compact"][data-tiles="dark"] .menu .tile:not([data-role="content"]),
 :root[data-size="compact"][data-tiles="dark"] .menu .today-strip {
   --carlos-tile-background: var(--carlos-themes-dark-veil), var(--carlos-wallpaper) var(--carlos-wp-pos, center) / var(--carlos-wp-size, cover) no-repeat;
-}
-:root[data-size="compact"][data-tiles="dark"] .lockscreen .lock-tile:not([data-role="content"]) {
-  background: var(--carlos-themes-dark-veil), var(--carlos-wallpaper) var(--carlos-wp-pos, center) / var(--carlos-wp-size, cover) no-repeat;
-}
-:root[data-size="compact"][data-tiles="dark"] .lockscreen .lock-glass {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 /* Themed: the tiles in the system theme (design/mobile ThemeMetroCobalt): its ground behind them,

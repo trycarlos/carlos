@@ -45,14 +45,14 @@ describe("the steps", () => {
   });
 
   it("has a title and caption for each step", () => {
-    assert.deepEqual(pinStepText("current", "change", "pin"), { title: "settings.pin.stepCurrent", caption: "" });
-    assert.deepEqual(pinStepText("current", "remove", "pin"), { title: "settings.pin.stepCurrent", caption: "settings.pin.captionRemove" });
-    assert.deepEqual(pinStepText("choose", "set", "none"), { title: "settings.pin.stepChoose", caption: "settings.pin.rule" });
-    assert.deepEqual(pinStepText("confirm", "change", "pin"), { title: "settings.pin.stepConfirm", caption: "settings.pin.captionConfirm" });
-    assert.equal(pinStepText("saving", "set", "none").title, "settings.pin.saving");
-    assert.equal(pinStepText("done", "set", "none").title, "settings.pin.doneSet");
-    assert.equal(pinStepText("done", "change", "pin").title, "settings.pin.doneChanged");
-    assert.equal(pinStepText("done", "remove", "pin").title, "settings.pin.doneRemoved");
-    assert.equal(pinStepText("error", "set", "none").title, "settings.pin.stepError");
+    assert.deepEqual(pinStepText("current", "change", "pin", "pin"), { title: "settings.pin.stepCurrent", caption: "" });
+    assert.deepEqual(pinStepText("current", "remove", "pin", "pin"), { title: "settings.pin.stepCurrent", caption: "settings.pin.captionRemove" });
+    assert.deepEqual(pinStepText("choose", "set", "pin", "none"), { title: "settings.pin.stepChoose", caption: "settings.pin.rule" });
+    assert.deepEqual(pinStepText("confirm", "change", "pin", "pin"), { title: "settings.pin.stepConfirm", caption: "settings.pin.captionConfirm" });
+    assert.equal(pinStepText("saving", "set", "pin", "none").title, "settings.pin.saving");
+    assert.equal(pinStepText("done", "set", "pin", "none").title, "settings.pin.doneSet");
+    assert.equal(pinStepText("done", "change", "pin", "pin").title, "settings.pin.doneChanged");
+    assert.equal(pinStepText("done", "remove", "pin", "pin").title, "settings.pin.doneRemoved");
+    assert.equal(pinStepText("error", "set", "pin", "none").title, "settings.pin.stepError");
   });
 });

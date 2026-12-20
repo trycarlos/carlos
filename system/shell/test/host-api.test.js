@@ -201,9 +201,6 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("lock.info"), true);
     assert.equal(isMethod("lock.lines"), true);
     assert.equal(isMethod("lock.glance"), true);
-    assert.equal(isMethod("lock.unlock"), true);
-    assert.equal(isMethod("lock.opened"), true);
-    assert.equal(isMethod("lock.shown"), true);
     assert.equal(isMethod("terminal.status"), true);
     assert.equal(isMethod("terminal.open"), true);
     assert.equal(isMethod("camera.list"), true);
@@ -507,7 +504,6 @@ describe("the host API's methods and capabilities", () => {
     const notes = { name: "Notes", granted: [], kind: "light" };
     const mustache = { name: "Mustache", granted: [], kind: "lockscreen", api: 2 };
     assert.equal(refusal(notes, "lock.lines"), "Notes is not a lock screen");
-    assert.equal(refusal(notes, "lock.unlock"), "Notes is not a lock screen");
     assert.equal(refusal(mustache, "system.battery"), "Mustache may only use the lock screen's methods");
     assert.equal(refusal(mustache, "notify"), "Mustache may only use the lock screen's methods");
     assert.equal(refusal(mustache, "apps.open"), "Mustache may only use the lock screen's methods");
@@ -1189,7 +1185,6 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("notify", [{ title: "Hello" }]), null);
     assert.equal(argumentError("notify", []), "notify takes one object");
     assert.equal(argumentError("lock.info", []), null);
-    assert.equal(argumentError("lock.unlock", [1]), "lock.unlock takes no arguments");
   });
 });
 

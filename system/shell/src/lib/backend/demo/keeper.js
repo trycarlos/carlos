@@ -6,7 +6,9 @@
  * carlOS's actions (`@carlos/models/actions.ts`) over its own rows with the rules the backend uses
  * (`@carlos/models/tasks-rules.ts`), and owns the device's readings, the demo's made-up ones
  * (device.ts), mirrored to the page with the device's actions on them, as the backend does on the
- * phone.
+ * phone. The demo draws no lock, so its `lock` leaves the session reading unlocked and nobody is
+ * shut out; `demo.setLocked` gives the lock client's word in its place (a test puts the lock up
+ * with it), and an `unlock` the demo answered ok takes the lock down.
  */
 import { event, signal } from "@lightstart/light/signals";
 import { BACKEND_EVENTS, PAGE_NOW } from "../events.js";
@@ -82,7 +84,12 @@ const demoDeviceParts = () => {
       showDevice();
       return null;
     };
-  return { mirror, actions };
+  /** @param {boolean} locked */
+  const setLocked = (locked) => {
+    demoDevice.setLocked(locked);
+    showDevice();
+  };
+  return { mirror, actions, setLocked };
 };
 
 /** A number's conversation row brought up to date from its messages. @param {string} number */
@@ -158,6 +165,13 @@ export const demoKeeper = (load) => {
       /** @type {Record<string, (payload: unknown) => unknown>} */
       const calls = {};
       for (const [name, handler] of demo.handlers) calls[name] = (payload) => handler(Array.isArray(payload) ? payload : []);
+      const unlock = calls["unlock"];
+      if (unlock !== undefined)
+        calls["unlock"] = async (payload) => {
+          const answer = await unlock(payload);
+          if (boolField(answer, "ok")) device.setLocked(false);
+          return answer;
+        };
       serve(calls);
     },
     mirror: device.mirror,
@@ -165,6 +179,10 @@ export const demoKeeper = (load) => {
     serve: {
       "$log": () => null,
       ...device.actions,
+      "demo.setLocked": (payload) => {
+        device.setLocked(boolField(payload, "locked"));
+        return null;
+      },
       "tasks.toggle": async (payload) => {
         const row = await task.get(textField(payload, "id"));
         if (row !== null) await task.edit(row.id, { done: !row.done });

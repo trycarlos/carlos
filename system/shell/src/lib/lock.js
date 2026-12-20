@@ -1,15 +1,11 @@
 /**
- * @file The lock screen's arithmetic: the PIN's pause and longest, the words it says while it waits,
- * the date it writes, and the Today strip and projects it may show from the Tasks store.
+ * @file The lock screen's arithmetic: the date it writes, and the Today strip and projects it may
+ * show from the Tasks store.
  */
 
 /** @import { Project, TasksState, TodayItem } from "../../../backend/contract.ts" */
 
-import { t } from "@lightstart/i18n";
 import { localeOf } from "./locale.js";
-
-/** How long the keypad waits after a digit before trying the PIN. */
-export const PIN_PAUSE = 400;
 
 /**
  * The lock's date in the person's language: "Tuesday, 1 December", "terça-feira, 1 de dezembro".
@@ -21,34 +17,6 @@ export const lockDate = (date) => {
   /** @param {string} type */
   const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
   return value("weekday") + ", " + value("day") + " " + value("month");
-};
-
-/**
- * One more digit, unless the PIN is already at the longest its rule allows.
- * @param {string} digits
- * @param {string} digit
- * @param {number} max
- * @returns {string}
- */
-export const pinAppend = (digits, digit, max) => (digits.length >= max ? digits : digits + digit);
-
-/**
- * The dots after a backspace.
- * @param {string} digits
- * @returns {string}
- */
-export const pinBackspace = (digits) => digits.slice(0, -1);
-
-/**
- * The words under the keypad while the backend's rate limit counts down.
- * @param {number} seconds
- * @returns {string}
- */
-export const waitText = (seconds) => {
-  const count = Math.max(1, Math.ceil(seconds));
-  const key = "lock.pin.wait";
-  const text = t(key, { seconds: count });
-  return text === key ? "Try again in " + String(count) + " s" : text;
 };
 
 /**

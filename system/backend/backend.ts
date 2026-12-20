@@ -38,6 +38,8 @@ import { Passwords } from "./src/passwords.ts";
 import { setLightApps, setMediaLibrary, setPlayable } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
 import { Auth } from "./src/auth.ts";
+import { LockClient } from "./src/lock-client.ts";
+import { TimeZones } from "./src/timezone.ts";
 import { Me } from "./src/me.ts";
 import { Devices } from "./src/devices.ts";
 import { Network } from "./src/network.ts";
@@ -102,6 +104,22 @@ const terminalSocketArg = valueAfter(args, "--terminal-socket");
 const systemAppsArg = valueAfter(args, "--system-apps");
 // Only the launcher supplies the connection to Identity.
 const identityFdArg = valueAfter(args, "--identity-fd");
+// --prepare: install the shell into the profile and stop, so an image is built with it in place
+// (distribution/scripts/phone-image) and its first boot opens it as any later boot does. The page's first
+// connection says the install is whole; Chromium is then closed cleanly, which writes it to disk.
+const prepare = args.includes("--prepare");
+const auth = new Auth({ identityFd: /^[0-9]+$/.test(identityFdArg) ? Number(identityFdArg) : null, preparing: prepare });
+// The lock client is the backend's first child, so the compositor is locked before the page starts;
+// the images' preparation has no session to lock. A change of what it says is read into `device.session`.
+// The client's lines and ends arrive as events, after this module has run and `device` below exists.
+const timeZones = new TimeZones();
+const lockClient = prepare ? null : new LockClient(auth, () => timeZones.currentZone(), () => void device.refresh(["session"]));
+// Refresh the lock clock when the backend reads the new time zone.
+if (lockClient !== null) timeZones.zoneRead = (zone) => lockClient.tellZone(zone);
+const lockHeld = new Promise<void>((held) => {
+  if (lockClient === null) held();
+  else lockClient.start(held);
+});
 const systemAppsDir = systemAppsArg.length > 0 ? systemAppsArg : join(dirname(web), "apps");
 // What this machine is (init, logind, network, audio, modem, root runner): the phone's services
 // are started only where the hardware and its tools are, not on a desktop.
@@ -175,7 +193,6 @@ app.blocking = () => settings.blocking();
 const devices = new Devices();
 const network = new Network({ stateFile: join(stateDir, "mobile-apn.json") });
 const hotspot = new Hotspot({ network, configFile: join(stateDir, "hotspot.json") });
-const auth = new Auth({ identityFd: /^[0-9]+$/.test(identityFdArg) ? Number(identityFdArg) : null });
 const me = new Me({ home, stateDir });
 
 // The one workout and the step counter: the workout keeps the route under the state folder and
@@ -362,6 +379,7 @@ host = new ServiceHost(
     passwords,
     memory,
     session: {},
+    timeZones,
   }),
 );
 host.register(app);
@@ -383,6 +401,7 @@ const device = new DeviceState({
   brightness: () => devices.brightness(),
   privacy: () => Promise.resolve(settings.privacy()),
   form: () => devices.form(),
+  session: () => Promise.resolve({ locked: lockClient === null ? true : lockClient.locked }),
   setBrightness: async (level) => {
     const changed = await devices.setBrightness(level);
     if (changed.present) settings.saveBrightness(changed.level);
@@ -431,10 +450,6 @@ app.on("shown", (value) => {
   if (typeof value === "string") process.stderr.write("carlos-shell: shown " + value + "\n");
 });
 
-// --prepare: install the shell into the profile and stop, so an image is built with it in place
-// (distribution/scripts/phone-image) and its first boot opens it as any later boot does. The page's first
-// connection says the install is whole; Chromium is then closed cleanly, which writes it to disk.
-const prepare = args.includes("--prepare");
 if (prepare) {
   setTimeout(() => {
     process.stderr.write("carlos-shell: the shell was not installed within 4 minutes\n");
@@ -475,6 +490,7 @@ const shutdown = (signal: string): void => {
   if (stopping) return;
   stopping = true;
   process.stderr.write("carlos-shell: " + signal + ", closing Chromium\n");
+  lockClient?.stop();
   nativePlayer.stop();
   bluetooth.stop();
   gatt.stop();
@@ -548,6 +564,11 @@ watchScreen((on) => {
 // One journal line says how the system around the shell looks.
 process.stderr.write("carlos-shell: " + platform.describe() + "\n");
 
+// Wait for the compositor lock before showing the page.
+const startPage = (): void => {
+  void lockHeld.then(() => app.start());
+};
+
 // carlOS's models: their rows in JSON Lines files under the state folder, opened before the page so
 // the backend's own work can write them, and served to the page over the bridge's port. A store
 // that cannot open leaves the shell on the services alone.
@@ -581,13 +602,14 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
       await settings.restoreLevels(devices);
       await device.refresh(["brightness", "volume"]);
     }));
+    if (lockClient !== null) void opened("lock's wallpaper and hour format", lockClient.open());
     void opened("installed apps", store.open()).then(() =>
       store.installDefaults().catch((error: Error) => process.stderr.write("carlos-shell: the default apps could not be installed: " + error.message + "\n")),
     );
-    app.start();
+    startPage();
   },
   (error: Error) => {
     process.stderr.write("carlos-shell: the models' store did not open: " + error.message + "\n");
-    app.start();
+    startPage();
   },
 );

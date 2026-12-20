@@ -249,7 +249,7 @@ export const isScreenOffAuto = (row: Record<string, unknown>): boolean => {
 };
 
 /** The person's one `setting` row (the page's preferences keep the same). */
-const SETTINGS_ID = "device";
+export const SETTINGS_ID = "device";
 
 /** Locking is the power key's unless the settings file says otherwise. */
 const DEFAULT_LOCK_ON: ScreenSettings["lockOn"] = "power-key";

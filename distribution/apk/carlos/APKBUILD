@@ -48,6 +48,7 @@ depends="
 	alsa-utils-udev
 	capitaine-cursors
 	carlos-identity
+	carlos-lock
 	chromium>=158.0.8127.107
 	chromium-lang
 	dbus

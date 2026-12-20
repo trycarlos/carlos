@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
-import { demoStores } from "./fixtures/demo-worker.js";
+import { demoLocked, demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import host from "../src/controllers/host-api.js";
@@ -213,7 +213,7 @@ describe("window.fullscreen and window.keepAwake", () => {
     await until(() => windows.front.value === "app:full-a");
     ask("f1", "window.fullscreen", [true]);
     await until(() => windows.fullscreen.value === "app:full-a");
-    lock.lock();
+    await demoLocked(true);
     await until(() => windows.fullscreen.value === null);
     await until(() => sent.some((message) => message.kind === "event" && message.event === "window.fullscreen"));
     const event = sent.find((message) => message.kind === "event" && message.event === "window.fullscreen");
@@ -251,7 +251,7 @@ describe("window.fullscreen and window.keepAwake", () => {
     ask("k1", "window.keepAwake", [true]);
     await until(() => sent.some((message) => message.id === "k1"));
     assert.equal(power._held, true);
-    lock.lock();
+    await demoLocked(true);
     await until(() => !power._held);
     assert.equal(power._holds.has("app:full-a"), false);
   });

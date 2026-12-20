@@ -20,8 +20,8 @@ class SettingsLock extends View {
   }
 
   /**
-   * The lock secret's row: set a PIN when the lock is a swipe, else change the secret to a new PIN or
-   * remove it; no action until identity has said which is set.
+   * The lock secret's row: set one when the lock is a swipe, else change or remove the PIN or
+   * password; no action until identity has said which is set.
    * @returns {Template}
    */
   pinRow() {

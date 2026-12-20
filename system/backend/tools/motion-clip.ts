@@ -3,8 +3,7 @@
  * demo backend, at a steady 60 fps with tools/capture.ts, to look at it or to use it.
  * Run from system/backend/: `node tools/motion-clip.ts <scene> [out.mp4]`. Scenes: `launch` (a project of
  * Tasks out of its tile on Start and back into it with Home), `switcher` (three apps as cards, one
- * thrown away, another opened, then Home), `unlock` (the PIN on the lock's keypad, the turnstile
- * out of the lock and into Start), `quick` (quick settings pulled down, a toggle, pushed back up),
+ * thrown away, another opened, then Home), `quick` (quick settings pulled down, a toggle, pushed back up),
  * `keyboard` (search from the dock, a word typed, Back),
  * `pivots` (Tasks swiped across its pivots, then one tapped),
  * `homes` (the classic home in Solid, Music opened on the first album and Play pressed, Home, the
@@ -170,32 +169,6 @@ const main = async (): Promise<void> => {
         },
       });
       process.stdout.write(out + ": " + String(result.frames) + " frames from " + String(result.shots) + " shots\n");
-    } else if (scene === "unlock") {
-      // Locked over Start; the lock button, the PIN typed on the keypad, the tiles turn away and
-      // Start's turn in.
-      await app.evaluate("window.__shell.lock()");
-      await delay(1200);
-      const result = await recordClip({
-        cdp,
-        sessionId,
-        ms: 4200,
-        out,
-        rate: 0.03,
-        act: async (slow, quiet) => {
-          await slow(600);
-          const button = await centreOf(app, ".lock-button");
-          if (button === null) throw new Error("no lock button");
-          await quiet(() => tap(cdp, sessionId, button[0], button[1]));
-          await slow(900);
-          for (const digit of "2468") {
-            const key = await centreOf(app, ".lock-pin button[data-digit='" + digit + "']");
-            if (key === null) throw new Error("no key " + digit);
-            await quiet(() => tap(cdp, sessionId, key[0], key[1]));
-            await slow(260);
-          }
-        },
-      });
-      process.stdout.write(out + ": " + String(result.frames) + " frames from " + String(result.shots) + " shots\n");
     } else if (scene === "quick") {
       // On Start: quick settings pulled down with the finger, a toggle turned, then pushed back up.
       const result = await recordClip({
@@ -314,20 +287,18 @@ const main = async (): Promise<void> => {
       });
       process.stdout.write(out + ": " + String(result.frames) + " frames from " + String(result.shots) + " shots\n");
     } else if (scene === "teaser") {
-      // Video 1 (design/video/phone-30s.md) in one take: unlock, a live tile, quick settings, an
-      // app from its tile and back, the switcher, the keyboard.
+      // Video 1 (design/video/phone-30s.md) in one take: a live tile, quick settings, an app from its
+      // tile and back, the switcher, the keyboard.
       for (const id of ["browser", "files"]) {
         await app.evaluate("window.__shell.open(" + JSON.stringify(id) + ")");
         await delay(700);
       }
       await app.evaluate("window.__shell.home()");
       await delay(800);
-      await app.evaluate("window.__shell.lock()");
-      await delay(1200);
       const result = await recordClip({
         cdp,
         sessionId,
-        ms: 24500,
+        ms: 20500,
         out,
         rate: 0.03,
         act: async (slow, quiet) => {
@@ -340,19 +311,10 @@ const main = async (): Promise<void> => {
             const [x, y] = await at(selector);
             await quiet(() => tap(cdp, sessionId, x, y));
           };
-          // Unlock (0–4 s).
-          await slow(600);
-          await press(".lock-button");
-          await slow(800);
-          for (const digit of "2468") {
-            await press(".lock-pin button[data-digit='" + digit + "']");
-            await slow(240);
-          }
-          await slow(2200);
-          // A live tile turns (4–7 s): the next turn, brought forward.
+          // A live tile turns (0–3 s): the next turn, brought forward.
           await quiet(() => app.evaluate("(() => { const t = document.querySelector('.menu .tile.flip:not(.flipped)'); if (t) t.classList.add('flipped'); })()"));
           await slow(2600);
-          // Quick settings (7–10.5 s).
+          // Quick settings (3–6.5 s).
           await swipe(cdp, sessionId, [180, 12], [180, 470], 420, slow, quiet);
           await slow(900);
           await press("#quicksettings .qs-tile:not([hidden])");
@@ -361,14 +323,14 @@ const main = async (): Promise<void> => {
           await slow(600);
           await swipe(cdp, sessionId, [180, 640], [180, 260], 260, slow, quiet);
           await slow(700);
-          // A project's tile into Tasks and back (10.5–15 s).
+          // A project's tile into Tasks and back (6.5–11 s).
           const box = await app.evaluate("(() => { const t = [...document.querySelectorAll('.menu .tile')].find((n) => /lisbon trip/i.test(n.textContent || '') && n.offsetParent !== null); if (!t) return null; const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()");
           if (!Array.isArray(box)) throw new Error("no Lisbon trip tile");
           await quiet(() => tap(cdp, sessionId, Number(box[0]), Number(box[1])));
           await slow(2200);
           await press(".navbar button[aria-label='Home']");
           await slow(1300);
-          // The switcher (15–20 s): Tasks, Files, Browser as cards; one thrown away, one opened.
+          // The switcher (11–16 s): Tasks, Files, Browser as cards; one thrown away, one opened.
           await press(".navbar button[aria-label='Apps']");
           await slow(1400);
           const second = await at(".switcher-hits .switcher-card:nth-child(2)");
@@ -378,7 +340,7 @@ const main = async (): Promise<void> => {
           await slow(1300);
           await press(".navbar button[aria-label='Home']");
           await slow(900);
-          // The keyboard (20–24.5 s).
+          // The keyboard (16–20.5 s).
           await press(".dock-search");
           await slow(800);
           for (const letter of "lisbon") {

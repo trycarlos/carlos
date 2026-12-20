@@ -2,7 +2,7 @@
  * @file The live half of the host API: each open Light app's frame has a token from
  * `lib/host-api.js`, a Port over its transport that accepts only that token's frames, and one
  * `@lightstart/rpc` table of the host's methods. A session follows the values it says hello for
- * (mirrors owned here) and hears the lock's occurrences (relayed events).
+ * (mirrors owned here) and hears the occurrences relayed to its kind of app (relayed events).
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
@@ -116,7 +116,6 @@ import { compose, confirmDial, pickPeople } from "./people-sheets.js";
 import system from "./system.js";
 import apps from "./apps.js";
 import bluetooth from "./bluetooth.js";
-import boot, { CAP_MS } from "./boot.js";
 import device from "./device.js";
 import homeLook from "./home-look.js";
 import keyboard from "./keyboard.js";
@@ -159,7 +158,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown> } | null,
+ *   events: { paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -457,21 +456,6 @@ class HostApi extends Controller {
     });
     this.$own(() => computerSessionsChanged.dispose());
 
-    const pinChanges = effect(() => {
-      const value = lock.pinEvent.value;
-      if (value === null) return;
-      for (const session of this._lockSessions()) session.events?.pin?.emit(value);
-    });
-    this.$own(() => pinChanges.dispose());
-
-    let screenLast = power.screenOn.value;
-    const wakeChanges = effect(() => {
-      const on = power.screenOn.value;
-      if (on && !screenLast) for (const session of this._lockSessions()) session.events?.wake?.emit(null);
-      screenLast = on;
-    });
-    this.$own(() => wakeChanges.dispose());
-
     const fullscreenExit = windows.fullscreenExit.on(({ id, reason }) => {
       for (const session of this._sessions.values()) {
         if (apiOf(session.record) < 8 || windowId(session.record.id) !== id) continue;
@@ -639,12 +623,6 @@ class HostApi extends Controller {
         computerSessions.setVisible(this._visible(record));
       });
       session.stops.push({ dispose: () => visibility.dispose() });
-    }
-    if (record.kind === "lockscreen") {
-      const pin = /** @type {Emitter<unknown>} */ (event());
-      const wake = /** @type {Emitter<unknown>} */ (event());
-      session.events = { pin, wake };
-      session.stops.push(relay(port, { "lock.pin": pin, "lock.wake": wake }));
     }
     if (record.system === true && record.uses.includes("terminal")) {
       const events = hostTerminal.eventsOf(record.id);
@@ -878,11 +856,6 @@ class HostApi extends Controller {
     const session = this._sessions.get(appId);
     if (session === undefined || apiOf(session.record) < 7) return;
     session.events?.assistantActing?.emit(payload);
-  }
-
-  /** @returns {HostSession[]} */
-  _lockSessions() {
-    return [...this._sessions.values()].filter((session) => session.record.kind === "lockscreen");
   }
 
   /**
@@ -1186,14 +1159,6 @@ class HostApi extends Controller {
     } else if (method === "lock.live") value = this._liveValue(lockLook.privacy.value.live);
     else if (method === "lock.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
-      value = null;
-    } else if (method === "lock.unlock") value = await lock.go();
-    else if (method === "lock.opened") {
-      lock.opened();
-      value = null;
-    } else if (method === "lock.shown") {
-      lock.shown();
-      await Promise.race([boot.whenDone(), new Promise((resolve) => setTimeout(resolve, CAP_MS))]);
       value = null;
     } else if (method === "home.info") value = this._homeInfoValue();
     else if (method === "home.lines") value = this._homeLinesValue();

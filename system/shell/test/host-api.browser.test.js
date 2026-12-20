@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
-import { demoStores } from "./fixtures/demo-worker.js";
+import { demoLocked, demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import device from "../src/controllers/device.js";
@@ -562,7 +562,7 @@ describe("a Light app's window", () => {
     const record = { ...hosted("pause-demo", []), api: 3 };
     const wasLocked = lock.locked.value;
     const wasOn = power.screenOn.value;
-    lock.locked.value = false;
+    await lock.unlock();
     power.screenOn.value = true;
     windows.open("app:pause-demo", { name: "Pause Demo", width: 800, height: 600 });
     host.open(record, fakeFrame(), "https://example.com/", () => {});
@@ -587,7 +587,7 @@ describe("a Light app's window", () => {
       stopResumed();
       host.forget(record.id);
       windows.close("app:pause-demo");
-      lock.locked.value = wasLocked;
+      if (wasLocked) await demoLocked(true);
       power.screenOn.value = wasOn;
     }
   });

@@ -1,23 +1,25 @@
 /**
- * @file The owner's lock secret: which kind is set and what a new PIN needs, and the sheet that sets
- * or changes the PIN or removes the secret one step at a time. Identity says the kind and the rules
- * when the sheet opens and checks every change; a change is one call that answers at once. A secret
- * identity cannot speak for is read as one being set.
+ * @file The owner's lock secret: which kind is set, and the sheet that sets, changes or removes it
+ * one step at a time. Identity says the kind and the rules when the sheet opens and checks every
+ * change; a change is one call that answers at once. A text password is offered on the desktop
+ * form only; the phone sets PINs. A secret identity cannot speak for is read as one being set.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { backend } from "../lib/backend/index.js";
 import navigation, { LAYER } from "./navigation.js";
-import { currentField, firstStep, nextStep, pinReady, pinStepText, pinTyped, pinWords } from "../lib/pin.js";
+import system from "./system.js";
+import { currentField, firstStep, nextStep, pinReady, pinTyped, pinWords } from "../lib/pin.js";
 
 /** @import { Change, SecretKind, SecretRules } from "../../../backend/contract.ts" */
-/** @import { PinField, PinMode, PinStep } from "../lib/pin.js" */
+/** @import { PinField, PinKind, PinMode, PinStep } from "../lib/pin.js" */
 
 /**
  * @typedef {object} PinSheet
  * @property {PinMode} mode
  * @property {PinStep} step
+ * @property {PinKind} kind The new secret's kind, or the removed one's.
  * @property {{ owner: SecretKind, rules: SecretRules } | null} said What identity said when the sheet opened; null when it did not answer.
  * @property {string} value The text typed in the visible step.
  * @property {string} current The current secret once checked.
@@ -27,16 +29,12 @@ import { currentField, firstStep, nextStep, pinReady, pinStepText, pinTyped, pin
  * @property {string} reason The line under a finished or failed save.
  */
 
-/**
- * The visible step's field: the secret in force at the current step, the PIN's rule after it.
- * @param {PinSheet} sheet
- * @returns {PinField | null} null when identity did not answer
- */
+/** @param {PinSheet} sheet @returns {PinField | null} */
 export const fieldOf = (sheet) => {
   if (sheet.said === null) return null;
   if (sheet.step === "current") return currentField(sheet.said.owner);
-  const [min, max] = sheet.said.rules.pin;
-  return { digits: true, min, max };
+  const [min, max] = sheet.said.rules[sheet.kind];
+  return { digits: sheet.kind === "pin", min, max };
 };
 
 /** @param {SecretKind} owner @returns {string} */
@@ -95,10 +93,11 @@ class Pin extends Controller {
    */
   async open(mode) {
     /** @type {PinSheet} */
-    const sheet = { mode, step: firstStep(mode), said: null, value: "", current: "", next: "", error: "", wait: 0, reason: "" };
+    const sheet = { mode, step: firstStep(mode), kind: "pin", said: null, value: "", current: "", next: "", error: "", wait: 0, reason: "" };
     try {
       const [owner, rules] = await Promise.all([backend().call.secretKind(), backend().call.secretRules()]);
-      this.sheet.value = { ...sheet, said: { owner, rules } };
+      const password = owner.kind === "password" && (mode === "remove" || system.mode.peek() === "desktop");
+      this.sheet.value = { ...sheet, kind: password ? "password" : "pin", said: { owner, rules } };
     } catch {
       this.sheet.value = { ...sheet, step: "error", error: t("settings.pin.error.noAnswer") };
     }
@@ -116,6 +115,12 @@ class Pin extends Controller {
     if (field !== null) this.sheet.value = { ...sheet, value: pinTyped(value, field), error: "", wait: 0 };
   }
 
+  /** @param {PinKind} kind */
+  choose(kind) {
+    const sheet = this.sheet.peek();
+    if (sheet !== null && sheet.step === "choose" && sheet.kind !== kind) this.sheet.value = { ...sheet, kind, value: "", error: "", wait: 0 };
+  }
+
   /** The sheet's one action: check the current secret, keep the chosen one, save, or start again. @returns {Promise<void>} */
   async next() {
     const sheet = this.sheet.peek();
@@ -131,7 +136,7 @@ class Pin extends Controller {
       return;
     }
     if ((sheet.step === "choose" || sheet.step === "confirm") && !pinReady(sheet.value, field)) {
-      this.sheet.value = { ...sheet, error: t("settings.pin.rule", { min: field.min, max: field.max }) };
+      this.sheet.value = { ...sheet, error: t(pinWords("settings.pin.rule", sheet.kind), { min: field.min, max: field.max }) };
       return;
     }
     if (sheet.step === "choose") {
@@ -140,7 +145,7 @@ class Pin extends Controller {
     }
     if (sheet.step === "confirm") {
       if (sheet.value !== sheet.next) {
-        this.sheet.value = { ...sheet, step: "choose", value: "", next: "", error: t("settings.pin.error.mismatch"), wait: 0 };
+        this.sheet.value = { ...sheet, step: "choose", value: "", next: "", error: t(pinWords("settings.pin.error.mismatch", sheet.kind)), wait: 0 };
         return;
       }
       this.sheet.value = { ...sheet, step: "saving", value: "", error: "", wait: 0 };
@@ -179,7 +184,7 @@ class Pin extends Controller {
     const current = sheet.mode === "set" ? "" : sheet.current;
     const next = sheet.mode === "remove" ? "" : sheet.next;
     try {
-      this._answer(await backend().call.changeSecret(sheet.mode === "remove" ? "none" : "pin", current, next));
+      this._answer(await backend().call.changeSecret(sheet.mode === "remove" ? "none" : sheet.kind, current, next));
     } catch {
       this._fail(t("settings.pin.error.noAnswer"));
     }
@@ -210,13 +215,16 @@ class Pin extends Controller {
       };
       return;
     }
-    const failed = t(pinStepText("error", sheet.mode, sheet.said.owner.kind).title);
     if (change.result === "unfit") {
-      const [min, max] = sheet.said.rules.pin;
-      this._fail(failed, t("settings.pin.rule", { min, max }));
+      const [min, max] = sheet.said.rules[sheet.kind];
+      this._fail(t(pinWords("settings.pin.stepError", sheet.kind)), t(pinWords("settings.pin.rule", sheet.kind), { min, max }));
       return;
     }
-    this._fail(failed, change.result === "failed" ? t("settings.pin.reason.failed") : "");
+    if (change.result === "failed") {
+      this._fail(t(pinWords("settings.pin.stepError", sheet.kind)), t("settings.pin.reason.failed"));
+      return;
+    }
+    this._fail(t(pinWords("settings.pin.stepError", sheet.kind)));
   }
 
   /** @param {string} error @param {string} [reason] */

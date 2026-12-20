@@ -2,15 +2,16 @@
  * @file The demo's device: the readings the backend owns on carlOS (`@carlos/models/device.ts`)
  * with made-up values, and its actions on them, as the demo's worker serves them in a tab.
  * Airplane mode turns the radios off as on the phone; the hotspot shares the demo's mobile data
- * and leaves Wi-Fi while it is on.
+ * and leaves Wi-Fi while it is on. The session reading starts unlocked: no lock client draws one.
  */
-import type { Airplane, Brightness, DeviceActionName, DeviceReadings, Hotspot, MobileData, Network, Privacy, Volume, Wifi } from "@carlos/models/device.ts";
+import type { Airplane, Brightness, DeviceActionName, DeviceReadings, Hotspot, MobileData, Network, Privacy, Session, Volume, Wifi } from "@carlos/models/device.ts";
 
 export interface DemoDevice {
   /** Every reading as it is now; a reading it does not own (the machine's form) is absent. */
   readings(): Partial<DeviceReadings>;
   /** Do one of the device's actions; a payload it cannot take is refused. */
   act(name: DeviceActionName, payload: unknown): void;
+  setLocked(locked: boolean): void;
 }
 
 const field = (payload: unknown, key: string): unknown => (typeof payload === "object" && payload !== null ? (payload as Record<string, unknown>)[key] : undefined);
@@ -75,6 +76,7 @@ export const createDemoDevice = (): DemoDevice => {
     autoOff: true,
     clients: [],
   };
+  let session: Session = { locked: false };
 
   const hotspotReading = (): Hotspot => {
     const problem = mobile.problem === "no-sim" ? "no-sim" : !mobile.on ? "no-mobile-data" : "";
@@ -111,6 +113,7 @@ export const createDemoDevice = (): DemoDevice => {
       volume: { ...volume },
       brightness: { ...brightness },
       privacy: { ...privacy },
+      session: { ...session },
     }),
     act: (name, payload) => {
       if (name === "device.setBrightness") brightness = { present: true, level: levelOf(payload) };
@@ -174,6 +177,9 @@ export const createDemoDevice = (): DemoDevice => {
         wifi = { ...wifi, on: !on, connected: !on, network: !on ? "Home-5G" : "" };
         mobile = { ...mobile, on: !on && mobile.on };
       } else if (name === "device.setBlocking") privacy = { ...privacy, blocking: flagOf(payload, "on") };
+    },
+    setLocked: (locked) => {
+      session = { locked };
     },
   };
 };

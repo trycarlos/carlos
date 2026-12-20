@@ -3,8 +3,9 @@
  * served on the ChromiumApp's port as the backend serves them, by the demo's keeper (the page's
  * `lib/backend/demo/keeper.js`), seeded with the rows the tool gives (the demo's, from
  * `createDemoHandlers(...).rows()`, or its own), with the methods the tool handled on the app
- * (`app.handle`) answered on the same channel. The page opens its stores there before it says it is
- * ready, so a tool serves them after its handlers and before `app.start()`.
+ * (`app.handle`) answered on the same channel; the tool's `unlock` goes to the keeper as the demo's,
+ * so one it answers ok takes the session reading, which starts unlocked, down. The page opens its stores
+ * there before it says it is ready, so a tool serves them after its handlers and before `app.start()`.
  */
 import { defineApp } from "@lightstart/app";
 import { defineWorker, openServedStore, serveModels } from "@lightstart/app/serve";
@@ -24,8 +25,11 @@ export const serveDemoModels = async (app: ChromiumApp, rows: DemoRows = NO_ROWS
   const store = await openServedStore({ app: modelApp, models, memoryOnly: true });
   // A phone already set up, as the e2e tests seed it, so the first-use steps don't cover the shots.
   if (options.onboarded !== false) await store.add("setting", { id: "device", onboarded: true, booted: true, weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
-  const keeper = demoKeeper(() => Promise.resolve({ handlers: new Map(), rows }));
-  const serve: Record<string, (payload: unknown) => unknown> = { ...keeper.serve, ...app.callTable() };
+  const calls = app.callTable();
+  const unlock = calls["unlock"];
+  const handlers = new Map<string, (args: unknown[]) => Promise<unknown>>(unlock === undefined ? [] : [["unlock", unlock]]);
+  const keeper = demoKeeper(() => Promise.resolve({ handlers, rows }));
+  const serve: Record<string, (payload: unknown) => unknown> = { ...keeper.serve, ...calls };
   const served = serveModels({ app: modelApp, models, port: app.port as unknown as Port, store, worker: defineWorker({ ...keeper, serve }) });
   return async () => {
     served.dispose();

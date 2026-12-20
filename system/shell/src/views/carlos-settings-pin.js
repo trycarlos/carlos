@@ -1,14 +1,16 @@
 /**
- * @file The lock secret sheet: set or change the PIN the lock asks for, or remove the secret, one
- * step at a time. The same sheet is shown from Settings › Lock and from the last step of setup. A PIN
- * is typed into a hidden field and shown as dots; a password in force is typed into a masked field.
+ * @file The lock secret sheet: set, change or remove the PIN or password the lock asks for, one step
+ * at a time. The same sheet is shown from Settings › Lock and from the last step of setup. A PIN is
+ * typed into a hidden field and shown as dots; a password, offered on the desktop form, is typed
+ * into a masked field.
  */
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import pin, { fieldOf } from "../controllers/pin.js";
+import system from "../controllers/system.js";
 import { pinReady, pinStepText } from "../lib/pin.js";
-import { button } from "./carlos-settings-parts.js";
+import { button, choices } from "./carlos-settings-parts.js";
 
 /** @import { PinSheet } from "../controllers/pin.js" */
 /** @import { PinField } from "../lib/pin.js" */
@@ -60,6 +62,10 @@ class SettingsPin extends View {
         }}></lc-input>
     `;
     return html`
+      ${sheet.step === "choose" && system.mode.value === "desktop"
+        ? choices(t("settings.pin.kind"), [{ value: "pin", label: t("settings.pin.kindPin") }, { value: "password", label: t("settings.pin.kindPassword") }],
+          sheet.kind, (value) => pin.choose(value === "password" ? "password" : "pin"))
+        : nothing}
       ${field.digits
         ? html`
           <div class="pin-field" @click=${() => this.focusInput()}>
@@ -100,7 +106,7 @@ class SettingsPin extends View {
   render() {
     const sheet = pin.sheet.value;
     if (sheet === null) return nothing;
-    const text = pinStepText(sheet.step, sheet.mode, sheet.said === null ? "none" : sheet.said.owner.kind);
+    const text = pinStepText(sheet.step, sheet.mode, sheet.kind, sheet.said === null ? "none" : sheet.said.owner.kind);
     const field = fieldOf(sheet);
     const title = t(text.title);
     const caption = text.caption.length === 0 ? "" : field === null ? t(text.caption) : t(text.caption, { min: field.min, max: field.max });
