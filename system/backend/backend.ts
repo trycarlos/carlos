@@ -100,6 +100,8 @@ const web = webArg.length > 0 ? webArg : join(dirname(process.execPath), "web");
 // which session.sh starts for the person.
 const terminalSocketArg = valueAfter(args, "--terminal-socket");
 const systemAppsArg = valueAfter(args, "--system-apps");
+// Only the launcher supplies the connection to Identity.
+const identityFdArg = valueAfter(args, "--identity-fd");
 const systemAppsDir = systemAppsArg.length > 0 ? systemAppsArg : join(dirname(web), "apps");
 // What this machine is (init, logind, network, audio, modem, root runner): the phone's services
 // are started only where the hardware and its tools are, not on a desktop.
@@ -173,7 +175,7 @@ app.blocking = () => settings.blocking();
 const devices = new Devices();
 const network = new Network({ stateFile: join(stateDir, "mobile-apn.json") });
 const hotspot = new Hotspot({ network, configFile: join(stateDir, "hotspot.json") });
-const auth = new Auth();
+const auth = new Auth({ identityFd: /^[0-9]+$/.test(identityFdArg) ? Number(identityFdArg) : null });
 const me = new Me({ home, stateDir });
 
 // The one workout and the step counter: the workout keeps the route under the state folder and

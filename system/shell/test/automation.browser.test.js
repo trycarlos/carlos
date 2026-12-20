@@ -36,7 +36,7 @@ import windows from "../src/controllers/windows.js";
  *   back: () => void,
  *   lock: () => void,
  *   askPin: () => void,
- *   unlock: () => void,
+ *   unlock: () => Promise<void>,
  *   power: () => void,
  * }} ShellHooks
  * @typedef {{ show: (page?: string) => void, page: () => string }} SettingsHooks
@@ -135,12 +135,12 @@ describe("the automation hooks", () => {
     assert.ok(browser.count() > before);
   });
 
-  it("locks and unlocks through __shell", () => {
+  it("locks and unlocks through __shell", async () => {
     const shell = automated().__shell;
     assert.ok(shell);
     shell.lock();
     assert.equal(lock.locked.value, true);
-    shell.unlock();
+    await shell.unlock();
     assert.equal(lock.locked.value, false);
   });
 });

@@ -72,7 +72,7 @@ describe("the lock's host on the demo backend", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
     system.setModeChoice("phone");
-    lock.unlock();
+    await lock.unlock();
   });
 
   after(async () => {
@@ -100,7 +100,7 @@ describe("the lock's host on the demo backend", () => {
     assert.equal(document.querySelector(".lock-failed"), null);
     await until(() => document.querySelector(".lock-failed") !== null, 13000);
     assert.equal(lock.packageShown.value, false);
-    lock.unlock();
+    await lock.unlock();
   });
 
   it("shows no phone-only lock on a desktop, only the ground that leads to the PIN", async () => {
@@ -112,7 +112,7 @@ describe("the lock's host on the demo backend", () => {
       lock.lock();
       await until(() => document.querySelector(".lock-failed") !== null);
       assert.equal(document.querySelector(".lockscreen iframe"), null);
-      lock.unlock();
+      await lock.unlock();
     } finally {
       system.setModeChoice("phone");
     }
@@ -130,7 +130,7 @@ describe("the lock's host on the demo backend", () => {
     await new Promise((resolve) => setTimeout(resolve, 4000));
     assert.equal(document.querySelector(".lock-failed"), null);
     assert.ok(document.querySelector(".lockscreen iframe") !== null);
-    lock.unlock();
+    await lock.unlock();
   });
 
   it("gives the package its time once the screen is on, not while it is off", async () => {
@@ -145,17 +145,17 @@ describe("the lock's host on the demo backend", () => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     assert.equal(document.querySelector(".lock-failed"), null);
     await until(() => document.querySelector(".lock-failed") !== null, 13000);
-    lock.unlock();
+    await lock.unlock();
   });
 
-  it("locks at the start on a desktop too, not only a phone", () => {
-    lock.unlock();
+  it("locks at the start on a desktop too, not only a phone", async () => {
+    await lock.unlock();
     system.setModeChoice("desktop");
     assert.equal(system.mode.value, "desktop");
     lock._lockedAtStart = false;
     lock.lockAtStart();
     assert.equal(lock.locked.value, true);
-    lock.unlock();
+    await lock.unlock();
     lock._lockedAtStart = true;
     system.setModeChoice("phone");
   });

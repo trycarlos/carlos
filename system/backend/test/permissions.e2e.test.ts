@@ -204,6 +204,8 @@ const startApp = async (options: StartOptions): Promise<Started> => {
   });
   app.onLog = (level, text) => options.logs.push(level + " " + text);
   app.handle("systemInfo", () => Promise.resolve({ hostname: "permissions", uptime: 0, kernel: "test" }));
+  // Even a device without a PIN waits for the backend to confirm the unlock.
+  app.handle("unlock", () => Promise.resolve({ ok: true, wait: 0 }));
 
   const origin = "http://127.0.0.1:" + String(options.port);
   const catalogue = signedCatalogue({ base: origin + "/", apps: options.records, defaults: [] });
@@ -314,6 +316,8 @@ describe("the permission broker end to end", () => {
       const compact = await waitFor(async () => (await app.evaluate("window.__shell.size() === 'compact'")) === true, 10000);
       assert.equal(compact, true, "the shell is at a phone's width");
       await app.evaluate("window.__shell.unlock()");
+      const unlocked = await waitFor(async () => (await app.evaluate("document.body.classList.contains('locked')")) === false, 5000);
+      assert.equal(unlocked, true, "the lock opened");
       await delay(500);
 
       /** Open an installed app from the compact search page, as a person would. */

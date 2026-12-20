@@ -58,7 +58,7 @@ import windows from "../controllers/windows.js";
  *   back: () => void,
  *   lock: () => void,
  *   askPin: () => void,
- *   unlock: () => void,
+ *   unlock: () => Promise<void>,
  *   power: () => void,
  *   volumeKey: (level: number) => void,
  *   screenshot: (path: string) => void,

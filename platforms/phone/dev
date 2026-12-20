@@ -3,7 +3,9 @@
 # restarts the session there (a few seconds). The build goes into the person's own
 # ~/.local/opt/carlos-dev, which carlos-session starts instead of /usr/lib/carlos while it is there;
 # nothing needs root, and the root helper stays the installed package's. Settings › About says a
-# development build runs, and from which commit.
+# development build runs, and from which commit. On a phone with the identity service a development
+# build is never the session's gateway and its lock cannot be opened: a change that needs unlocking
+# goes through platforms/phone/try-packages.
 #
 #   platforms/phone/dev [HOST]          the backend and the page: distribution/build.sh on the Mac (CARLOS_MAC, and
 #                             LIGHT_DIR when the laptop's Light is not at the pin), with the working
@@ -36,6 +38,9 @@ if [ "$mode" = off ]; then
   exit 0
 fi
 
+identity=$(on_phone 'if [ -e /usr/libexec/carlos/gateway-launch ]; then echo yes; fi')
+[ -z "$identity" ] || echo "platforms/phone/dev: $host has the identity service: a development build is not its gateway and its lock cannot be opened; try a change that needs unlocking with platforms/phone/try-packages, and platforms/phone/dev --off goes back to the installed carlOS" >&2
+
 # The working tree as a commit (git stash create touches nothing), else HEAD.
 ref=$(git -C "$root" stash create 2>/dev/null || true)
 [ -n "$ref" ] || ref=$(git -C "$root" rev-parse HEAD)
@@ -54,6 +59,11 @@ if [ "$mode" = full ]; then
 else
   # Only the page: the rest is copied from what the phone runs now (a development build, else the
   # installed one), then the page built here replaces its web/.
+  copyable=$(on_phone "if [ -x $dev/bin/carlos-shell ] || [ -r /usr/lib/carlos/bin/carlos-shell ]; then echo yes; fi")
+  if [ -z "$copyable" ]; then
+    echo "platforms/phone/dev: $host has no development build and its installed backend cannot be copied (/usr/lib/carlos/bin/carlos-shell is not readable): run platforms/phone/dev without --page first, or use platforms/phone/try-packages" >&2
+    exit 1
+  fi
   light=$(cat "$root/LIGHT")
   mine=$(git -C "${LIGHT_DIR:-$root/../light}" rev-parse HEAD)
   [ "$mine" = "$light" ] || echo "platforms/phone/dev: Light here is at ${mine%"${mine#???????}"}, carlOS pins ${light%"${light#???????}"}: the page is built with this one" >&2

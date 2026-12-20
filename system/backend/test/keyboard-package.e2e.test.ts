@@ -81,6 +81,8 @@ describe("a keyboard package end to end", () => {
     const logs: string[] = [];
     app.onLog = (level, text) => logs.push(level + " " + text);
     app.handle("systemInfo", () => Promise.resolve({ hostname: "keyboard-package", uptime: 0, kernel: "test" }));
+    // Even a device without a PIN waits for the backend to confirm the unlock.
+    app.handle("unlock", () => Promise.resolve({ ok: true, wait: 0 }));
     const store = new Store({ dir: join(root, "state"), cache: join(root, "catalogue.json"), systemDir: system });
     new ServiceHost([storeService(store)]).register(app);
     const served = await serveModelsOn(app);
@@ -120,6 +122,8 @@ describe("a keyboard package end to end", () => {
       t.diagnostic("viewport: " + JSON.stringify(await app.evaluate("({ width: innerWidth, size: window.__shell.size(), session: " + JSON.stringify(app.sessionId) + " })")));
       assert.equal(hooks, true, "the automation hooks are up, at a phone's width");
       await app.evaluate("window.__shell.unlock()");
+      const unlocked = await waitFor(async () => (await app.evaluate("document.body.classList.contains('locked')")) === false, 5000);
+      assert.equal(unlocked, true, "the lock opened");
       await delay(800);
       await app.evaluate("window.__shell.search()");
       const opened = await waitFor(async () => (await app.evaluate(`(() => {

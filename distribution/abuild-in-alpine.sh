@@ -12,7 +12,7 @@ set -eu
 alpine=${ALPINE:-3.24}
 host=$(uname -m)
 work=/tmp/carlos-apk
-compiled="carlos-player"
+compiled="carlos-player carlos-identity"
 only=${ONLY:-}
 command -v bwrap >/dev/null || doas apk add -q bubblewrap
 # bw ROOT COMMAND...: COMMAND in the Alpine userland at ROOT.
@@ -75,7 +75,7 @@ for target in aarch64 x86_64; do
     for pkg in '"$todo"'; do
       cd /work/carlos/$pkg
       makedeps=$(set +u; . ./APKBUILD; echo $makedepends)
-      [ -z "$makedeps" ] || apk add -q build-base $makedeps || echo "apk: problems installing $makedeps; building anyway"
+      apk add -q build-base $makedeps || echo "apk: problems installing build-base $makedeps; building anyway"
       abuild -F checksum
       abuild -F -d
     done
@@ -107,10 +107,13 @@ bw "$root" /bin/sh -euc '
         continue
       fi
       makedeps=$(set +u; CARCH=$target; . ./APKBUILD; echo $makedepends)
-      # apk installs every file but exits 1 when this sandbox cannot keep a file owner or extended
-      # attributes (unix_chkpwd of linux-pam, the ptp helper of gstreamer, pulled in by the makedepends
-      # of carlos-player): nothing a build needs, and abuild fails on its own if a tool is missing.
-      [ -z "$makedeps" ] || apk add -q build-base $makedeps || echo "apk: problems installing $makedeps; building anyway"
+      # Packages with no makedepends can still need a compiler.
+      if [ -n "$makedeps" ] || case " '"$compiled"' " in *" $pkg "*) true ;; *) false ;; esac; then
+        # apk installs every file but exits 1 when this sandbox cannot keep a file owner or extended
+        # attributes (unix_chkpwd of linux-pam, the ptp helper of gstreamer, pulled in by the makedepends
+        # of carlos-player): nothing a build needs, and abuild fails on its own if a tool is missing.
+        apk add -q build-base $makedeps || echo "apk: problems installing build-base $makedeps; building anyway"
+      fi
       CARCH=$target abuild -F checksum
       CARCH=$target abuild -F -d
     done

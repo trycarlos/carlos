@@ -136,7 +136,8 @@ const wire = (frame, token, origin, options = {}) => {
 describe("a controlled frame's access", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
-    lock.unlock();
+    await lock.unlock();
+    assert.equal(lock.locked.value, false);
   });
 
   after(async () => {

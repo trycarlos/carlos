@@ -1028,6 +1028,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   let demoPinState: PinState = { state: "idle", message: "", at: 0 };
   app.handle("pinRequired", () => Promise.resolve(demoPin !== ""));
   app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === demoPin, wait: 0 }));
+  app.handle("lock", () => Promise.resolve(undefined));
   app.handle("pinState", () => Promise.resolve({ ...demoPinState }));
   app.handle("setAccountPin", (args: unknown[]) => {
     const current = str(args, 0);

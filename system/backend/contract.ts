@@ -306,10 +306,12 @@ export interface Api {
   restart(): boolean;
   /** Power the machine off through logind; false when it refused. */
   powerOff(): boolean;
-  /** Whether the lock asks for a PIN: the user has a password and unix_chkpwd is installed. */
+  /** Whether the lock asks for a PIN: the identity service says the owner has a secret. */
   pinRequired(): boolean;
-  /** Check a PIN against the user's password, with the backend's rate limit. */
+  /** An empty PIN unlocks only a device with no secret. */
   unlock(pin: string): Unlock;
+  /** Lock the current session through Identity. */
+  lock(): void;
   /** What the root helper last reported about the account's PIN (the lock's); idle until it has. */
   pinState(): PinState;
   /**

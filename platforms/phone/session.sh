@@ -468,6 +468,10 @@ orphans
 "$@"
 code=$?
 orphans
+# The page is nothing without its backend: the session ends with it, and greetd logs straight back
+# in to a new one, locked. Not in a safe start, the crash guard's third start in two minutes, which
+# stays up, so a backend that keeps ending cannot restart the session for ever.
+[ "${CARLOS_SAFE:-}" = 1 ] || swaymsg exit >/dev/null 2>&1 || true
 # A stop asked for (SIGHUP, SIGINT, SIGTERM: a new session, a logout, a shutdown) is not a crash.
 case $code in 0|129|130|143) exit "$code" ;; esac
 if [ -n "${CARLOS_GUARD_STATE:-}" ]; then
@@ -492,6 +496,15 @@ filters=""
 for list in "$prefix/share/carlos/filters.txt" /usr/share/carlos/filters.txt; do
   if [ -f "$list" ]; then filters="--filters $list"; break; fi
 done
+# The installed backend starts through the identity service's launcher (system/services/identity),
+# which fixes its program and every argument naming code or data, and hands it the connection that
+# makes it the session's gateway. A build anywhere else (platforms/phone/dev, a /tmp test install)
+# starts as it is and is never the gateway: its lock shows and cannot be opened.
+if [ "$prefix" = /usr/lib/carlos ]; then
+  backend=/usr/libexec/carlos/gateway-launch
+else
+  backend="$prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist $filters"
+fi
 # Prefer the built-in panel's DSI connector: its name (not always DSI-1) and first mode come from
 # /sys/class/drm. Scale it so the logical screen is 540 pixels wide: Chromium will not make an
 # installed app's window narrower than 500, so the shell gets 540 and zooms its page back to the
@@ -726,12 +739,15 @@ exec "$session_start"
 # Sites' scrollbars are overlay marks that show only while a page moves (design/GUIDELINES.md,
 # Scrolling): a phone draws no scrollbar. Cameras come through PipeWire and the portal (libcamera),
 # not the raw V4L2 nodes, which on Qualcomm phones are the camera block's internal pieces.
-# One feature per flag: a comma ends a command in sway's config (the backend merges the flags).
+# One feature per flag (the backend merges the flags).
 # --disable-pinch: a two-finger pinch must not rescale the shell or the frames inside it. The
 # viewport meta cannot do it (desktop Chromium ignores it; checked on the phone), and the shell
 # sets its own scale (size.js; the Browser's own zoom controls).
-exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist $filters --terminal-socket $terminal_socket --windowed -- --ozone-platform=wayland --no-startup-window --disable-pinch --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
+# The flags reach the backend in its environment, which the launcher passes on; its arguments are
+# only the ones the launcher lets through (absolute paths and --windowed).
+exec ${safe_env}$runner $backend --user-data-dir $state/profile --home $home --downloads $home/Downloads --terminal-socket $terminal_socket --windowed
 CONF
+export CARLOS_CHROMIUM_FLAGS="--ozone-platform=wayland --no-startup-window --disable-pinch --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera${extra:+ $extra}${CARLOS_CHROMIUM_FLAGS:+ $CARLOS_CHROMIUM_FLAGS}"
 # Settings of the system's own for sway, from packages (carlos-phone-screen: a phone's screen in a
 # virtual machine); only the files that exist, so sway never reports a missing one.
 for extra_conf in /etc/carlos/sway.d/*.conf; do

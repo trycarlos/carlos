@@ -47,6 +47,7 @@ depends="
 	alsa-utils
 	alsa-utils-udev
 	capitaine-cursors
+	carlos-identity
 	chromium>=158.0.8127.107
 	chromium-lang
 	dbus
@@ -139,6 +140,8 @@ builddir="$srcdir/phone-exp"
 package() {
 	mkdir -p "$pkgdir"/usr/lib/carlos
 	cp -R "$builddir"/bin "$builddir"/share "$builddir"/commit "$pkgdir"/usr/lib/carlos/
+	# Keep the gateway execute-only to restrict tracing by other processes with the same UID.
+	chmod 0711 "$pkgdir"/usr/lib/carlos/bin/carlos-shell
 	install -Dm755 "$srcdir"/session.sh "$pkgdir"/usr/lib/carlos/session.sh
 	install -Dm644 "$srcdir"/carlos-blocklist-$_blocklist.hosts "$pkgdir"/usr/share/carlos/blocklist.hosts
 	install -Dm644 "$srcdir"/filters.txt "$pkgdir"/usr/share/carlos/filters.txt

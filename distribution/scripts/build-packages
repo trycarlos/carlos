@@ -43,6 +43,10 @@ cp -R distribution/apk/* "$stage/carlos/"
 # carlos-player builds from its source in system/native, which abuild takes from beside its APKBUILD.
 cp system/native/carlos-player/Makefile system/native/carlos-player/*.c system/native/carlos-player/*.h "$stage/carlos/carlos-player/"
 rm -f "$stage/carlos/carlos-player/controls-test.c"
+# carlos-identity builds from its source in system/services/identity, taken the same way: the
+# three folders' files side by side with wire.h, as its APKBUILD lists them.
+identity=system/services/identity
+cp "$identity"/wire.h "$identity"/daemon/*.c "$identity"/daemon/*.h "$identity"/gateway/*.c "$identity"/client/*.c "$identity"/client/*.h "$stage/carlos/carlos-identity/"
 cp platforms/phone/session.sh "$stage/carlos/carlos/session.sh"
 if [ -n "$only" ]; then
   [ -d "$out/carlos" ] || { echo "no repository in $out to build into" >&2; exit 1; }

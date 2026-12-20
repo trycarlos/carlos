@@ -1,0 +1,48 @@
+# Builds carlOS's identity service and gateway launcher from the C sources beside it.
+# The launcher is root:carlos-gateway 2755; the state folder is carlos-identity's, 0700.
+pkgname=carlos-identity
+maintainer="carlOS <packages@trycarlos.dev>"
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="Session and lock state for carlOS's native services"
+url="https://trycarlos.dev"
+arch="aarch64 x86_64"
+license="AGPL-3.0-or-later"
+pkgusers="carlos-identity"
+pkggroups="carlos-identity carlos-gateway"
+install="$pkgname.pre-install $pkgname.post-install $pkgname.pre-deinstall"
+source="
+	identity.c
+	session.c
+	session.h
+	secret.c
+	secret.h
+	launch.c
+	client.c
+	client.h
+	wire.h
+	$pkgname.initd
+	"
+builddir="$srcdir"
+# Allow the setgid launcher and skip stripping because the sandbox lacks the target tool.
+options="!check suid !strip"
+
+# Use fakeroot for ownership changes that the build namespace cannot make.
+FAKEROOT=${FAKEROOT:-fakeroot}
+export FAKEROOTDONTTRYCHOWN=1
+
+build() {
+	local flags="$CFLAGS -std=c11 -O2 -Wall -Wextra -Werror"
+	${CC:-cc} $flags identity.c session.c secret.c $LDFLAGS -o identity
+	${CC:-cc} $flags launch.c client.c $LDFLAGS -o gateway-launch
+}
+
+package() {
+	install -Dm755 identity "$pkgdir"/usr/libexec/carlos/identity
+	install -Dm2755 -g carlos-gateway gateway-launch "$pkgdir"/usr/libexec/carlos/gateway-launch
+	install -Dm755 $pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -d -m700 -o carlos-identity -g carlos-identity "$pkgdir"/var/lib/carlos-identity
+}
+
+sha512sums="
+"

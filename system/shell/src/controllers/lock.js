@@ -1,3 +1,8 @@
+/**
+ * @file The lock screen's state. The lock goes up at once and then tells the backend; it opens only
+ * after one of the backend's `unlock` calls answered ok since the last `lock()`: the PIN's own call,
+ * or one asked with no PIN by every route that carries none.
+ */
 import { Controller } from "@lightstart/light/controller/class";
 import { effect, signal } from "@lightstart/light/signals";
 import app from "../app.js";
@@ -6,6 +11,7 @@ import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import { t } from "@lightstart/i18n";
 import { PIN_MAX, PIN_MIN, PIN_PAUSE, pinAppend, pinBackspace, waitText } from "../lib/lock.js";
+import { messageOf } from "../lib/settings.js";
 
 /** @import { Unlock } from "../../../backend/contract.ts" */
 
@@ -45,6 +51,8 @@ class Lock extends Controller {
   /** @type {ReturnType<typeof setTimeout> | null} */
   _leaving = null;
   _lockedAtStart = false;
+  /** What the backend granted under the lock now up: `lock()` puts a new one, so an answer to a call asked before it opens nothing. @type {{ open: boolean }} */
+  _grant = { open: false };
 
   constructor() {
     super("lock");
@@ -54,7 +62,7 @@ class Lock extends Controller {
     const { default: boot } = await import("./boot.js");
     const waiting = effect(() => {
       if (!boot.done.value) return;
-      const timer = setTimeout(() => this.unlock(), 1400);
+      const timer = setTimeout(() => void this.unlock(), 1400);
       this.$own(() => clearTimeout(timer));
     });
     this.$own(() => waiting.dispose());
@@ -84,6 +92,7 @@ class Lock extends Controller {
     return null;
   }
 
+  /** Shows the lock at once, then tells the backend; the lock stays up whatever that call answers or throws. @returns {void} */
   lock() {
     this._stopLeaving();
     this._showFace();
@@ -93,7 +102,11 @@ class Lock extends Controller {
       this.packageShown.value = false;
       this.fellBack.value = false;
     }
+    this._grant = { open: false };
     this.locked.value = true;
+    void backend()
+      .call.lock()
+      .catch(() => {});
   }
 
   /** @returns {void} */
@@ -103,8 +116,9 @@ class Lock extends Controller {
     this.lock();
   }
 
-  unlock() {
-    if (!this.locked.value) return;
+  /** Opens at once when the backend granted it under this lock, asking it with no PIN when nothing has. @returns {Promise<void>} */
+  async unlock() {
+    if (!this.locked.value || !(await this._granted())) return;
     this._stopLeaving();
     this._showFace();
     this.locked.value = false;
@@ -143,27 +157,27 @@ class Lock extends Controller {
   /**
    * A package finished leaving after `go()` answered "open". Nothing else unlocks: a package that
    * calls this without that answer (a PIN still wanted, or no unlock asked) changes nothing.
-   * @returns {boolean} whether it unlocked
+   * @returns {boolean} whether it started opening
    */
   opened() {
     if (this._open === null) return false;
     this._clearOpen();
-    this.leave();
+    void this.leave();
     return true;
   }
 
   /**
-   * Opens the lock the way a person sees it: it dissolves over the home, which settles in beneath
-   * it, and unlocks once it is gone (DISSOLVE_MS). `unlock` itself is at once.
-   * @returns {void}
+   * Opens the lock the way a person sees it, once the backend granted it: it dissolves over the
+   * home, which settles in beneath it, and unlocks once it is gone (DISSOLVE_MS).
+   * @returns {Promise<void>}
    */
-  leave() {
-    if (!this.locked.value || this.leaving.value) return;
+  async leave() {
+    if (!(await this._granted()) || !this.locked.value || this.leaving.value) return;
     this.leaving.value = true;
     this._leaving = setTimeout(() => {
       this._leaving = null;
       this.leaving.value = false;
-      this.unlock();
+      void this.unlock();
     }, DISSOLVE_MS);
   }
 
@@ -180,7 +194,7 @@ class Lock extends Controller {
     this._clearOpen();
     this._open = setTimeout(() => {
       this._open = null;
-      this.leave();
+      void this.leave();
     }, 1000);
   }
 
@@ -226,7 +240,7 @@ class Lock extends Controller {
       return;
     }
     this._emitPin("done");
-    this.leave();
+    void this.leave();
   }
 
   /** Enter: try the digits typed so far now, without waiting for the pause. @returns {void} */
@@ -249,23 +263,46 @@ class Lock extends Controller {
     if (this.pinBusy.value || this.pinWaiting.value || this.pinDigits.value.length < PIN_MIN) return;
     this.pinBusy.value = true;
     this.pinError.value = "";
+    this._done(await this._ask(this.pinDigits.value));
+  }
+
+  /** @returns {Promise<boolean>} whether the backend granted opening under this lock, asked with no PIN when it had not */
+  async _granted() {
+    const grant = this._grant;
+    if (!grant.open) await this._ask("");
+    return grant === this._grant && grant.open;
+  }
+
+  /**
+   * @param {string} pin
+   * @returns {Promise<Unlock | null>} null when the call threw, its message then in `pinError`
+   */
+  async _ask(pin) {
+    const grant = this._grant;
     try {
-      this._done(await backend().call.unlock(this.pinDigits.value));
-    } catch {
-      this._done(null);
+      const answer = await backend().call.unlock(pin);
+      if (answer.ok) grant.open = true;
+      return answer;
+    } catch (error) {
+      this.pinError.value = messageOf(error);
+      return null;
     }
   }
 
   /** @param {Unlock | null} result */
   _done(result) {
     this.pinBusy.value = false;
-    if (result !== null && result.ok === true) {
+    if (result === null) {
       this.pinDigits.value = "";
-      this._emitPin("done");
-      this.leave();
       return;
     }
-    const wait = result !== null && typeof result.wait === "number" ? result.wait : 0;
+    if (result.ok) {
+      this.pinDigits.value = "";
+      this._emitPin("done");
+      void this.leave();
+      return;
+    }
+    const wait = typeof result.wait === "number" ? result.wait : 0;
     if (wait > 0) {
       this._waitOut(wait);
       return;
