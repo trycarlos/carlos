@@ -24,7 +24,7 @@ The [interface](interface.md) defines the calls. [Operations](operations.md) cov
 |---|---|---|
 | Gateway and lock state | Process ID, account UID, process descriptor, connection and one `unlocked` flag | Identity keeps one record in memory ([session.c](../daemon/session.c)). |
 | Consecutive wrong attempts | One unsigned integer in `/var/lib/carlos-identity/attempts` | Identity saves the count ([secret.c](../daemon/secret.c)). |
-| Account password | Password hash in `/etc/shadow` | The root helper changes the password. Identity reads the entry through the `shadow` group. |
+| Owner's secret | Four lines in `/var/lib/carlos-identity/secret`: the format and its version, the kind (`none`, `pin` or `password`), the least and greatest length in bytes, and a `crypt` verifier | Identity reads the record once at startup and is its only writer. |
 
 The lock state belongs to the gateway record. A new gateway starts locked.
 Without a record, Identity returns `none` to session queries. Native services refuse access.
@@ -32,9 +32,10 @@ Without a record, Identity returns `none` to session queries. Native services re
 Identity never restores a session from disk. A restart discards the registration,
 so the backend needs a new session to register again. See [known limits](#known-limits).
 
-The shell calls the account password a PIN. The protocol calls it a secret.
-Identity reads the account entry for each PIN check and calculates retry delays from
-the saved count and the boot clock.
+The protocol calls the owner's PIN or password a secret.
+Identity checks each secret against the record it holds and calculates retry delays from
+the saved count and the boot clock. A missing or unparseable record means Identity cannot check,
+never that no secret is set.
 
 ## How one process becomes the gateway
 
@@ -102,7 +103,7 @@ The sequenced-packet socket delivered all 40,000 requests separately with the co
 
 [`identity.c`](../daemon/identity.c) enables `SO_PASSCRED`.
 The kernel supplies the sender's PID with each packet through `SCM_CREDENTIALS`.
-Identity checks both the registered connection and the sender for `unlock`, `check` and `lock`.
+Identity checks both the registered connection and the sender for `unlock`, `check`, `lock` and `change`.
 It checks the process descriptor before using the gateway record.
 The record expires when the gateway exits, even if another process later receives its PID.
 
@@ -145,7 +146,7 @@ Identity closes a watch if it cannot deliver a change. It refuses `watch` on the
 
 ## The retry limit
 
-Identity counts consecutive wrong attempts across `unlock` and `check`.
+Identity counts consecutive wrong attempts across `unlock`, `check` and `change`.
 Every fifth wrong attempt starts a delay. The first delay lasts 30 seconds.
 It doubles every fifth attempt up to 30,720 seconds (8 hours 32 minutes) at attempt 55.
 At the cap, this allows about 14 attempts per day. See the [delay table](interface.md#wrong-attempts-and-waits).
@@ -184,13 +185,13 @@ A missing reply after a failed write can still reveal a wrong attempt.
 Repeated storage failures can interrupt graphical sessions. The [crash guard](operations.md#when-a-request-fails)
 limits automatic session restarts. A safe start stops using the failed connection.
 
-### Accounts without a PIN
+### Devices without a secret
 
-An empty password field permits only an empty secret. No retry delay applies.
-If the account has a password, Identity refuses an empty secret without counting an attempt.
+A record of kind `none` permits only an empty secret. No retry delay applies.
+If a secret is set, Identity refuses an empty secret without counting an attempt.
 This rule also applies to automatic unlock and first-use setup.
 
-Identity compares a supplied secret with the account's hash through the C library's `crypt`.
+Identity compares a supplied secret with the record's verifier through the C library's `crypt`.
 It needs no separate hash parser or PAM dependency. The [passwords controller](../../../shell/src/controllers/passwords.js)
 also uses `unlock` before showing a saved password.
 
@@ -198,7 +199,7 @@ also uses `unlock` before showing a saved password.
 
 | Event | Result |
 |---|---|
-| Boot | OpenRC starts Identity before `greetd`. Identity reads the attempt count. No gateway exists yet. |
+| Boot | OpenRC starts Identity before `greetd`. Identity reads the attempt count and the secret record. No gateway exists yet. |
 | Session start | The launcher registers the installed backend. Its session starts locked. |
 | Gateway process exits | The process descriptor becomes readable. Identity clears the record and sends `state none` to watchers. |
 | Gateway connection closes | Identity clears the record even if the gateway process is still running. A new launcher can register. |
@@ -221,7 +222,7 @@ See [session recovery](operations.md#when-identity-restarts).
 |---|---|---|
 | Gateways | One per graphical session | One registered gateway |
 | Connections | One gateway connection, two for DNS management and a few for other services | Eight ordinary connections per account and 32 total, excluding the gateway |
-| Request and reply | One packet each | 136 request bytes and 32 reply bytes |
+| Request and reply | One packet each | 274 request bytes and 32 reply bytes |
 | Unlocks | Estimated 100 per day | One `crypt` call for a nonempty password check outside a delay. A clean unlock needs no write. |
 
 One thread polls the listening socket, the gateway process descriptor and the open connections.
@@ -256,7 +257,9 @@ The phone profile ran Linux 7.0.12. Paired values list the desktop profile first
   The oldest tested kernel was 6.18. No aarch64 device kernel was tested.
 - **Development builds.** A backend in the home directory cannot register or unlock.
   See [development builds](operations.md#development-builds).
-- **Retry scope.** The account's other password checks, including `unix_chkpwd` and the root helper,
-  use separate paths. Identity's attempt count does not cover them.
+- **Retry scope.** The account's password in `/etc/shadow` is separate from Identity's secret.
+  On an upgraded device it keeps the adopted PIN's hash until [the upgrade step](operations.md#the-upgrade-step)
+  sets it to `*` at a later start of Identity, and only where `carlos-autologin` is installed.
+  Until then `unix_chkpwd` can test it outside Identity's attempt count.
 - **Screen and input.** A program under the session account can still send input through the compositor,
   draw a false lock screen or signal the backend. Gateway registration alone cannot establish who supplied the input.

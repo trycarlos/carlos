@@ -11,6 +11,7 @@ import keyboard from "../controllers/keyboard.js";
 import keyboardLook from "../controllers/keyboard-look.js";
 import lock from "../controllers/lock.js";
 import notifications from "../controllers/notifications.js";
+import pin from "../controllers/pin.js";
 import power from "../controllers/power.js";
 import quick from "../controllers/quick.js";
 import search from "../controllers/search.js";
@@ -58,6 +59,7 @@ import windows from "../controllers/windows.js";
  *   back: () => void,
  *   lock: () => void,
  *   askPin: () => void,
+ *   secretRequired: () => Promise<boolean>,
  *   unlock: () => Promise<void>,
  *   power: () => void,
  *   volumeKey: (level: number) => void,
@@ -124,6 +126,7 @@ export const attachAutomation = () => {
       back: () => windows.back(),
       lock: () => lock.lock(),
       askPin: () => lock.askPin(),
+      secretRequired: () => pin.secretRequired(),
       unlock: () => lock.unlock(),
       power: () => power.press(),
       volumeKey: (level) => volumeHud.show({ present: true, level, muted: level === 0 }),

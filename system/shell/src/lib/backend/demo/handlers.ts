@@ -26,6 +26,7 @@ import type {
   CaptureState,
   Catalogue,
   CatalogueDefault,
+  Change,
   Contact,
   Conversation,
   Display,
@@ -53,10 +54,11 @@ import type {
   MusicCover,
   PhotoEntry,
   PhotoThumb,
-  PinState,
   Place,
   Project,
   SavedLogin,
+  SecretKind,
+  SecretRules,
   SecurityState,
   Storage,
   SpeechModelState,
@@ -1022,26 +1024,32 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     person = { name, picture };
     return Promise.resolve({ ...person });
   });
-  // The lock's PIN with made-up values: a PIN is needed, and 2468 opens it. Setting one changes
-  // the demo's own answer, so the sheet's flow can be tried without a phone.
-  let demoPin = "2468";
-  let demoPinState: PinState = { state: "idle", message: "", at: 0 };
-  app.handle("pinRequired", () => Promise.resolve(demoPin !== ""));
-  app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === demoPin, wait: 0 }));
+  // The owner's secret with made-up values, kept in memory as identity keeps its record: a PIN set
+  // under the earlier rule of 4 to 12 digits, which 2468 opens. A change is checked as identity
+  // checks it, the new secret's fit before the current one, so the sheet can be tried without a phone.
+  const demoRules: SecretRules = { pin: [6, 12], password: [8, 128] };
+  let demoSecret: SecretKind = { kind: "pin", min: 4, max: 12 };
+  let demoSecretText = "2468";
+  app.handle("secretKind", () => Promise.resolve({ ...demoSecret }));
+  app.handle("secretRules", () => Promise.resolve({ pin: [...demoRules.pin], password: [...demoRules.password] }));
+  app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === demoSecretText, wait: 0 }));
   app.handle("lock", () => Promise.resolve(undefined));
-  app.handle("pinState", () => Promise.resolve({ ...demoPinState }));
-  app.handle("setAccountPin", (args: unknown[]) => {
-    const current = str(args, 0);
-    const next = str(args, 1);
-    if (demoPin !== "" && current !== demoPin) {
-      demoPinState = { state: "error", message: "The current PIN is wrong.", at: now() };
-    } else if (next !== "" && !/^[0-9]{4,12}$/.test(next)) {
-      demoPinState = { state: "error", message: "A PIN is 4 to 12 digits.", at: now() };
-    } else {
-      demoPin = next;
-      demoPinState = { state: "done", message: next === "" ? "PIN removed." : "PIN changed.", at: now() };
-    }
-    return Promise.resolve({ ...demoPinState, state: "working" as const });
+  app.handle("changeSecret", (args: unknown[]) => {
+    const kind = args[0];
+    const next = str(args, 2);
+    const answer = (result: Change["result"]): Promise<Change> => Promise.resolve({ result, wait: 0 });
+    let secret: SecretKind = { kind: "none", min: 0, max: 0 };
+    if (kind === "pin" || kind === "password") {
+      const [min, max] = demoRules[kind];
+      const size = new TextEncoder().encode(next).length;
+      const fits = kind === "pin" ? /^[0-9]*$/.test(next) : [...next].every((char) => char >= " " && char !== "\x7f");
+      if (!fits || size < min || size > max) return answer("unfit");
+      secret = { kind, min, max };
+    } else if (kind !== "none" || next !== "") return answer("unfit");
+    if (str(args, 1) !== demoSecretText) return answer("wrong");
+    demoSecret = secret;
+    demoSecretText = next;
+    return answer("changed");
   });
 
   // Tasks: `tasks.json`'s projects, tasks and duties, as the stores are seeded with them.

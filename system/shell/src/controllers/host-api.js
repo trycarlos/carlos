@@ -133,6 +133,7 @@ import player from "./player.js";
 import notifications from "./notifications.js";
 import permissions from "./permissions.js";
 import person from "./person.js";
+import pin from "./pin.js";
 import preferences from "./preferences.js";
 import { pickHeartSheet } from "./fitness.js";
 import { pickMediaSheet } from "./media-picker.js";
@@ -1167,11 +1168,7 @@ class HostApi extends Controller {
         preview: session.preview,
       };
     else if (method === "lock.info") {
-      /** @type {boolean} */
-      let pinRequired = true;
-      try {
-        pinRequired = (await backend().call.pinRequired()) !== false;
-      } catch {}
+      const pinRequired = await pin.secretRequired();
       value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, pinRequired, language: language.current.value, mode: system.mode.value, now: Date.now() };
     } else if (method === "lock.lines") value = this._linesValue();
     else if (method === "lock.music") value = this._musicValue();

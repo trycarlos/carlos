@@ -1,4 +1,4 @@
-/* Check the gateway account's secret; no answer leaves before the wrong count is on disk. */
+/* Store the owner's secret and persist each failed attempt before reporting it. */
 
 #define _DEFAULT_SOURCE
 
@@ -8,18 +8,43 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <pwd.h>
-#include <shadow.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/random.h>
 #include <time.h>
 #include <unistd.h>
 
+/* Leave room for verifiers imported from the login account. */
+#define RECORD_MAX 256
+
 static const int64_t second = 1000000000;
-static const char pending[] = IDENTITY_ATTEMPTS ".new";
+
+enum kind { NONE, PIN, PASSWORD };
+
+/* Existing secrets keep their stored limits when these defaults change. */
+static const struct rule {
+    const char *word;
+    size_t least;
+    size_t greatest;
+} kinds[] = {
+    [NONE] = {IDENTITY_SAY_NONE, 0, 0},
+    [PIN] = {IDENTITY_SAY_PIN, IDENTITY_PIN_MIN, IDENTITY_PIN_MAX},
+    [PASSWORD] = {IDENTITY_SAY_PASSWORD, IDENTITY_PASSWORD_MIN, IDENTITY_SECRET_MAX},
+};
+
+struct record {
+    enum kind kind;
+    size_t least;
+    size_t greatest;
+    char verifier[RECORD_MAX];
+};
+
+static struct record record;
+/* A missing or invalid record must never count as a device without a secret. */
+static bool readable;
 
 static unsigned long attempts;
 static int64_t since;
@@ -63,9 +88,77 @@ static bool parse(char *text, ssize_t size, unsigned long *count)
     return errno == 0;
 }
 
+static bool kind_of(const char *word, enum kind *kind)
+{
+    for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++) {
+        if (!strcmp(word, kinds[i].word)) {
+            *kind = (enum kind)i;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool length_of(const char *text, size_t *length)
+{
+    if (!*text || strspn(text, "0123456789") != strlen(text))
+        return false;
+    errno = 0;
+    *length = strtoul(text, NULL, 10);
+    return errno == 0;
+}
+
+static bool parse_record(char *text, size_t size)
+{
+    if (memchr(text, 0, size))
+        return false;
+    text[size] = 0;
+    char *line[4];
+    char *rest = text;
+    for (size_t i = 0; i < sizeof line / sizeof *line; i++) {
+        char *end = strchr(rest, '\n');
+        if (!end)
+            return false;
+        *end = 0;
+        line[i] = rest;
+        rest = end + 1;
+    }
+    char *space = strchr(line[2], ' ');
+    if (*rest || strcmp(line[0], IDENTITY_SECRET_FORMAT) || !kind_of(line[1], &record.kind) ||
+        !space)
+        return false;
+    *space = 0;
+    if (!length_of(line[2], &record.least) || !length_of(space + 1, &record.greatest))
+        return false;
+    strcpy(record.verifier, line[3]);
+    if (record.kind == NONE)
+        return !record.least && !record.greatest && !*record.verifier;
+    return record.least && record.least <= record.greatest &&
+           record.greatest <= IDENTITY_SECRET_MAX && *record.verifier;
+}
+
+static bool load(void)
+{
+    char text[RECORD_MAX + 1];
+    int fd = open(IDENTITY_SECRET, O_RDONLY | O_CLOEXEC);
+    ssize_t size = fd < 0 ? -1 : read(fd, text, sizeof text);
+    if (size < 0)
+        perror("identity: " IDENTITY_SECRET);
+    if (fd >= 0)
+        close(fd);
+    bool parsed = size >= 0 && size <= RECORD_MAX && parse_record(text, (size_t)size);
+    if (size >= 0 && !parsed)
+        fputs("identity: " IDENTITY_SECRET " is not a secret record\n", stderr);
+    return parsed;
+}
+
 void secret_start(void)
 {
     since = boot_ns();
+    readable = load();
+    if (!readable)
+        fputs("identity: without a secret record no secret can be checked\n", stderr);
+
     int fd = open(IDENTITY_ATTEMPTS, O_RDONLY | O_CLOEXEC);
     if (fd < 0 && errno == ENOENT)
         return;
@@ -79,26 +172,32 @@ void secret_start(void)
     }
 }
 
+static enum verdict replace(const char *path, const char *text, size_t size)
+{
+    char pending[PATH_MAX];
+    char folder[PATH_MAX];
+    snprintf(pending, sizeof pending, "%s.new", path);
+    snprintf(folder, sizeof folder, "%.*s", (int)(strrchr(path, '/') - path), path);
+
+    int fd = open(pending, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    bool written = fd >= 0 && write(fd, text, size) == (ssize_t)size && !fsync(fd);
+    if (fd >= 0 && close(fd))
+        written = false;
+    if (!written || rename(pending, path))
+        return FAILED;
+    /* Sync the directory to make the rename durable (fsync(2)). */
+    int dir = open(folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    bool durable = dir >= 0 && !fsync(dir);
+    if (dir >= 0 && close(dir))
+        durable = false;
+    return durable ? CHANGED : UNCONFIRMED;
+}
+
 static bool save(unsigned long count)
 {
     char text[sizeof "18446744073709551615\n"];
     int size = snprintf(text, sizeof text, "%lu\n", count);
-    char folder[sizeof IDENTITY_ATTEMPTS];
-    memcpy(folder, IDENTITY_ATTEMPTS, sizeof folder);
-    *strrchr(folder, '/') = 0;
-
-    int fd = open(pending, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-    bool saved = fd >= 0 && write(fd, text, (size_t)size) == size && !fsync(fd);
-    if (fd >= 0 && close(fd))
-        saved = false;
-    if (saved && !rename(pending, IDENTITY_ATTEMPTS)) {
-        int dir = open(folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-        saved = dir >= 0 && !fsync(dir);
-        if (dir >= 0 && close(dir))
-            saved = false;
-    } else
-        saved = false;
-    return saved;
+    return replace(IDENTITY_ATTEMPTS, text, (size_t)size) == CHANGED;
 }
 
 /* A failed counter reset must not prevent a valid unlock. */
@@ -112,40 +211,47 @@ static enum verdict right(void)
     return RIGHT;
 }
 
-static const char *hash_of(uid_t uid)
+const char *secret_stored(void)
 {
-    const struct passwd *account = getpwuid(uid);
-    if (!account)
-        return NULL;
-    const struct spwd *entry = getspnam(account->pw_name);
-    return entry ? entry->sp_pwdp : NULL;
-}
-
-const char *secret_stored(uid_t uid)
-{
-    const char *hash = hash_of(uid);
-    if (!hash)
+    if (!readable)
         return IDENTITY_SAY_REFUSED;
-    return *hash ? IDENTITY_SAY_SECRET_SET : IDENTITY_SAY_SECRET_NONE;
+    return record.kind == NONE ? IDENTITY_SAY_SECRET_NONE : IDENTITY_SAY_SECRET_SET;
 }
 
-enum verdict secret_check(uid_t uid, const char *secret, unsigned long *seconds)
+void secret_kind(char reply[IDENTITY_REPLY_MAX])
 {
-    const char *hash = hash_of(uid);
-    if (!hash)
+    if (!readable)
+        snprintf(reply, IDENTITY_REPLY_MAX, "%s\n", IDENTITY_SAY_REFUSED);
+    else if (record.kind == NONE)
+        snprintf(reply, IDENTITY_REPLY_MAX, "%s %s\n", IDENTITY_SAY_KIND, kinds[NONE].word);
+    else
+        snprintf(reply, IDENTITY_REPLY_MAX, "%s %s %zu %zu\n", IDENTITY_SAY_KIND,
+                 kinds[record.kind].word, record.least, record.greatest);
+}
+
+void secret_rules(char reply[IDENTITY_REPLY_MAX])
+{
+    snprintf(reply, IDENTITY_REPLY_MAX, "%s %s %zu %zu %s %zu %zu\n", IDENTITY_SAY_RULES,
+             kinds[PIN].word, kinds[PIN].least, kinds[PIN].greatest, kinds[PASSWORD].word,
+             kinds[PASSWORD].least, kinds[PASSWORD].greatest);
+}
+
+enum verdict secret_check(const char *secret, unsigned long *seconds)
+{
+    if (!readable)
         return REFUSED;
-    if (!*hash)
+    if (record.kind == NONE)
         return *secret ? REFUSED : right();
     if (!*secret)
         return REFUSED;
     *seconds = owed();
     if (*seconds)
         return WAIT;
-    const char *made = crypt(secret, hash);
+    const char *made = crypt(secret, record.verifier);
     /* A null result from crypt(3) is a system error, so the attempt does not count. */
     if (!made)
         return REFUSED;
-    if (!strcmp(made, hash))
+    if (!strcmp(made, record.verifier))
         return right();
 
     if (attempts < ULONG_MAX)
@@ -158,4 +264,76 @@ enum verdict secret_check(uid_t uid, const char *secret, unsigned long *seconds)
     since = boot_ns();
     *seconds = wait_for(attempts);
     return WRONG;
+}
+
+static bool fits(enum kind kind, const char *next)
+{
+    size_t size = strlen(next);
+    if (size < kinds[kind].least || size > kinds[kind].greatest)
+        return false;
+    for (const unsigned char *byte = (const unsigned char *)next; *byte; byte++) {
+        if (kind == PIN ? (*byte < '0' || *byte > '9') : (*byte < 0x20 || *byte == 0x7f))
+            return false;
+    }
+    return true;
+}
+
+/* Rollback must restore this verifier to the login account. */
+static bool verifier_of(const char *next, char verifier[RECORD_MAX])
+{
+    static const char alphabet[] =
+        "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    unsigned char bytes[16];
+    if (getrandom(bytes, sizeof bytes, 0) != (ssize_t)sizeof bytes)
+        return false;
+    char salt[sizeof bytes + 1] = {0};
+    /* Each of the 64 salt characters maps to exactly four byte values. */
+    for (size_t i = 0; i < sizeof bytes; i++)
+        salt[i] = alphabet[bytes[i] % (sizeof alphabet - 1)];
+    char setting[sizeof "$6$$" + sizeof bytes];
+    snprintf(setting, sizeof setting, "$6$%s$", salt);
+    const char *made = crypt(next, setting);
+    /* musl can return "*" on failure, so check the verifier prefix as well. */
+    if (!made || strncmp(made, setting, strlen(setting)) || strlen(made) >= RECORD_MAX)
+        return false;
+    strcpy(verifier, made);
+    return true;
+}
+
+static enum verdict save_record(const struct record *made)
+{
+    char text[RECORD_MAX + 1];
+    int size = snprintf(text, sizeof text, "%s\n%s\n%zu %zu\n%s\n", IDENTITY_SECRET_FORMAT,
+                        kinds[made->kind].word, made->least, made->greatest, made->verifier);
+    if (size < 0 || size > RECORD_MAX)
+        return FAILED;
+    return replace(IDENTITY_SECRET, text, (size_t)size);
+}
+
+enum verdict secret_change(const char *kind, const char *current, const char *next,
+                           unsigned long *seconds)
+{
+    enum kind chosen;
+    if (!readable || !kind_of(kind, &chosen))
+        return REFUSED;
+    if (!fits(chosen, next))
+        return UNFIT;
+    enum verdict verdict = secret_check(current, seconds);
+    if (verdict != RIGHT)
+        return verdict;
+
+    struct record made = {
+        .kind = chosen,
+        .least = kinds[chosen].least,
+        .greatest = kinds[chosen].greatest,
+    };
+    verdict = chosen == NONE || verifier_of(next, made.verifier) ? save_record(&made) : FAILED;
+    if (verdict == FAILED) {
+        perror("identity: the secret record cannot be replaced");
+        return FAILED;
+    }
+    record = made;
+    if (verdict == UNCONFIRMED)
+        perror("identity: the secret record's folder cannot be synced");
+    return verdict;
 }

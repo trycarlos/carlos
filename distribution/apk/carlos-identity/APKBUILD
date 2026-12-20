@@ -1,4 +1,4 @@
-# Builds carlOS's identity service and gateway launcher from the C sources beside it.
+# Builds carlOS's identity service and gateway launcher from the C sources beside it, with its upgrade step.
 # The launcher is root:carlos-gateway 2755; the state folder is carlos-identity's, 0700.
 pkgname=carlos-identity
 maintainer="carlOS <packages@trycarlos.dev>"
@@ -22,6 +22,7 @@ source="
 	client.h
 	wire.h
 	$pkgname.initd
+	identity-adopt
 	"
 builddir="$srcdir"
 # Allow the setgid launcher and skip stripping because the sandbox lacks the target tool.
@@ -39,6 +40,7 @@ build() {
 
 package() {
 	install -Dm755 identity "$pkgdir"/usr/libexec/carlos/identity
+	install -Dm755 identity-adopt "$pkgdir"/usr/libexec/carlos/identity-adopt
 	install -Dm2755 -g carlos-gateway gateway-launch "$pkgdir"/usr/libexec/carlos/gateway-launch
 	install -Dm755 $pkgname.initd "$pkgdir"/etc/init.d/$pkgname
 	install -d -m700 -o carlos-identity -g carlos-identity "$pkgdir"/var/lib/carlos-identity

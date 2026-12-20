@@ -79,6 +79,18 @@ enum identity_session identity_ask(int *connection, pid_t sender)
     return session;
 }
 
+enum identity_session identity_state(void)
+{
+    int connection = identity_connect();
+    if (connection < 0)
+        return IDENTITY_UNAVAILABLE;
+    enum identity_session session = IDENTITY_UNAVAILABLE;
+    if (say(connection, IDENTITY_ASK_STATE))
+        session = receive(connection, IDENTITY_SAY_STATE " ");
+    close(connection);
+    return session;
+}
+
 int identity_watch(void)
 {
     int connection = identity_connect();

@@ -5,15 +5,25 @@
 
 #define IDENTITY_SOCKET "/run/carlos-identity/identity.sock"
 #define IDENTITY_ATTEMPTS "/var/lib/carlos-identity/attempts"
+#define IDENTITY_SECRET "/var/lib/carlos-identity/secret"
 #define IDENTITY_GATEWAY_GROUP "carlos-gateway"
+
+#define IDENTITY_SECRET_FORMAT "carlos-identity-secret 1"
 
 /* The launcher passes the registered connection to the backend on this descriptor. */
 #define IDENTITY_GATEWAY_FD 3
 
-/* The longest request is "unlock ", a secret of 128 bytes and a line feed. */
+/* Allow for a password change with two full-length secrets and three newlines. */
 #define IDENTITY_SECRET_MAX 128
-#define IDENTITY_REQUEST_MAX 136
+#define IDENTITY_REQUEST_MAX 274
 #define IDENTITY_REPLY_MAX 32
+
+#define IDENTITY_PIN_MIN 6
+#define IDENTITY_PIN_MAX 12
+#define IDENTITY_PASSWORD_MIN 8
+
+/* Keep existing PINs valid under the limits in effect when the owner set them. */
+#define IDENTITY_ADOPTED_PIN_MIN 4
 
 #define IDENTITY_BOUND_MS 1000
 
@@ -34,6 +44,10 @@
 #define IDENTITY_ASK_UNLOCK "unlock"
 #define IDENTITY_ASK_CHECK "check"
 #define IDENTITY_ASK_LOCK "lock"
+#define IDENTITY_ASK_STATE "state"
+#define IDENTITY_ASK_KIND "kind"
+#define IDENTITY_ASK_RULES "rules"
+#define IDENTITY_ASK_CHANGE "change"
 
 #define IDENTITY_SAY_UNLOCKED "unlocked"
 #define IDENTITY_SAY_LOCKED "locked"
@@ -45,5 +59,14 @@
 #define IDENTITY_SAY_STATE "state"
 #define IDENTITY_SAY_SECRET_SET "secret set"
 #define IDENTITY_SAY_SECRET_NONE "secret none"
+#define IDENTITY_SAY_KIND "kind"
+#define IDENTITY_SAY_RULES "rules"
+#define IDENTITY_SAY_CHANGED "changed"
+#define IDENTITY_SAY_UNFIT "unfit"
+#define IDENTITY_SAY_FAILED "failed"
+#define IDENTITY_SAY_UNCONFIRMED "unconfirmed"
+
+#define IDENTITY_SAY_PIN "pin"
+#define IDENTITY_SAY_PASSWORD "password"
 
 #endif

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PIN_MAX, lockDate, lockProjects, lockToday, pinAppend, pinBackspace, waitText } from "../src/lib/lock.js";
+import { lockDate, lockProjects, lockToday, pinAppend, pinBackspace, waitText } from "../src/lib/lock.js";
 
 /** @type {import("../../backend/contract.ts").TasksState} */
 const state = {
@@ -30,8 +30,8 @@ describe("lock", () => {
   });
 
   it("caps the PIN at its longest and backspaces one digit", () => {
-    assert.equal(pinAppend("123", "4"), "1234");
-    assert.equal(pinAppend("x".repeat(PIN_MAX), "9"), "x".repeat(PIN_MAX));
+    assert.equal(pinAppend("123", "4", 12), "1234");
+    assert.equal(pinAppend("x".repeat(12), "9", 12), "x".repeat(12));
     assert.equal(pinBackspace("1234"), "123");
     assert.equal(pinBackspace(""), "");
   });

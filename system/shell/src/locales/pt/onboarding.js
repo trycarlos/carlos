@@ -25,11 +25,11 @@ export default {
   },
   pin: {
     title: "Proteja o celular com um PIN",
-    lead: "Seu PIN desbloqueia o celular e é a senha da sua conta.",
+    lead: "Seu PIN desbloqueia o celular.",
     set: "Definir um PIN",
     later: "Agora não",
     titleDesktop: "Proteja o computador com um PIN",
-    leadDesktop: "Seu PIN desbloqueia o computador e é a senha da sua conta.",
+    leadDesktop: "Seu PIN desbloqueia o computador.",
   },
   ready: {
     title: "Tudo pronto",

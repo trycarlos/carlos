@@ -306,19 +306,16 @@ export interface Api {
   restart(): boolean;
   /** Power the machine off through logind; false when it refused. */
   powerOff(): boolean;
-  /** Whether the lock asks for a PIN: the identity service says the owner has a secret. */
-  pinRequired(): boolean;
+  /** The current secret type and the byte limits in effect when it was set. */
+  secretKind(): SecretKind;
+  /** Byte limits for new PINs and passwords. */
+  secretRules(): SecretRules;
   /** An empty PIN unlocks only a device with no secret. */
   unlock(pin: string): Unlock;
   /** Lock the current session through Identity. */
   lock(): void;
-  /** What the root helper last reported about the account's PIN (the lock's); idle until it has. */
-  pinState(): PinState;
-  /**
-   * Set the account's PIN, the lock's, checking `current` first; `next` "" removes it and the lock
-   * is a swipe. Answers "working" at once, and the page polls pinState() until done or error.
-   */
-  setAccountPin(current: string, next: string): PinState;
+  /** Verify the current secret before changing it. Use kind "none" to remove it. */
+  changeSecret(kind: SecretKind["kind"], current: string, next: string): Change;
 
   // Quick settings. The device's readings and their changes are @carlos/models/device.ts's.
   /** A short vibration for a touch on the shell's own buttons (feedbackd's carlos-tap, which the phone's theme defines); false when none went. */
@@ -1375,12 +1372,25 @@ export interface Unlock {
   wait: number;
 }
 
-/** The account's PIN (the lock's password): the last change's state, and no digits. */
-export interface PinState {
-  state: "idle" | "working" | "done" | "error";
-  message: string;
-  /** Milliseconds since the epoch when the helper answered; 0 when it has not. */
-  at: number;
+/** The stored length limits are in bytes. Both are zero when no secret is set. */
+export interface SecretKind {
+  kind: "none" | "pin" | "password";
+  min: number;
+  max: number;
+}
+
+/** Byte limits for new secrets. */
+export interface SecretRules {
+  pin: [min: number, max: number];
+  password: [min: number, max: number];
+}
+
+/** Result of a request to change the device secret. */
+export interface Change {
+  /** An unconfirmed change takes effect immediately but may not survive a power loss. */
+  result: "changed" | "wrong" | "wait" | "unfit" | "failed" | "unconfirmed";
+  /** Seconds until the next attempt is allowed. */
+  wait: number;
 }
 
 /** Where the device's position comes from: the modem's GPS or a fixed place the person set. */

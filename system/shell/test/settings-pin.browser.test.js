@@ -71,20 +71,20 @@ describe("Settings' PIN sheet on the demo backend", () => {
     await toStep("choose");
     await opened().shows("Choose a new PIN");
 
-    await type("1357");
+    await type("135791");
     button("carlos-settings-pin", "Next").click();
     await toStep("confirm");
     await opened().shows("Enter the new PIN again");
 
-    await type("1358");
+    await type("135792");
     button("carlos-settings-pin", "Save").click();
     await toStep("choose");
     await opened().shows("The PINs didn't match. Choose your new PIN again.");
 
-    await type("1357");
+    await type("135791");
     button("carlos-settings-pin", "Next").click();
     await toStep("confirm");
-    await type("1357");
+    await type("135791");
     button("carlos-settings-pin", "Save").click();
     await toStep("done");
     await opened().shows("PIN set");
@@ -104,10 +104,10 @@ describe("Settings' PIN sheet on the demo backend", () => {
     await type("2468");
     button("carlos-settings-pin", "Next").click();
     await toStep("choose");
-    await type("1357");
+    await type("135791");
     button("carlos-settings-pin", "Next").click();
     await toStep("confirm");
-    await type("1357");
+    await type("135791");
     button("carlos-settings-pin", "Save").click();
     await toStep("done");
     await opened().shows("PIN changed");

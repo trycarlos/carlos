@@ -10,10 +10,10 @@ import navigation from "./navigation.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import { t } from "@lightstart/i18n";
-import { PIN_MAX, PIN_MIN, PIN_PAUSE, pinAppend, pinBackspace, waitText } from "../lib/lock.js";
+import { PIN_PAUSE, pinAppend, pinBackspace, waitText } from "../lib/lock.js";
 import { messageOf } from "../lib/settings.js";
 
-/** @import { Unlock } from "../../../backend/contract.ts" */
+/** @import { SecretKind, Unlock } from "../../../backend/contract.ts" */
 
 const LOCK_PRIORITY = 100;
 
@@ -53,6 +53,8 @@ class Lock extends Controller {
   _lockedAtStart = false;
   /** What the backend granted under the lock now up: `lock()` puts a new one, so an answer to a call asked before it opens nothing. @type {{ open: boolean }} */
   _grant = { open: false };
+  /** The secret in force as `proceed()` last heard it from identity: the keypad takes up to its longest and tries from its shortest; null when identity did not say. @type {SecretKind | null} */
+  _secret = null;
 
   constructor() {
     super("lock");
@@ -211,14 +213,15 @@ class Lock extends Controller {
   }
 
   /**
-   * Past the face: in when there is no PIN, else the keypad. Answers which.
+   * Past the face: in when identity says no secret is set, else the keypad. Answers which.
    * @returns {Promise<"unlock" | "pin">}
    */
   async proceed() {
     try {
-      const required = await backend().call.pinRequired();
-      return required === false ? "unlock" : "pin";
+      this._secret = await backend().call.secretKind();
+      return this._secret.kind === "none" ? "unlock" : "pin";
     } catch {
+      this._secret = null;
       return "pin";
     }
   }
@@ -227,8 +230,8 @@ class Lock extends Controller {
   pressDigit(digit) {
     if (this.pinBusy.value || this.pinWaiting.value) return;
     this.pinError.value = "";
-    if (this.pinDigits.value.length >= PIN_MAX) return;
-    this.pinDigits.value = pinAppend(this.pinDigits.value, digit);
+    if (this._secret === null || this.pinDigits.value.length >= this._secret.max) return;
+    this.pinDigits.value = pinAppend(this.pinDigits.value, digit, this._secret.max);
     if (this._typing !== null) clearTimeout(this._typing);
     this._typing = setTimeout(() => void this._attempt(), PIN_PAUSE);
   }
@@ -260,7 +263,7 @@ class Lock extends Controller {
 
   async _attempt() {
     this._typing = null;
-    if (this.pinBusy.value || this.pinWaiting.value || this.pinDigits.value.length < PIN_MIN) return;
+    if (this.pinBusy.value || this.pinWaiting.value || this._secret === null || this.pinDigits.value.length < this._secret.min) return;
     this.pinBusy.value = true;
     this.pinError.value = "";
     this._done(await this._ask(this.pinDigits.value));

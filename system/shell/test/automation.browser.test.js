@@ -101,6 +101,7 @@ describe("the automation hooks", () => {
       "quick:function",
       "screenshot:function",
       "search:function",
+      "secretRequired:function",
       "setWeather:function",
       "siteNotification:function",
       "siteTitle:function",

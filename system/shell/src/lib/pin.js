@@ -1,20 +1,35 @@
 /**
- * @file The PIN sheet's steps, its digits and the root helper's answers, as plain data: which step
- * follows which, what a typed value means, and how each known helper sentence is read. The
- * controller keeps the answers on screen; the view draws the step's words.
+ * @file The lock secret sheet's steps and fields, as plain data: which step follows which, what a
+ * typed value means under the rule identity gave, and which words a step uses for the secret in
+ * force, a PIN or a password. The sheet sets PINs; the controller keeps the answers on screen and
+ * the view draws the step's words.
  */
 
-export const PIN_MIN = 4;
-export const PIN_MAX = 12;
+/** @import { SecretKind, SecretRules } from "../../../backend/contract.ts" */
 
 /** @typedef {"set" | "change" | "remove"} PinMode */
 /** @typedef {"current" | "choose" | "confirm" | "saving" | "done" | "error"} PinStep */
 
-/** @param {string} value @returns {string} */
-export const pinDigits = (value) => value.replace(/[^0-9]/g, "").slice(0, PIN_MAX);
+/** @typedef {{ digits: boolean, min: number, max: number }} PinField */
 
-/** @param {string} value @returns {boolean} */
-export const pinReady = (value) => value.length >= PIN_MIN && value.length <= PIN_MAX;
+/** @param {SecretKind} owner @returns {PinField} */
+export const currentField = (owner) =>
+  owner.kind === "none" ? { digits: false, min: 1, max: Number.POSITIVE_INFINITY } : { digits: owner.kind === "pin", min: owner.min, max: owner.max };
+
+/** @param {string} value @param {PinField} field @returns {string} */
+export const pinTyped = (value, field) => (field.digits ? value.replace(/[^0-9]/g, "").slice(0, field.max) : value);
+
+/** @param {string} value @param {PinField} field @returns {boolean} */
+export const pinReady = (value, field) => {
+  const size = new TextEncoder().encode(value).length;
+  return size >= field.min && size <= field.max;
+};
+
+/** @param {SecretKind} owner @param {SecretRules} rules @returns {boolean} */
+export const pinShort = (owner, rules) => owner.kind === "pin" && owner.min < rules.pin[0];
+
+/** @param {string} key @param {SecretKind["kind"] | null} kind @returns {string} */
+export const pinWords = (key, kind) => (kind === "password" ? key + "Password" : key);
 
 /** @param {PinMode} mode @returns {PinStep} */
 export const firstStep = (mode) => (mode === "set" ? "choose" : "current");
@@ -33,53 +48,22 @@ export const nextStep = (mode, step) => {
 };
 
 /**
+ * The step's title and caption keys. The current step, a removal and a failed change speak of the
+ * secret in force; a new secret is a PIN, so a password changed is a PIN set. The choose step's
+ * caption is the PIN's rule, drawn with its lengths.
  * @param {PinStep} step
  * @param {PinMode} mode
+ * @param {SecretKind["kind"]} owner The kind of the secret in force.
  * @returns {{ title: string, caption: string }}
  */
-export const pinStepText = (step, mode) => {
-  if (step === "current") return { title: "settings.pin.stepCurrent", caption: mode === "remove" ? "settings.pin.captionRemove" : "" };
-  if (step === "choose") return { title: "settings.pin.stepChoose", caption: "settings.pin.captionChoose" };
+export const pinStepText = (step, mode, owner) => {
+  if (step === "current") return { title: pinWords("settings.pin.stepCurrent", owner), caption: mode === "remove" ? "settings.pin.captionRemove" : "" };
+  if (step === "choose") return { title: "settings.pin.stepChoose", caption: "settings.pin.rule" };
   if (step === "confirm") return { title: "settings.pin.stepConfirm", caption: "settings.pin.captionConfirm" };
   if (step === "saving") return { title: "settings.pin.saving", caption: "" };
-  if (step === "done")
-    return {
-      title: mode === "set" ? "settings.pin.doneSet" : mode === "remove" ? "settings.pin.doneRemoved" : "settings.pin.doneChanged",
-      caption: "",
-    };
-  return { title: "settings.pin.stepError", caption: "" };
-};
-
-/**
- * @typedef {{ kind: "done", outcome: "changed" | "removed" } | { kind: "wrong" } | { kind: "error", reason: "" | "length" | "account" | "format" | "hash" }} PinAnswer
- */
-
-/**
- * The root helper's sentence as one of the sheet's answers; anything unknown is a plain error.
- * @param {string} message
- * @returns {PinAnswer}
- */
-export const pinAnswer = (message) => {
-  const text = message.trim();
-  if (text === "PIN removed.") return { kind: "done", outcome: "removed" };
-  if (text === "PIN changed.") return { kind: "done", outcome: "changed" };
-  if (text === "The current PIN is wrong.") return { kind: "wrong" };
-  if (text === "A PIN is 4 to 12 digits.") return { kind: "error", reason: "length" };
-  if (text === "Could not read the account.") return { kind: "error", reason: "account" };
-  if (text === "The account's password uses a format this phone cannot check.") return { kind: "error", reason: "format" };
-  if (text === "Could not change the PIN: this phone cannot hash it.") return { kind: "error", reason: "hash" };
-  return { kind: "error", reason: "" };
-};
-
-/**
- * The plain line under a failed save, when the reason helps.
- * @param {string} reason
- * @returns {string}
- */
-export const pinReasonText = (reason) => {
-  if (reason === "length") return "settings.pin.error.length";
-  if (reason === "account") return "settings.pin.reason.account";
-  if (reason === "format") return "settings.pin.reason.format";
-  if (reason === "hash") return "settings.pin.reason.hash";
-  return "";
+  if (step === "done") {
+    if (mode === "remove") return { title: pinWords("settings.pin.doneRemoved", owner), caption: "" };
+    return { title: mode === "change" && owner !== "password" ? "settings.pin.doneChanged" : "settings.pin.doneSet", caption: "" };
+  }
+  return { title: pinWords("settings.pin.stepError", mode === "set" ? "pin" : owner), caption: "" };
 };

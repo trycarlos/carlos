@@ -1,5 +1,5 @@
 /**
- * @file The lock screen's arithmetic: the PIN's length and pause, the words it says while it waits,
+ * @file The lock screen's arithmetic: the PIN's pause and longest, the words it says while it waits,
  * the date it writes, and the Today strip and projects it may show from the Tasks store.
  */
 
@@ -10,8 +10,6 @@ import { localeOf } from "./locale.js";
 
 /** How long the keypad waits after a digit before trying the PIN. */
 export const PIN_PAUSE = 400;
-export const PIN_MIN = 4;
-export const PIN_MAX = 16;
 
 /**
  * The lock's date in the person's language: "Tuesday, 1 December", "terça-feira, 1 de dezembro".
@@ -26,12 +24,13 @@ export const lockDate = (date) => {
 };
 
 /**
- * One more digit, unless the PIN is already at its longest.
+ * One more digit, unless the PIN is already at the longest its rule allows.
  * @param {string} digits
  * @param {string} digit
+ * @param {number} max
  * @returns {string}
  */
-export const pinAppend = (digits, digit) => (digits.length >= PIN_MAX ? digits : digits + digit);
+export const pinAppend = (digits, digit, max) => (digits.length >= max ? digits : digits + digit);
 
 /**
  * The dots after a backspace.

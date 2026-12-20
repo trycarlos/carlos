@@ -8,7 +8,7 @@
 Its next failed request can end the graphical session and close open applications.
 In a safe start, the backend stays up.
 
-[Check the service](#check-the-service) · [Diagnose a failure](#diagnose-a-failure) · [Read the attempt count](#read-the-attempt-count) · [Development builds](#development-builds)
+[Check the service](#check-the-service) · [Diagnose a failure](#diagnose-a-failure) · [Read the attempt count](#read-the-attempt-count) · [The secret record](#the-secret-record) · [Development builds](#development-builds)
 
 ## Check the service
 
@@ -30,7 +30,7 @@ id carlos-identity
 ```
 
 The process UID must match the nonzero UID of `carlos-identity`.
-The process groups must include the group ID of `shadow`.
+Identity needs no supplementary group, and the package puts `carlos-identity` in none.
 A running service alone does not confirm that a backend registered.
 
 ## Diagnose a failure
@@ -39,7 +39,8 @@ A running service alone does not confirm that a backend registered.
 |---|---|
 | Every unlock attempt restarts the session | [Check the service](#check-the-service). Confirm that the session started the installed backend through `gateway-launch`. |
 | The lock says “The device cannot be unlocked right now.” | Check for a [safe start](#when-a-request-fails) and a missing or failed Identity connection. |
-| A device with no PIN shows the PIN pad | Check the `shadow` group and [account file permissions](#accounts). The backend requires a PIN if it cannot confirm an empty password. |
+| No secret unlocks the device | [Check the secret record](#check-the-secret-record). If it is missing or unparseable, Identity cannot check any secret. |
+| The system log shows `identity-adopt:` lines | Read [the upgrade step](#the-upgrade-step). It logs each change it makes and each step it cannot finish. |
 | A native service refuses one request and accepts the next | Check [connection limits](interface.md#limits) and timeouts. The next request can open a new connection. |
 | Identity reports a delay before checking the PIN | [Read the attempt count](#read-the-attempt-count). A restart can start the full delay again. |
 | Identity exits after a wrong attempt | Check the system log, free space and write access to the [state directory](#installed-files). |
@@ -52,8 +53,8 @@ A valid [`refused` reply](interface.md#requests-and-replies) means Identity answ
 
 | Backend state | Result of a failed exchange |
 |---|---|
-| Safe start (`CARLOS_SAFE=1`) | The backend stays up. An unlock or PIN change reports “The device cannot be unlocked right now.” |
-| Normal start, no valid reply yet | The lock displays the PIN pad. The page stays locked. An unlock or PIN change exits with status 75. |
+| Safe start (`CARLOS_SAFE=1`) | The backend stays up. An unlock or a change of the secret reports “The device cannot be unlocked right now.” |
+| Normal start, no valid reply yet | The lock displays the PIN pad. The page stays locked. An unlock or a change of the secret exits with status 75. |
 | Normal start, at least one valid reply | The backend exits with status 75 on the next failed Identity exchange. |
 
 The [session script](../../../../platforms/phone/session.sh) ends a normal graphical session when the backend exits.
@@ -114,19 +115,138 @@ If the saved count requires a delay, the full delay starts again when Identity s
 | Cannot save a wrong attempt | Exits without replying. The supervisor restarts Identity. Check storage before another attempt. |
 | Cannot save a reset after a correct PIN | Logs the error and accepts the PIN. The previous count can apply again after a restart. |
 
+## The secret record
+
+Identity keeps the owner's secret in `/var/lib/carlos-identity/secret`, owner `carlos-identity`, mode `0600`.
+The file has four lines: the format `carlos-identity-secret 1`, the kind (`none`, `pin` or `password`),
+the least and greatest length in bytes, and a `crypt` verifier, which is empty for `none`.
+Identity reads the record once at startup. A change through Identity replaces the whole file.
+
+If the record is missing or unparseable, Identity cannot check a secret.
+`secret`, `kind`, `unlock`, `check` and `change` reply `refused`, and nothing unlocks.
+Identity never reads a missing record as a device without a secret.
+
+### Check the secret record
+
+Run these commands as root. They print the first three lines only, never the verifier.
+
+```sh
+stat -c '%U:%G:%a' /var/lib/carlos-identity/secret
+head -n 3 /var/lib/carlos-identity/secret
+```
+
+For a PIN adopted from the account's password, expect this output:
+
+```text
+carlos-identity:carlos-identity:600
+carlos-identity-secret 1
+pin
+4 12
+```
+
+If `stat` reports that the file does not exist, check for the marker with `ls /etc/carlos/identity-adopted`.
+With the marker present, the record is lost. The upgrade step does not adopt the account's password again.
+
+### The upgrade step
+
+`/usr/libexec/carlos/identity-adopt` moves the secret from the account's password into the record.
+The init script runs it as root before every start of Identity. If the step cannot finish, it logs why
+and Identity starts anyway. Each line it logs has the tag `carlos-identity` and starts with `identity-adopt:`.
+
+On a running device, the post-install script starts Identity, so the step runs at install.
+
+The step finds the device's account as the `carlos` package does: UID 10000, otherwise the first account with a UID from 1000 to 59999.
+The marker `/etc/carlos/identity-adopted` records that a secret was adopted once,
+so a lost record is never mistaken for a device that never had a secret.
+
+| Marker | Record | Account's field in `/etc/shadow` | The step does |
+|---|---|---|---|
+| Absent | Absent | A `$6$` hash with a plain salt | Writes a `pin` record with lengths `4 12` and the hash as its verifier, reads it back, then writes the marker |
+| Absent | Absent | Empty | Writes a `none` record, reads it back, then writes the marker |
+| Absent | Absent | Any other form | Nothing. It logs one line, and Identity cannot check. |
+| Absent | Present | Any | Writes the marker |
+| Present | Absent | Not read | Nothing. The record is lost and Identity cannot check. |
+| Present | Present | Not `*` | Sets the field to `*` if `carlos-autologin` is installed and `greetd` is stopped. Otherwise nothing. |
+| Present | Present | `*` | Nothing |
+
+A run that writes the record or the marker goes on to the field rule in the same run.
+If the account's field cannot be read, or the record cannot be written and read back, the step adopts nothing.
+It tries again at the next start.
+
+At install on a running device, `greetd` is running, so the account's field keeps its hash for now.
+Where `carlos-autologin` is installed, the field becomes `*` at the next start of Identity while `greetd` is stopped.
+At boot, Identity starts before `greetd`. Without `carlos-autologin`, the field keeps its hash.
+
+Check the field without printing it. Replace `10000` if the device's account has another UID.
+
+```sh
+user=$(getent passwd 10000 | cut -d: -f1)
+awk -F: -v user="$user" '$1 == user { print ($2 == "*" ? "locked" : "not locked") }' /etc/shadow
+```
+
+### Supported paths
+
+A clean installation, an upgrade from the latest upstream release and “Go back” to that release are supported.
+The upstream release stores a PIN typed on its keypad as a `$6$` hash with a plain salt, and the step
+adopts that hash as a PIN of 4 to 12 digits. An empty field means no secret.
+
+Any other form of the account's password is unsupported: another hash method, a `rounds=` salt,
+or `*` or `!`. The step writes nothing, leaves the account's password as it is and logs one line.
+Identity cannot check, so the lock cannot open. To recover, open a root shell over SSH and do one of these:
+
+- Remove the account's password, then restart the device. The step adopts the empty field as no secret,
+  and the owner sets a new PIN in Settings.
+
+  ```sh
+  passwd -d "$(getent passwd 10000 | cut -d: -f1)"
+  ```
+
+  Replace `10000` as above if the device's account has another UID.
+
+- Reinstall the packages the root helper kept from the previous release, then restart the device.
+
+  ```sh
+  apk add /var/lib/carlos-root/previous/*.apk
+  ```
+
+Between installing the update and restarting the device, the older Settings that is still running
+cannot change the PIN. The root helper drops its request, the sheet stops waiting after 30 seconds
+with its own message, and nothing changes. After the restart, Settings changes the PIN through Identity.
+
+### Going back
+
+“Go back” asks the root helper to reinstall the `carlos` packages it kept from the previous release.
+That release checks the account's password, so the helper first runs `identity-adopt release`
+to hand the secret back to the account's password field.
+If the hand-back fails, the helper installs nothing and shows the reason.
+
+| Before going back | `identity-adopt release` does |
+|---|---|
+| A `pin` record | Writes the verifier as the account's field, then removes the marker and the record |
+| A `none` record | Empties the account's field, then removes the marker and the record |
+| A `password` record | Nothing. Going back needs a PIN: change the password to a PIN in Settings, then go back. |
+| A damaged record | Nothing. Going back is refused. |
+| A marker and no record | Nothing. Going back is refused. |
+| Neither | Nothing. The secret was already handed back. |
+
+If the field cannot be written, or the marker or the record cannot be removed afterward, going back stops and says so.
+
 ## Installed files
 
-The [`carlos-identity` package](../../../../distribution/apk/carlos-identity/) provides the service and launcher.
+The [`carlos-identity` package](../../../../distribution/apk/carlos-identity/) provides the service, the launcher and the upgrade step.
 The [`carlos` package](../../../../distribution/apk/carlos/APKBUILD) supplies the backend.
 
 | Path | Purpose and access |
 |---|---|
 | `/usr/libexec/carlos/identity` | Root-owned service binary, mode `0755`. Runs as `carlos-identity`. |
 | `/usr/libexec/carlos/gateway-launch` | Launcher, `root:carlos-gateway`, mode `2755` (set-group-ID). |
+| `/usr/libexec/carlos/identity-adopt` | The [upgrade step](#the-upgrade-step), root-owned, mode `0755`. Run as root by the init script and by “Go back”. |
 | `/usr/lib/carlos/bin/carlos-shell` | Root-owned backend, mode `0711`. The session account can execute the binary but cannot read it. |
 | `/etc/init.d/carlos-identity` | OpenRC service script |
 | `/var/lib/carlos-identity/` | State directory, `carlos-identity:carlos-identity`, mode `0700` |
 | `/var/lib/carlos-identity/attempts` | Attempt count. Only Identity and root can write it. |
+| `/var/lib/carlos-identity/secret` | The [secret record](#the-secret-record), owner `carlos-identity`, mode `0600` |
+| `/etc/carlos/identity-adopted` | Adoption marker, an empty root-owned file. Its presence means the secret was adopted once. |
 | `/run/carlos-identity/` | Runtime directory, owner `carlos-identity`, mode `0755`. The init script creates it at each start. |
 | `/run/carlos-identity/identity.sock` | [Unix socket](interface.md#the-socket), mode `0666` |
 
@@ -143,13 +263,13 @@ It checks existing entries before installation. Error messages start with `carlo
 | User `carlos-identity` | Unique nonzero UID, primary group `carlos-identity`, home `/dev/null` and shell `/sbin/nologin` |
 | Group `carlos-identity` | Unique group ID. No other members or accounts with this primary group. |
 | Group `carlos-gateway` | Unique nonzero group ID. No members or accounts with this primary group. |
-| Group `shadow` | Must already exist. The installer adds `carlos-identity` if needed. |
+
+The package puts `carlos-identity` in no supplementary group.
 
 The post-install script checks the state directory's type, owner, group and mode.
 A symlink or incorrect permissions stop installation.
 
-The [root helper's service](../../../../distribution/apk/carlos/carlos-root.initd) sets `/etc/shadow` to `root:shadow` with mode `0640` at startup.
-If Identity cannot read the gateway account's entry, `secret` returns `refused`.
+Identity does not read `/etc/shadow`. The [upgrade step](#the-upgrade-step) reads and writes the account's password field as root.
 
 ## Start order
 
@@ -157,16 +277,18 @@ The [post-install script](../../../../distribution/apk/carlos-identity/carlos-id
 On a running device, it also starts the service. In an image build, the service starts at first boot.
 
 1. OpenRC starts `carlos-identity` before `greetd`.
-2. The init script creates the runtime directory.
-3. `supervise-daemon` runs Identity as `carlos-identity` with its supplementary groups, including `shadow`.
-4. Identity reads the attempt count and opens the socket.
-5. The session launcher connects to register the gateway.
+2. The init script runs the [upgrade step](#the-upgrade-step) as root. If the step cannot finish, it logs why and the start goes on.
+3. The init script creates the runtime directory.
+4. `supervise-daemon` runs Identity as `carlos-identity`.
+5. Identity reads the attempt count and the [secret record](#the-secret-record) and opens the socket.
+6. The session launcher connects to register the gateway.
 
 The [init script](../../../../distribution/apk/carlos-identity/carlos-identity.initd) sends standard error to the system log with the tag `carlos-identity`.
 The supervisor waits two seconds after an exit before restarting Identity. There is no restart limit.
 
-On removal, the [package script](../../../../distribution/apk/carlos-identity/carlos-identity.pre-deinstall) asks OpenRC to stop Identity and remove its default runlevel entry.
-Package removal continues even if either request fails.
+On removal, the [package script](../../../../distribution/apk/carlos-identity/carlos-identity.pre-deinstall) asks OpenRC to stop Identity,
+runs `identity-adopt release` to [hand the secret back](#going-back) and removes the default runlevel entry.
+Package removal continues even if any of these steps fails. A refused hand-back is logged and changes nothing.
 The accounts, groups and state directory remain on the device.
 
 ## Development builds

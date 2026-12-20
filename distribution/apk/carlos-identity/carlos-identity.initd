@@ -1,6 +1,4 @@
 #!/sbin/openrc-run
-# Runs carlOS's identity service under supervise-daemon, before greetd logs the session in.
-# Identity runs as carlos-identity, never as root, and only once its socket folder exists.
 
 description="carlOS's identity service: session and lock state for native services"
 
@@ -17,5 +15,7 @@ depend() {
 }
 
 start_pre() {
+	# Start Identity even if migration fails so it can refuse unlocks without a valid record.
+	/usr/libexec/carlos/identity-adopt || :
 	checkpath -d -m 0755 -o carlos-identity:carlos-identity /run/carlos-identity
 }

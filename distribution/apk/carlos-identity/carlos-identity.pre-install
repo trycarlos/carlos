@@ -1,14 +1,10 @@
 #!/bin/sh
-# Creates carlos-identity (a member of shadow) and carlos-gateway before apk assigns owners.
-# An existing account or group with other properties stops the install; none is adopted.
 set -eu
 
 refuse() {
 	echo "carlos-identity: $1; the install stops" >&2
 	exit 1
 }
-
-grep -q '^shadow:' /etc/group || refuse "the group shadow, which owns /etc/shadow, does not exist"
 
 name=carlos-identity
 for group in "$name" carlos-gateway; do
@@ -22,7 +18,7 @@ fi
 [ "$(id -u "$name")" != 0 ] || refuse "the account $name is root"
 [ "$(id -gn "$name")" = "$name" ] || refuse "the account $name has another primary group"
 
-# An existing login or shared id could inherit identity's read access to /etc/shadow.
+# Reject shared IDs and login accounts that could read the secret record.
 uid=$(id -u "$name")
 gid=$(id -g "$name")
 awk -F: -v uid="$uid" -v gid="$gid" -v name="$name" '
@@ -33,10 +29,6 @@ awk -F: -v uid="$uid" -v gid="$gid" -v name="$name" '
 awk -F: -v gid="$gid" -v name="$name" '
 	$3 == gid && ($1 != name || ($4 != "" && $4 != name)) { exit 1 }
 ' /etc/group || refuse "the group $name shares its id or has other members"
-
-if ! id -Gn "$name" | tr ' ' '\n' | grep -qx shadow; then
-	addgroup "$name" shadow
-fi
 
 # Membership in this group permits gateway registration.
 gateway=$(awk -F: '$1 == "carlos-gateway" { print $3; exit }' /etc/group)

@@ -5,43 +5,52 @@
 [Identity](../README.md) · [Architecture](architecture.md) · [Operations](operations.md)
 
 The shell calls the backend. Native services ask Identity about the sender of each request.
-Only the registered backend can change the lock state.
+Only the registered backend can change the lock state or the secret.
 
 ```text
 Shell ── auth methods ──► backend ── registered connection ──► Identity
-                             │                                   ▲
-                             └── PIN change ──► root helper      │
-                                                                 │
-Native service ── session query or separate watch ────────────────┘
+                                                                 ▲
+Native service ── session query, state query or separate watch ──┘
 ```
 
 | Consumer | Entry point | Purpose |
 |---|---|---|
-| Shell | [Backend methods](#shell-and-backend) | Show the lock, request an unlock or change the PIN. |
-| Native service | [C client](#what-a-native-reader-does) | Check a sender and cancel work when the session changes. |
+| Shell | [Backend methods](#shell-and-backend) | Show the lock, request an unlock or change the secret. |
+| Native service | [C client](#what-a-native-reader-does) | Check a sender, read the session's state and cancel work when the session changes. |
 | Backend | [Gateway connection](#the-gateway) | Send requests on the descriptor supplied by [the launcher](#the-launcher). |
-| Local program | [Socket protocol](#requests-and-replies) | Read session state or ask whether the account has a password. |
+| Local program | [Socket protocol](#requests-and-replies) | Read the session's state, whether a secret is set, its kind or the rules for a new one. |
 
 ## Shell and backend
 
 The shell uses five [backend methods](../../../backend/contract.ts) through `backend().call`.
 The table shows the result of each completed call.
-The [auth service](../../../backend/src/auth.ts) sends lock and PIN checks to Identity.
-The root helper changes the account password.
+The [auth service](../../../backend/src/auth.ts) sends each call to Identity.
 
 | Method | Result | Effect |
 |---|---|---|
-| `pinRequired()` | `boolean` | Returns `false` only when Identity confirms that the account has no PIN. |
-| `unlock(pin)` | `Unlock` | Asks Identity to check the PIN and unlock the session. |
+| `secretKind()` | `SecretKind` | Asks Identity for the kind of secret in force and the lengths it accepts. |
+| `secretRules()` | `SecretRules` | Asks Identity for the lengths a new PIN and a new password must have. |
+| `unlock(pin)` | `Unlock` | Asks Identity to check the secret and unlock the session. |
 | `lock()` | `void` | Asks Identity to lock the session. The page shows the lock immediately. |
-| `pinState()` | `PinState` | Reads the last PIN change report from the root helper. |
-| `setAccountPin(current, next)` | `PinState` | Checks the current PIN and submits the change to the root helper. |
+| `changeSecret(kind, current, next)` | `Change` | Asks Identity to check `current`, then set, change or remove the secret. |
+
+The backend keeps no copy of the kind or the rules. Each call asks Identity.
+A call that gets no valid reply follows the [request failure rules](operations.md#when-a-request-fails).
+
+| `SecretKind` field | Type | Meaning |
+|---|---|---|
+| `kind` | `string` | `none`, `pin` or `password` |
+| `min`, `max` | `number` | Least and greatest length in bytes of the rule the secret was set under. Both are zero for `none`. |
+
+| `SecretRules` field | Type | Meaning |
+|---|---|---|
+| `pin` | `[number, number]` | Least and greatest length of a new PIN |
+| `password` | `[number, number]` | Least and greatest length in bytes of a new password |
 
 ### Lock and unlock
 
-The [lock controller](../../../shell/src/controllers/lock.js) displays the PIN pad when `pinRequired()` returns `true`.
-When it returns `false`, the page still needs a successful `unlock("")` reply.
-The `pin` argument is a string.
+When `secretKind()` returns kind `none`, the page still needs a successful `unlock("")` reply.
+The `pin` argument is a string. It carries a PIN or a password.
 
 | `Unlock` field | Type | Meaning |
 |---|---|---|
@@ -52,26 +61,30 @@ For example, `{ ok: false, wait: 30 }` means the unlock failed and the caller mu
 Check `ok` even when `wait` is zero. If the call fails, keep the page locked.
 See [backend failure handling](operations.md#when-a-request-fails).
 
-### Change a PIN
+### Change the secret
 
-The arguments `current` and `next` are strings. A PIN contains 4 to 12 digits.
-Use an empty `current` when the account has no PIN. An empty `next` removes the PIN.
+`kind` is `none`, `pin` or `password`. The arguments `current` and `next` are strings.
+Use an empty `current` when no secret is set. Kind `none` with an empty `next` removes the secret.
+Read the lengths a new secret must have from `secretRules()`. The [`rules` request](#rules) lists them.
 
-| `PinState` field | Type | Meaning |
+The call returns Identity's answer. There is no report to poll.
+
+| `Change` field | Type | Meaning |
 |---|---|---|
-| `state` | `string` | `idle`, `working`, `done` or `error` |
-| `message` | `string` | Message from the helper, or an empty string |
-| `at` | `number` | Timestamp in milliseconds since the Unix epoch. Zero means no report yet. |
+| `result` | `string` | `changed`, `wrong`, `wait`, `unfit`, `failed` or `unconfirmed` |
+| `wait` | `number` | Whole seconds before another attempt, after `wrong` or `wait`. Zero means no delay. |
 
-The [PIN controller](../../../shell/src/controllers/pin.js) compares timestamps because `pinState()` can still return the previous result.
+| `result` | Meaning |
+|---|---|
+| `changed` | The new secret is in force and survives a power loss. |
+| `wrong` | `current` was wrong. The attempt counts toward the [retry delay](#wrong-attempts-and-waits). |
+| `wait` | A retry delay is in effect. Nothing was checked. |
+| `unfit` | `next` does not fit the rules for its kind. Nothing was checked or counted. |
+| `failed` | Nothing changed. The old secret stands. |
+| `unconfirmed` | The new secret is in force but may not survive a power loss. Change it again. |
 
-1. Record `at` from `pinState()` before submitting the change.
-2. Call `setAccountPin(current, next)`. A `working` reply means the backend submitted the request.
-3. Poll `pinState()` for a `done` or `error` report with a different `at` value.
-4. Report success only for a new `done` result.
-
-The call can fail before submission if the PIN format or current PIN check fails.
-If polling ends without a new report, the outcome is unknown.
+Identity's `refused` reply reaches the shell as `{ result: "failed", wait: 0 }`.
+Identity refuses when the session is not unlocked or it cannot read its record. Nothing was checked or changed.
 
 ## What a native reader does
 
@@ -97,7 +110,7 @@ static int may_manage(pid_t sender)
 ```
 
 Initialize the connection to `-1`. Reuse the connection, but check each request separately.
-The [DNS gateway](../../network/dns-filter/gateway.c) also checks access before it sends a reply or notification.
+The DNS filter's gateway also checks access before it sends a reply or notification.
 
 | Result | Meaning |
 |---|---|
@@ -106,12 +119,28 @@ The [DNS gateway](../../network/dns-filter/gateway.c) also checks access before 
 | `IDENTITY_NONE` | No gateway is registered or the PID belongs to another process. |
 | `IDENTITY_UNAVAILABLE` | The query failed or the reply was invalid. This is the zero value. |
 
+### Read the session's state
+
+`identity_state()` asks whether the session is unlocked. It says nothing about who sends a request.
+To check a sender, use `identity_ask`.
+
+Each call opens a connection, sends [`state`](#state), reads one reply and closes the connection.
+The answer is the session's state at the moment of asking, not the last state a watch reported.
+
+| Result | Meaning |
+|---|---|
+| `IDENTITY_UNLOCKED` | A gateway is registered and the session is unlocked. |
+| `IDENTITY_LOCKED` | A gateway is registered and the session is locked. |
+| `IDENTITY_NONE` | No gateway is registered. |
+| `IDENTITY_UNAVAILABLE` | The connection or the exchange failed, or the reply was invalid. |
+
 ### C client
 
 | Function | Success | Failure |
 |---|---|---|
 | `int identity_connect(void)` | Opens a socket with send and receive timeouts. | `-1` |
 | `enum identity_session identity_ask(int *connection, pid_t sender)` | Opens a connection if needed and returns the session result. | `IDENTITY_UNAVAILABLE` |
+| `enum identity_session identity_state(void)` | Opens a connection, sends `state`, reads one `state` message and closes the connection. | `IDENTITY_UNAVAILABLE` |
 | `int identity_watch(void)` | Opens a separate connection and sends `watch`. | `-1` |
 | `enum identity_session identity_watched(int connection)` | Reads one `state` message. | `IDENTITY_UNAVAILABLE` |
 
@@ -149,6 +178,7 @@ A closed connection gives the same result. See [connection limits](#limits).
 
 Send one request per packet. Separate the request word and its argument with one space.
 A final line feed is optional. The [C client](#c-client) omits it.
+[`change`](#change) also carries two secrets, each on a line of its own.
 Each reply occupies one packet and ends with a line feed.
 
 Identity checks the sender's kernel credentials on each packet.
@@ -175,10 +205,14 @@ In the examples, `→` marks a request and `←` marks a reply.
 |---|---|---|
 | [`session <pid>`](#session) | Any local program | `unlocked`, `locked` or `none` |
 | [`watch`](#watch) | Ordinary connection | `state unlocked`, `state locked` or `state none` |
+| [`state`](#state) | Any local program | `state unlocked`, `state locked` or `state none` |
 | [`secret`](#secret) | Any local program | `secret set`, `secret none` or `refused` |
+| [`kind`](#kind) | Any local program | `kind none`, `kind pin <min> <max>`, `kind password <min> <max>` or `refused` |
+| [`rules`](#rules) | Any local program | `rules pin <min> <max> password <min> <max>` |
 | [`unlock <secret>`](#unlock) | Gateway | `unlocked`, `wrong <wait>`, `wait <seconds>` or `refused` |
 | [`check <secret>`](#check) | Gateway | `right`, `wrong <wait>`, `wait <seconds>` or `refused` |
 | [`lock`](#lock) | Gateway | `locked` |
+| [`change <kind>` and two secrets](#change) | Gateway, session unlocked | `changed`, `wrong <wait>`, `wait <seconds>`, `unfit`, `failed`, `unconfirmed` or `refused` |
 
 An ordinary connection receives `refused` for a gateway-only request.
 The gateway must use its registered connection for those requests.
@@ -208,20 +242,53 @@ If Identity cannot deliver a change, it closes the watch.
 ← state locked
 ```
 
+### state
+
+Identity replies at once with the session's state at the moment of asking, in the words a watch receives.
+`state none` means no gateway is registered.
+
+```text
+→ state
+← state locked
+```
+
 ### secret
 
-Identity reads the gateway account's password entry on each request.
-An empty password field returns `secret none`. A nonempty field returns `secret set`.
-If no gateway exists or Identity cannot read the entry, it returns `refused`.
+Identity answers from its [secret record](architecture.md#facts-and-their-owner).
+A record of kind `none` returns `secret none`. A PIN or a password returns `secret set`.
+If the record is missing or unparseable, Identity returns `refused`, never `secret none`.
 
 ```text
 → secret
 ← secret set
 ```
 
+### kind
+
+Identity replies with the kind of secret in its record and the least and greatest length in bytes
+of the rule the secret was set under. A PIN [adopted](operations.md#the-upgrade-step) from the account's password
+keeps 4 to 12 digits (`IDENTITY_ADOPTED_PIN_MIN`, `IDENTITY_PIN_MAX`), so `kind` can differ from [`rules`](#rules).
+If the record is missing or unparseable, Identity returns `refused`.
+
+```text
+→ kind
+← kind pin 4 12
+```
+
+### rules
+
+Identity replies with the lengths a new secret must have.
+A PIN has 6 to 12 digits (`IDENTITY_PIN_MIN`, `IDENTITY_PIN_MAX`).
+A password has 8 to 128 bytes (`IDENTITY_PASSWORD_MIN`, `IDENTITY_SECRET_MAX`).
+
+```text
+→ rules
+← rules pin 6 12 password 8 128
+```
+
 ### unlock
 
-The protocol calls the account password a secret. The shell supplies the PIN as this value.
+The protocol calls the owner's PIN or password a secret.
 The examples use placeholders for PIN values.
 For an empty secret, keep the space after `unlock` or `check`.
 
@@ -230,9 +297,9 @@ For an empty secret, keep the space after `unlock` or `check`.
 | Correct secret | `unlocked`. Identity unlocks the session. |
 | Wrong secret | `wrong <wait>`. Identity saves the attempt before replying. |
 | Retry delay in effect | `wait <seconds>`. Identity skips the comparison and leaves the count unchanged. |
-| Empty secret when a password exists | `refused`. Identity does not count the attempt. |
-| No password | An empty secret unlocks the session. Any other value returns `refused`. No delay applies. |
-| Account lookup or comparison fails | `refused` if the entry is unavailable or `crypt` returns a null pointer. |
+| Empty secret when a secret is set | `refused`. Identity does not count the attempt. |
+| No secret set | An empty secret unlocks the session. Any other value returns `refused`. No delay applies. |
+| Record or comparison fails | `refused` if the record is missing or unparseable, or `crypt` returns a null pointer. |
 
 ```text
 → unlock <PIN>
@@ -256,6 +323,32 @@ Identity locks the session. Watchers receive a notification if the state changes
 ```text
 → lock
 ← locked
+```
+
+### change
+
+Send one packet: `change <kind>`, a line feed, the current secret, a line feed, the new secret and a line feed.
+The kind is `none`, `pin` or `password`. Identity accepts `change` only from the gateway while the session is unlocked.
+
+An empty current secret is right only when no secret is set. Kind `none` with an empty new secret removes the secret.
+A new PIN has only digits. A new password has no byte below 0x20 and no 0x7F byte.
+The lengths are the ones [`rules`](#rules) returns.
+
+| Condition | Reply and effect |
+|---|---|
+| New secret does not fit its kind | `unfit`. Identity checks and counts nothing. |
+| Retry delay in effect | `wait <seconds>`, as for `unlock`. |
+| Wrong current secret | `wrong <wait>`. The attempt counts on the same count as `unlock`. |
+| Record replaced and made durable | `changed`. The new secret survives a power loss. |
+| Record not replaced | `failed`. The old secret stands. |
+| Record replaced, its folder not made durable | `unconfirmed`. The new secret is in force but may not survive a power loss. |
+| Session not unlocked or record unreadable | `refused` |
+
+In this example, `⏎` marks a line feed inside the packet.
+
+```text
+→ change pin⏎<current PIN>⏎<new PIN>⏎
+← changed
 ```
 
 ## Wrong attempts and waits
@@ -305,8 +398,10 @@ See [the attempt count](operations.md#read-the-attempt-count) for storage and re
 
 | Limit | Value | Name in `wire.h` | Effect |
 |---|---|---|---|
-| Request | 136 bytes | `IDENTITY_REQUEST_MAX` | Includes the optional line feed. Identity refuses larger packets. |
+| Request | 274 bytes | `IDENTITY_REQUEST_MAX` | Fits `change password` with two 128-byte secrets and three line feeds. Identity refuses larger packets. |
 | Secret | 128 bytes | `IDENTITY_SECRET_MAX` | Identity refuses longer values. |
+| New PIN | 6 to 12 digits | `IDENTITY_PIN_MIN`, `IDENTITY_PIN_MAX` | `change` replies `unfit` outside this range. |
+| New password | 8 to 128 bytes | `IDENTITY_PASSWORD_MIN`, `IDENTITY_SECRET_MAX` | `change` replies `unfit` to a shorter password. |
 | Reply | 32 bytes | `IDENTITY_REPLY_MAX` | Includes the final line feed. |
 | Ordinary connections per account | 8 | `IDENTITY_PEERS_PER_UID` | At capacity, a new connection displaces the account's oldest connection. |
 | Ordinary connections in total | 32 | `IDENTITY_PEERS_MAX` | At capacity, Identity closes the oldest connection to make room. |

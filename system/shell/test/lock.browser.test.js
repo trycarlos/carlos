@@ -164,7 +164,7 @@ describe("the lock's host on the demo backend", () => {
     system.setModeChoice("desktop");
     const original = worker.request;
     let required = false;
-    worker.request = (name, payload) => (name === "pinRequired" ? Promise.resolve(required) : original.call(worker, name, payload));
+    worker.request = (name, payload) => (name === "secretKind" ? Promise.resolve(required ? { kind: "pin", min: 4, max: 12 } : { kind: "none", min: 0, max: 0 }) : original.call(worker, name, payload));
     /** @param {string} key */
     const type = (key) => document.querySelector("carlos-lock-pin")?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     try {
@@ -189,7 +189,7 @@ describe("the lock's host on the demo backend", () => {
 
   it("shows the keypad, marks a wrong PIN and unlocks with the right one", async () => {
     const original = worker.request;
-    worker.request = (name, payload) => (name === "pinRequired" ? Promise.resolve(true) : original.call(worker, name, payload));
+    worker.request = (name, payload) => (name === "secretKind" ? Promise.resolve({ kind: "pin", min: 4, max: 12 }) : original.call(worker, name, payload));
     try {
       lockLook.lockLooks.mutate(() => [plain]);
       await opened().settle();

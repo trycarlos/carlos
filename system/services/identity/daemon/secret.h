@@ -1,14 +1,18 @@
-/* The gateway account's secret and the one durable count of wrong attempts that guards it. */
+/* Verify and change the device secret under a shared retry limit. */
 
 #ifndef CARLOS_IDENTITY_SECRET_H
 #define CARLOS_IDENTITY_SECRET_H
 
-#include <sys/types.h>
+#include "wire.h"
 
-enum verdict { REFUSED, RIGHT, WRONG, WAIT };
+enum verdict { REFUSED, RIGHT, WRONG, WAIT, UNFIT, FAILED, UNCONFIRMED, CHANGED };
 
 void secret_start(void);
-const char *secret_stored(uid_t uid);
-enum verdict secret_check(uid_t uid, const char *secret, unsigned long *seconds);
+const char *secret_stored(void);
+void secret_kind(char reply[IDENTITY_REPLY_MAX]);
+void secret_rules(char reply[IDENTITY_REPLY_MAX]);
+enum verdict secret_check(const char *secret, unsigned long *seconds);
+enum verdict secret_change(const char *kind, const char *current, const char *next,
+                           unsigned long *seconds);
 
 #endif

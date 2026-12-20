@@ -1,7 +1,7 @@
 #!/bin/sh
-# Stops identity and takes it out of the boot runlevel before the package's files leave.
-# Exits 0 whatever the service's state, so a removal is never refused here.
 
 rc-service carlos-identity stop >/dev/null 2>&1
+# Older releases check the PIN against the account password.
+/usr/libexec/carlos/identity-adopt release >/dev/null
 rc-update del carlos-identity default >/dev/null 2>&1
 exit 0

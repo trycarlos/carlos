@@ -5,18 +5,16 @@
 #
 #   check            apk update, then list what can be upgraded (carlOS's packages first)
 #   install          apk upgrade, keeping the previous carlos package for a rollback
-#   rollback         reinstall the carlos package kept in /var/lib/carlos-root/previous
+#   rollback         reinstall the carlos package kept in /var/lib/carlos-root/previous, the secret
+#                    handed back to the account first when that carlos has no identity service
 #   channel-stable   point carlOS's repository line at the stable channel
 #   channel-testing  point carlOS's repository line at the testing channel
-#   set-pin          change the session user's password (the lock's PIN) from the request's contents
 #   timezone         set the system's time zone from the request's contents
 #   sim-phonebook    read the SIM's phonebook over QMI and answer it in sim-phonebook.txt (read only)
 #   bluetooth-up     unblock Bluetooth with rfkill and start the bluetooth OpenRC service
 #
 # One verb runs at a time (a lock directory). The result is written to state.json atomically:
 #   { state, available, message, checked, previous, changes: [{ name, from, to }] }
-# and set-pin's answer to pin.json in the same shape:
-#   { state: "idle"|"done"|"error", message, at }
 # and timezone's answer to timezone.json:
 #   { state: "idle"|"error", message, zone, at }
 # and sim-phonebook's answer to sim-phonebook.txt, one line per record, a leading token line:
@@ -34,7 +32,6 @@ log() { logger -t carlos-root "$*" 2>/dev/null || :; }
 dir=${CARLOS_ROOT_DIR:-/run/carlos-root}
 requests=$dir/requests
 state=$dir/state.json
-pin_state=$dir/pin.json
 timezone_state=$dir/timezone.json
 sim_state=${CARLOS_ROOT_SIM_PHONEBOOK:-$dir/sim-phonebook.txt}
 previous_dir=${CARLOS_ROOT_PREVIOUS:-/var/lib/carlos-root/previous}
@@ -43,8 +40,7 @@ lock=$dir/lock
 repositories=${CARLOS_ROOT_REPOSITORIES:-/etc/apk/repositories}
 world=${CARLOS_ROOT_WORLD:-/etc/apk/world}
 repo=${CARLOS_ROOT_REPO:-https://packages.trycarlos.dev}
-shadow=${CARLOS_ROOT_SHADOW:-/etc/shadow}
-user_file=${CARLOS_ROOT_USER_FILE:-/etc/carlos/user}
+identity_adopt=${CARLOS_ROOT_IDENTITY_ADOPT:-/usr/libexec/carlos/identity-adopt}
 zoneinfo=${CARLOS_ROOT_ZONEINFO:-/usr/share/zoneinfo}
 localtime=${CARLOS_ROOT_LOCALTIME:-/etc/localtime}
 timezone_file=${CARLOS_ROOT_TIMEZONE_FILE:-/etc/timezone}
@@ -58,7 +54,7 @@ watched=${2:-}
 verb=${3:-}
 if [ -z "$verb" ]; then
   case $event in
-    check|install|rollback|channel-stable|channel-testing|set-pin|timezone|sim-phonebook|bluetooth-up) verb=$event ;;
+    check|install|rollback|channel-stable|channel-testing|timezone|sim-phonebook|bluetooth-up) verb=$event ;;
   esac
 fi
 
@@ -242,6 +238,11 @@ do_install() {
   rm -f "$dir/install.log"
 }
 
+# If the package metadata is unreadable, assume the old lock needs the account password.
+needs_identity() {
+  tar -xzOf "$1" .PKGINFO 2>/dev/null | grep -qE '^depend = carlos-identity([<>=~]|$)'
+}
+
 do_rollback() {
   kept=""
   for candidate in "$previous_dir"/carlos-[0-9]*.apk; do
@@ -256,6 +257,15 @@ do_rollback() {
   name=$(basename "$kept")
   version=${name#carlos-}
   version=${version%.apk}
+  # Stop before installing the old lock if it cannot verify the owner's PIN.
+  if ! needs_identity "$kept"; then
+    if ! said=$("$identity_adopt" release 2>/dev/null); then
+      write_state error "$version" "${said:-Could not go back: the PIN could not be handed back.}" \
+        "$(now_ms)" "$version" "[]"
+      log "rollback refused: the secret was not handed back"
+      return 0
+    fi
+  fi
   write_state installing "" "Going back to carlos $version…" "$(now_ms)" "$version" "[]"
   # Every package kept with it (carlos-autologin, carlos-release), so they stay at one version.
   if apk add "$previous_dir"/*.apk >"$dir/rollback.log" 2>&1; then
@@ -289,22 +299,6 @@ do_channel() {
   rm -f "$temporary"
   write_state idle "" "Updates come from the $channel channel." "$(now_ms)" "$(state_previous)" "[]"
   log "channel set to $channel ($line)"
-}
-
-write_pin() {
-  wanted=$1
-  message=$2
-  mkdir -p "$dir"
-  at=$(now_ms)
-  # Every answer is newer than the last, even within the same second, so the page never mistakes
-  # the previous answer for this one.
-  previous_at=$(sed -n 's/.*"at":\([0-9][0-9]*\).*/\1/p' "$pin_state" 2>/dev/null | head -1)
-  if [ -n "$previous_at" ] && [ "$at" -le "$previous_at" ]; then at=$((previous_at + 1)); fi
-  temporary=$pin_state.tmp.$$
-  printf '{"state":"%s","message":"%s","at":%s}\n' \
-    "$(json_safe "$wanted")" "$(json_safe "$message")" "$at" > "$temporary"
-  chmod 0644 "$temporary"
-  mv -f "$temporary" "$pin_state"
 }
 
 write_timezone() {
@@ -547,148 +541,8 @@ do_timezone() {
   fi
 }
 
-# A PIN is empty (none) or 4 to 12 digits; the shell's test keeps digits out of every message.
-valid_pin() {
-  [ -z "${1:-}" ] && return 0
-  case $1 in
-    *[!0-9]*) return 1 ;;
-  esac
-  [ "${#1}" -ge 4 ] && [ "${#1}" -le 12 ]
-}
-
-# The account whose password is the lock's PIN: /etc/carlos/user when the image names one, else
-# the account that wrote the request (the session's backend, whatever the image named its user),
-# else user. Root's own password is never the PIN.
-session_user() {
-  found=$(cat "$user_file" 2>/dev/null | head -1 | tr -d '\r\n')
-  [ -n "$found" ] || { [ -n "${pin_owner:-}" ] && [ "$pin_owner" != root ] && found=$pin_owner; }
-  [ -n "$found" ] || found=user
-  printf '%s' "$found"
-}
-
-# A salt for a new sha512 hash: 16 characters of crypt's alphabet from the kernel's randomness.
-new_salt() {
-  tr -dc 'A-Za-z0-9./' < /dev/urandom 2>/dev/null | head -c 16
-}
-
-# The user's password hash from shadow; an account that is not there is named so, and refused.
-shadow_hash() {
-  wanted=$1
-  awk -F: -v user="$wanted" '$1 == user { print $2; found = 1; exit } END { if (!found) print "__missing__" }' "$shadow" 2>/dev/null || :
-}
-
-# Hash a PIN with the same salt and method Alpine's busybox provides (cryptpw, else mkpasswd).
-crypt_pin() {
-  # The PIN goes on stdin (-s), never as an argument: another process could read an argument from
-  # the process list while it runs.
-  password=$1
-  method=$2
-  salt=$3
-  for tool in cryptpw mkpasswd; do
-    if command -v "$tool" >/dev/null 2>&1; then
-      printf '%s\n' "$password" | "$tool" -s -m "$method" -S "$salt" 2>/dev/null && return 0
-    fi
-    if printf '%s\n' "$password" | busybox "$tool" -s -m "$method" -S "$salt" 2>/dev/null; then
-      return 0
-    fi
-  done
-  return 1
-}
-
-do_set_pin() {
-  if [ "${pin_missing:-0}" -eq 1 ]; then
-    write_pin error "Could not read the PIN request."
-    log "pin refused"
-    return 0
-  fi
-  if [ -n "${pin_extra:-}" ]; then
-    write_pin error "The PIN request was not understood."
-    log "pin refused"
-    return 0
-  fi
-  current=${pin_current:-}
-  next=${pin_next:-}
-  if ! valid_pin "$current" || ! valid_pin "$next"; then
-    write_pin error "A PIN is 4 to 12 digits."
-    log "pin refused"
-    return 0
-  fi
-  user=$(session_user)
-  hash=$(shadow_hash "$user")
-  if [ "$hash" = "__missing__" ]; then
-    write_pin error "Could not read the account."
-    log "pin refused"
-    return 0
-  fi
-  verified=0
-  case $hash in
-    "")
-      [ -z "$current" ] && verified=1 ;;
-    \$6\$*)
-      rest=${hash#\$6\$}
-      salt=${rest%%\$*}
-      case $salt in
-        rounds=*)
-          write_pin error "The account's password uses a format this phone cannot check."
-          log "pin refused"
-          return 0
-          ;;
-        *)
-          computed=$(crypt_pin "$current" sha512 "$salt" || :)
-          [ -n "$computed" ] && [ "$computed" = "$hash" ] && verified=1
-          ;;
-      esac
-      ;;
-    *)
-      # yescrypt ($y$) and anything busybox cannot hash: refuse rather than guess.
-      write_pin error "The account's password uses a format this phone cannot check."
-      log "pin refused"
-      return 0
-      ;;
-  esac
-  if [ "$verified" -ne 1 ]; then
-    write_pin error "The current PIN is wrong."
-    log "pin refused"
-    return 0
-  fi
-  if [ -z "$next" ]; then
-    if passwd -d "$user" >/dev/null 2>&1; then
-      write_pin done "PIN removed."
-      log "pin changed"
-    else
-      write_pin error "Could not remove the PIN."
-      log "pin refused"
-    fi
-    return 0
-  fi
-  # Hashed here and handed over already hashed (-e), which busybox's chpasswd and shadow's both
-  # take; their names for the method differ (sha512, SHA512), and shadow's refused busybox's.
-  salt=$(new_salt)
-  hashed=$(crypt_pin "$next" sha512 "$salt" || :)
-  case $hashed in
-    \$6\$*) ;;
-    *)
-      write_pin error "Could not change the PIN: this phone cannot hash it."
-      log "pin refused"
-      return 0
-      ;;
-  esac
-  if printf '%s:%s\n' "$user" "$hashed" | chpasswd -e >/dev/null 2>&1; then
-    # Readable by the shadow group again in case chpasswd wrote it anew as root:root: the lock's
-    # check (unix_chkpwd, setgid shadow) reads it.
-    if grep -q '^shadow:' /etc/group 2>/dev/null; then
-      chown root:shadow "$shadow" 2>/dev/null && chmod 0640 "$shadow" 2>/dev/null || :
-    fi
-    write_pin done "PIN changed."
-    log "pin changed"
-  else
-    write_pin error "Could not change the PIN."
-    log "pin refused"
-  fi
-}
-
 case $verb in
-  check|install|rollback|channel-stable|channel-testing|set-pin|timezone|sim-phonebook|bluetooth-up) ;;
+  check|install|rollback|channel-stable|channel-testing|timezone|sim-phonebook|bluetooth-up) ;;
   *)
     if [ -n "$verb" ]; then
       log "ignoring unknown request: $verb"
@@ -700,27 +554,6 @@ case $verb in
     exit 0
     ;;
 esac
-
-# set-pin is the one verb that reads its request: two lines, current then next. It goes at once, and
-# the digits live only in these shell variables until the password is set.
-pin_missing=0
-pin_current=""
-pin_next=""
-pin_extra=""
-pin_owner=""
-if [ "$verb" = set-pin ]; then
-  if [ -f "$requests/$verb" ]; then
-    pin_owner=$(stat -c %U "$requests/$verb" 2>/dev/null || :)
-    exec 3<"$requests/$verb"
-    rm -f -- "$requests/$verb" 2>/dev/null || :
-    IFS= read -r pin_current <&3 || :
-    IFS= read -r pin_next <&3 || :
-    pin_extra=$(cat <&3) || pin_extra=""
-    exec 3<&-
-  else
-    pin_missing=1
-  fi
-fi
 
 # The time zone is the request's one line; it goes at once, before the work.
 zone_missing=0
@@ -787,7 +620,6 @@ case $verb in
   rollback) do_rollback ;;
   channel-stable) do_channel stable ;;
   channel-testing) do_channel testing ;;
-  set-pin) do_set_pin ;;
   timezone) do_timezone ;;
   sim-phonebook) do_sim_phonebook ;;
   bluetooth-up) do_bluetooth_up ;;
