@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
+import sessions from "../src/controllers/sessions.js";
 import { setDevScenario } from "../src/lib/dev.js";
 
 const stylesheet = document.createElement("link");
@@ -505,7 +506,7 @@ describe("one live session and its transcript", () => {
     };
     try {
       const opened = await openAt("/session/studio/unix", 390);
-      await opened.shows("Polled update from the agent.");
+      await opened.shows("Polled update from the agent.", { timeout: 5000 });
       assert.ok(polls >= 2, "the open session is polled again");
     } finally {
       host.request = original;
@@ -1133,5 +1134,67 @@ describe("starting sessions, the assistant and saved folders", () => {
       row.textContent?.includes("custom"),
     );
     assert.equal(removed?.querySelector(".lc-folderremove") ?? null, null);
+  });
+});
+
+describe("polling, pausing and pairing changes", () => {
+  it("pauses on app.paused and hidden, resumes with a refresh, and only rereads computers on a pairing change", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    await until(() => typeof Reflect.get(host, "emit") === "function");
+    const emit = /** @type {(name: string, value?: unknown) => void} */ (Reflect.get(host, "emit"));
+    host.calls.length = 0;
+
+    await sessions.refresh();
+    await sessions.refresh();
+    assert.equal(
+      host.calls.filter((call) => call.method === "computer.computers").length,
+      0,
+      "ordinary refreshes only ask computer.sessions",
+    );
+    assert.ok(host.calls.some((call) => call.method === "computer.sessions"));
+    assert.equal(sessions._transcriptDelay(), 2500, "a working session's transcript polls every 2.5 s");
+
+    emit("app.paused", null);
+    assert.equal(sessions._listTimer, null);
+    assert.equal(sessions._transcriptTimer, null);
+    host.calls.length = 0;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(host.calls.length, 0, "nothing polls while app.paused");
+
+    emit("app.resumed", null);
+    await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+    await until(() => host.calls.some((call) => call.method === "computer.transcript"));
+    await until(() => sessions._listTimer !== null && sessions._transcriptTimer !== null);
+    assert.ok(sessions._transcriptDelay() === 2500);
+
+    host.calls.length = 0;
+    emit("computer.sessions", { changed: true });
+    await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      assert.equal(sessions._listTimer, null);
+      assert.equal(sessions._transcriptTimer, null);
+      host.calls.length = 0;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assert.equal(host.calls.length, 0, "nothing polls while document.hidden");
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+    } finally {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+
+    host.calls.length = 0;
+    setDevScenario("empty");
+    await sessions.refresh();
+    assert.ok(
+      host.calls.some((call) => call.method === "computer.computers"),
+      "a pairing change rereads the computer list",
+    );
   });
 });

@@ -249,10 +249,14 @@ describe("the paired computers' sessions controller", () => {
       assert.equal(await computerSessions.listComputers().then((list) => list.find((entry) => entry.id === "c1")?.online), true);
 
       now = 1000 + 5000;
+      const snapshotsBeforeRows = snapshotCalls.c1;
+      const changedBeforeRows = computerSessions.changed.value;
       await computerSessions.transcript({ computer: "c1", target: "claude-live" });
       assert.equal(rowsRequests.at(-1)?.id, "c1");
       assert.equal(rowsRequests.at(-1)?.options.limit, 200);
       assert.equal(rowsCached.get("c1")?.["claude-live"]?.rows[0]?.text, "Hello 2");
+      assert.equal(snapshotCalls.c1, snapshotsBeforeRows, "a transcript within the list cadence does not refresh the snapshot");
+      assert.equal(computerSessions.changed.value, changedBeforeRows, "a row change does not emit computer.sessions");
 
       const changedBefore = computerSessions.changed.value;
       sameRows = true;
@@ -271,12 +275,17 @@ describe("the paired computers' sessions controller", () => {
       assert.equal(offlineStudio?.online, false);
       assert.equal(offlineStudio?.sessions.length, 1, "the cached sessions stay for the out-of-reach view");
 
+      const backoffCalls = snapshotCalls.c1;
+      await computerSessions.sessions();
+      assert.equal(snapshotCalls.c1, backoffCalls, "an ordinary poll does not bypass the failure backoff");
+
       const cachedRows = await computerSessions.transcript({ computer: "c1", target: "claude-live" });
       assert.equal(cachedRows.rows[0]?.text, "Hello 2", "the cached rows stay when the computer is out of reach");
       await assert.rejects(computerSessions.transcript({ computer: "missing", target: "claude-live" }), /no paired computer/);
 
       failFirst = false;
       failRows = false;
+      now = 26000;
       const recovery = await computerSessions.sessions("c1");
       assert.equal(recovery.computers[0]?.online, true);
 
@@ -286,7 +295,7 @@ describe("the paired computers' sessions controller", () => {
       await computerSessions.transcript({ computer: "c1", target: "claude-live" });
       await until(() => timers.size > 0);
       const delays = [...timers.values()].map((entry) => entry.ms);
-      assert.ok(delays.includes(1000), "a working or waiting session polls rows every second");
+      assert.ok(delays.includes(2500), "a working or waiting session polls rows every 2.5 s");
     } finally {
       await computerSessions.forgetComputer("c1");
       await computerSessions.forgetComputer("c2");
@@ -610,6 +619,200 @@ describe("the paired computers' sessions controller", () => {
       assert.equal((await computerSessions.listComputers()).length, 0);
       assert.equal(closed, 1);
     } finally {
+      computerSessions.deactivate();
+    }
+  });
+
+  it("writes the sessions cache once when it changes and at most once a minute when unchanged", async () => {
+    let now = 1000;
+    const timers = new Map();
+    let nextTimer = 0;
+    let snapshot = summary({});
+    let saves = 0;
+    /** @type {import("../src/lib/carlos-keys.js").ComputerSessionsCache | null} */
+    let saved = null;
+    const lastSaved = () => saved;
+    let touches = 0;
+    /** @type {HostSessions} */
+    const client = {
+      async snapshot() {
+        return { computer: { name: "Studio" }, sessions: [{ ...snapshot }], requests: [], limits: [], generatedMs: now };
+      },
+      async rows() {
+        return { revision: 1, seq: 1, rows: [], hasMore: false, lastRowId: "" };
+      },
+      async send() {
+        return { delivered: true, queued: false, why: "" };
+      },
+      async approval() {
+        return { ok: true, why: "" };
+      },
+      async answer() {
+        return { ok: true, why: "" };
+      },
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
+      async close() {},
+    };
+    computerSessions.use({
+      pairings: async () => [first],
+      phoneKey: async () => /** @type {import("@carlos/pair").KeyPair} */ ({ publicKey: {}, privateKey: {} }),
+      makeClient: () => client,
+      stores: {
+        sessions: {
+          read: async () => null,
+          save: async (value) => {
+            saves += 1;
+            saved = value;
+          },
+          touch: async () => {
+            touches += 1;
+          },
+        },
+        rows: { read: async () => null, save: async () => {} },
+      },
+      timers: {
+        setTimeout: (fn, ms) => {
+          const id = ++nextTimer;
+          timers.set(id, { fn, ms });
+          return id;
+        },
+        clearTimeout: (id) => {
+          timers.delete(id);
+        },
+        now: () => now,
+      },
+    });
+    try {
+      await computerSessions.sessions();
+      assert.equal(saves, 1);
+      assert.equal(touches, 0, "lastSeenMs is folded into the same write");
+      assert.equal(lastSaved()?.lastSeenMs, 1000);
+
+      now = 2000;
+      await computerSessions.sessions();
+      assert.equal(saves, 1, "an unchanged poll under a minute writes nothing");
+
+      now = 61000;
+      await computerSessions.sessions();
+      assert.equal(saves, 2, "an unchanged poll after a minute records lastSeenMs");
+      assert.equal(lastSaved()?.lastSeenMs, 61000);
+      assert.equal(lastSaved()?.syncedAt, 61000);
+
+      now = 62000;
+      snapshot = summary({ title: "Fix something else" });
+      await computerSessions.sessions();
+      assert.equal(saves, 3, "a changed snapshot saves at once");
+      assert.equal(lastSaved()?.sessions[0]?.title, "Fix something else");
+    } finally {
+      await computerSessions.forgetComputer("c1");
+      computerSessions.deactivate();
+    }
+  });
+
+  it("pauses foreground timers while hidden, resumes with a snapshot refresh, and uses the new cadences", async () => {
+    let now = 1000;
+    const timers = new Map();
+    let nextTimer = 0;
+    let snapshotCalls = 0;
+    let state = "working";
+    let ended = false;
+    /** @type {HostSessions} */
+    const client = {
+      async snapshot() {
+        snapshotCalls += 1;
+        return {
+          computer: { name: "Studio" },
+          sessions: [summary({ state, ended })],
+          requests: [],
+          limits: [],
+          generatedMs: now,
+        };
+      },
+      async rows() {
+        return { revision: 1, seq: 1, rows: [], hasMore: false, lastRowId: "" };
+      },
+      async send() {
+        return { delivered: true, queued: false, why: "" };
+      },
+      async approval() {
+        return { ok: true, why: "" };
+      },
+      async answer() {
+        return { ok: true, why: "" };
+      },
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
+      async close() {},
+    };
+    computerSessions.use({
+      pairings: async () => [first],
+      phoneKey: async () => /** @type {import("@carlos/pair").KeyPair} */ ({ publicKey: {}, privateKey: {} }),
+      makeClient: () => client,
+      stores: {
+        sessions: { read: async () => null, save: async () => {} },
+        rows: { read: async () => null, save: async () => {} },
+      },
+      timers: {
+        setTimeout: (fn, ms) => {
+          const id = ++nextTimer;
+          timers.set(id, { fn, ms });
+          return id;
+        },
+        clearTimeout: (id) => {
+          timers.delete(id);
+        },
+        now: () => now,
+      },
+    });
+    try {
+      computerSessions.frameOpened(true);
+      await until(() => [...timers.values()].some((entry) => entry.ms === 15000));
+      assert.equal(snapshotCalls, 0, "opening the frame schedules the list poll");
+
+      computerSessions.setVisible(false);
+      assert.equal(timers.size, 0, "hiding clears snapshot and row timers");
+      now += 30000;
+      assert.equal(snapshotCalls, 0, "nothing polls while hidden");
+
+      const beforeResume = snapshotCalls;
+      computerSessions.setVisible(true);
+      await until(() => snapshotCalls > beforeResume);
+      await until(() => [...timers.values()].some((entry) => entry.ms === 15000));
+      assert.ok(snapshotCalls > beforeResume, "becoming visible refreshes at once");
+      assert.ok([...timers.values()].some((entry) => entry.ms === 15000), "the list polls every 15 s");
+
+      const beforeTranscript = snapshotCalls;
+      await computerSessions.transcript({ computer: "c1", target: "claude-live" });
+      assert.equal(snapshotCalls, beforeTranscript, "transcript does not force a fresh snapshot");
+      assert.ok([...timers.values()].some((entry) => entry.ms === 2500), "a working session polls rows every 2.5 s");
+
+      state = "idle";
+      now += 15000;
+      await computerSessions.sessions();
+      const rowTimer = [...timers.entries()].find(([, entry]) => entry.ms === 2500);
+      assert.ok(rowTimer);
+      timers.delete(rowTimer[0]);
+      rowTimer[1].fn();
+      await until(() => [...timers.values()].filter((entry) => entry.ms === 10000).length >= 2);
+      assert.ok([...timers.values()].some((entry) => entry.ms === 10000), "an idle session polls rows every 10 s");
+
+      const beforeStale = snapshotCalls;
+      now += 15000;
+      await computerSessions.transcript({ computer: "c1", target: "claude-live" });
+      assert.ok(snapshotCalls > beforeStale, "a transcript older than the list cadence refreshes the snapshot");
+
+      timers.clear();
+      ended = true;
+      state = "ended";
+      now += 15000;
+      await computerSessions.transcript({ computer: "c1", target: "claude-live" });
+      assert.equal(timers.size, 0, "an ended session is not polled");
+    } finally {
+      computerSessions.frameClosed();
+      await computerSessions.forgetComputer("c1");
       computerSessions.deactivate();
     }
   });

@@ -7,6 +7,8 @@ import carlosAi from "../src/controllers/carlos-ai.js";
 import notifications from "../src/controllers/notifications.js";
 import system from "../src/controllers/system.js";
 import apps from "../src/controllers/apps.js";
+import lock from "../src/controllers/lock.js";
+import power from "../src/controllers/power.js";
 import computerSessions from "../src/controllers/computer-sessions.js";
 import { NOTIFIED_STORAGE, NOTIFY_FINISHED_KEY } from "../src/lib/computer-sessions.js";
 
@@ -137,6 +139,8 @@ const emptyStores = () => ({
 describe("background sessions polling and shell notices", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    lock.locked.value = false;
+    power.screenOn.value = true;
   });
 
   after(async () => {
@@ -439,6 +443,93 @@ describe("background sessions polling and shell notices", () => {
       carlosAi.setNotifyFinished(false);
     } finally {
       carlosAi.setNotifyFinished(false);
+      computerSessions.deactivate();
+      computerSessions.forgetComputer("c1");
+      notifications.clear();
+      timers.clear();
+    }
+  });
+
+  it("polls background every 30 s on screen, 120 s while locked or dark, and once on wake or unlock", async () => {
+    const timers = memoryTimers();
+    const notified = memoryNotified();
+    let now = 1000;
+    let snapshotCalls = 0;
+    const snapshotCount = () => snapshotCalls;
+    let pairings = [pairing];
+    /** @type {HostSessions} */
+    const client = {
+      async snapshot() {
+        snapshotCalls += 1;
+        return { computer: { name: "Studio" }, sessions: [summary({ state: "idle" })], requests: [], limits: [], generatedMs: now };
+      },
+      async rows() {
+        return { revision: 1, seq: 1, rows: [], hasMore: false, lastRowId: "" };
+      },
+      async send() {
+        return { delivered: true, queued: false, why: "" };
+      },
+      async approval() {
+        return { ok: true, why: "" };
+      },
+      async answer() {
+        return { ok: true, why: "" };
+      },
+      async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
+    };
+    computerSessions.deactivate();
+    power.screenOn.value = true;
+    lock.locked.value = false;
+    computerSessions.use({
+      app: () => appRecord,
+      finished: () => false,
+      notified: notified.fake,
+      pairings: async () => pairings,
+      phoneKey: async () => /** @type {import("@carlos/pair").KeyPair} */ ({ publicKey: {}, privateKey: {} }),
+      makeClient: () => client,
+      stores: emptyStores(),
+      timers: {
+        setTimeout: (/** @type {() => void} */ fn, /** @type {number} */ ms) => {
+          const id = timers.next();
+          timers.timers.set(id, { fn, ms });
+          return id;
+        },
+        clearTimeout: (/** @type {unknown} */ id) => {
+          timers.timers.delete(Number(id));
+        },
+        now: () => now,
+      },
+    });
+    try {
+      carlosAi.pairingsVersion.value += 1;
+      await until(() => snapshotCalls === 1 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
+
+      lock.locked.value = true;
+      await until(() => [...timers.timers.values()].some((entry) => entry.ms === 120000) && ![...timers.timers.values()].some((entry) => entry.ms === 30000));
+      assert.equal(snapshotCount(), 1, "locking only changes the cadence");
+      now += 120000;
+      fireTimer(timers.timers, 120000);
+      await until(() => snapshotCalls === 2 && [...timers.timers.values()].some((entry) => entry.ms === 120000));
+
+      lock.locked.value = false;
+      await until(() => snapshotCalls === 3 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
+      assert.equal(snapshotCount(), 3, "unlocking makes one pass at once");
+
+      power.screenOn.value = false;
+      await until(() => [...timers.timers.values()].some((entry) => entry.ms === 120000) && ![...timers.timers.values()].some((entry) => entry.ms === 30000));
+      assert.equal(snapshotCount(), 3, "screen off only changes the cadence");
+      power.screenOn.value = true;
+      await until(() => snapshotCalls === 4 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
+      assert.equal(snapshotCount(), 4, "screen on makes one pass at once");
+    } finally {
+      pairings = [];
+      power.screenOn.value = true;
+      lock.locked.value = false;
+      carlosAi.pairingsVersion.value += 1;
+      await until(() => ![...timers.timers.values()].some((entry) => entry.ms === 30000 || entry.ms === 120000));
       computerSessions.deactivate();
       computerSessions.forgetComputer("c1");
       notifications.clear();

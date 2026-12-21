@@ -6,6 +6,7 @@ import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import lock from "../src/controllers/lock.js";
 import permissions from "../src/controllers/permissions.js";
+import journal from "../src/controllers/journal.js";
 import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
 import { windowId } from "../src/lib/installed.js";
@@ -140,6 +141,56 @@ describe("the permission broker", () => {
     await until(() => permissions.prompt.value === null);
     assert.equal(await answer, false);
     lock.unlock();
+  });
+
+  it("journals an allow only when the verdict changes, and always asks, refusals and Settings changes", async () => {
+    await installAndOpen("perm-journal", ["microphone", "camera"]);
+    /** @type {string[]} */
+    const lines = [];
+    const original = journal.write.bind(journal);
+    journal.write = (/** @type {string} */ _level, /** @type {string} */ text) => {
+      lines.push(text);
+    };
+    try {
+      const ask = permissions.request({ app: "perm-journal", permission: "microphone" });
+      await until(() => permissions.prompt.value !== null);
+      await permissions.answer("allow");
+      assert.equal(await ask, true);
+      await until(() => apps.byId("perm-journal")?.granted.includes("microphone") === true);
+      assert.equal(lines.filter((line) => line.includes("permission perm-journal microphone asked")).length, 1);
+
+      assert.equal(await permissions.request({ app: "perm-journal", permission: "microphone" }), true);
+      assert.equal(await permissions.request({ app: "perm-journal", permission: "microphone" }), true);
+      assert.equal(
+        lines.filter((line) => line.includes("permission perm-journal microphone allowed")).length,
+        1,
+        "a repeated allow is not journaled again",
+      );
+
+      const refused = permissions.request({ app: "perm-journal", permission: "camera" });
+      await until(() => permissions.prompt.value !== null);
+      await permissions.answer("refuse");
+      assert.equal(await refused, false);
+      await until(() => apps.byId("perm-journal")?.refused.includes("camera") === true);
+      assert.equal(lines.filter((line) => line.includes("permission perm-journal camera asked")).length, 1);
+      assert.equal(await permissions.request({ app: "perm-journal", permission: "camera" }), false);
+      assert.equal(await permissions.request({ app: "perm-journal", permission: "camera" }), false);
+      assert.equal(
+        lines.filter((line) => line.includes("permission perm-journal camera refused")).length,
+        2,
+        "every refusal is journaled",
+      );
+
+      await permissions.set("app:perm-journal", "camera", "allow");
+      await permissions.set("app:perm-journal", "camera", "allow");
+      assert.equal(
+        lines.filter((line) => line.includes("permission perm-journal camera allowed (changed in Settings)")).length,
+        2,
+        "every Settings change is journaled",
+      );
+    } finally {
+      journal.write = original;
+    }
   });
 
   it("remembers the latest uses, newest first, at most 50, and drops the day-old ones when read", () => {

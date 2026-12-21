@@ -487,7 +487,8 @@ export const cachedComputerSessions = async (id, storage = defaultTaskStorage())
 };
 
 /**
- * Keep one computer's cached sessions, requests and when they were last seen and synced.
+ * Keep one computer's cached sessions, requests and when they were last seen and synced in one
+ * write; an unchanged poll folds lastSeenMs in here once a minute rather than touching separately.
  * @param {ComputerSessionsCache} value
  * @param {KeyStorage} [storage]
  * @returns {Promise<void>}

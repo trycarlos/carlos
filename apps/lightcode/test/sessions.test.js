@@ -25,6 +25,9 @@ import {
   formatSync,
   groupSessions,
   headerStateLabel,
+  IDLE_TRANSCRIPT_POLL_MS,
+  LIST_POLL_MS,
+  LIVE_TRANSCRIPT_POLL_MS,
   isGrantRefusal,
   isWaiting,
   computerLimits,
@@ -71,6 +74,7 @@ import {
   toolResultFlags,
   toolResultText,
   toolStatus,
+  transcriptPollMs,
   verbOf,
 } from "../src/lib/sessions.js";
 
@@ -582,6 +586,20 @@ describe("the agents' rate-limit windows", () => {
   });
 });
 
+describe("polling cadences", () => {
+  it("refreshes the list every 15 s and the transcript by the session's state", () => {
+    assert.equal(LIST_POLL_MS, 15000);
+    assert.equal(LIVE_TRANSCRIPT_POLL_MS, 2500);
+    assert.equal(IDLE_TRANSCRIPT_POLL_MS, 10000);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "working" })), 2500);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "waiting" })), 2500);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "running" })), 2500);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "idle" })), 10000);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "ended" })), null);
+    assert.equal(transcriptPollMs(null), 10000);
+  });
+});
+
 describe("the dev stand-in's answers match the host API", () => {
   it("uses the level 9 computer.* shapes exactly", async () => {
     setDevScenario("default");
@@ -661,6 +679,17 @@ describe("the dev stand-in's answers match the host API", () => {
     const transcript = /** @type {Record<string, unknown>} */ (window);
     assert.deepEqual(Object.keys(transcript).sort(), ["hasMore", "lastRowId", "revision", "rows", "seq"]);
     assert.ok(Array.isArray(transcript["rows"]));
+  });
+
+  it("relays the events the app listens to", () => {
+    const host = createDevHost();
+    /** @type {string[]} */
+    const heard = [];
+    const stop = host.on("app.paused", (value) => heard.push("paused:" + String(value)));
+    host.emit("app.paused", 1);
+    stop();
+    host.emit("app.paused", 2);
+    assert.deepEqual(heard, ["paused:1"]);
   });
 
   it("records send and answer calls and changes its fixture state", async () => {

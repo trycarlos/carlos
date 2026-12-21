@@ -246,10 +246,16 @@ After that, inside the session, `seal`/`open` are the session's Channels (phone'
   accepting one from it; a hub refusal keeps its status and message. `POST /v1/sessions` on loopback with
   the token takes the same bodies and answers the same JSON, unsealed.
   On the phone, the shell's `computer-sessions` controller polls each paired computer's snapshot
-  over `/v2/sessions` and, while at least one computer is paired and the lightcode app holds
-  `computer:sessions`, keeps a 30 s background snapshot poll running with the app closed; it
-  raises shell notices for a new open request and a failed turn (and a finished turn when enabled
-  in Settings › AI), with an Open action that lands on `/session/<computer>/<key>`.
+  over `/v2/sessions`: every 15 s for the list (and 10 s while a session transcript is watched),
+  and polls an open session's transcript rows every 2.5 s while it works or waits and every 10 s
+  while idle (ended sessions are not polled). Polling pauses while the Lightcode frame is not
+  visible and refreshes at once when it returns; ordinary polls respect the failure backoff and
+  successful snapshot polls are not journaled. While at least one computer is paired and the
+  lightcode app holds `computer:sessions`, it keeps a background snapshot poll running with the
+  app closed, every 30 s with the screen on and every 120 s with the screen off or locked, plus
+  one pass on screen-on or unlock; it raises shell notices for a new open request and a failed
+  turn (and a finished turn when enabled in Settings › AI), with an Open action that lands on
+  `/session/<computer>/<key>`.
 
 Changing the tools while a turn runs, as a page registers or removes WebMCP tools (point 3 under
 "Proposal" in `docs/webmcp.md`):

@@ -109,6 +109,8 @@ class Permissions extends Controller {
 
   /** The permissions each subject allowed only this time, by `app:<id>` or `site:<origin>`. @type {Map<string, Set<string>>} */
   _once = new Map();
+  /** The last verdict journaled for each subject and permission, so a repeated allow logs once. @type {Map<string, "allow" | "refuse" | "ask">} */
+  _lastVerdict = new Map();
   /** The prompts waiting for the one on screen. @type {Pending[]} */
   _queue = [];
   /** @type {Pending | null} */
@@ -189,14 +191,19 @@ class Permissions extends Controller {
     });
     if (decision.verdict === "ask" && lock.locked.value) decision = { verdict: "refuse", reason: "the phone is locked" };
     const label = subject.kind === "site" ? subject.origin : subject.name;
+    const slot = key + "\u0000" + ask.permission;
     if (decision.verdict === "allow") {
-      journal.write("info", journalLine(label, ask.permission, "allow", decision.reason));
+      if (this._lastVerdict.get(slot) !== "allow")
+        journal.write("info", journalLine(label, ask.permission, "allow", decision.reason));
+      this._lastVerdict.set(slot, "allow");
       return true;
     }
     if (decision.verdict === "refuse") {
+      this._lastVerdict.set(slot, "refuse");
       journal.write("warn", journalLine(label, ask.permission, "refuse", decision.reason));
       return false;
     }
+    this._lastVerdict.set(slot, "ask");
     journal.write("info", journalLine(label, ask.permission, "ask", decision.reason));
     return this._enqueue({
       key,
@@ -304,6 +311,7 @@ class Permissions extends Controller {
    */
   async set(key, permission, answer) {
     await this._keep(key, permission, answer);
+    this._lastVerdict.set(key + "\u0000" + permission, answer);
     if (answer === "ask") {
       const set = this._once.get(key);
       if (set !== undefined) {

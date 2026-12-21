@@ -29,7 +29,11 @@ replaced by the system row when the system app appears. It talks to carlOS throu
 `apps.open` opens Settings › AI from the Pair a computer and Settings buttons. It needs carlOS API
 level 9.
 
-The list refreshes every five seconds and the open session's transcript every second. Under each
+The list refreshes every 15 seconds (and when carlOS mirrors a `computer.sessions` change), and
+the open session's transcript every 2.5 seconds while it works or waits, every 10 seconds while
+idle, and not once it has ended. Polling pauses on `app.paused` or when the document is hidden,
+and refreshes at once on `app.resumed` or when visible; `computer.computers` is read at start
+and after a pairing change, not on every cycle. Under each
 computer an Assistant row opens the live assistant or starts it (`computer.start` with
 `assistant: true`), and New session opens a sheet on the phone (a 480 px dialog on the desktop) to
 pick a saved or recent folder or type a path, pick the agent (claude, codex, opencode, light-agent;

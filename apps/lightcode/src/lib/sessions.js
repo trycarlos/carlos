@@ -461,6 +461,26 @@ export const isEnded = (session) => session.ended === true || session.state === 
 /** @param {SessionSummary} session @param {OpenRequest | null} [request] @returns {boolean} */
 export const isWaiting = (session, request = null) => !isEnded(session) && (request !== null || session.state === "waiting");
 
+/** How often the list refreshes and how often the open transcript polls, by the session's state. */
+export const LIST_POLL_MS = 15000;
+export const LIVE_TRANSCRIPT_POLL_MS = 2500;
+export const IDLE_TRANSCRIPT_POLL_MS = 10000;
+
+/**
+ * The gap before the open session's transcript is polled again: 2.5 s while the session works or
+ * waits, 10 s while idle, and none once it has ended.
+ * @param {SessionSummary | null} session
+ * @param {OpenRequest | null} [request]
+ * @returns {number | null}
+ */
+export const transcriptPollMs = (session, request = null) => {
+  if (session === null) return IDLE_TRANSCRIPT_POLL_MS;
+  if (isEnded(session)) return null;
+  const state = session.state.trim().toLowerCase();
+  const working = state === "working" || state === "running";
+  return working || isWaiting(session, request) ? LIVE_TRANSCRIPT_POLL_MS : IDLE_TRANSCRIPT_POLL_MS;
+};
+
 /** @param {SessionSummary} session @param {OpenRequest | null} [request] @returns {"waiting" | "working" | "idle" | "ended" | "error"} */
 export const stateKey = (session, request = null) => {
   if (isEnded(session)) return "ended";

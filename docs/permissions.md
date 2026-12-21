@@ -37,7 +37,9 @@ web API carlOS answers itself such as notifications):
 4. **Otherwise the person is asked**, in the shell, naming the app and the permission.
 
 Every decision is one journal line (`permission <app> <permission> <allowed|refused|asked> <why>`),
-never with the request's contents.
+never with the request's contents. A repeated allow for the same app and permission is written
+only when the verdict differs from the last one; asks, refusals and Settings changes are always
+logged.
 
 ## Who asks
 

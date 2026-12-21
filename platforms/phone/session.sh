@@ -172,6 +172,16 @@ sleep_after_seconds() {
   esac
 }
 
+# Whether someone logged in over ssh is running something: each sshd session process (`user@`)
+# holds the device awake only while it has a child process (a shell or a command). An idle
+# shared connection (ControlMaster) has no child and lets the device sleep.
+ssh_session_running() {
+  for pid in $(pgrep -f 'sshd[^ :]*: [^ ]+@' 2>/dev/null); do
+    pgrep -P "$pid" >/dev/null 2>&1 && return 0
+  done
+  return 1
+}
+
 # Why suspend is not possible from elogind's CanSuspend answer and /sys/power/state: "" when it can.
 sleep_blocked_reason() {
   answer=$1
@@ -268,9 +278,10 @@ while sleep 5; do
   pactl list sink-inputs 2>/dev/null | grep -q "Corked: no" && continue
   pactl list source-outputs 2>/dev/null | grep -q "Corked: no" && continue
   mmcli -m any --voice-list-calls 2>/dev/null | grep -q /Call/ && continue
-  # An upgrade under way, or someone logged in over ssh (a terminal or a command).
+  # An upgrade under way, or someone logged in over ssh running a command (a terminal or a
+  # command); an idle shared connection holds nothing.
   pgrep -x apk >/dev/null && continue
-  pgrep -f 'sshd[^ :]*: [^ ]+@' >/dev/null && continue
+  ssh_session_running && continue
   if [ $((now - checked_at)) -ge 180 ]; then
     answer=$(SYSTEMD_LOG_TARGET=console busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanSuspend 2>/dev/null || true)
     states=$(cat /sys/power/state 2>/dev/null || true)

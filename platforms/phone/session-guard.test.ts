@@ -186,6 +186,47 @@ describe("the session's sleep guard", () => {
       assert.deepEqual(pending, ["[]", "[success]", "[timeout]"]);
     });
   });
+
+  it("counts an ssh session only while it has a child process running", () => {
+    withState((dir) => {
+      const bin = join(dir, "bin");
+      mkdirSync(bin, { recursive: true });
+      const fake = join(bin, "pgrep");
+      const writeFake = (children: Record<string, string>): void => {
+        writeFileSync(
+          fake,
+          [
+            "#!/bin/sh",
+            'if [ "$1" = "-f" ]; then printf "41\\n42\\n"; exit 0; fi',
+            'if [ "$1" = "-P" ]; then',
+            '  case "$2" in',
+            ...Object.entries(children).map(([pid, child]) => `    ${pid}) ${child === "" ? "exit 1" : "echo " + child + "; exit 0"} ;;`),
+            "    *) exit 1 ;;",
+            "  esac",
+            "fi",
+            "exit 1",
+          ].join("\n") + "\n",
+          { mode: 0o755 },
+        );
+      };
+      const run = () =>
+        guard(
+          dir,
+          [
+            'autosuspend_script > "$CARLOS_STATE_DIR/helper"',
+            "export CARLOS_AUTOSUSPEND_ONLY=1",
+            '. "$CARLOS_STATE_DIR/helper"',
+            "ssh_session_running && echo yes || echo no",
+          ].join("; "),
+          { PATH: bin + ":" + (process.env.PATH ?? "") },
+        ).trim();
+
+      writeFake({ "41": "", "42": "" });
+      assert.equal(run(), "no", "an idle shared connection with no child does not hold the phone");
+      writeFake({ "41": "", "42": "77" });
+      assert.equal(run(), "yes", "a session with a running command does hold the phone");
+    });
+  });
 });
 
 describe("the session's erase step", () => {

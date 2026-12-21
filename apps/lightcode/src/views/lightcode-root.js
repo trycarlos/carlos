@@ -5,8 +5,23 @@ import sessions from "../controllers/sessions.js";
 import { safeDecode } from "../lib/sessions.js";
 
 class LightcodeRoot extends View {
+  /** @type {(() => void) | null} */
+  _visibility = null;
+
   firstUpdated() {
     this._syncSize();
+    this._visibility = () => sessions.setDocumentHidden(document.visibilityState === "hidden");
+    document.addEventListener("visibilitychange", this._visibility);
+    sessions.setDocumentHidden(document.visibilityState === "hidden");
+  }
+
+  disconnected() {
+    if (this._visibility !== null) {
+      document.removeEventListener("visibilitychange", this._visibility);
+      this._visibility = null;
+    }
+    sessions.setDocumentHidden(false);
+    return null;
   }
 
   updated() {

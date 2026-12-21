@@ -55,7 +55,7 @@ class LightcodeSessions extends View.props({
 
   _grant() {
     return html`<lc-empty-state class="lc-empty" icon="info" title="Lightcode needs to see your paired computers' sessions" description="carlOS hasn’t granted Lightcode access to your computers’ sessions yet. Ask again to see its prompt.">
-      <lc-button primary class="lc-primarybtn" @click=${() => void sessions.refresh()}>Ask again</lc-button>
+      <lc-button primary class="lc-primarybtn" @click=${() => void sessions.refresh(true)}>Ask again</lc-button>
       <p class="lc-efoot">Opens carlOS’s permission prompt for this app.</p>
     </lc-empty-state>`;
   }
@@ -63,7 +63,7 @@ class LightcodeSessions extends View.props({
   _error() {
     return html`<lc-empty-state class="lc-empty" icon="info" title="The AI host isn’t answering" description="carlOS’s AI host stopped answering, so lightcode can’t list your computers or their sessions. Check that it is running, then try again.">
       <div class="lc-eacts">
-        <lc-button primary @click=${() => void sessions.refresh()}>Try again</lc-button>
+        <lc-button primary @click=${() => void sessions.refresh(true)}>Try again</lc-button>
         <lc-button @click=${() => void sessions.openSettings()}>Settings › AI</lc-button>
       </div>
     </lc-empty-state>`;

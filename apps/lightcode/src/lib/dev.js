@@ -1114,7 +1114,7 @@ const computersAnswer = (computers) =>
  * The stand-in client the app's controller talks to when no carlOS client is on the page.
  * It records every call it receives in `calls` and changes its fixture state on `computer.send`
  * and `computer.answer` so the transcript, waiting panel and session list update.
- * @returns {{ calls: Array<{ method: string, args: unknown[] | undefined }>, request: (method: string, args?: unknown[]) => Promise<unknown>, on: (name: string, fn: (value: unknown) => void) => () => void }}
+ * @returns {{ calls: Array<{ method: string, args: unknown[] | undefined }>, request: (method: string, args?: unknown[]) => Promise<unknown>, on: (name: string, fn: (value: unknown) => void) => () => void, emit: (name: string, value?: unknown) => void }}
  */
 export const createDevHost = () => {
   /** @param {unknown[] | undefined} args @returns {Record<string, unknown>} */
@@ -1148,8 +1148,24 @@ export const createDevHost = () => {
   };
   /** @type {Array<{ method: string, args: unknown[] | undefined }>} */
   const calls = [];
+  /** @type {Map<string, Set<(value: unknown) => void>>} */
+  const listeners = new Map();
+  /** @param {string} name @param {(value: unknown) => void} fn @returns {() => void} */
+  const on = (name, fn) => {
+    const set = listeners.get(name) ?? new Set();
+    set.add(fn);
+    listeners.set(name, set);
+    return () => {
+      set.delete(fn);
+    };
+  };
+  /** @param {string} name @param {unknown} [value] */
+  const emit = (name, value) => {
+    for (const fn of [...(listeners.get(name) ?? [])]) fn(value);
+  };
   return {
     calls,
+    emit,
     request: (method, args) => {
       calls.push({ method, args });
       const data = getState();
@@ -1367,7 +1383,7 @@ export const createDevHost = () => {
       if (method === "apps.open") return Promise.resolve(null);
       return Promise.reject(new Error("lightcode dev host has no method " + method));
     },
-    on: () => () => {},
+    on,
   };
 };
 
