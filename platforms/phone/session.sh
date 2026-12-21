@@ -303,6 +303,8 @@ erase_now
 nested=0
 [ "${1:-}" = --nested ] && { nested=1; shift; }
 prefix=${1:-/tmp/carlos-user}
+compositor=sway
+[ "$prefix" = /usr/lib/carlos ] && compositor=/usr/libexec/carlos/sway
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 
 # The pointer: the carlos package brings Alpine's capitaine-cursors (the session's sway config names
@@ -878,7 +880,7 @@ CONF
   export XDG_CURRENT_DESKTOP=carlOS XDG_SESSION_TYPE=wayland
   # The power key held back from elogind, and the session's output, which the login screen gives
   # the console, sent to syslog (logread on postmarketOS, /var/log/messages on Alpine).
-  set -- elogind-inhibit --what=handle-power-key --who=carlos --why="the shell handles the power key" sway --config "$config"
+  set -- elogind-inhibit --what=handle-power-key --who=carlos --why="the shell handles the power key" "$compositor" --config "$config"
   [ -n "$bus" ] && set -- "$bus" -- "$@"
   # Not a pipe into logger: what sway starts (the backend) inherits the output and outlives sway, so
   # a pipe's logger never saw its end, the script never went on, and greetd never saw the session
@@ -907,6 +909,6 @@ fi
 # Not exec: when sway ends (a crash, Restart now, the phone check), this script stops what sway's
 # exec lines started (the backend, the auto-suspend loop), which would outlive it and keep the
 # session from ending; greetd then sees the session end and logs the user straight back in.
-sway --config "$config" || true
+"$compositor" --config "$config" || true
 stop_old_session
 exit 0
