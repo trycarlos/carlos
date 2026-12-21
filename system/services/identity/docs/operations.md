@@ -44,6 +44,7 @@ A running service alone does not confirm that a backend registered.
 | A native service refuses one request and accepts the next | Check [connection limits](interface.md#limits) and timeouts. The next request can open a new connection. |
 | Identity reports a delay before checking the PIN | [Read the attempt count](#read-the-attempt-count). A restart can start the full delay again. |
 | Identity exits after a wrong attempt | Check the system log, free space and write access to the [state directory](#installed-files). |
+| The lock returns while you use the shell | Check the backend log for `Chromium closed`. An [unexpected browser exit](#when-chromium-closes) ends the session. |
 | A window needs a click before it accepts typing after unlock | Check that the session uses [carlOS Sway](../../../../distribution/apk/carlos-sway/). Focus a text field, lock the session, click the lock surface and unlock. The next character must reach the field without another click. |
 | A development session cannot unlock | Check the [build path](#development-builds). A backend in the home directory cannot register. |
 
@@ -61,6 +62,16 @@ A valid [`refused` reply](interface.md#requests-and-replies) means Identity answ
 The [session script](../../../../platforms/phone/session.sh) ends a normal graphical session when the backend exits.
 The next session starts locked. The third start within two minutes selects a safe start
 to stop a restart loop.
+
+### When Chromium closes
+
+If Chromium exits unexpectedly or the shell cannot start after its retries,
+the [backend](../../../backend/backend.ts) exits with status 75. This closes
+open applications. The next graphical session starts locked.
+
+Check the log for `startup attempt` before `Chromium closed`. Those entries
+identify the failed starts. A planned shutdown keeps its original exit status.
+Image preparation uses a separate timeout.
 
 ### When Identity restarts
 

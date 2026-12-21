@@ -408,6 +408,7 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   across a lock.
 - **The boot** starts the native lock before the backend opens the shell page.
   The lock client draws the clock and the unlock controls on the selected wallpaper.
+  If Chromium closes unexpectedly, the backend [ends the session](../system/services/identity/docs/operations.md#when-chromium-closes).
 - **Approvals** (`src/controllers/approval.js`, `carlos-approval`). Identity accepts one pending
   [operation](../system/services/identity/docs/architecture.md#approvals) from root or the registered gateway.
   The shell shows a root command or the installed app's name and its requested action.

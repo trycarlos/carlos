@@ -37,7 +37,7 @@ import { Store } from "./src/store.ts";
 import { Passwords } from "./src/passwords.ts";
 import { setLightApps, setMediaLibrary, setPlayable } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
-import { Auth, watchNotices } from "./src/auth.ts";
+import { Auth, EXIT_RESTART, watchNotices } from "./src/auth.ts";
 import { LockClient } from "./src/lock-client.ts";
 import { LockGate } from "./src/lock-gate.ts";
 import { whileLocked } from "@carlos/models/while-locked.ts";
@@ -491,10 +491,10 @@ app.onConnect = () => {
 // scope that outlives the service, so a Chromium left running would answer the next start's launch
 // ("Opening in existing browser session") and keep the shell's port.
 let stopping = false;
-const shutdown = (signal: string): void => {
+const shutdown = (reason: string, code = 0): void => {
   if (stopping) return;
   stopping = true;
-  process.stderr.write("carlos-shell: " + signal + ", closing Chromium\n");
+  process.stderr.write("carlos-shell: " + reason + ", stopping the backend\n");
   lockClient?.stop();
   nativePlayer.stop();
   bluetooth.stop();
@@ -503,16 +503,18 @@ const shutdown = (signal: string): void => {
   const child = app.child;
   const deadline = Date.now() + 5000;
   const wait = (): void => {
-    const gone = child === null || child.exitCode !== null;
+    const gone = child === null || child.exitCode !== null || child.signalCode !== null;
     if (gone || Date.now() > deadline) {
       if (!gone && child !== null) child.kill("SIGKILL");
-      process.exit(0);
+      process.exit(code);
       return;
     }
     setTimeout(wait, 100);
   };
   wait();
 };
+// A gateway without its shell must give up the session.
+if (!prepare) app.onClose = () => shutdown("Chromium closed", EXIT_RESTART);
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 // The power key's hold, sent by the session's power-key script; the page opens the power sheet.

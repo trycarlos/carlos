@@ -278,6 +278,7 @@ also uses `unlock` before showing a saved password.
 |---|---|
 | Boot | OpenRC starts Identity before `greetd`. Identity reads the attempt count and the secret record. No gateway exists yet. |
 | Session start | The launcher registers the installed backend. Its session starts locked. |
+| Chromium exits unexpectedly or the shell exhausts its startup attempts | The [backend ends the session](operations.md#when-chromium-closes). The next gateway starts locked. |
 | Gateway process exits | The process descriptor becomes readable. Identity clears the record and sends `state none` to watchers. |
 | Gateway connection closes | Identity clears the record even if the gateway process is still running. A new launcher can register. |
 | Identity restarts | Registration ends immediately. The backend detects the lost connection on its next exchange. |
