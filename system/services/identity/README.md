@@ -68,7 +68,7 @@ the device to [transfer the PIN](docs/operations.md#the-upgrade-step) and start 
 | Reader | Entry point |
 |---|---|
 | Shell developer | Use the [nine backend methods](docs/interface.md#shell-and-backend) to manage the lock, the secret and approvals. |
-| App developer | Ask the owner to confirm an action with [`owner.confirm`](../../../docs/apps/making.md#asking-the-owner-to-confirm). |
+| App developer | Use [`owner.confirm`](docs/interface.md#installed-apps) for one action. See the [app example](../../../docs/apps/making.md#asking-the-owner-to-confirm). |
 | Native service developer | Use the [C client](docs/interface.md#what-a-native-reader-does) to check a request, read the session's state or cancel pending work. A program running as root can also ask the owner to approve an operation. |
 | Backend engineer | Send [gateway requests](docs/interface.md#requests-and-replies) through the descriptor that `--identity-fd` identifies. |
 | Local program | Use [`session`, `watch`, `state`, `secret`, `kind` or `rules`](docs/interface.md#requests-and-replies) to read state, or [`notices`](docs/interface.md#notices) to follow approvals. |

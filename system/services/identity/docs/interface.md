@@ -1,11 +1,11 @@
 # Identity interface
 
-*For shell, backend and native service developers who need to manage the lock or check access to a service.*
+*For app developers who need owner confirmation and system developers who manage the lock or check access to a service.*
 
 [Identity](../README.md) · [Architecture](architecture.md) · [Operations](operations.md)
 
-Apps use [`owner.confirm`](../../../../docs/apps/making.md#asking-the-owner-to-confirm) to request confirmation for one action.
-The shell displays the prompt. Only the registered backend can submit the owner's answer or change the lock state or secret.
+The shell displays confirmation requests from apps and root programs.
+Only the registered backend can submit the owner's answer or change the lock state or secret.
 Native services ask Identity about the sender of each request.
 
 ```text
@@ -21,18 +21,42 @@ Root program asking for approval ── request ──────────�
 
 | Consumer | Entry point | Purpose |
 |---|---|---|
-| Installed app | [`owner.confirm`](../../../../docs/apps/making.md#asking-the-owner-to-confirm) | Ask for confirmation before one action on an unlocked device. |
+| Installed app | [`owner.confirm`](#installed-apps) | Ask for confirmation before one action on an unlocked device. |
 | Shell | [Backend methods](#shell-and-backend) | Manage the lock and secret, request confirmation and submit the owner's answer. |
 | Native service | [C client](#what-a-native-reader-does) | Check a sender, read session state or cancel work when the session changes. |
 | Root program | [`identity_request`](#ask-the-owner-to-approve) | Wait for the owner to approve a command. |
 | Backend | [Gateway connection](#the-gateway) | Send requests on the descriptor supplied by [the launcher](#the-launcher). |
 | Local program | [Socket protocol](#requests-and-replies) | Read the session's state, whether a secret is set, its kind or the rules for a new one, or follow approval notices. |
 
+## Installed apps
+
+Use [`owner.confirm`](../../../../docs/api/reference.md#owner) to ask the owner to confirm one action.
+The system shows the installed app's name and the action. The app never receives the PIN or password.
+
+Set `"api": 9` in `app.json`. No `uses` entry is required. The app must be in front on an unlocked
+device with a PIN or password.
+
+1. Get the [`@carlos/host`](../../../../packages/carlos-host/README.md) client with `await whenCarlos()`. Stop if the result is `null`.
+2. Call `await carlos.request("owner.confirm", [action], { timeoutMs: 70_000 })`.
+3. Proceed only if `confirmed` is `true`. See the [complete example](../../../../docs/apps/making.md#asking-the-owner-to-confirm).
+
+| Input or result | What the app does |
+|---|---|
+| `action` | Describe one action on one line. Use 1 to 160 UTF-8 bytes. See the [text rules](#request). |
+| `timeoutMs` | Set a timeout above 60,000 ms. Identity gives the owner 60 seconds to answer. |
+| `{ confirmed: true }` | Perform the action once. Ask again before repeating it. |
+| `{ confirmed: false }` | Stop. The owner declined, the request expired or the device locked. |
+| Rejected promise | Stop and handle the error. For example, `busy` means another app or root request is pending. |
+
+Closing the window or navigating the frame cancels the request. Confirmation grants no access to files or other services.
+Test with an installed app. The development host approves by default without a prompt.
+
 ## Shell and backend
 
 The shell uses nine [backend methods](../../../backend/contract.ts) through `backend().call`.
 The table shows the result of each completed call.
 The [auth service](../../../backend/src/auth.ts) sends each call to Identity.
+While locked, the backend accepts only `unlock` from this table.
 
 | Method | Result | Effect |
 |---|---|---|
@@ -61,8 +85,8 @@ A call that gets no valid reply follows the [request failure rules](operations.m
 
 ### Lock and unlock
 
-When `secretKind()` returns kind `none`, the page still needs a successful `unlock("")` reply.
-The `pin` argument is a string. It carries a PIN or a password.
+The native lock client sends the PIN or password to the backend. The `pin` argument accepts either as a string.
+On a device without a secret, the page can call `unlock("")`. Identity must still accept the request.
 
 | `Unlock` field | Type | Meaning |
 |---|---|---|
@@ -70,8 +94,12 @@ The `pin` argument is a string. It carries a PIN or a password.
 | `wait` | `number` | Whole seconds before another attempt. Zero means no delay. |
 
 For example, `{ ok: false, wait: 30 }` means the unlock failed and the caller must wait 30 seconds.
-Check `ok` even when `wait` is zero. If the call fails, keep the page locked.
+Check `ok` even when `wait` is zero. After success, [the shell](../../../shell/src/controllers/lock.js)
+waits for `device.readings.session` to report `locked: false`. A missing reading or an error keeps the page locked.
 See [backend failure handling](operations.md#when-a-request-fails).
+
+On devices with the native lock, the host refuses the [lock-screen package methods](../../../../docs/api/reference.md#lock)
+`lock.unlock`, `lock.opened` and `lock.shown`.
 
 ### Change the secret
 
