@@ -21,8 +21,7 @@ page, `README.md`, is hand-written. Run `node scripts/host-api-reference` after 
 
 ## Levels, as on Android
 
-The carlOS API has levels, as Android has API levels. Level 1 is the API every release up to carlOS
-0.3.5 served; level 2 is the one being added to now.
+Level 1 covers the API through carlOS 0.3.5. See [levels.md](levels.md) for later additions and release status.
 
 An app's `api` in `app.json` is its minimum level, as Android's `minSdkVersion` is an app's minimum
 SDK. An app that names `"api": 2` may call the level 1 and level 2 methods; carlOS refuses an app
@@ -39,6 +38,13 @@ Additions come only in a new level: raise `API_LEVEL`, add its entry to `LEVELS`
 methods, events, mirrored values, models and capabilities to the tables. A method is removed only by
 raising `API_FLOOR`, and the raise is announced one release ahead, so an app has a release to move.
 
+### Native lock
+
+Level 1 still lists `lock.unlock`, `lock.opened` and `lock.shown`. On devices with the native lock,
+the host rejects these calls with `<method> is unavailable with the native lock`.
+The native client sends no `lock.pin` or `lock.wake` events to packages.
+See the [lock interface](reference.md#lock) for details.
+
 ## Reading it
 
 Read [reference.md](reference.md) for the method an app calls now; the Since column is the level it
@@ -52,8 +58,10 @@ a keyboard package names both its contract version and its API level.
 
 ## The client
 
-[`@carlos/host`](../../packages/carlos-host/README.md) is the client an app imports. The package
-carries carlOS's version (its release tarball is `carlos-host-<VERSION>.tgz`), not the API level: an
-app's `api` in `app.json` names the lowest level it needs. `whenCarlos()` waits for the client,
-`carlos.ready` is `app.info`, `carlos.can(name)` reads the capabilities the app was granted,
-`carlos.request(method, args)` calls a method, and `carlos.on(name, fn)` hears a relayed event.
+The version of `carlos-host-<VERSION>.tgz` matches the carlOS release. Set `api` in `app.json` to the
+lowest API level the app needs.
+
+Import `whenCarlos` from [`@carlos/host`](../../packages/carlos-host/README.md) to wait for the client.
+Use `carlos.ready` for app information and `carlos.can(name)` to check a capability.
+Call a method with `carlos.request(method, args, options?)`. Subscribe to an event with `carlos.on(name, fn)`.
+See [owner confirmation](../apps/making.md#asking-the-owner-to-confirm) for a Level 9 example with a timeout.

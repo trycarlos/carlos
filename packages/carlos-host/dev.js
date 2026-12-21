@@ -53,6 +53,7 @@ const METHODS = [
   "window.setTitle",
   "window.fullscreen",
   "window.keepAwake",
+  "owner.confirm",
   "games.save",
   "games.load",
   "games.progress",
@@ -376,6 +377,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     },
     "window.fullscreen": () => true,
     "window.keepAwake": () => true,
+    "owner.confirm": () => ({ confirmed: true }),
     "games.save": (/** @type {unknown} */ data) => {
       writeStore(gameKey, JSON.stringify(data));
       return true;

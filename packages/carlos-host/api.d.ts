@@ -568,6 +568,7 @@ export interface CarlosRequest {
   "window.setTitle": { args: [title: string]; answer: null };
   "window.fullscreen": { args: [on: boolean]; answer: true };
   "window.keepAwake": { args: [on: boolean]; answer: true };
+  "owner.confirm": { args: [action: string]; answer: { confirmed: boolean } };
   "people.pick": { args: [input?: PeoplePick]; answer: { people: PersonRow[] } };
   "people.rows": { args: []; answer: { people: PersonRow[] } };
   "people.save": { args: [record: { id?: string; name: string; tels: string[]; emails: string[] }]; answer: null };
@@ -678,7 +679,11 @@ export interface Carlos {
   present: boolean;
   ready: Promise<AppInfo>;
   can(name: string): boolean;
-  request<M extends CarlosMethod>(method: M, args?: CarlosRequest[M]["args"]): Promise<CarlosRequest[M]["answer"]>;
+  request<M extends CarlosMethod>(
+    method: M,
+    args?: CarlosRequest[M]["args"],
+    options?: { timeoutMs?: number },
+  ): Promise<CarlosRequest[M]["answer"]>;
   on<E extends CarlosEventName>(name: E, fn: (value: CarlosEvent[E]) => void): () => void;
   port: Port;
 }

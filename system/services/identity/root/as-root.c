@@ -16,20 +16,20 @@ enum { NOT_RUN = 126, NOT_EXECUTED = 127 };
 
 static bool shown(char operation[static IDENTITY_OPERATION_MAX + 1], char *const words[])
 {
-    static const char prefix[] = "root:";
-    size_t length = sizeof prefix - 1;
-    memcpy(operation, prefix, length);
+    size_t length = 0;
     for (; *words; words++) {
         size_t word = strlen(*words);
-        if (!word || length + 1 + word > IDENTITY_OPERATION_MAX)
+        size_t start = length ? length + 1 : 0;
+        if (!word || start + word > IDENTITY_OPERATION_MAX)
             return false;
         /* Reserve spaces for argument boundaries on the approval sheet. */
         for (size_t i = 0; i < word; i++)
             if ((unsigned char)(*words)[i] <= ' ' || (unsigned char)(*words)[i] > '~')
                 return false;
-        operation[length] = ' ';
-        memcpy(operation + length + 1, *words, word);
-        length += 1 + word;
+        if (start)
+            operation[length] = ' ';
+        memcpy(operation + start, *words, word);
+        length = start + word;
     }
     operation[length] = '\0';
     return true;

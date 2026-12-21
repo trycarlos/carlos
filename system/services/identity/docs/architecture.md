@@ -25,7 +25,7 @@ The [interface](interface.md) defines the calls. [Operations](operations.md) cov
 | Gateway and lock state | Process ID, account UID, process descriptor, connection and one `unlocked` flag | Identity keeps one record in memory ([session.c](../daemon/session.c)). |
 | Consecutive wrong attempts | One unsigned integer in `/var/lib/carlos-identity/attempts` | Identity saves the count ([secret.c](../daemon/secret.c)). |
 | Owner's secret | Four lines in `/var/lib/carlos-identity/secret`: the format and its version, the kind (`none`, `pin` or `password`), the least and greatest length in bytes, and a `crypt` verifier | Identity reads the record once at startup and is its only writer. |
-| Pending approval | A number, the operation's text, the requester's connection and the start time on the boot clock | Identity keeps at most one in memory. |
+| Pending approval | A number, the requester (`root` or `app`), the operation's text, a root requester's connection and the start time on the boot clock | Identity keeps at most one in memory. |
 
 The lock state belongs to the gateway record. A new gateway starts locked.
 Without a record, Identity returns `none` to session queries. Native services refuse access.
@@ -169,26 +169,40 @@ Identity closes a watch if it cannot deliver a change. It refuses `watch` on the
 
 ## Approvals
 
-A program asks with [`request`](interface.md#request), and Identity keeps that connection until it answers once.
-Only one approval is pending at a time, so a second request receives `busy`.
-The owner's answer reaches only the connection that asked. The next request needs a new approval.
+Identity accepts [`request`](interface.md#request) from the registered gateway and programs running as root.
+It identifies the requester from the connection. The operation text cannot select the requester's role.
+Only one approval can be pending on the device. A second request receives `busy`.
 
-The gateway approves by the number the owner was shown. If another request replaced the approval,
-that number receives `gone` and the secret is not checked. A secret entered for one operation
-cannot approve another. `approved` always means the secret was checked.
+| Requester | What Identity does | What the shell shows |
+|---|---|---|
+| `root` | Holds the connection until it can return one result. | A request to run the command as administrator. |
+| `app` | Returns the pending operation and its number to the gateway immediately. | The installed app's name and the action it requested. |
 
-A notice carries no approval. It wakes the reader, which asks [`pending`](interface.md#pending) for the current one.
-Identity sends a notice when a reader subscribes, so a reader that starts late needs no other rule.
+The gateway has one second to receive a reply. The shell waits for the owner separately.
+It binds the request number and action to the calling app's session.
+Closing the window or navigating the frame cancels the request.
+
+The gateway sends the number with the owner's answer. If that number is no longer pending,
+Identity replies `gone` without checking the secret. Each new operation requires a fresh check.
+
+`as-root` separates arguments with one space and accepts only printable ASCII.
+Apps can use UTF-8. Identity enforces the [text rules](interface.md#request) for each requester.
+Letters from different scripts can still look alike.
+
+Identity sends a notice when a reader subscribes and when a request starts or ends.
+The notice contains no operation or result. The backend asks [`pending`](interface.md#pending)
+for the current operation after each notice.
 
 | Event | The pending approval |
 |---|---|
-| The owner approves or denies | Ends. The requester receives `approved` or `denied`. |
-| 60 seconds pass | Ends. The requester receives `expired`. |
-| The session locks or the gateway ends | Ends. The requester receives `locked`. |
-| The requester disconnects | Ends without a reply. |
-| Identity restarts | Ends. The requester's connection closes. |
+| The owner approves or denies | Identity replies to the gateway. A root requester also receives `approved` or `denied`. |
+| 60 seconds pass | Ends. A root requester receives `expired`. |
+| The session locks or the gateway ends | Ends. A root requester receives `locked`. |
+| A root requester disconnects | Ends without a reply. |
+| Identity restarts | Ends. A root requester's connection closes. |
 
-Except at a restart, which closes them, every `notices` connection receives a notice when an approval is made and when it ends.
+Only a successful `approve` reply for the bound number confirms an app action.
+If a notice arrives during that call, the shell waits for the reply before returning the result.
 
 ## The retry limit
 
@@ -304,8 +318,9 @@ The phone profile ran Linux 7.0.12. Paired values list the desktop profile first
 - **Development builds.** A backend in the home directory cannot register or unlock.
   See [development builds](operations.md#development-builds).
 - **Retry scope.** The account's password in `/etc/shadow` is separate from Identity's secret.
-  On an upgraded device it keeps the adopted PIN's hash until [the upgrade step](operations.md#the-upgrade-step)
-  sets it to `*` at a later start of Identity, and only where `carlos-autologin` is installed.
-  Until then `unix_chkpwd` can test it outside Identity's attempt count.
+  After an upgrade, that field can still contain the adopted PIN's hash.
+  With `carlos-autologin` installed, [the upgrade step](operations.md#the-upgrade-step)
+  replaces the hash with `*` at a later start of Identity.
+  While the hash remains, `unix_chkpwd` can test it outside Identity's attempt count.
 - **Screen and input.** A program under the session account can still send input through the compositor,
   draw a false lock screen or signal the backend. Gateway registration alone cannot establish who supplied the input.

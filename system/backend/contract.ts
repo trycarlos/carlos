@@ -319,6 +319,8 @@ export interface Api {
   changeSecret(kind: SecretKind["kind"], current: string, next: string): Change;
   /** The pending operation, or null if none is available. */
   pending(): Approval;
+  /** Ask the owner to approve an app's operation; answers at once with the approval Identity made. */
+  request(operation: string): Approval;
   /** Verify the secret only if the operation number still matches. */
   approve(number: number, secret: string): Unlock;
   /** Ignore a denial for an operation that has already ended. */
@@ -1425,8 +1427,8 @@ export interface LocationStatus {
   mode: LocationSource;
 }
 
-/** The operation shown to the owner and the number that binds the answer to it. */
-export type Approval = { number: number; operation: string } | null;
+/** The operation shown to the owner, who asked for it, and the number that binds the answer to it. */
+export type Approval = { number: number; requester: "root" | "app"; operation: string } | null;
 
 export interface SystemInfo {
   hostname: string;

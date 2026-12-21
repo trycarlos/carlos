@@ -213,27 +213,29 @@ CARLOS_DEV_SUDO is gone: build a development image with --root development
 
 ### Root with approval
 
-`as-root` comes in the `carlos-identity-root` package, which desktop images and development images
-install. On a desktop built with the `approved` policy, carlOS's doas rule for the `wheel` group, which
-`user` is in, is `permit nopass :wheel cmd /usr/bin/as-root` (`/etc/doas.d/10-carlos.conf`).
-OpenDoas matches the command exactly as it is typed, so type the full path:
+Desktop and development images include `as-root` in the `carlos-identity-root` package.
+On a desktop with the `approved` policy, `user` belongs to `wheel`.
+The rule in `/etc/doas.d/10-carlos.conf` is `permit nopass :wheel cmd /usr/bin/as-root`.
+
+Use the full path so OpenDoas can match the rule.
 
 ```sh
 doas /usr/bin/as-root apk upgrade
 ```
 
-`as-root` asks the identity service to approve `root: apk upgrade`: `root:` and then the words it
-will run, each after one space. The owner sees that text on the screen and approves it with the
-lock's secret, or refuses it. Only when identity answers `approved` does `as-root` replace itself
-with the command, as root. Each run needs its own approval. Identity refuses every request while no
-PIN or password is set, answers `locked` while the session is locked, and ends a request nobody
-answers after 60 seconds
-([Approvals](../system/services/identity/docs/architecture.md#approvals)).
+The shell shows `apk upgrade`. The owner enters the device PIN or password to approve the command.
+When Identity replies `approved`, `as-root` runs the command as root. Each run requires a new approval.
+
+Identity refuses requests while the session is locked or no PIN or password is set.
+An unanswered request expires after 60 seconds. See [Approvals](../system/services/identity/docs/architecture.md#approvals).
+
+Use printable ASCII. Each argument must contain at least one character and no spaces.
+The command can contain up to 160 bytes, including one space between arguments.
 
 | Exit status | Message on stderr | Cause |
 |---|---|---|
 | The command's own | None from `as-root` | Approved; the command ran |
-| 64 | `as-root: this command cannot be shown for approval; put it in a script` | No command, an empty word, a word with a space or a byte outside printable ASCII, or a text longer than 160 bytes with `root:` counted |
+| 64 | `as-root: this command cannot be shown for approval; put it in a script` | Missing command, invalid argument or command over 160 bytes |
 | 126 | `as-root: run it through doas or sudo` | `as-root` is not running as root |
 | 126 | `as-root: not approved (denied)` | Identity's answer was not `approved`: `denied`, `expired`, `locked`, `busy`, `refused`, or `unavailable` when identity could not be asked |
 | 127 | `as-root: apk: No such file or directory` | The approved command could not be run |

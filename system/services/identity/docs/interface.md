@@ -4,28 +4,33 @@
 
 [Identity](../README.md) · [Architecture](architecture.md) · [Operations](operations.md)
 
-The shell calls the backend. Native services ask Identity about the sender of each request.
-Only the registered backend can change the lock state or the secret.
-A program can ask the owner to approve an operation. Only the registered backend can approve or deny it.
+Apps use [`owner.confirm`](../../../../docs/apps/making.md#asking-the-owner-to-confirm) to request confirmation for one action.
+The shell displays the prompt. Only the registered backend can submit the owner's answer or change the lock state or secret.
+Native services ask Identity about the sender of each request.
 
 ```text
-Shell ── auth methods ──► backend ── registered connection ──► Identity
+App ── owner.confirm ──► Shell
+                         │ auth methods
+                         ▼
+                         backend ── registered connection ──► Identity
                              ▲                                   ▲
                              └── identity-notices ◄── notices ───┤
 Native service ── session query, state query or separate watch ──┤
-Program asking for approval ── request ──────────────────────────┘
+Root program asking for approval ── request ─────────────────────┘
 ```
 
 | Consumer | Entry point | Purpose |
 |---|---|---|
-| Shell | [Backend methods](#shell-and-backend) | Show the lock, request an unlock, change the secret, or approve or deny an operation. |
-| Native service | [C client](#what-a-native-reader-does) | Check a sender, read the session's state, cancel work when the session changes, or ask the owner to approve an operation. |
+| Installed app | [`owner.confirm`](../../../../docs/apps/making.md#asking-the-owner-to-confirm) | Ask for confirmation before one action on an unlocked device. |
+| Shell | [Backend methods](#shell-and-backend) | Manage the lock and secret, request confirmation and submit the owner's answer. |
+| Native service | [C client](#what-a-native-reader-does) | Check a sender, read session state or cancel work when the session changes. |
+| Root program | [`identity_request`](#ask-the-owner-to-approve) | Wait for the owner to approve a command. |
 | Backend | [Gateway connection](#the-gateway) | Send requests on the descriptor supplied by [the launcher](#the-launcher). |
 | Local program | [Socket protocol](#requests-and-replies) | Read the session's state, whether a secret is set, its kind or the rules for a new one, or follow approval notices. |
 
 ## Shell and backend
 
-The shell uses eight [backend methods](../../../backend/contract.ts) through `backend().call`.
+The shell uses nine [backend methods](../../../backend/contract.ts) through `backend().call`.
 The table shows the result of each completed call.
 The [auth service](../../../backend/src/auth.ts) sends each call to Identity.
 
@@ -34,9 +39,10 @@ The [auth service](../../../backend/src/auth.ts) sends each call to Identity.
 | `secretKind()` | `SecretKind` | Asks Identity for the kind of secret in force and the lengths it accepts. |
 | `secretRules()` | `SecretRules` | Asks Identity for the lengths a new PIN and a new password must have. |
 | `unlock(pin)` | `Unlock` | Asks Identity to check the secret and unlock the session. |
-| `lock()` | `void` | Asks Identity to lock the session. The page shows the lock immediately. |
+| `lock()` | `void` | Asks Identity to lock the session. The native client draws the lock screen. |
 | `changeSecret(kind, current, next)` | `Change` | Asks Identity to check `current`, then set, change or remove the secret. |
 | `pending()` | `Approval` | Asks Identity for the operation waiting for the owner's approval. |
+| `request(operation)` | `Approval` | Starts an app request. Returns the pending operation before the owner answers. |
 | `approve(number, secret)` | `Unlock` | Asks Identity to check the secret and approve the pending operation with that number. |
 | `deny(number)` | `void` | Asks Identity to refuse the pending operation with that number. |
 
@@ -94,19 +100,33 @@ Identity refuses when the session is not unlocked or it cannot read its record. 
 
 ### Approve an operation
 
-`pending()` returns the operation waiting for the owner, or `null` when none is.
-The backend runs [`identity-notices`](#identity-notices) as a child. At each line it prints,
-the backend asks `pending()` again and sends the answer to the page as the `approval` event.
+`pending()` returns the current operation, or `null` if none is pending.
+Each line from [`identity-notices`](#identity-notices) tells the backend to call `pending()`.
+The backend sends the result to the shell in the `approval` event.
 
 | `Approval` field | Type | Meaning |
 |---|---|---|
 | `number` | `number` | Identifies this approval. Pass it to `approve` or `deny`. |
-| `operation` | `string` | The text the requesting program sent, exactly as Identity holds it |
+| `requester` | `string` | `root` for a program running as root, `app` for a request from the registered gateway |
+| `operation` | `string` | The text the requester sent, exactly as Identity holds it |
+
+The shell calls `request(operation)` for an app and displays the action under the installed app's name.
+Identity registers the request and replies immediately. A pending request does not authorize the action.
+
+| Result of `request(operation)` | Meaning |
+|---|---|
+| `Approval` with `requester` set to `app` | Bind the number to the calling session and action. |
+| `busy` error | Another app or root request is pending. |
+| `locked` error | The session is locked. |
+| `refused` error | No secret is set or the action violates the [text rules](#request). |
+| `null` | The backend could not obtain a valid reply. See [request failures](operations.md#when-a-request-fails). |
 
 `approve(number, secret)` returns an `Unlock`, as `unlock` does. A wrong secret counts toward the
 [retry delay](#wrong-attempts-and-waits) and leaves the operation pending.
 If `number` is no longer pending, the result is `{ ok: false, wait: 0 }` and nothing is checked.
 `deny(number)` refuses the operation. If `number` is no longer pending, nothing happens.
+Return `{ confirmed: true }` only to the original caller after `approve` returns `{ ok: true }` for that number.
+If an `approval` event arrives during `approve`, wait for the reply. The event does not give the owner's answer.
 
 ## What a native reader does
 
@@ -158,7 +178,8 @@ The answer is the session's state at the moment of asking, not the last state a 
 
 ### Ask the owner to approve
 
-`identity_request(operation, &said)` asks Identity to show `operation` to the owner and waits for the answer.
+`identity_request(operation, &said)` requests approval for a command and waits for the owner's answer.
+The calling program must run as root. Identity refuses a request from any other account.
 Only `IDENTITY_APPROVED` means the owner's secret was checked for this operation.
 Every other outcome is `IDENTITY_NOT_APPROVED`, the zero value.
 
@@ -170,14 +191,15 @@ Every other outcome is `IDENTITY_NOT_APPROVED`, the zero value.
 static int approved(void)
 {
 	const char *said;
-	if (identity_request("root: apk add nano", &said) == IDENTITY_APPROVED)
+	if (identity_request("apk add nano", &said) == IDENTITY_APPROVED)
 		return 1;
 	fprintf(stderr, "not approved (%s)\n", said);
 	return 0;
 }
 ```
 
-`operation` is 1 to 160 bytes of printable ASCII (`IDENTITY_OPERATION_MAX`). The owner sees it exactly as sent.
+`operation` is 1 to 160 bytes of printable ASCII (`IDENTITY_OPERATION_MAX`). The owner sees it exactly as sent,
+as a command run as root.
 The call sends [`request`](#request) on a new connection, waits up to 61 seconds (`IDENTITY_APPROVAL_S` + 1)
 for one reply and closes the connection. Connecting and sending keep the one-second timeout.
 
@@ -188,7 +210,7 @@ for one reply and closes the connection. Connecting and sending keep the one-sec
 | `approved` | The owner entered the secret for this operation. The result is `IDENTITY_APPROVED`. |
 | `busy` | Another approval is pending. |
 | `locked` | No session is unlocked, or the session locked or its gateway ended before the owner answered. |
-| `refused` | Identity refused the request, for example because no secret is set. |
+| `refused` | Identity refused the request: no secret is set, the program does not run as root, or the text breaks the rule. |
 | `denied` | The owner refused. |
 | `expired` | Nobody answered within 60 seconds. |
 | `unavailable` | No reply arrived, the reply was not one of these words, or the request was too long to send. |
@@ -300,9 +322,10 @@ In the examples, `→` marks a request and `←` marks a reply.
 | [`check <secret>`](#check) | Gateway | `right`, `wrong <wait>`, `wait <seconds>` or `refused` |
 | [`lock`](#lock) | Gateway | `locked` |
 | [`change <kind>` and two secrets](#change) | Gateway, session unlocked | `changed`, `wrong <wait>`, `wait <seconds>`, `unfit`, `failed`, `unconfirmed` or `refused` |
-| [`request <operation>`](#request) | Any account but the gateway's | At once `busy`, `locked` or `refused`. Later, once, `approved`, `denied`, `expired` or `locked` |
+| [`request <operation>`](#request) | A program running as root | At once `busy`, `locked` or `refused`. Later, once, `approved`, `denied`, `expired` or `locked` |
+| [`request <operation>`](#request) | Gateway | At once `pending <number> app <operation>`, `busy`, `locked` or `refused` |
 | [`notices`](#notices) | Any local program | `notice` at once, then one each time a pending approval is made or ends |
-| [`pending`](#pending) | Gateway | `pending none` or `pending <number> <operation>` |
+| [`pending`](#pending) | Gateway | `pending none` or `pending <number> <requester> <operation>` |
 | [`approve <number>` and a secret](#approve) | Gateway | `approved`, `wrong <wait>`, `wait <seconds>` or `gone` |
 | [`deny <number>`](#deny) | Gateway | `denied` or `gone` |
 
@@ -357,9 +380,9 @@ If the record is missing or unparseable, Identity returns `refused`, never `secr
 
 ### kind
 
-Identity replies with the kind of secret in its record and the least and greatest length in bytes
-of the rule the secret was set under. A PIN [adopted](operations.md#the-upgrade-step) from the account's password
-keeps 4 to 12 digits (`IDENTITY_ADOPTED_PIN_MIN`, `IDENTITY_PIN_MAX`), so `kind` can differ from [`rules`](#rules).
+Identity returns the secret kind and the length limits in effect when the owner set it.
+A PIN [adopted](operations.md#the-upgrade-step) from the account keeps its original range of 4 to 12 digits
+(`IDENTITY_ADOPTED_PIN_MIN`, `IDENTITY_PIN_MAX`). These limits can differ from [`rules`](#rules).
 If the record is missing or unparseable, Identity returns `refused`.
 
 ```text
@@ -445,25 +468,49 @@ In this example, `⏎` marks a line feed inside the packet.
 
 ### request
 
-The argument is the operation's text: 1 to 160 bytes of printable ASCII, 0x20 to 0x7E.
-Identity shows it to the owner exactly as sent. It holds at most one pending approval.
-Identity keeps the requester's connection and answers it once. `approved` always means the owner's secret was checked.
+Send `request <operation>`. Identity identifies the requester from the connection.
+
+| Sender | Requester | Text | Answer |
+|---|---|---|---|
+| A program running as root (uid 0) | `root` | 1 to 160 bytes of printable ASCII, 0x20 to 0x7E | Held until the approval ends, then one reply |
+| The registered gateway | `app` | 1 to 160 bytes under the app's text rule below | At once, the `pending` line for the new approval |
+| Any other sender, the session's own account included | None | Not read | `refused`, at once |
+
+App actions must use well-formed UTF-8 (RFC 3629). Identity rejects overlong encodings, surrogates
+and values above U+10FFFF. It also rejects the following characters and spacing.
+
+- Control characters (U+0000 to U+001F and U+007F to U+009F)
+- Format characters (Unicode category Cf), including bidirectional overrides, the byte-order mark and soft hyphens
+- Line and paragraph separators (U+2028 and U+2029)
+- Spaces other than U+0020
+- Leading, trailing or consecutive spaces
+
+The shell displays the operation text as sent. Identity holds at most one pending approval for the whole device.
+`approved` always means the owner's secret was checked.
 
 | Condition | Reply |
 |---|---|
-| Another approval is pending | `busy`, at once |
+| Another approval is pending, from either requester | `busy`, at once |
 | No session is unlocked | `locked`, at once |
-| No secret is set, or the caller runs under the gateway's account | `refused`, at once |
-| The owner approves with the right secret | `approved` |
-| The owner denies | `denied` |
-| 60 seconds pass without an answer (`IDENTITY_APPROVAL_S`) | `expired` |
-| The session locks or the gateway ends | `locked` |
+| No secret is set, or the text breaks its requester's rule | `refused`, at once |
+| Identity accepts an app request | `pending <number> app <operation>`, at once |
+| The owner approves with the right secret | `approved`, to a root requester |
+| The owner denies | `denied`, to a root requester |
+| 60 seconds pass without an answer (`IDENTITY_APPROVAL_S`) | `expired`, to a root requester |
+| The session locks or the gateway ends | `locked`, to a root requester |
 
-The approval also ends when the requester disconnects. The next request needs a new approval.
+The approval also ends when a root requester disconnects. The next request needs a new approval.
+For an app, the gateway gets the result from [`approve`](#approve) or [`deny`](#deny).
+After a [notice](#notices), it checks [`pending`](#pending) to see if the request is still active.
 
 ```text
-→ request root: apk add nano
+→ request apk add nano
 ← approved
+```
+
+```text
+→ request Delete the note "Trip"
+← pending 8 app Delete the note "Trip"
 ```
 
 ### notices
@@ -481,11 +528,12 @@ A notice carries nothing. Ask [`pending`](#pending) for the approval itself.
 ### pending
 
 Only the gateway can ask. Any other connection receives `refused`.
-The reply names the pending approval's number and its text, or `none`.
+Identity returns the number, requester (`root` or `app`) and operation text.
+If no operation is pending, Identity replies `pending none`.
 
 ```text
 → pending
-← pending 7 root: apk add nano
+← pending 7 root apk add nano
 ```
 
 ### approve
@@ -495,8 +543,8 @@ The number must be the one the owner was shown, so a secret entered for one oper
 
 | Condition | Reply and effect |
 |---|---|
-| Right secret, number pending | `approved`. The requester receives `approved` and the approval ends. |
-| Wrong secret | `wrong <wait>`. The attempt counts on the same count as `unlock`. The approval stays pending. |
+| Right secret, number pending | `approved`. A root requester also receives `approved`. The approval ends. |
+| Wrong secret | `wrong <wait>`. Identity increments the same counter as `unlock`. The request stays pending. |
 | Retry delay in effect | `wait <seconds>`, as for `unlock` |
 | Number not pending | `gone`. Identity checks nothing. |
 
@@ -507,7 +555,7 @@ The number must be the one the owner was shown, so a secret entered for one oper
 
 ### deny
 
-`deny <number>` refuses the pending approval with that number. The requester receives `denied`.
+`deny <number>` refuses the pending approval with that number. A root requester receives `denied`.
 A number that is not pending receives `gone`.
 
 ```text
@@ -567,7 +615,7 @@ See [the attempt count](operations.md#read-the-attempt-count) for storage and re
 | New PIN | 6 to 12 digits | `IDENTITY_PIN_MIN`, `IDENTITY_PIN_MAX` | `change` replies `unfit` outside this range. |
 | New password | 8 to 128 bytes | `IDENTITY_PASSWORD_MIN`, `IDENTITY_SECRET_MAX` | `change` replies `unfit` to a shorter password. |
 | Reply | 32 bytes | `IDENTITY_REPLY_MAX` | Includes the final line feed. A `pending` reply with an operation can be longer. |
-| Operation text | 1 to 160 bytes | `IDENTITY_OPERATION_MAX` | Printable ASCII, 0x20 to 0x7E |
+| Operation text | 1 to 160 bytes | `IDENTITY_OPERATION_MAX` | `root`: printable ASCII, 0x20 to 0x7E. `app`: UTF-8 under the [app's text rule](#request). |
 | Pending approval | 60 s | `IDENTITY_APPROVAL_S` | Unanswered, it ends with `expired`. At most one is pending. |
 | Ordinary connections per account | 8 | `IDENTITY_PEERS_PER_UID` | At capacity, a new connection displaces the account's oldest connection. |
 | Ordinary connections in total | 32 | `IDENTITY_PEERS_MAX` | At capacity, Identity closes the oldest connection to make room. |

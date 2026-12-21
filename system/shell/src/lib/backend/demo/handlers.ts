@@ -8,6 +8,7 @@ import type {
   About,
   ActivityDay,
   App,
+  Approval,
   BluetoothAppConnectResult,
   BluetoothAppDevice,
   BluetoothAppFound,
@@ -1053,6 +1054,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   });
   // The demo has no pending requests to approve.
   app.handle("pending", () => Promise.resolve(null));
+  app.handle("request", (args: unknown[]) => Promise.resolve({ number: 1, requester: "app", operation: str(args, 0) } satisfies Approval));
   app.handle("approve", () => Promise.resolve({ ok: false, wait: 0 }));
   app.handle("deny", () => Promise.resolve(undefined));
 

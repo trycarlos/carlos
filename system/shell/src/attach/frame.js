@@ -74,6 +74,22 @@ const markOnLoad = (frame) => {
   frame.addEventListener("loadstop", () => markFrame(frame));
 };
 
+/** @type {WeakSet<Element>} */
+const followed = new WeakSet();
+
+/** Tells the host when the frame moves to a new top-level document. @param {FrameElement} frame */
+const followNavigation = (frame) => {
+  if (followed.has(frame)) return;
+  followed.add(frame);
+  if (typeof frame.executeScript !== "function") {
+    frame.addEventListener("load", () => host.navigated(frame));
+    return;
+  }
+  frame.addEventListener("loadcommit", (event) => {
+    if (/** @type {{ isTopLevel?: unknown }} */ (/** @type {unknown} */ (event)).isTopLevel === true) host.navigated(frame);
+  });
+};
+
 /**
  * Sends a mounted frame to a route inside its origin, unless it is already there; answers the
  * address the frame is now at.
@@ -111,6 +127,7 @@ export const frameRoute = (frame, origin, route, last) => {
 export const attachFrame = async (frame, record, options) => {
   const log = options.log ?? (() => undefined);
   markOnLoad(frame);
+  followNavigation(frame);
   if (typeof frame.executeScript === "function") {
     await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false, options.preview ?? false, options.token ?? "");
     return;

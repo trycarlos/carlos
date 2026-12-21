@@ -8,7 +8,7 @@ describe("auth", () => {
     assert.equal(service.name, "auth");
     assert.deepEqual(
       service.methods.map((entry) => entry.name),
-      ["secretKind", "secretRules", "unlock", "lock", "changeSecret", "pending", "approve", "deny"],
+      ["secretKind", "secretRules", "unlock", "lock", "changeSecret", "pending", "request", "approve", "deny"],
     );
   });
 });

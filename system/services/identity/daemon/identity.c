@@ -73,14 +73,61 @@ static struct peer peers[IDENTITY_PEERS_MAX];
 static size_t count;
 static const char *told = IDENTITY_SAY_NONE;
 
+enum requester { ROOT, APP };
+
+static const char *const requesters[] = {
+    [ROOT] = IDENTITY_SAY_ROOT,
+    [APP] = IDENTITY_SAY_APP,
+};
+
 /* Keep the last approval number so a late answer cannot approve the next request. */
 static struct approval {
+    bool open;
+    enum requester requester;
+    /* Only a root requester waits on its own connection; otherwise this is -1. */
     int fd;
     unsigned number;
     int64_t since;
     char operation[IDENTITY_OPERATION_MAX + 1];
 } pending = {.fd = -1};
 static bool notice_owed;
+
+/* Controls, separators, spaces but U+0020, then Cf from Unicode 16.0 DerivedGeneralCategory.txt. */
+static const struct range {
+    uint32_t first;
+    uint32_t last;
+} refused_points[] = {
+    {0x0000, 0x001F},
+    {0x007F, 0x009F},
+    {0x00A0, 0x00A0},
+    {0x1680, 0x1680},
+    {0x2000, 0x200A},
+    {0x2028, 0x2029},
+    {0x202F, 0x202F},
+    {0x205F, 0x205F},
+    {0x3000, 0x3000},
+    {0x00AD, 0x00AD},
+    {0x0600, 0x0605},
+    {0x061C, 0x061C},
+    {0x06DD, 0x06DD},
+    {0x070F, 0x070F},
+    {0x0890, 0x0891},
+    {0x08E2, 0x08E2},
+    {0x180E, 0x180E},
+    {0x200B, 0x200F},
+    {0x202A, 0x202E},
+    {0x2060, 0x2064},
+    {0x2066, 0x206F},
+    {0xFEFF, 0xFEFF},
+    {0xFFF9, 0xFFFB},
+    {0x110BD, 0x110BD},
+    {0x110CD, 0x110CD},
+    {0x13430, 0x1343F},
+    {0x1BCA0, 0x1BCA3},
+    {0x1D173, 0x1D17A},
+    {0xE0001, 0xE0001},
+    {0xE0020, 0xE007F},
+};
 
 static const int64_t millisecond = 1000000;
 
@@ -90,6 +137,7 @@ static void drop(size_t i)
 {
     if (peers[i].fd == pending.fd) {
         pending.fd = -1;
+        pending.open = false;
         notice_owed = true;
     }
     close(peers[i].fd);
@@ -132,12 +180,17 @@ static void notify(void)
     }
 }
 
+/* An app record has no requester connection: the gateway's own reply carries its end. */
 static bool conclude(const char *word)
 {
-    char text[IDENTITY_REPLY_MAX];
-    snprintf(text, sizeof text, "%s\n", word);
-    bool taken = say(pending.fd, text);
-    pending.fd = -1;
+    bool taken = true;
+    if (pending.requester == ROOT) {
+        char text[IDENTITY_REPLY_MAX];
+        snprintf(text, sizeof text, "%s\n", word);
+        taken = say(pending.fd, text);
+        pending.fd = -1;
+    }
+    pending.open = false;
     notice_owed = true;
     return taken;
 }
@@ -150,7 +203,7 @@ static int left_ms(void)
 
 static void expire(void)
 {
-    if (pending.fd < 0)
+    if (!pending.open)
         return;
     const struct gateway *gateway = session_live();
     if (!gateway || !gateway->unlocked)
@@ -213,6 +266,53 @@ static bool showable(const char *text)
     return true;
 }
 
+/* Returns the sequence's length, or 0 for anything RFC 3629 calls ill-formed. */
+static size_t decode(const unsigned char *text, uint32_t *point)
+{
+    static const uint32_t least[] = {0, 0, 0x80, 0x800, 0x10000};
+    if (text[0] < 0x80) {
+        *point = text[0];
+        return 1;
+    }
+    size_t size = (text[0] & 0xE0) == 0xC0   ? 2
+                  : (text[0] & 0xF0) == 0xE0 ? 3
+                  : (text[0] & 0xF8) == 0xF0 ? 4
+                                             : 0;
+    if (!size)
+        return 0;
+    uint32_t value = (uint32_t)text[0] & (0x7Fu >> size);
+    for (size_t i = 1; i < size; i++) {
+        if ((text[i] & 0xC0) != 0x80)
+            return 0;
+        value = value << 6 | ((uint32_t)text[i] & 0x3F);
+    }
+    if (value < least[size] || (value >= 0xD800 && value <= 0xDFFF) || value > 0x10FFFF)
+        return 0;
+    *point = value;
+    return size;
+}
+
+/* An app may write any script, but nothing that hides, reorders or pads what the owner reads. */
+static bool app_showable(const char *text)
+{
+    size_t size = strlen(text);
+    if (!size || size > IDENTITY_OPERATION_MAX || text[0] == ' ' || text[size - 1] == ' ' ||
+        strstr(text, "  "))
+        return false;
+    for (const unsigned char *at = (const unsigned char *)text; *at;) {
+        uint32_t point;
+        size_t length = decode(at, &point);
+        if (!length)
+            return false;
+        for (size_t i = 0; i < sizeof refused_points / sizeof *refused_points; i++) {
+            if (point >= refused_points[i].first && point <= refused_points[i].last)
+                return false;
+        }
+        at += length;
+    }
+    return true;
+}
+
 static bool change_of(char *argument, char **current, char **next)
 {
     char *first = strchr(argument, '\n');
@@ -236,25 +336,40 @@ static bool approval_of(char *argument, unsigned long *number, char **secret)
     return number_of(argument, UINT_MAX, number);
 }
 
-/* A null return defers the reply until the approval ends. */
+/* A null return means the record was made; the requester comes from the sender, never the text. */
 static const char *make_approval(const struct peer *peer, const char *operation)
 {
     const struct gateway *gateway = session_live();
-    /* Prevent programs in the session from prompting the owner for a secret. */
-    if (!peer || (gateway && gateway->uid == peer->uid))
+    enum requester requester = peer ? ROOT : APP;
+    /* Only root and the registered gateway may prompt the owner for the secret. */
+    if (peer && peer->uid != 0)
         return IDENTITY_SAY_REFUSED;
     if (!secret_is_set())
         return IDENTITY_SAY_REFUSED;
     if (!gateway || !gateway->unlocked)
         return IDENTITY_SAY_LOCKED;
-    if (pending.fd >= 0)
+    if (pending.open)
         return IDENTITY_SAY_BUSY;
-    pending.fd = peer->fd;
+    if (!(requester == ROOT ? showable(operation) : app_showable(operation)))
+        return IDENTITY_SAY_REFUSED;
+    pending.open = true;
+    pending.requester = requester;
+    pending.fd = peer ? peer->fd : -1;
     pending.number++;
     pending.since = boot_ns();
     strcpy(pending.operation, operation);
     notice_owed = true;
     return NULL;
+}
+
+static void prompt(char reply[IDENTITY_PROMPT_MAX + 1])
+{
+    if (pending.open)
+        snprintf(reply, IDENTITY_PROMPT_MAX + 1, "%s %u %s %s\n", IDENTITY_SAY_PENDING,
+                 pending.number, requesters[pending.requester], pending.operation);
+    else
+        snprintf(reply, IDENTITY_PROMPT_MAX + 1, "%s %s\n", IDENTITY_SAY_PENDING,
+                 IDENTITY_SAY_NONE);
 }
 
 /* Reserve the gateway connection for requests so a subscription cannot block it. */
@@ -277,8 +392,6 @@ static void answer(int fd, struct peer *peer, char *message, size_t size,
     /* Require the final newline so embedded newlines cannot change the field count. */
     if (action != UNKNOWN && !line_ended &&
         (requests[action].argument == SECRETS || requests[action].argument == NUMBER_AND_SECRET))
-        action = UNKNOWN;
-    if (action != UNKNOWN && requests[action].argument == OPERATION && !showable(argument))
         action = UNKNOWN;
 
     unsigned long seconds = 0;
@@ -338,21 +451,20 @@ static void answer(int fd, struct peer *peer, char *message, size_t size,
         word = make_approval(peer, argument);
         if (word)
             break;
-        *reply = 0;
+        /* The gateway's connection allows one second per request, so only root is held. */
+        if (pending.requester == ROOT)
+            *reply = 0;
+        else
+            prompt(reply);
         return;
     case PENDING:
-        if (pending.fd < 0)
-            snprintf(reply, IDENTITY_PROMPT_MAX + 1, "%s %s\n", IDENTITY_SAY_PENDING,
-                     IDENTITY_SAY_NONE);
-        else
-            snprintf(reply, IDENTITY_PROMPT_MAX + 1, "%s %u %s\n", IDENTITY_SAY_PENDING,
-                     pending.number, pending.operation);
+        prompt(reply);
         return;
     case APPROVE:
         if (!secret_is_set() || !approval_of(argument, &n, &secret))
             break;
         word = IDENTITY_SAY_GONE;
-        if (pending.fd < 0 || n != pending.number)
+        if (!pending.open || n != pending.number)
             break;
         verdict = secret_check(secret, &seconds);
         word = verdicts[verdict];
@@ -363,7 +475,7 @@ static void answer(int fd, struct peer *peer, char *message, size_t size,
         if (!number_of(argument, UINT_MAX, &n))
             break;
         word = IDENTITY_SAY_GONE;
-        if (pending.fd >= 0 && n == pending.number)
+        if (pending.open && n == pending.number)
             word = conclude(IDENTITY_SAY_DENIED) ? IDENTITY_SAY_DENIED : IDENTITY_SAY_GONE;
         break;
     case UNKNOWN:
@@ -413,7 +525,7 @@ static bool serve(int fd, struct peer *peer)
     if (!stranger)
         answer(fd, peer, whole ? message : NULL, (size_t)size, reply);
     explicit_bzero(message, sizeof message);
-    /* A pending approval has no immediate reply. */
+    /* A root request has no immediate reply. */
     return stranger || !*reply || say(fd, reply);
 }
 
@@ -499,7 +611,7 @@ int main(void)
             fds[PEER_SLOTS + i] = (struct pollfd){.fd = peers[i].fd, .events = POLLIN};
 
         alarm(0);
-        if (poll(fds, PEER_SLOTS + polled, pending.fd < 0 ? -1 : left_ms()) < 0) {
+        if (poll(fds, PEER_SLOTS + polled, pending.open ? left_ms() : -1) < 0) {
             if (errno == EINTR)
                 continue;
             perror("identity: poll");

@@ -112,6 +112,7 @@ import contributedModel from "../models/contributed.js";
 import recordModel from "../models/record.js";
 import appearance from "./appearance.js";
 import computerSessions from "./computer-sessions.js";
+import approval from "./approval.js";
 import { compose, confirmDial, pickPeople } from "./people-sheets.js";
 import system from "./system.js";
 import apps from "./apps.js";
@@ -169,7 +170,7 @@ const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 /** High-frequency polled calls and a keyboard's keys go unlogged on success: a poll is noise, and typing is private. */
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key", "computer.computers", "computer.sessions", "computer.transcript"]);
 /** The methods a preview frame may not call, even when it holds the permission. */
-const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify"]);
+const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify", "owner.confirm"]);
 
 /** The files methods a folder-scoped permission may use, for a path inside its folder. */
 const SCOPED_FILES = new Set(["files.list", "files.createFolder", "files.remove", "files.rename", "files.read", "files.write", "files.stat"]);
@@ -632,10 +633,16 @@ class HostApi extends Controller {
     return { token, scripts: hostScripts(origin, token, record.uses) };
   }
 
+  /** A frame that starts a new top-level document ends the request its session waits on, as a closed window does. @param {Element} frame */
+  navigated(frame) {
+    for (const session of this._sessions.values()) if (session.frame === frame) approval.cancel(session);
+  }
+
   /** Drops a frame's Port and its subscriptions when its window closes or the app goes. @param {string} id */
   forget(id) {
     const session = this._sessions.get(id);
     if (session === undefined) return;
+    approval.cancel(session);
     this._releaseKeepAwake(id);
     if (windows.fullscreen.peek() === windowId(id)) windows.exitFullscreen("app");
     this._sessions.delete(id);
@@ -1897,6 +1904,14 @@ class HostApi extends Controller {
         power.hold(true, "app:" + id);
       } else this._releaseKeepAwake(id);
       value = true;
+    } else if (method === "owner.confirm") {
+      const front = windows.front.value === windowId(session.record.id);
+      const reason = !front ? session.record.name + " may ask the owner only while it is in front" : lock.locked.peek() ? "the device is locked" : null;
+      if (reason !== null) {
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      value = { confirmed: await approval.confirm(session, /** @type {string} */ (args[0])) };
     }
     this._log(session, method, "");
     return value;

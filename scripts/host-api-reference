@@ -73,12 +73,13 @@ const KINDS = {
   stores: APP_KINDS,
   terminal: APP_KINDS,
   window: APP_KINDS,
+  owner: APP_KINDS,
 };
 
 /** The occurrences carlOS relays, and the level each was added at. */
 const EVENTS = {
-  "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The PIN as it is entered." },
-  "lock.wake": { kinds: ["lockscreen"], level: 1, value: "`null`: the screen woke." },
+  "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The native lock sends no PIN input to packages." },
+  "lock.wake": { kinds: ["lockscreen"], level: 1, value: "The native lock sends no wake event to packages." },
   "capture.state": { kinds: APP_KINDS, level: 6, value: "A screen recording `{ id, path, audio, startedAt, seconds, state, reason? }`, or its end: `state` is `recording`, `stopped` or `failed`." },
   "media.transcode": { kinds: APP_KINDS, level: 6, value: "A transcode `{ input, output, pct, state, reason? }`: `state` is `running`, `done` or `failed`; to the app whose job it is." },
   "app.paused": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window stopped being visible." },
@@ -189,6 +190,7 @@ const buildArguments = (api) => {
     MAX_SESSION_QUESTION,
     MAX_SESSION_ANSWERS,
     MAX_SESSION_LABELS,
+    MAX_CONFIRM_ACTION,
     MEDIA_KINDS,
     WORKOUT_KINDS,
     WORKOUT_CONTROLS,
@@ -242,6 +244,7 @@ const buildArguments = (api) => {
     "window.setTitle": "One string: 1 to " + MAX_WINDOW_TITLE + " characters after trimming.",
     "window.fullscreen": "One boolean: on to fill the screen with the app's frame, off to leave fullscreen.",
     "window.keepAwake": "One boolean: on to keep the screen on, off to let it sleep again.",
+    "owner.confirm": "One action string of 1 to " + MAX_CONFIRM_ACTION + " UTF-8 bytes. See the [text rules](../../system/services/identity/docs/interface.md#request).",
     "people.pick":
       "One object, `{ fields?, multiple? }`: up to " +
       MAX_FIELDS +
@@ -327,9 +330,9 @@ const ANSWERS = {
   "lock.info": "`{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time.",
   "lock.lines": "The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored.",
   "lock.glance": "`{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored.",
-  "lock.unlock": '`"open"` when the shell opens, or `"pin"` when it shows its own keypad.',
-  "lock.opened": "`null`: the leaving animation is done.",
-  "lock.shown": "`null`: the first frame is drawn; carlOS answers after boot.",
+  "lock.unlock": "Refused. Only the native lock client can release the screen.",
+  "lock.opened": "Refused. A package cannot complete an unlock.",
+  "lock.shown": "Refused. A package cannot signal that the native lock is ready.",
   "lock.music": "The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored.",
   "lock.music.toggle": "The song after toggling, or `null`.",
   "lock.music.next": "The next song, or `null`.",
@@ -408,6 +411,7 @@ const ANSWERS = {
   "window.setTitle": "`null`: the app's window title is set in its title bar and the switcher.",
   "window.fullscreen": "`true` when applied: the shell hides its bars and the app's frame fills the screen. Refused while the app is not in front; the app hears `window.fullscreen` when the shell leaves it.",
   "window.keepAwake": "`true`: the screen stays on while on; released when the app leaves the front, closes or the phone locks.",
+  "owner.confirm": "`{ confirmed: true }` for this action only. Denial, expiry or a session lock returns `{ confirmed: false }`. A refused request rejects the promise.",
   "people.pick": "`{ people }`: each person the person picked, with only the fields asked for (`name`, `tels`, `emails`); empty when they cancelled.",
   "people.rows": "`{ people }`: each person with `name`, `tels` and `emails`, from the persons and their records.",
   "people.save": "`null`: the card is saved into the app's own source, `app:<id>`.",
@@ -486,7 +490,11 @@ const GROUPS = [
   { namespace: "apps", title: "apps", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
   { namespace: "system", title: "system", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
   { namespace: "notify", title: "notify", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
-  { namespace: "lock", title: "lock.*", kinds: "Only a `lockscreen` package." },
+  {
+    namespace: "lock",
+    title: "lock.*",
+    kinds: "Only a `lockscreen` package. On devices with the [native lock](../../system/services/identity/README.md), calls to `lock.unlock`, `lock.opened` and `lock.shown` fail with `<method> is unavailable with the native lock`.",
+  },
   { namespace: "home", title: "home.*", kinds: "Only a `home` package." },
   { namespace: "keyboard", title: "keyboard.*", kinds: "Only a `keyboard` package." },
   { namespace: "camera", title: "camera.*", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
@@ -601,6 +609,14 @@ const GROUPS = [
       "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). Your paired computers' agent sessions, sending a message, answering a request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
   },
   {
+    namespace: "owner",
+    title: "owner",
+    kinds:
+      "Only a foreground app (`shell`, `site`, `pwa` or `light`) on an unlocked device can ask. " +
+      "The owner must have a PIN or password. Only one app or root request can be pending. " +
+      "Allow 60 seconds for the owner to answer. See the [example and timeout setting](../apps/making.md#asking-the-owner-to-confirm).",
+  },
+  {
     namespace: "terminal",
     title: "terminal.*",
     kinds:
@@ -665,6 +681,7 @@ const LIMIT_NAMES = [
   "MAX_SESSION_QUESTION",
   "MAX_SESSION_ANSWERS",
   "MAX_SESSION_LABELS",
+  "MAX_CONFIRM_ACTION",
 ];
 
 /** carlOS's own apps, the ids that may set `system` in an app record. */
@@ -740,6 +757,7 @@ const LIMIT_LEVELS = {
   MAX_SESSION_QUESTION: 9,
   MAX_SESSION_ANSWERS: 9,
   MAX_SESSION_LABELS: 9,
+  MAX_CONFIRM_ACTION: 9,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */
@@ -946,7 +964,7 @@ const buildReference = (api, permissions, modelCaps) => {
     "",
     "`@carlos/host` is the client an app imports: `whenCarlos()` waits for `window.carlos`,",
     "`carlos.ready` is `app.info`, `carlos.can(name)` reads its capabilities,",
-    "`carlos.request(method, args)` makes a request, and `carlos.on(name, fn)` hears the occurrences",
+    "`carlos.request(method, args, options?)` makes a request, and `carlos.on(name, fn)` hears the occurrences",
     "carlOS relays. See [making.md](../apps/making.md).",
     "",
     "The Since column is the level a method was added at. An app's record names the lowest level it",

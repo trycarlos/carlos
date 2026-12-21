@@ -92,6 +92,8 @@ export const MAX_SESSION_ANSWERS = 50;
 export const MAX_SESSION_LABELS = 32;
 /** The approval modes a `computer.approval` call may set. */
 export const APPROVAL_MODES = Object.freeze(["ask", "auto", "plan", "full"]);
+/** Maximum length of an `owner.confirm` action in UTF-8 bytes. */
+export const MAX_CONFIRM_ACTION = 160;
 
 /** The kinds of asset the media picker and the library hold. */
 export const MEDIA_KINDS = Object.freeze(["image", "video", "audio"]);
@@ -157,8 +159,14 @@ export const LEVELS = Object.freeze({
   }),
   9: Object.freeze({
     released: null,
-    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
+    summary: "A foreground app can ask the owner to confirm one action. With permission, an app can read sessions on a paired computer, send messages, answer requests and change approval modes. Starting a session or the assistant requires a separate permission.",
   }),
+});
+
+const NATIVE_LOCK_METHODS = Object.freeze({
+  "lock.unlock": null,
+  "lock.opened": null,
+  "lock.shown": null,
 });
 
 /**
@@ -175,6 +183,7 @@ export const CAPABILITIES = Object.freeze({
   "lock.info": null,
   "lock.lines": null,
   "lock.glance": null,
+  ...NATIVE_LOCK_METHODS,
   "lock.music": null,
   "lock.music.toggle": null,
   "lock.music.next": null,
@@ -251,6 +260,7 @@ export const CAPABILITIES = Object.freeze({
   "window.setTitle": null,
   "window.fullscreen": null,
   "window.keepAwake": null,
+  "owner.confirm": null,
   "people.pick": null,
   "people.rows": "people:read",
   "people.save": "people:write",
@@ -331,7 +341,7 @@ export const CAPABILITIES = Object.freeze({
  * level 2, `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
  * workout, activity, heart, bluetooth and live methods at level 5, the media and library methods
- * at level 6, and `window.fullscreen` and `window.keepAwake` at level 8.
+ * at level 6, `window.fullscreen` and `window.keepAwake` at level 8, and `owner.confirm` at level 9.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -379,6 +389,7 @@ export const METHOD_LEVELS = Object.freeze({
   "window.setTitle": 3,
   "window.fullscreen": 8,
   "window.keepAwake": 8,
+  "owner.confirm": 9,
   "games.save": 3,
   "games.load": 3,
   "games.progress": 3,
@@ -627,8 +638,10 @@ export const MAX_TYPED = 64;
 export const refusal = (app, method, levels = METHOD_LEVELS) => {
   if (!isMethod(method)) return "carlos does not offer " + method;
   if (levelOf(method, levels) > apiOf(app)) return app.name + " must name api " + String(levelOf(method, levels)) + " to use " + method;
-  if (app.kind === "lockscreen")
+  if (app.kind === "lockscreen") {
+    if (Object.prototype.hasOwnProperty.call(NATIVE_LOCK_METHODS, method)) return method + " is unavailable with the native lock";
     return method === "app.info" || isLockMethod(method) ? null : app.name + " may only use the lock screen's methods";
+  }
   if (app.kind === "home")
     return method === "app.info" || isHomeMethod(method) ? null : app.name + " may only use the home's methods";
   if (app.kind === "keyboard")
@@ -2498,6 +2511,10 @@ export const argumentError = (method, args) => {
       : "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters";
   if (method === "window.fullscreen" || method === "window.keepAwake")
     return args.length === 1 && typeof args[0] === "boolean" ? null : method + " takes a boolean";
+  if (method === "owner.confirm") {
+    const bytes = args.length === 1 && typeof args[0] === "string" ? new TextEncoder().encode(args[0]).length : 0;
+    return bytes >= 1 && bytes <= MAX_CONFIRM_ACTION ? null : "owner.confirm takes one string of 1 to " + String(MAX_CONFIRM_ACTION) + " bytes of UTF-8";
+  }
   return args.length === 0 ? null : method + " takes no arguments";
 };
 

@@ -117,9 +117,16 @@ If the saved count requires a delay, the full delay starts again when Identity s
 
 ## The secret record
 
-Identity keeps the owner's secret in `/var/lib/carlos-identity/secret`, owner `carlos-identity`, mode `0600`.
-The file has four lines: the format `carlos-identity-secret 1`, the kind (`none`, `pin` or `password`),
-the least and greatest length in bytes, and a `crypt` verifier, which is empty for `none`.
+The account `carlos-identity` owns `/var/lib/carlos-identity/secret`. The file mode is `0600`.
+The record stores a verifier for the owner's PIN or password.
+
+| Line | Contents |
+|---|---|
+| 1 | Record format and version, `carlos-identity-secret 1` |
+| 2 | Secret kind, `none`, `pin` or `password` |
+| 3 | Minimum and maximum length in bytes |
+| 4 | `crypt` verifier, empty for `none` |
+
 Identity reads the record once at startup. A change through Identity replaces the whole file.
 
 If the record is missing or unparseable, Identity cannot check a secret.
@@ -187,8 +194,9 @@ awk -F: -v user="$user" '$1 == user { print ($2 == "*" ? "locked" : "not locked"
 ### Supported paths
 
 A clean installation, an upgrade from the latest upstream release and “Go back” to that release are supported.
-The upstream release stores a PIN typed on its keypad as a `$6$` hash with a plain salt, and the step
-adopts that hash as a PIN of 4 to 12 digits. An empty field means no secret.
+The upstream release stores a keypad PIN as a `$6$` hash with a plain salt.
+The upgrade step adopts that hash as the verifier for a PIN of 4 to 12 digits.
+An empty field means no secret.
 
 Any other form of the account's password is unsupported: another hash method, a `rounds=` salt,
 or `*` or `!`. The step writes nothing, leaves the account's password as it is and logs one line.

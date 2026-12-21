@@ -32,6 +32,11 @@
       "level": 9,
       "privileged": false
     },
+    "computer:start": {
+      "kind": "asked",
+      "level": 9,
+      "privileged": false
+    },
     "files:all": {
       "kind": "install",
       "level": 2,
@@ -412,6 +417,7 @@
     "MAX_BODY": 300,
     "MAX_CAMERA_ID": 100,
     "MAX_COMPUTER_ID": 100,
+    "MAX_CONFIRM_ACTION": 160,
     "MAX_CONTRIBUTED": 200,
     "MAX_CONTRIBUTED_ID": 80,
     "MAX_CONTRIBUTED_NOTE": 280,
@@ -717,6 +723,16 @@
       ],
       "level": 9
     },
+    "computer.approval": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
     "computer.computers": {
       "capability": "computer:sessions",
       "kinds": [
@@ -739,6 +755,16 @@
     },
     "computer.sessions": {
       "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
+    "computer.start": {
+      "capability": "computer:start",
       "kinds": [
         "shell",
         "site",
@@ -1464,6 +1490,16 @@
         "light"
       ],
       "level": 1
+    },
+    "owner.confirm": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
     },
     "people.accounts": {
       "capability": "people:all",

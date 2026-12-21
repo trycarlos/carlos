@@ -1,23 +1,22 @@
 # Identity service
 
-*For developers and operators who need to understand the device lock and access checks for native services.*
+*For app developers, service maintainers and operators who need to understand the device lock and owner confirmation.*
 
 ## Purpose and capabilities
 
 Identity tracks the lock state of the graphical session. It registers one backend process
 as the gateway. Only that process can ask Identity to lock or unlock the session or change the secret.
 
-A native service can ask whether the sender of a request is the registered gateway
-and whether the session is unlocked. The DNS filter uses this check for private
-management requests. DNS lookups run independently. Any local program can also ask
-whether the session is unlocked without naming a sender.
+A native service can ask whether a request came from the registered gateway while the session was unlocked.
+For example, a DNS filter can check changes to its rules while it continues to answer lookups.
+Any local program can also read the session state without identifying a sender.
 
-Identity holds the owner's secret, a PIN or a password, in its own record and checks it.
+Identity checks the owner's PIN or password against a stored [verifier](docs/operations.md#the-secret-record).
 It counts consecutive wrong attempts and sets a [retry delay](docs/interface.md#wrong-attempts-and-waits) after every fifth failure.
 
-A program can ask the owner to [approve an operation](docs/interface.md#request). The owner sees the
-operation's text and enters the secret through the gateway. Identity holds at most one pending approval
-and answers the program once.
+An app can ask the owner to [confirm one action](../../../docs/apps/making.md#asking-the-owner-to-confirm).
+A program running as root can ask for [approval of a command](docs/interface.md#request).
+The shell shows the request. Identity checks the owner's answer. Only one request can wait at a time.
 
 ## Scope and limitations
 
@@ -50,11 +49,11 @@ native services ──────────────── session <pid> �
 
 | Component | Responsibility |
 |---|---|
-| `identity` | Runs as `carlos-identity`. Registers the gateway, holds and checks the secret and records wrong attempts. |
+| `identity` | Runs as `carlos-identity`. Registers the gateway, checks the owner's secret and records wrong attempts. |
 | [carlOS Sway](../../../distribution/apk/carlos-sway/) | Grants the lock interface to the private Wayland connection. Keeps each output covered if the client exits while locked. |
 | `gateway-launch` | Starts the gateway and supervises the native lock client. Only the gateway child registers with Identity. |
 | [`carlos-lock`](../../native/carlos-lock/) | Draws the lock, sends submissions to the backend and checks Identity before release. |
-| Backend (`carlos-shell`) | Uses descriptor 3 to request lock changes, secret checks, secret changes and answers to approvals on behalf of the shell. |
+| Backend (`carlos-shell`) | Sends lock and credential requests, app actions and the owner's answers to Identity on descriptor 3. |
 | `identity-notices` | Prints one line for each approval notice. The backend runs it as a child. |
 | Native services | Ask Identity about the sender of each management request. Each service decides whether to grant access. |
 | OpenRC | Starts Identity before `greetd` and supervises it independently of the graphical session. |
@@ -67,8 +66,9 @@ In a system image, OpenRC starts it at [first boot](docs/operations.md#start-ord
 
 | Reader | Entry point |
 |---|---|
-| Shell developer | Use the [eight backend methods](docs/interface.md#shell-and-backend) to manage the lock, the secret and approvals. |
-| Native service developer | Use the [C client](docs/interface.md#what-a-native-reader-does) to check a request, read the session's state, cancel pending work or ask the owner to approve an operation. |
+| Shell developer | Use the [nine backend methods](docs/interface.md#shell-and-backend) to manage the lock, the secret and approvals. |
+| App developer | Ask the owner to confirm an action with [`owner.confirm`](../../../docs/apps/making.md#asking-the-owner-to-confirm). |
+| Native service developer | Use the [C client](docs/interface.md#what-a-native-reader-does) to check a request, read the session's state or cancel pending work. A program running as root can also ask the owner to approve an operation. |
 | Backend engineer | Send [gateway requests](docs/interface.md#requests-and-replies) through the descriptor that `--identity-fd` identifies. |
 | Local program | Use [`session`, `watch`, `state`, `secret`, `kind` or `rules`](docs/interface.md#requests-and-replies) to read state, or [`notices`](docs/interface.md#notices) to follow approvals. |
 | Operator | [Check the service](docs/operations.md#check-the-service), [read the attempt count](docs/operations.md#read-the-attempt-count) or [diagnose a restart](docs/operations.md#when-identity-restarts). |
@@ -86,6 +86,7 @@ In a system image, OpenRC starts it at [first boot](docs/operations.md#start-ord
 | [gateway/channel.h](gateway/channel.h) | Transfer the two private sockets for each lock client. |
 | [client/client.c](client/client.c) · [client/client.h](client/client.h) | Open connections, query the session, receive state changes, request approvals and receive notices. |
 | [notices/notices.c](notices/notices.c) | Print one line for each notice until Identity's connection or standard output closes. |
+| [root/as-root.c](root/as-root.c) | Request approval for a command and run it as root only if the owner approves. |
 
 ## Detailed documentation
 

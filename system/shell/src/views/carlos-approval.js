@@ -7,7 +7,7 @@ import { currentField, pinReady, pinWords } from "../lib/pin.js";
 import { button } from "./carlos-settings-parts.js";
 
 /** @import { ApprovalSheet } from "../controllers/approval.js" */
-/** @import { SecretKind } from "../../../backend/contract.ts" */
+/** @import { Installed, SecretKind } from "../../../backend/contract.ts" */
 
 class ApprovalView extends View {
   updated() {
@@ -48,11 +48,34 @@ class ApprovalView extends View {
     `;
   }
 
+  /** @param {string} command @returns {ReturnType<typeof html>} */
+  rootAsked(command) {
+    return html`
+      <p class="approval-ask">${t("shell.approval.rootAsks")}</p>
+      <p class="approval-operation approval-command" dir="auto">${command}</p>
+    `;
+  }
+
+  /** @param {Installed} app @param {string} action @returns {ReturnType<typeof html>} */
+  appAsked(app, action) {
+    return html`
+      <div class="approval-app">
+        <carlos-app-mark .app=${app}></carlos-app-mark>
+        <p class="approval-ask"><b><bdi>${app.name}</bdi></b> ${t("shell.approval.appAsks")}</p>
+      </div>
+      <p class="approval-operation approval-action" dir="auto">“<bdi>${action}</bdi>”</p>
+    `;
+  }
+
   render() {
     const sheet = approval.sheet.value;
     if (sheet === null) return nothing;
-    return html`<carlos-sheet class="approval" ?open=${true} ?grip=${true} title=${t("shell.approval.title")} @close=${() => void approval.deny()}>
-      <p class="approval-operation">${sheet.operation}</p>
+    const root = sheet.requester === "root";
+    const asked = root ? this.rootAsked(sheet.operation) : sheet.app === null ? null : this.appAsked(sheet.app, sheet.operation);
+    if (asked === null) return nothing;
+    const title = t(root ? "shell.approval.rootTitle" : "shell.approval.appTitle");
+    return html`<carlos-sheet class="approval" ?open=${true} ?grip=${true} title=${title} @close=${() => void approval.deny()}>
+      ${asked}
       ${sheet.owner !== null
         ? this.entry(sheet, sheet.owner)
         : html`

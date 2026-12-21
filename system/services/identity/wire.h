@@ -40,11 +40,15 @@
 
 #define IDENTITY_APPROVAL_S 60
 
-/* Allow four lines of 40 printable ASCII characters on the approval sheet. */
+/* Bound either requester's text in bytes to four lines of 40 ASCII characters on the sheet. */
 #define IDENTITY_OPERATION_MAX 160
 
 /* Reserve ten decimal digits for the approval number. */
-#define IDENTITY_PROMPT_MAX (sizeof IDENTITY_SAY_PENDING " " - 1 + 10 + 1 + IDENTITY_OPERATION_MAX + 1)
+#define IDENTITY_PROMPT_MAX                                                                \
+  (sizeof IDENTITY_SAY_PENDING " " - 1 + 10 + 1 +                                          \
+   (sizeof IDENTITY_SAY_ROOT > sizeof IDENTITY_SAY_APP ? sizeof IDENTITY_SAY_ROOT          \
+                                                       : sizeof IDENTITY_SAY_APP) - 1 +    \
+   1 + IDENTITY_OPERATION_MAX + 1)
 
 #define IDENTITY_ASK_SESSION "session"
 #define IDENTITY_ASK_WATCH "watch"
@@ -85,6 +89,8 @@
 #define IDENTITY_SAY_GONE "gone"
 #define IDENTITY_SAY_NOTICE "notice"
 #define IDENTITY_SAY_PENDING "pending"
+#define IDENTITY_SAY_ROOT "root"
+#define IDENTITY_SAY_APP "app"
 
 #define IDENTITY_SAY_PIN "pin"
 #define IDENTITY_SAY_PASSWORD "password"

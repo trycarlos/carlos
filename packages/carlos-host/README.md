@@ -3,7 +3,7 @@
 The carlOS API as a look package or a Light app reaches it (ARCHITECTURE.md, "Apps"):
 
 - `whenCarlos(waitMs?)`: the client carlOS injects as `window.carlos`, once it is there. It runs
-  `@lightstart/rpc` on the client's `port`: `request(method, args)` sends requests, `ready` is
+  `@lightstart/rpc` on the client's `port`: `request(method, args, options?)` sends requests, `ready` is
   `app.info`, `can(name)` reads its capabilities and `on(name, fn)` hears the relayed occurrences.
 - `follow(name, signal, check?)`: keeps a signal on a value carlOS mirrors (`lock.lines`,
   `lock.music`, `lock.glance`, `lock.theme`, `home.info`, `home.lines`, `home.apps`, `home.music`,
@@ -30,6 +30,9 @@ release tarball by URL, such as
 The look packages here (`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mustache`) link the
 checkout (`"@carlos/host": "link:../../packages/carlos-host"`). `npm test` runs its tests under
 node.
+
+For [owner confirmation](../../docs/apps/making.md#asking-the-owner-to-confirm), set `options.timeoutMs`
+above 60,000 so the owner has time to answer. The development host approves by default without checking a PIN or password.
 
 ## Stores: the person's data as live rows
 

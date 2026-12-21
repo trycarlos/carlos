@@ -226,12 +226,11 @@ never reaches it: only the page's own context at the page's origin may post on i
   go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
   and Go back to the carlos version kept before the last install); the disk's encryption expected
   a runner that only the NixOS images had, so the Security page has nothing behind it yet.
-- **Identity** (`system/backend/src/auth.ts`): the backend is the session's gateway to the
-  [identity service](../system/services/identity/docs/interface.md#shell-and-backend). It passes
-  the page's unlock, lock, secret change and approval answers to identity and checks no secret
-  itself. It runs `/usr/libexec/carlos/identity-notices` as a child, started again 2 s after it
-  ends; at each line it prints, the backend asks identity which approval is pending and sends the
-  answer to the page as the `approval` event.
+- **Identity** (`system/backend/src/auth.ts`). The backend is the session's gateway to the
+  [Identity service](../system/services/identity/docs/interface.md#shell-and-backend).
+  It forwards lock requests, secret changes, app actions and the owner's answers. Identity checks the secret.
+  The backend starts `/usr/libexec/carlos/identity-notices` and restarts it 2 seconds after it exits.
+  Each notice makes the backend read the pending operation and send an `approval` event to the shell.
 
 ## The page
 
@@ -406,21 +405,16 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   blocked if the lock client stops while locked. The replacement checks Identity before release.
 - **The boot** starts the native lock before the backend opens the shell page.
   The lock client draws the clock and the unlock controls on the selected wallpaper.
-- **Approvals** (`src/controllers/approval.js`, `carlos-approval`): a program running under another
-  account than the session's, such as `as-root`, asks identity to approve an operation, and the
-  page shows its text in a sheet exactly as identity holds it. The owner types the secret to
-  approve it or denies it; closing the sheet denies it too.
-  The secret goes once, with the approval's number, and is kept nowhere after. Identity checks it,
-  holds one approval at a time and ends it after 60 seconds or when the session locks, which also
-  closes the sheet ([Approvals](../system/services/identity/docs/architecture.md#approvals)).
-- **The home.** On a phone, Start shows the chosen home package (in the home component's frame,
-  `carlos-component-frame`: a controlled frame on carlOS, an iframe from `/homes/<id>/` in a tab,
-  like the lock's), under the status and navigation bars, which stay the shell's; a home that has
-  not called `home.shown` within 4 s of the screen being on gives way to the shell's own home, the
-  tiles. The lock and the home are the first two components (`src/lib/components.js`, [Components](#components)),
-  sharing that frame and its health check. Which home is the layout's (Mustache's by default);
-  its own settings, which the package declares, are in Settings › Look, and so is the tiles' style
-  (Solid, Glass, Tinted, Dark glass, Themed: the theme's ink on its ground).
+- **Approvals** (`src/controllers/approval.js`, `carlos-approval`). Identity accepts one pending
+  [operation](../system/services/identity/docs/architecture.md#approvals) from root or the registered gateway.
+  The shell shows a root command or the installed app's name and its requested action.
+  The owner enters a PIN or password to approve. Closing the prompt denies the request.
+  The request expires after 60 seconds or ends when the session locks.
+  Only the app that called [`owner.confirm`](apps/making.md#asking-the-owner-to-confirm) gets its result.
+- **The home.** On a phone, Start shows the selected home under the shell's status and navigation bars.
+  The [home component](#components) uses a controlled frame on carlOS and an iframe from `/homes/<id>/` in a tab.
+  If the home does not call `home.shown` within 4 seconds of screen-on, the shell displays its tiles.
+  Settings › Look holds the package's options and the tile style (Solid, Glass, Tinted, Dark glass or Themed).
 - **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
   Start fill in order.
 - **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): web
@@ -699,25 +693,12 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   and `photos:write`), answers writes only with the write capability, and relays `stores.event` for
   the models it may read (`src/lib/host-rows.js`). Anything else is refused
   with a plain reason. `system/backend/test/light-app.e2e.test.ts` runs the whole chain in Chromium.
-- **The lock API.** A `lockscreen` package may call only `app.info` and `lock.*`, and no other kind
-  may call `lock.*`: `lock.info` (the system theme, its few colours and app palette, with the
-  looks' typeface; the privacy choices; whether a PIN is wanted; the mode, phone or desktop, so a
-  package draws the face for it, and a package whose `layouts` lacks `desktop` gives way to the
-  shell's own lock on a desktop), `lock.lines` and `lock.glance` (what waits, filtered by Settings' privacy choices in
-  `src/lib/lock-lines.js` and `lock-glance.js`, pushed again when they change), `lock.music`
-  (the song while one is loaded, with its position and the moment it was read, so a lock counts
-  the time left by its own clock; sent again only on another song, play or pause, or a seek;
-  nothing when Settings keeps music off the lock) with `lock.music.toggle`, `.next` and
-  `.previous`, which act without unlocking, `lock.workout` (the running workout as the app set it,
-  or `null`) with `lock.workout.control` for pause, resume and lap, and `lock.live` (each app's live
-  line with at most one action, only while Settings allows live lines on the lock) with
-  `lock.live.action`, which act without unlocking, `lock.unlock`
-  (the shell decides: `"open"`, or `"pin"` and its own keypad), `lock.opened` and `lock.shown`.
-  `lock.lines`, `lock.glance`, `lock.music`, `lock.workout`, `lock.live` and `lock.theme` are
-  mirrored, `lock.wake` and `lock.pin` relayed. The shell owns locking: a package never sees a
-  digit, and `lock.opened` finishes only an opening the shell granted. A lock picked apart from the
-  layout, the typeface and privacy are the `setting` row's `lock*` fields (the `lock-look`
-  controller); the address bar's `lock` and `lockFont` try them without saving.
+- **The lock API.** Only a `lockscreen` package can call [`lock.*`](api/reference.md#lock).
+  Its other permitted call is `app.info`. The host still defines the package's theme, privacy,
+  notification, music, workout and live activity interfaces.
+  On a device with the native lock, `lock.unlock`, `lock.opened` and `lock.shown` reject the call.
+  The host sends no `lock.pin` or `lock.wake` events to packages.
+  [Identity](../system/services/identity/) owns the lock state. Only `carlos-lock` can draw or release the lock surface.
 - **The home API.** A `home` package may call only `app.info` and `home.*`, and no other kind may
   call `home.*`: `home.info` (the system theme with the looks' typeface, its settings as chosen, the heights
   the bars take, the person's name; pushed again when any changes), `home.lines` (the lock's lines,
@@ -746,45 +727,36 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 
 ### Components
 
-The lock package entries below describe the page contract. On an installed carlOS
-session, the native lock owns the entire lock surface. A page package cannot draw
-on it, take a secret or release it.
+The shell can load a home or keyboard package. It still recognizes `lockscreen` records.
+An installed session uses the native lock even when a lock package is present.
 
-A **component** is a part of the system carlOS fills with one package at a time, chosen by the
-person: the lock screen, the home and the keyboard, and the parts to come (the notifications,
-quick settings, the call screen, the app switcher, the search). A package fills one component: its
-record's `kind` is the component's name (`lockscreen`, `home`, `keyboard`), and its field of that
-kind carries what the system needs before running it (a lock's and a home's suggested theme, mark
-and preview; a keyboard's contract version, how it is drawn and its preview). It is a bundle like
-a Light app, versioned, listed in the catalogue or shipped with carlOS. `lib/components.js`
-defines the components once: their names, the record kind of their packages, the folder a tab
-serves their bundles from, and the time, with the screen on, their package has to say its first
-frame is drawn. The lock and the home share one frame (`carlos-component-frame`) and one health
-check; the keyboard has its own (`carlos-keyboard-package`).
+Each package has a versioned bundle and a record. The record's `kind` identifies the component.
+The `lock` and `home` fields describe a theme, mark and preview. The `keyboard` field describes
+the contract version, layout or frame, and preview. `lib/components.js` defines the package kinds,
+bundle folders and first-frame deadlines. The home uses `carlos-component-frame`.
+The keyboard uses `carlos-keyboard-package`.
 
 - **What the system keeps.** A package draws and interprets touch; the system keeps what must stay
-  right whatever package is chosen. For the lock: locking, the PIN and its keypad, what the lock may
-  show (privacy) and when it opens. For the home: which apps exist and their marks, opening them
+  right whatever package is chosen. For the home: which apps exist and their marks, opening them
   and search. For the keyboard: sending text into the field, the field's focus, showing and hiding,
   what the field is (a password, a number) and whether text may be learned.
 - **A contract per component**, its namespace in the host API and its version: `<component>.info`
   (the theme with the looks' typeface, the options, the screen's size class and the room the bars
-  take, mirrored), the values the system owns and mirrors (`lock.lines`, `home.apps`,
-  `keyboard.field`), the occurrences it relays (`lock.wake`, `keyboard.show`), the requests the
-  package makes (`lock.unlock`, `home.open`, `keyboard.type`), each with its arguments checked
+  take, mirrored), the values the system owns and mirrors (`home.apps`,
+  `keyboard.field`), the occurrences it relays (`keyboard.show`), the requests the
+  package makes (`home.open`, `keyboard.type`), each with its arguments checked
   before anything acts on them, and `<component>.shown` when its first frame is drawn. A package
   may call only its own component's namespace and `app.info`, and no other kind may call it. A
   package that needs a newer contract than carlOS serves is refused, named, instead of run
   half-working.
-- **A fallback** is a small built-in version of the component in the shell, which always works: the
-  lock's fallback (`carlos-lock-fallback`), the shell's own home (the tiles), and carlOS's own
-  keyboard. The system switches to it when the package fails its health check, so a broken install,
-  a crash or a bad update leaves the person with a screen they can get past.
+- **Recovery.** The shell uses its built-in tiles or keyboard if the selected package fails its health check.
+  If the native lock client exits while locked, Sway keeps the screen covered during
+  [client replacement](../system/services/identity/docs/architecture.md#lock-replacement).
 - **Trust.** A component sees more than an app (a keyboard sees every character typed, passwords
   included; a lock sees what waits), so it gets less, not more. A component's controlled frame
   reaches only its package's own origin (`confineToOrigin`, `attach/frame.js`): every other http,
   https, socket request is refused before it leaves, each host logged once. The PIN never reaches a
-  lock. A keyboard is told when a field is a password: it shows no suggestions, learns nothing and
+  lock package. A keyboard is told when a field is a password: it shows no suggestions, learns nothing and
   keeps no history of it; saved logins go only to carlOS's own keyboard's strip, never to a
   package. A component's partition is its own, and uninstalling removes it.
 - **Choosing and replacing.** Settings has a page per component (Look holds the lock and the home,

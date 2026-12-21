@@ -16,6 +16,7 @@ const ASK_SESSION = "session";
 const ASK_PENDING = "pending";
 const ASK_APPROVE = "approve";
 const ASK_DENY = "deny";
+const ASK_REQUEST = "request";
 const SAY_UNLOCKED = "unlocked";
 const SAY_LOCKED = "locked";
 const SAY_NONE = "none";
@@ -32,12 +33,15 @@ const SAY_APPROVED = "approved";
 const SAY_DENIED = "denied";
 const SAY_GONE = "gone";
 const SAY_PENDING = "pending";
+const SAY_BUSY = "busy";
+const SAY_ROOT = "root";
+const SAY_APP = "app";
 const SAY_PIN = "pin";
 const SAY_PASSWORD = "password";
 const REQUEST_MAX = 274;
 const OPERATION_MAX = 160;
-// Allow ten decimal digits for the approval number (IDENTITY_PROMPT_MAX in wire.h).
-const PROMPT_MAX = (SAY_PENDING + " ").length + 10 + 1 + OPERATION_MAX + 1;
+// Allow ten decimal digits for the approval number and the longer requester word (IDENTITY_PROMPT_MAX in wire.h).
+const PROMPT_MAX = (SAY_PENDING + " ").length + 10 + 1 + Math.max(SAY_ROOT.length, SAY_APP.length) + 1 + OPERATION_MAX + 1;
 /** Match the launcher's socket timeout (IDENTITY_BOUND_MS in wire.h). */
 const BOUND_MS = 1000;
 
@@ -56,7 +60,10 @@ const REST = "*";
 const WRONG = SAY_WRONG + " " + NUMBER;
 const WAIT = SAY_WAIT + " " + NUMBER;
 const PENDING_NONE = SAY_PENDING + " " + SAY_NONE;
-const PENDING = [SAY_PENDING, NUMBER, REST].join(" ");
+const PENDINGS = new Map<string, NonNullable<Approval>["requester"]>([
+  [[SAY_PENDING, NUMBER, SAY_ROOT, REST].join(" "), SAY_ROOT],
+  [[SAY_PENDING, NUMBER, SAY_APP, REST].join(" "), SAY_APP],
+]);
 
 const NOTICES = "/usr/libexec/carlos/identity-notices";
 
@@ -118,6 +125,13 @@ const replyIn = (text: string | null, forms: readonly string[]): Reply | null =>
     if (fits) return { form, numbers: tokens.filter((_token, index) => places[index] === NUMBER).map(Number), line };
   }
   return null;
+};
+
+/** The operation is everything after the requester word, spaces included. */
+const approvalIn = (reply: Reply): Approval => {
+  const requester = PENDINGS.get(reply.form);
+  if (requester === undefined) return null;
+  return { number: reply.numbers[0] ?? 0, requester, operation: reply.line.split(" ").slice(3).join(" ") };
 };
 
 export interface AuthOptions {
@@ -187,10 +201,23 @@ export class Auth {
   }
 
   pending(): Approval {
-    const reply = this.ask(ASK_PENDING, [PENDING_NONE, PENDING, SAY_REFUSED]);
-    if (reply === null) this.endIfAnswered();
-    if (reply === null || reply.form !== PENDING) return null;
-    return { number: reply.numbers[0] ?? 0, operation: reply.line.split(" ").slice(2).join(" ") };
+    const reply = this.ask(ASK_PENDING, [PENDING_NONE, ...PENDINGS.keys(), SAY_REFUSED]);
+    if (reply === null) {
+      this.endIfAnswered();
+      return null;
+    }
+    return approvalIn(reply);
+  }
+
+  /** Identity answers the gateway at once with the approval it made, so nothing waits here. */
+  request(operation: string): Approval {
+    const reply = this.ask(ASK_REQUEST + " " + operation, [...PENDINGS.keys(), SAY_REFUSED, SAY_LOCKED, SAY_BUSY]);
+    if (reply === null) {
+      this.endIfAnswered();
+      return null;
+    }
+    if (!PENDINGS.has(reply.form)) throw new Error(reply.form);
+    return approvalIn(reply);
   }
 
   approve(number: number, secret: string): Unlock {
@@ -247,6 +274,7 @@ export const authService = (auth: Auth): Service =>
       method("lock", [], () => auth.lock()),
       method("changeSecret", ["string", "string", "string"], (args) => auth.changeSecret(args.str(0), args.str(1), args.str(2))),
       method("pending", [], () => auth.pending()),
+      method("request", ["string"], (args) => auth.request(args.str(0))),
       method("approve", ["number", "string"], (args) => auth.approve(args.num(0), args.str(1))),
       method("deny", ["number"], (args) => auth.deny(args.num(0))),
     ],

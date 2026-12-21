@@ -201,6 +201,9 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("lock.info"), true);
     assert.equal(isMethod("lock.lines"), true);
     assert.equal(isMethod("lock.glance"), true);
+    assert.equal(isMethod("lock.unlock"), true);
+    assert.equal(isMethod("lock.opened"), true);
+    assert.equal(isMethod("lock.shown"), true);
     assert.equal(isMethod("terminal.status"), true);
     assert.equal(isMethod("terminal.open"), true);
     assert.equal(isMethod("camera.list"), true);
@@ -425,7 +428,7 @@ describe("the host API's methods and capabilities", () => {
     ]);
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
-    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start"]);
+    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start", "owner.confirm"]);
     assert.equal(API_LEVEL, 9);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -504,6 +507,9 @@ describe("the host API's methods and capabilities", () => {
     const notes = { name: "Notes", granted: [], kind: "light" };
     const mustache = { name: "Mustache", granted: [], kind: "lockscreen", api: 2 };
     assert.equal(refusal(notes, "lock.lines"), "Notes is not a lock screen");
+    assert.equal(refusal(notes, "lock.unlock"), "Notes is not a lock screen");
+    for (const method of ["lock.unlock", "lock.opened", "lock.shown"])
+      assert.equal(refusal(mustache, method), method + " is unavailable with the native lock");
     assert.equal(refusal(mustache, "system.battery"), "Mustache may only use the lock screen's methods");
     assert.equal(refusal(mustache, "notify"), "Mustache may only use the lock screen's methods");
     assert.equal(refusal(mustache, "apps.open"), "Mustache may only use the lock screen's methods");
@@ -1185,6 +1191,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("notify", [{ title: "Hello" }]), null);
     assert.equal(argumentError("notify", []), "notify takes one object");
     assert.equal(argumentError("lock.info", []), null);
+    assert.equal(argumentError("lock.unlock", [1]), "lock.unlock takes no arguments");
   });
 });
 
