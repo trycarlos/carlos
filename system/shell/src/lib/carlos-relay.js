@@ -1,13 +1,13 @@
 /**
  * @file A fetch over the backend's AI relay, so Carlos's paired client can reach the AI host from
  * the phone: the page runs as an Isolated Web App and cannot fetch plain http: addresses itself.
- * A plain request is one `aiRequest`; `/v2/turn` is `aiOpen`, a Response whose body carries the
- * backend's `ai` events as NDJSON. In a tab (the demo) the page's own fetch is used instead.
+ * Only `aiSessionNotices` can run while locked. The backend selects the paired host.
  */
 
 /** @import { AiEvent } from "../../../backend/contract.ts" */
 
 /** @typedef {{
+ *   aiSessionNotices: (body: string) => Promise<{ status: number, body: string }>,
  *   aiRequest: (url: string, path: string, body: string) => Promise<{ status: number, body: string }>,
  *   aiOpen: (url: string, path: string, body: string) => string | Promise<string>,
  *   aiCancel: (id: string) => void | Promise<void>,
@@ -111,7 +111,9 @@ const relay = async (backend, input, init) => {
     return new Response(bodyOfTurn(backend, id), { status: 200, headers: { "content-type": "application/x-ndjson" } });
   }
   try {
-    const answer = await backend.call.aiRequest(base, path, body);
+    const answer = path === "/v2/session-notices"
+      ? await backend.call.aiSessionNotices(body)
+      : await backend.call.aiRequest(base, path, body);
     return new Response(answer.body, { status: answer.status });
   } catch (error) {
     throw new TypeError(messageOf(error));

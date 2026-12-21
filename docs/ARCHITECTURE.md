@@ -322,12 +322,13 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   the sessions cache). It emits the relayed `computer.sessions` event (`{ changed: true }`) to
   sessions of apps that declare and hold the permission only when the sessions, requests or
   limits change (`controllers/host-api.js`); successful `computer.computers`,
-  `computer.sessions` and `computer.transcript` polls are not journaled. While at
-  least one computer is paired and an installed app declaring and holding `computer:sessions`
-  (currently lightcode) is present, the same controller runs a background snapshot poll every
-  30 s with the screen on and every 120 s with the screen off or locked, plus one pass on
-  screen-on or unlock, refreshing summaries and open requests only and backing off an
-  out-of-reach computer as the foreground does. Fresh snapshots raise shell notices as `lightcode` (title `agent · project`)
+  `computer.sessions` and `computer.transcript` polls are not journaled. The controller checks
+  paired computers while an installed app holds `computer:sessions`. With the device unlocked,
+  it reads snapshots every 30 seconds with the screen on and every 120 seconds with it off.
+  [Identity's lock rules](../system/services/identity/docs/interface.md#paired-computer-notices)
+  restrict the locked check to session and request IDs, state and turn counts on supported hosts.
+  The shell refreshes snapshots on unlock. Locked notices omit the project and request text.
+  Fresh snapshots raise shell notices as `lightcode` (title `agent · project`)
   for a new open request and a failed turn, and for a finished turn only when Settings › AI's
   "Finished turns" switch is on (`carlos.notifyFinished`); deduplication keys per request id and
   turn persist in a bounded shell storage list (`carlos.computerSessions.notified`), so a

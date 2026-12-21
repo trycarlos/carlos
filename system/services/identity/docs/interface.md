@@ -128,6 +128,25 @@ If `number` is no longer pending, the result is `{ ok: false, wait: 0 }` and not
 Return `{ confirmed: true }` only to the original caller after `approve` returns `{ ok: true }` for that number.
 If an `approval` event arrives during `approve`, wait for the reply. The event does not give the owner's answer.
 
+### Paired computer notices
+
+While locked, the shell refuses `computer.*` calls and withholds `computer.sessions` events.
+This includes reads from the local cache. An app can request a new snapshot after unlock.
+
+The shell can still check for notices if an installed app holds `computer:sessions`.
+The [AI relay](../../../backend/src/ai-relay.ts) exposes one method for this check.
+`aiSessionNotices(body)` takes a sealed request on an existing session. The backend supplies
+the address and path. The [paired host](../../../ai/host/README.md#session-notices)
+checks the operation.
+
+| Paired host | While locked | On unlock |
+|---|---|---|
+| Advertised `notices: true` in the last snapshot | Check every 120 seconds on the same session. | Refresh the full snapshot. |
+| Did not advertise support, or the session ended | Wait. | Refresh the full snapshot. |
+
+A failed check does not open a session or retry through the general relay.
+The [Identity protocol](#requests-and-replies) has no Lightcode commands.
+
 ## What a native reader does
 
 A native service uses the sender's process ID (PID) to check access.

@@ -188,6 +188,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       send(res, reply.status, reply.body);
       return;
     }
+    if (path === "/v2/session-notices") {
+      const reply = await secure.sessionNotices(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
     if (path === "/v2/sessions") {
       const reply = await secure.sessionsRequest(record);
       send(res, reply.status, reply.body);

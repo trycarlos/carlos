@@ -36,6 +36,7 @@ export interface LinkHub {
 
 /** What the hub calls need for sessions: summaries, transcript rows, user messages, answers and approval modes. */
 export interface SessionHub {
+  sessionNotices(): Promise<SessionNotices | null>;
   sessions(ended?: number, limit?: number): Promise<unknown>;
   sessionRows(target: string, before?: string, limit?: number): Promise<unknown>;
   sendUser(target: string, text: string): Promise<unknown>;
@@ -43,6 +44,11 @@ export interface SessionHub {
   approval(target: string, mode: string): Promise<unknown>;
   requests(): Promise<unknown>;
   dispatch(request: Record<string, unknown>): Promise<unknown>;
+}
+
+interface SessionNotices {
+  sessions: { key: string; state: string; turns: number }[];
+  requests: { session: string; id: string }[];
 }
 
 /** A refusal from the hub that the host answers with the same HTTP status and message. */
@@ -193,8 +199,12 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
   private async request(method: string, path: string, body?: unknown, keepNotFound = false): Promise<unknown> {
     const state = await this.ensure();
     if (typeof state === "string") return state;
+    return this.requestAt(state, method, path, body, keepNotFound);
+  }
+
+  private async requestAt(state: HubState, method: string, path: string, body?: unknown, keepNotFound = false): Promise<unknown> {
     const headers: Record<string, string> = { authorization: "Bearer " + state.token };
-    const init: RequestInit = { method, headers };
+    const init: RequestInit = { method, headers, redirect: "error" };
     if (body !== undefined) {
       headers["content-type"] = "application/json";
       init.body = JSON.stringify(body);
@@ -288,6 +298,29 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
   /** POST `/api/approval`: the hub's `{ ok, why }` answer, or a 404 refusal for an unknown target. */
   approval(target: string, mode: string): Promise<unknown> {
     return this.request("POST", "/api/approval", { target, mode }, true);
+  }
+
+  /** A notice check reads a running hub. It must never start one. */
+  async sessionNotices(): Promise<SessionNotices | null> {
+    const state = this.readState();
+    if (state === null) return null;
+    const [sessions, requests] = await Promise.all([
+      this.requestAt(state, "GET", "/api/sessions"),
+      this.requestAt(state, "GET", "/api/requests"),
+    ]);
+    const summaries = recordOf(sessions)?.["sessions"];
+    const pending = recordOf(requests)?.["requests"];
+    if (!Array.isArray(summaries) || !Array.isArray(pending)) return null;
+    return {
+      sessions: summaries.map((value) => {
+        const row = recordOf(value);
+        return { key: str(row?.["key"]), state: str(row?.["state"]), turns: num(row?.["turns"], 0) };
+      }),
+      requests: pending.map((value) => {
+        const row = recordOf(value);
+        return { session: str(row?.["session"]), id: str(row?.["id"]) };
+      }),
+    };
   }
 
   requests(): Promise<unknown> {

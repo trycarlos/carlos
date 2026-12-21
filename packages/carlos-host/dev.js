@@ -53,6 +53,13 @@ const METHODS = [
   "window.setTitle",
   "window.fullscreen",
   "window.keepAwake",
+  "computer.computers",
+  "computer.sessions",
+  "computer.transcript",
+  "computer.send",
+  "computer.answer",
+  "computer.approval",
+  "computer.start",
   "owner.confirm",
   "games.save",
   "games.load",
@@ -377,6 +384,13 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     },
     "window.fullscreen": () => true,
     "window.keepAwake": () => true,
+    "computer.computers": () => [],
+    "computer.sessions": () => ({ computers: [], generatedMs: Date.now() }),
+    "computer.transcript": () => ({ revision: 0, seq: 0, rows: [], hasMore: false, lastRowId: "" }),
+    "computer.send": () => ({ delivered: false, queued: false, why: "No paired computer" }),
+    "computer.answer": () => ({ ok: false, why: "No paired computer" }),
+    "computer.approval": () => ({ ok: false, why: "No paired computer" }),
+    "computer.start": () => ({ started: false, pid: 0, why: "No paired computer" }),
     "owner.confirm": () => ({ confirmed: true }),
     "games.save": (/** @type {unknown} */ data) => {
       writeStore(gameKey, JSON.stringify(data));
@@ -546,7 +560,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "media.transcode": event(), "tasks.done": event(), "assistant.acting": event(), "window.fullscreen": event() };
+  const events = { "computer.sessions": event(), "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "media.transcode": event(), "tasks.done": event(), "assistant.acting": event(), "window.fullscreen": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;

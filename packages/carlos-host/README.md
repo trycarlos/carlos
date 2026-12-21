@@ -34,6 +34,10 @@ node.
 For [owner confirmation](../../docs/apps/making.md#asking-the-owner-to-confirm), set `options.timeoutMs`
 above 60,000 so the owner has time to answer. The development host approves by default without checking a PIN or password.
 
+While the device is locked, `computer.*` calls fail and `computer.sessions` events stop.
+Read [the session list](../../system/services/identity/docs/interface.md#paired-computer-notices)
+again after unlock.
+
 ## Stores: the person's data as live rows
 
 `@carlos/host/stores` gives a Light app in a frame the shell's models as Light's own stores. The app

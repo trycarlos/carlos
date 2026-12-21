@@ -419,6 +419,8 @@ export interface Api {
   // streamed turn's lines and its end arrive as "ai" events.
   /** A POST whose answer is its status and text. */
   aiRequest(url: string, path: string, body: string): AiAnswer;
+  /** Check for notices on a paired session the backend used while unlocked. */
+  aiSessionNotices(body: string): AiAnswer;
   /** A POST whose answer is streamed as "ai" events; answers the stream's id. */
   aiOpen(url: string, path: string, body: string): string;
   /** Stop a streamed turn; its events end and no end is sent. */

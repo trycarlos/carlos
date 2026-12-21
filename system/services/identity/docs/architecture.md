@@ -167,6 +167,19 @@ Services use a separate watch to cancel work. On `state locked`, `state none` or
 the service cancels pending edits and stops notifications.
 Identity closes a watch if it cannot deliver a change. It refuses `watch` on the gateway connection.
 
+## Paired computers while locked
+
+Identity owns the lock state. The [backend](../../../backend/src/lock-gate.ts) checks access
+when a call arrives and again before it sends the reply. The shell also checks the lock before
+it serves cached data to an app or sends a change event.
+
+The general AI relay carries both reads and commands. Only the paired computer can read the
+sealed operation. A locked device therefore uses a [separate request](interface.md#paired-computer-notices).
+The backend selects a computer from a session used while unlocked. The computer accepts one
+operation and returns only the fields needed to detect a change.
+
+Work already running on the computer continues. Locking the device does not stop a job.
+
 ## Approvals
 
 Identity accepts [`request`](interface.md#request) from the registered gateway and programs running as root.

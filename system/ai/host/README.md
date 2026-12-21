@@ -109,6 +109,7 @@ tab) may call the host across origins; it answers their preflight and names them
 | `POST /v1/links` | `{ ok: true, links }`, `{ ok: true, link }` or `{ ok: true, type, data }`, or `{ ok: false, message }` |
 | `POST /v1/sessions` | `{ ok: true, computer, sessions, requests, generatedMs }`, `{ ok: true, revision, seq, rows, hasMore, lastRowId }`, `{ ok: true, delivered, queued, why }`, `{ ok: true, answer: { ok, why } }`, or `{ ok: false, message }` |
 | `POST /v2/sessions` | The same request and answer sealed in the session |
+| `POST /v2/session-notices` | [Session notices](#session-notices) for a locked phone |
 | `POST /v1/cancel` | `{ ok: true }`, cancels the session's current turn |
 | `POST /v1/close` | `{ ok: true }`, closes the session's agent process |
 
@@ -207,6 +208,24 @@ The host reads lightcode's hub state from `<root>/hub/hub.json`, where `<root>` 
 that file. When no hub answers and `lightcode` is on `PATH`, the host starts `lightcode --hub` on
 demand and waits for the state file and `/api/state` to answer. The hub listens on the loopback
 only, so the phone never reaches it directly; the host makes every hub call on the loopback.
+
+## Session notices
+
+A sealed `snapshot` reply on `/v2/sessions` advertises `notices: true`.
+The phone can then send `POST /v2/session-notices` with the same session ID and the
+sealed word `notices`. The host reads `/api/sessions` and `/api/requests` from a running
+Lightcode hub. It never starts the hub for this check.
+
+The sealed reply contains `ok: true` and two lists.
+
+| List | Fields in each entry |
+|---|---|
+| `sessions` | `key`, `state`, `turns` |
+| `requests` | `session`, `id` |
+
+The host returns 400 for an invalid message or any other operation, 404 for an unknown session
+and 503 if the hub cannot supply both lists. The phone waits for unlock before it can
+[use the full relay](../../services/identity/docs/interface.md#paired-computer-notices).
 
 ## lightcode's sessions
 

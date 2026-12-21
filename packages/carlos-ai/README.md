@@ -61,6 +61,9 @@ rule, the models and the loop.
   and normalized rows keep message, tool (input, result, patch hunks, todos, subagent/children),
   plan, notice and request data as strings and numbers. Rows without an id or kind are dropped,
   numeric fields default to 0, and an `{ ok: false }` answer throws the host's message.
+  `notices()` reads [session notices](../../system/ai/host/README.md#session-notices) on the
+  current session. It returns `null` until a snapshot on that session advertises support.
+  It never opens a session. Call `snapshot()` on unlock.
 - `loop.ts`: `runTurn({ text, model, tools, env, locked, confirm })` streams `heard`, `step`,
   `confirm`, `text`, `done` (with the turn's last `undo`) and `error`.
 

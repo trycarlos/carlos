@@ -5,6 +5,8 @@
  * pushed to the page as `ai` events. The bodies are already sealed by the page; the relay never
  * sees a key or a plaintext, and it refuses anything but a private address under /v2/.
  */
+import { whileLocked } from "@carlos/models/while-locked.ts";
+import { recordOf } from "../host/check.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { AiAnswer, AiEvent } from "../contract.ts";
 
@@ -13,6 +15,10 @@ export const MAX_BODY = 1024 * 1024;
 
 /** How many streamed turns may be open at once. */
 export const MAX_STREAMS = 4;
+
+// A notice check must end before the next foreground retry (5 seconds).
+const NOTICE_TIMEOUT_MS = 5000;
+const NOTICE_PATH = "/v2/session-notices";
 
 /** An address's host is loopback or on the private home network, as a plain IPv4 or "localhost". */
 /**
@@ -89,10 +95,20 @@ export interface AiRelayOptions {
   emit: (value: AiEvent) => void;
 }
 
+const envelope = (body: string): Record<string, unknown> | null => {
+  try {
+    return recordOf(JSON.parse(body));
+  } catch {
+    return null;
+  }
+};
+
 export class AiRelay {
   emit: (value: AiEvent) => void;
   private streams = new Map<string, OpenStream>();
   private next = 1;
+  // Only an unlocked sessions request can bind a host to a notice check.
+  private noticeSessions = new Map<string, string>();
 
   constructor(options: AiRelayOptions) {
     this.emit = options.emit;
@@ -101,15 +117,39 @@ export class AiRelay {
   /** A plain POST whose answer is its status and text. */
   async request(url: string, path: string, body: string): Promise<AiAnswer> {
     const target = this.checked(url, path, body);
+    if (path === "/v2/close" && this.noticeSessions.get(url) === envelope(body)?.["session"]) this.noticeSessions.delete(url);
     const response = await fetch(target, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
       redirect: "error",
+      signal: path === NOTICE_PATH ? AbortSignal.timeout(NOTICE_TIMEOUT_MS) : undefined,
     });
     if (wentElsewhere(response, target)) throw new Error("the AI host's answer came from another address");
     const text = await response.text();
+    if (path === "/v2/sessions" && response.ok && url === new URL(target).origin) {
+      const id = envelope(body)?.["session"];
+      if (typeof id === "string" && /^[a-f0-9-]{36}$/.test(id)) this.noticeSessions.set(url, id);
+    }
     return { status: response.status, body: text };
+  }
+
+  async notices(body: string): Promise<AiAnswer> {
+    if (body.length > MAX_BODY) throw new Error("invalid notice request");
+    const request = envelope(body);
+    const session = request?.["session"];
+    const m = request?.["m"];
+    // A sealed "notices" has an 8-byte counter, 7 bytes of text and a 16-byte tag.
+    if (typeof m !== "string" || !/^[A-Za-z0-9+/]{42}==$/.test(m)) throw new Error("invalid notice request");
+    for (const [url, id] of this.noticeSessions) {
+      if (id !== session) continue;
+      const answer = await this.request(url, NOTICE_PATH, JSON.stringify({ session: id, m }));
+      if (answer.status !== 200) return { status: answer.status, body: "{}" };
+      const sealed = envelope(answer.body)?.["m"];
+      if (typeof sealed !== "string") throw new Error("invalid notice reply");
+      return { status: 200, body: JSON.stringify({ m: sealed }) };
+    }
+    throw new Error("no active notice session");
   }
 
   /** A POST whose answer is streamed: its lines and its end arrive as `ai` events; answers the id. */
@@ -226,6 +266,7 @@ export const aiService = (relay: AiRelay): Service =>
   defineService({
     name: "ai",
     methods: [
+      whileLocked(method("aiSessionNotices", ["string"], (args) => relay.notices(args.str(0)))),
       method("aiRequest", ["string", "string", "string"], (args) => relay.request(args.str(0), args.str(1), args.str(2))),
       method("aiOpen", ["string", "string", "string"], (args) => Promise.resolve(relay.open(args.str(0), args.str(1), args.str(2)))),
       method("aiCancel", ["string"], (args) => Promise.resolve(relay.cancel(args.str(0)))),

@@ -1073,6 +1073,8 @@ class HostApi extends Controller {
       this._log(session, method, reason);
       throw new Error(reason);
     }
+    const computer = method.startsWith("computer.");
+    if (computer && lock.locked.peek()) throw new Error("locked");
     const raw = payload === undefined ? [] : payload;
     if (!Array.isArray(raw)) {
       const bad = method + " takes its arguments as an array";
@@ -1913,6 +1915,7 @@ class HostApi extends Controller {
       }
       value = { confirmed: await approval.confirm(session, /** @type {string} */ (args[0])) };
     }
+    if (computer && lock.locked.peek()) throw new Error("locked");
     this._log(session, method, "");
     return value;
   }
@@ -2096,6 +2099,7 @@ class HostApi extends Controller {
    * @param {unknown} value
    */
   _computerSessionsChanged(value) {
+    if (lock.locked.peek()) return;
     for (const session of this._sessions.values()) {
       if (apiOf(session.record) < 9) continue;
       if (!session.record.uses.includes("computer:sessions")) continue;

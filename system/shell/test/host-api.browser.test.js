@@ -912,6 +912,22 @@ describe("a Light app's window", () => {
       assert.equal(transcript.seq, 3);
       assert.deepEqual(transcript.rows, []);
 
+      await demoLocked(true);
+      await until(() => lock.locked.peek());
+      try {
+        ask("locked-read", "computer.transcript", [{ computer: "c1", target: "claude-live" }]);
+        ask("locked-write", "computer.send", [{ computer: "c1", target: "claude-live", text: "hello" }]);
+        for (const id of ["locked-read", "locked-write"]) {
+          await until(() => sent.some((message) => message.id === id && message.kind === "response"));
+          const reply = sent.find((message) => message.id === id);
+          assert.equal(reply?.ok, false);
+          assert.equal(reply?.value, undefined);
+        }
+        assert.equal(actionCalls.length, 0);
+      } finally {
+        await demoLocked(false);
+        await until(() => !lock.locked.peek());
+      }
       const snapshotsBefore = snapshotCount;
       const rowsBefore = rowsCount;
       ask("q4", "computer.send", [{ computer: "c1", target: "claude-live", text: "Please fix it" }]);

@@ -1,7 +1,7 @@
 /**
  * The carlOS API as @carlos/host types it. A method's name is the key of `CarlosRequest`, with its
  * argument tuple and its answer; an event's name is the key of `CarlosEvent`, with the value carlOS
- * sends. The package's major version is the carlOS API level it covers.
+ * sends.
  */
 
 import type { MirrorSignal, Port } from "@lightstart/rpc";
@@ -484,6 +484,118 @@ export interface StoreAnswer {
   error?: unknown;
 }
 
+export interface PairedComputer {
+  id: string;
+  name: string;
+  online: boolean;
+  lastSeenMs: number;
+  error: string;
+}
+
+export interface ComputerSessions extends PairedComputer {
+  sessions: (ComputerSession & { computer: string })[];
+  requests: (ComputerRequest & { computer: string })[];
+  limits: ComputerLimit[];
+}
+
+export interface ComputerSession {
+  key: string;
+  live: boolean;
+  pid: number;
+  folder: string;
+  project: string;
+  projectName: string;
+  agent: string;
+  harness: string;
+  session: string;
+  device: string;
+  state: string;
+  title: string;
+  task: string;
+  turns: number;
+  outcome: string;
+  assistant: boolean;
+  model: string;
+  costUsd: number;
+  contextUsed: number;
+  contextSize: number;
+  activity: string;
+  activitySince: number;
+  lastActivity: string;
+  startedMs: number;
+  updatedMs: number;
+  endedMs: number;
+  ended: boolean;
+  approval: string;
+}
+
+export interface ComputerRequest {
+  session: string;
+  id: string;
+  category: string;
+  name: string;
+  summary: string;
+  detail: string;
+  questions: string;
+  choices: string[];
+  openedMs: number;
+}
+
+export interface TranscriptRow {
+  id: string;
+  kind: string;
+  at: number;
+  role: string;
+  text: string;
+  done: boolean;
+  call: string;
+  name: string;
+  category: string;
+  summary: string;
+  status: string;
+  input: unknown;
+  result: { text: string; isError: boolean; truncated: boolean } | null;
+  patch: Array<{ oldStart: number; newStart: number; lines: string[] }>;
+  todos: Array<{ text: string; state: string }>;
+  steps: Array<{ text: string; state: string }>;
+  state: string;
+  subagent: { agent: string; model: string; calls: number; durationMs: number; status: string; rows: TranscriptRow[] } | null;
+  children: TranscriptRow[];
+  request: ComputerRequest | null;
+}
+
+export interface ComputerLimitWindow {
+  usedPercent: number;
+  resetsAt: number;
+}
+
+export interface ComputerLimit {
+  agent: string;
+  fiveHour: ComputerLimitWindow;
+  sevenDay: ComputerLimitWindow;
+  updatedMs: number;
+}
+
+export interface SessionTarget {
+  computer: string;
+  target: string;
+}
+
+export interface SessionAnswer extends SessionTarget {
+  id: string;
+  state?: "answered" | "cancelled";
+  choice?: string;
+  answers?: Array<{ question: string; labels: string[]; text: string }>;
+  message?: string;
+}
+
+export type SessionStart = {
+  computer: string;
+  prompt?: string;
+  agent?: "" | "claude" | "codex" | "opencode" | "light-agent";
+  resume?: string;
+} & ({ assistant: true; folder?: never } | { assistant?: false; folder: string });
+
 export interface CarlosRequest {
   "app.info": { args: []; answer: AppInfo };
   "apps.open": { args: [id: string, route?: string]; answer: null };
@@ -568,6 +680,16 @@ export interface CarlosRequest {
   "window.setTitle": { args: [title: string]; answer: null };
   "window.fullscreen": { args: [on: boolean]; answer: true };
   "window.keepAwake": { args: [on: boolean]; answer: true };
+  "computer.computers": { args: []; answer: PairedComputer[] };
+  "computer.sessions": { args: [input?: { computer?: string }]; answer: { computers: ComputerSessions[]; generatedMs: number } };
+  "computer.transcript": {
+    args: [input: SessionTarget & { before?: string; limit?: number }];
+    answer: { revision: number; seq: number; rows: TranscriptRow[]; hasMore: boolean; lastRowId: string };
+  };
+  "computer.send": { args: [input: SessionTarget & { text: string }]; answer: { delivered: boolean; queued: boolean; why: string } };
+  "computer.answer": { args: [input: SessionAnswer]; answer: { ok: boolean; why: string } };
+  "computer.approval": { args: [input: SessionTarget & { mode: "ask" | "auto" | "plan" | "full" }]; answer: { ok: boolean; why: string } };
+  "computer.start": { args: [input: SessionStart]; answer: { started: boolean; pid: number; why: string } };
   "owner.confirm": { args: [action: string]; answer: { confirmed: boolean } };
   "people.pick": { args: [input?: PeoplePick]; answer: { people: PersonRow[] } };
   "people.rows": { args: []; answer: { people: PersonRow[] } };
@@ -642,6 +764,7 @@ export interface CarlosRequest {
 export type CarlosMethod = keyof CarlosRequest;
 
 export interface CarlosEvent {
+  "computer.sessions": { changed: true };
   "app.paused": null;
   "app.resumed": null;
   "lock.pin": unknown;

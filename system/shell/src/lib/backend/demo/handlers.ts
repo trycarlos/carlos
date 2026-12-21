@@ -2192,6 +2192,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   // The demo has no terminal, security or session controls, and nothing to snooze: answer "not
   // here" in the contract's shape. Its page fetches the AI host itself, so the relay is unused.
   app.handle("aiRequest", () => Promise.resolve({ status: 501, body: "" }));
+  app.handle("aiSessionNotices", () => Promise.resolve({ status: 501, body: "" }));
   app.handle("aiOpen", () => Promise.resolve(""));
   app.handle("aiCancel", () => Promise.resolve(undefined));
   // The demo has no controlled frames, so no page registers WebMCP tools.
