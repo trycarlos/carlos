@@ -3,7 +3,7 @@
 pkgname=carlos-identity
 maintainer="carlOS <packages@trycarlos.dev>"
 pkgver=0.1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Session and lock state for carlOS's native services"
 url="https://trycarlos.dev"
 arch="aarch64 x86_64"
@@ -18,6 +18,9 @@ source="
 	secret.c
 	secret.h
 	launch.c
+	runner.c
+	runner.h
+	channel.h
 	client.c
 	client.h
 	wire.h
@@ -35,7 +38,7 @@ export FAKEROOTDONTTRYCHOWN=1
 build() {
 	local flags="$CFLAGS -std=c11 -O2 -Wall -Wextra -Werror"
 	${CC:-cc} $flags identity.c session.c secret.c $LDFLAGS -o identity
-	${CC:-cc} $flags launch.c client.c $LDFLAGS -o gateway-launch
+	${CC:-cc} $flags launch.c runner.c client.c $LDFLAGS -o gateway-launch
 }
 
 package() {

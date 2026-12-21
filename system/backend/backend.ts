@@ -111,10 +111,7 @@ const identityFdArg = valueAfter(args, "--identity-fd");
 // connection says the install is whole; Chromium is then closed cleanly, which writes it to disk.
 const prepare = args.includes("--prepare");
 const auth = new Auth({ identityFd: /^[0-9]+$/.test(identityFdArg) ? Number(identityFdArg) : null, preparing: prepare });
-// The lock client is the backend's first child, so the compositor is locked before the page starts;
-// the images' preparation has no session to lock. A change of what it says is read into `device.session`,
-// and at a release the page is sent again what the lock's check dropped, each frame passing the check once more.
-// The client's lines and ends arrive as events, after this module has run and every name used here exists.
+// Image preparation has no graphical session to lock.
 const timeZones = new TimeZones();
 const lockClient = prepare
   ? null

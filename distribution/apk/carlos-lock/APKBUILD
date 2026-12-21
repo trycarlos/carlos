@@ -1,21 +1,14 @@
 # Contributor: carlOS <packages@trycarlos.dev>
 # Maintainer: carlOS <packages@trycarlos.dev>
-#
-# carlos-lock: carlOS's lock client (system/native/carlos-lock). It holds the compositor's session lock
-# (ext-session-lock-v1) with a surface on each output, draws the lock with cairo, and releases it
-# only when the identity service answers that the session is unlocked. A secret it takes leaves
-# only as a line to the backend, which starts it (system/backend/src/lock-client.ts).
-# Built from source here: distribution/scripts/build-packages copies its files beside this APKBUILD,
-# with identity's client and wire.h from system/services/identity.
 pkgname=carlos-lock
 pkgver=0.1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="carlOS's lock client: the compositor's session lock, held until identity unlocks"
 url="https://trycarlos.dev"
 arch="aarch64 x86_64"
 license="AGPL-3.0-or-later"
 makedepends="wayland-dev wayland-protocols cairo-dev libxkbcommon-dev libjpeg-turbo-dev"
-source="Makefile main.c lock.c lock.h lock-private.h seat.c face.c face.h wallpaper.c wallpaper.h client.c client.h wire.h"
+source="Makefile channel.h main.c lock.c lock.h lock-private.h seat.c face.c face.h wallpaper.c wallpaper.h client.c client.h wire.h"
 builddir="$srcdir"
 # The build sandbox has neither a running compositor nor the target strip tool.
 options="!check !strip"

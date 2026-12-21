@@ -1,36 +1,16 @@
-/**
- * @file The lock client, `carlos-lock`: the backend's first child, which holds the compositor's
- * session lock while identity's word is not `unlocked`. A line from it is `locked`, `released` or
- * `submit <secret>`; the secret goes to identity as an unlock on the gateway's connection and
- * identity's word goes back as `said <word>`. A client that ends is started again at once; one the
- * compositor refused, or a third end within a minute, ends the session, which starts again locked.
- * A safe start never ends the session and starts the client again once a second. What the client
- * last said is the page's `session` reading, for display; nothing in the backend decides by it.
- * At each start and each change the client is told, as `set` lines, the setting row's background
- * id and hour format, and nothing else of the row; the system's time zone at each start and when
- * a read of it finds a zone that client has not heard.
- */
-import { spawn, type ChildProcess } from "node:child_process";
+// Relay settings and unlock requests between the native lock client and Identity.
+import { readSync, writeSync } from "node:fs";
 import { onChange } from "@lightstart/light/model";
 import settingModel from "@carlos/models/setting.ts";
-import { splitLines } from "./ai-relay.ts";
 import { EXIT_RESTART, type Auth } from "./auth.ts";
 import { SETTINGS_ID } from "./settings.ts";
 import { ZONE_NAME } from "./timezone.ts";
 
-/** Where the installed lock client lives. */
-export const LOCK_CLIENT = "/usr/lib/carlos/bin/carlos-lock";
+declare function lockChannelInit(): number;
+declare function lockChannelNext(): number;
+declare function lockChannelCurrent(): number;
 
-/** The client's exit status when the compositor refuses the lock: another program holds it. */
-const EXIT_REFUSED = 3;
-
-// A program that keeps ending the client shows the windows only while it starts again, and only this often before the session ends.
-const ENDS_MAX = 3;
-const ENDS_WINDOW_MS = 60000;
-
-/** A safe start, which never ends the session, starts the client again after this many milliseconds. */
-const SAFE_RESTART_MS = 1000;
-
+const EMPTY = -1;
 const LOCKED = "locked";
 const RELEASED = "released";
 const SUBMIT = "submit ";
@@ -67,15 +47,9 @@ export class LockClient {
   private zoneTold = "";
   /** Display state alone cannot authorize an operation. */
   private shown = true;
-  /** A safe start (`CARLOS_SAFE=1`) never ends the session over the client. */
-  private readonly safe = process.env["CARLOS_SAFE"] === "1";
-  /** The running client; null between an end and the next start, and once stopped. */
-  private child: ChildProcess | null = null;
-  /** Called at the client's first `locked`, then dropped. */
+  private socket = EMPTY;
   private held: (() => void) | null = null;
   private stopped = false;
-  /** When the client ended within the last minute, oldest first. */
-  private ends: number[] = [];
   /** Replay the latest settings when the lock client restarts. */
   private values: string[] = [];
 
@@ -97,137 +71,105 @@ export class LockClient {
     const next = valuesOf(row);
     if (next.join("\n") === this.values.join("\n")) return;
     this.values = next;
-    if (this.child !== null) this.tell(this.child, next);
+    this.tell(next);
   }
 
   tellZone(name: string): void {
-    if (this.child === null || !ZONE_NAME.test(name) || name === this.zoneTold) return;
+    if (this.socket === EMPTY || !ZONE_NAME.test(name) || name === this.zoneTold) return;
     this.zoneTold = name;
-    this.tell(this.child, [SET + "zone " + name]);
+    this.tell([SET + "zone " + name]);
   }
 
-  private tell(child: ChildProcess, lines: string[]): void {
-    if (lines.length > 0) child.stdin?.write(lines.join("\n") + "\n");
+  private tell(lines: string[]): void {
+    for (const line of lines) {
+      if (this.socket === EMPTY || lockChannelCurrent() !== this.socket) return;
+      const data = Buffer.from(line + "\n");
+      try {
+        if (writeSync(this.socket, data) !== data.length) process.exit(EXIT_RESTART);
+      } catch (error) {
+        if (lockChannelCurrent() !== this.socket) return;
+        log("cannot send to the lock: " + (error instanceof Error ? error.message : String(error)));
+        process.exit(EXIT_RESTART);
+      }
+    }
   }
 
-  /** Whether the lock is on the screen as the client last said; nothing decides by it. */
   get locked(): boolean {
     return this.shown;
   }
 
-  /** Start the client; `held` is called once, when it first holds the lock. */
   start(held: () => void): void {
+    if (lockChannelInit() !== 0) process.exit(EXIT_RESTART);
     this.held = held;
-    this.spawnClient();
+    process.stdin.on("data", (events: Uint8Array) => {
+      // A wakeup can signal either a packet or the loss of a lock client.
+      for (let count = events.length; !this.stopped && count > 0; count--) {
+        const socket = lockChannelNext();
+        if (socket === EMPTY) {
+          if (lockChannelCurrent() !== this.socket || this.socket === EMPTY) {
+            this.socket = EMPTY;
+            this.show(true);
+          }
+          return;
+        }
+        if (socket < 0) process.exit(EXIT_RESTART);
+        this.receive(socket);
+      }
+    });
+    process.stdin.on("end", () => {
+      if (!this.stopped) process.exit(EXIT_RESTART);
+    });
   }
 
-  /** Stop the client with the backend, and start it no more. */
   stop(): void {
     this.stopped = true;
-    const child = this.child;
-    this.child = null;
-    child?.kill("SIGTERM");
+    this.socket = EMPTY;
   }
 
-  private spawnClient(): void {
-    let child: ChildProcess;
-    try {
-      child = spawn(LOCK_CLIENT, [], { stdio: ["pipe", "pipe", "inherit"] });
-    } catch (error) {
-      log("the lock client did not start: " + (error instanceof Error ? error.message : String(error)));
-      this.ended(null, null);
-      return;
+  private receive(socket: number): void {
+    // Read one extra byte to detect truncated packets.
+    const data = Buffer.alloc(LINE_MAX + 2);
+    const count = readSync(socket, data, 0, data.length, null);
+    if (lockChannelCurrent() !== socket) return;
+    const packet = data.subarray(0, count).toString("utf8");
+    if (count > LINE_MAX + 1 || !packet.endsWith("\n") || packet.indexOf("\n") !== packet.length - 1) {
+      log("invalid lock packet");
+      process.exit(EXIT_RESTART);
     }
-    this.child = child;
-    this.zoneTold = "";
-    this.tell(child, this.values);
-    this.tellZone(this.zone());
-    const decoder = new TextDecoder();
-    let buffered = "";
-    let overlong = false;
-    child.stdout?.on("data", (chunk: Uint8Array) => {
-      if (overlong) return;
-      const taken = splitLines(buffered, decoder.decode(chunk, { stream: true }));
-      buffered = taken.rest;
-      if ([...taken.lines, taken.rest].some((line) => Buffer.byteLength(line, "utf8") > LINE_MAX)) {
-        overlong = true;
-        buffered = "";
-        log("a line longer than the lock client sends; ending the client");
-        // No handler of a client that broke its lines runs, so nothing of it gives up the lock on the way out; its exit is an end like any other.
-        child.kill("SIGKILL");
-        return;
-      }
-      for (const line of taken.lines) this.heard(child, line);
-    });
-    child.stdin?.on("error", (error: Error) => {
-      log("could not write to the lock client: " + error.message);
-    });
-    child.on("error", (error: Error) => {
-      log("the lock client failed: " + error.message);
-      this.ended(child, null);
-    });
-    child.on("exit", (code: number | null) => {
-      this.ended(child, code);
-    });
-  }
-
-  private heard(child: ChildProcess, line: string): void {
-    if (this.child !== child) return;
+    const line = packet.slice(0, -1);
     if (line === LOCKED) {
-      log(LOCKED);
+      this.socket = socket;
+      this.zoneTold = "";
+      this.tell(this.values);
+      this.tellZone(this.zone());
       this.show(true);
       const held = this.held;
       this.held = null;
       held?.();
+    } else if (socket !== this.socket) {
+      process.exit(EXIT_RESTART);
     } else if (line === RELEASED) {
-      log(RELEASED);
       this.show(false);
     } else if (line.startsWith(SUBMIT)) {
-      this.relay(child, line.slice(SUBMIT.length));
+      this.relay(line.slice(SUBMIT.length));
     } else {
-      log("a line the lock client does not send");
+      log("unknown lock message");
+      process.exit(EXIT_RESTART);
     }
   }
 
-  /** Ask identity to unlock with the client's secret and tell the client identity's word. */
-  private relay(child: ChildProcess, secret: string): void {
-    let word: string;
+  private relay(secret: string): void {
+    if (lockChannelCurrent() !== this.socket) return;
     try {
-      word = this.auth.said(secret);
+      this.tell([SAID + this.auth.said(secret)]);
     } catch (error) {
-      // Only a safe start throws here, when identity did not answer; the client's own watch already reads that as locked.
-      log("identity did not answer the unlock: " + (error instanceof Error ? error.message : String(error)));
-      return;
+      log("identity did not answer: " + (error instanceof Error ? error.message : String(error)));
     }
-    child.stdin?.write(SAID + word + "\n");
-  }
-
-  /** The client ended (null: it never started): start it again, or end the session. */
-  private ended(child: ChildProcess | null, code: number | null): void {
-    if (this.child !== child || this.stopped) return;
-    this.child = null;
-    this.show(true);
-    if (this.safe) {
-      log("the lock client ended; it starts again in a second");
-      setTimeout(() => this.spawnClient(), SAFE_RESTART_MS);
-      return;
-    }
-    if (code === EXIT_REFUSED) this.endSession("the compositor refused the lock: another program holds it");
-    const now = Date.now();
-    this.ends = [...this.ends.filter((at) => now - at < ENDS_WINDOW_MS), now];
-    if (this.ends.length >= ENDS_MAX) this.endSession("the lock client ended " + String(ENDS_MAX) + " times within a minute");
-    log("the lock client ended; starting it again");
-    this.spawnClient();
   }
 
   private show(locked: boolean): void {
     if (this.shown === locked) return;
     this.shown = locked;
     this.changed();
-  }
-
-  private endSession(why: string): never {
-    log(why + "; ending the session");
-    process.exit(EXIT_RESTART);
   }
 }

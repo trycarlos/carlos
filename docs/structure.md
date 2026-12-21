@@ -34,7 +34,9 @@ system
 | `system/backend/` | The backend (Chromium, the system, its services and the host contract), built with scriptc | The page's views and controllers |
 | `system/shell/` | The page: the interface as a Light app (`src/`, `test/`, `icons/`, `public/`) | Backend services |
 | `system/ai/` | The AI host (`host/`) and the task suite (`suite/`) | The shell's AI relay (that is in `system/backend/`) |
-| `system/native/` | Small native C helpers (`chromium-launch`, `devvm-agent`, `carlos-voice`) | APK recipes |
+| `system/native/` | Native helpers and the `carlos-lock` Wayland client | APK recipes |
+| `system/services/identity/` | Identity daemon, gateway launcher, lock supervision and C client | Lock rendering and compositor policy |
+| `distribution/apk/carlos-sway/` | carlOS compositor recipe and lock admission patch | The system-wide Sway installation |
 | `apps/` | App records and sources (`apps/<id>/app.json`, `bundle/`, `catalogue.json`, `.sig`) | The shell's own page, which is `system/shell/` |
 | `packages/` | Shared JavaScript/TypeScript packages (`@carlos/*`) used by the page, backend, apps and AI | Standalone installable apps |
 | `platforms/` | Platform-specific code and tools: `platforms/phone/` (session, install, smoke, dev, benches, checks) and `platforms/desktop/` (desktop image and disk writer) | Shared build or packaging scripts |

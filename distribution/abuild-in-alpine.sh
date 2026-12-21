@@ -12,7 +12,7 @@ set -eu
 alpine=${ALPINE:-3.24}
 host=$(uname -m)
 work=/tmp/carlos-apk
-compiled="carlos-player carlos-identity carlos-lock"
+compiled="carlos-player carlos-identity carlos-lock carlos-sway"
 only=${ONLY:-}
 command -v bwrap >/dev/null || doas apk add -q bubblewrap
 # bw ROOT COMMAND...: COMMAND in the Alpine userland at ROOT.

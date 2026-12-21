@@ -33,19 +33,13 @@ It counts consecutive wrong attempts and sets a [retry delay](docs/interface.md#
 ## Architecture diagram
 
 ```text
-session script
-      │
-      ▼
-gateway-launch ── connects with group carlos-gateway ──────┐
-      │ executes the backend in the same process,          │
-      │ connection left at descriptor 3                    ▼
-      ▼                                           ┌────────────────┐
-backend ── unlock · check · lock ────────────────►│    identity    │── reads · writes ─► secret record
-(the gateway) ── change · kind · rules ──────────►│                │
-                                                  │ gateway record │── writes ─► attempt count
-native readers ── session <pid> · watch · state ─►│ (memory only)  │
-(DNS first)                                       └────────────────┘
-                                          /run/carlos-identity/identity.sock
+session script ──► carlOS Sway ──► gateway-launch
+                         │                │
+                         │                ├── starts ───► backend ── fd 3 ──► Identity
+                         │                │                 ▲                    ▲
+                         │                └── supervises ─► carlos-lock          │
+                         └────── private Wayland stream ─────┘      └── state ───┘
+native services ──────────────── session <pid> · watch · state ──────────────────┘
 ```
 
 ## Service ownership and dependencies
@@ -53,7 +47,9 @@ native readers ── session <pid> · watch · state ─►│ (memory only)  �
 | Component | Responsibility |
 |---|---|
 | `identity` | Runs as `carlos-identity`. Registers the gateway, holds and checks the secret and records wrong attempts. |
-| `gateway-launch` | Opens the gateway connection, drops the gateway group and starts the installed backend in the same process. |
+| [carlOS Sway](../../../distribution/apk/carlos-sway/) | Grants the lock interface to the private Wayland connection. Keeps each output covered if the client exits while locked. |
+| `gateway-launch` | Starts the gateway and supervises the native lock client. Only the gateway child registers with Identity. |
+| [`carlos-lock`](../../native/carlos-lock/) | Draws the lock, sends submissions to the backend and checks Identity before release. |
 | Backend (`carlos-shell`) | Uses descriptor 3 to request lock changes, secret checks and secret changes on behalf of the shell. |
 | Native services | Ask Identity about the sender of each management request. Each service decides whether to grant access. |
 | OpenRC | Starts Identity before `greetd` and supervises it independently of the graphical session. |
@@ -80,7 +76,9 @@ In a system image, OpenRC starts it at [first boot](docs/operations.md#start-ord
 | [daemon/identity.c](daemon/identity.c) | Check each message's sender, dispatch requests and enforce connection and event limits. |
 | [daemon/session.c](daemon/session.c) · [daemon/session.h](daemon/session.h) | Track the gateway process, its connection and its lock state. |
 | [daemon/secret.c](daemon/secret.c) · [daemon/secret.h](daemon/secret.h) | Check a secret with `crypt`, save the attempt count and calculate retry delays. |
-| [gateway/launch.c](gateway/launch.c) | Check arguments and pass the registered connection to the installed backend. |
+| [gateway/launch.c](gateway/launch.c) | Check arguments, drop the gateway group in both processes and pass the registered connection to the backend. |
+| [gateway/runner.c](gateway/runner.c) · [gateway/runner.h](gateway/runner.h) | Supervise the lock client and report the session exit status to Sway. |
+| [gateway/channel.h](gateway/channel.h) | Transfer the two private sockets for each lock client. |
 | [client/client.c](client/client.c) · [client/client.h](client/client.h) | Open connections, query the session and receive state changes. |
 
 ## Detailed documentation

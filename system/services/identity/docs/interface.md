@@ -413,9 +413,14 @@ connection, its next query fails. A subsequent query opens a new connection.
 
 ## The launcher
 
-`gateway-launch` runs with effective group `carlos-gateway`. It checks the arguments
-before connecting and leaves the connection at descriptor 3 (`IDENTITY_GATEWAY_FD`).
-It drops the group, sets `PATH` and executes the installed backend in the same process.
+The installed carlOS compositor starts `gateway-launch` with a private control socket
+at descriptor 5. The launcher checks the arguments and forks. The parent drops
+`carlos-gateway` and supervises the lock client. The child connects to Identity
+with that effective group, keeps the connection at descriptor 3, drops the group,
+sets `PATH` and executes the installed backend.
+
+The backend receives a fresh lock socket through descriptor 4. Standard input
+carries wakeups only. These descriptors are private to the [session](architecture.md#process-lifetime).
 
 The launcher supplies fixed arguments first. If it established the connection,
 it adds `--identity-fd 3` before the allowed caller arguments.

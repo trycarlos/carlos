@@ -281,7 +281,17 @@ On a running device, it also starts the service. In an image build, the service 
 3. The init script creates the runtime directory.
 4. `supervise-daemon` runs Identity as `carlos-identity`.
 5. Identity reads the attempt count and the [secret record](#the-secret-record) and opens the socket.
-6. The session launcher connects to register the gateway.
+6. The session script starts `/usr/libexec/carlos/sway` from `carlos-sway`.
+7. Sway starts `gateway-launch`. Its child registers with Identity and runs the backend.
+8. The launcher starts `carlos-lock`. The backend waits for the lock acknowledgement before it starts the page.
+
+If the lock client stops, the launcher replaces it. Three exits in less than
+60 seconds end a normal session with status 75. In safe mode, the launcher
+waits one second between attempts. The screen stays covered during replacement
+if the session was locked.
+
+Install the matching launcher, backend, lock client and compositor together.
+The stock `sway` executable does not provide the private connection.
 
 The [init script](../../../../distribution/apk/carlos-identity/carlos-identity.initd) sends standard error to the system log with the tag `carlos-identity`.
 The supervisor waits two seconds after an exit before restarting Identity. There is no restart limit.
@@ -324,5 +334,5 @@ The launcher supplies the installed backend path and replaces `PATH`.
 Other environment variables pass through.
 
 An unreachable Identity service does not cause an argument error.
-A second launcher can also start a backend while a gateway is registered.
+If a second compositor starts a launcher while a gateway is registered,
 Identity treats that connection as ordinary and refuses its gateway requests.

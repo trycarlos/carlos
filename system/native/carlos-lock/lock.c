@@ -2,6 +2,8 @@
 
 #define _GNU_SOURCE
 
+#include "channel.h"
+
 #include "lock-private.h"
 #include "wallpaper.h"
 
@@ -326,7 +328,7 @@ struct lock *lock_open(struct face *face, void (*news)(enum lock_news news)) {
   lock->news = news;
   lock->opened = lock_now();
   lock->xkb = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-  lock->display = wl_display_connect(NULL);
+  lock->display = wl_display_connect_to_fd(LOCK_DISPLAY);
   if (!lock->xkb || !lock->display) {
     fprintf(stderr, "carlos-lock: cannot connect to the compositor\n");
     return NULL;

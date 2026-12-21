@@ -2,6 +2,8 @@
 
 #define _GNU_SOURCE
 
+#include "channel.h"
+
 #include "client.h"
 #include "face.h"
 #include "lock.h"
@@ -37,8 +39,6 @@
 #define ZONE_LINE_MAX (sizeof SET ZONE + ZONE_MAX)
 #define HEARD_MAX LONGER(SAID_MAX, LONGER(WALLPAPER_MAX, ZONE_LINE_MAX))
 #define RETRY_MS 1000
-/* The compositor gave the lock to another program, and the backend ends the session on this. */
-#define EXIT_REFUSED 3
 
 static struct face face;
 static struct lock *lock;
@@ -46,22 +46,18 @@ static bool held;
 static int watch = -1;
 static int minute = -1;
 static int64_t retry_at;
-static char heard_line[HEARD_MAX];
-static size_t heard_size;
-static bool skipping;
 
 static bool say(const char *line, size_t size) {
-  while (size) {
-    ssize_t sent = write(STDOUT_FILENO, line, size);
-    if (sent < 0 && errno == EINTR) continue;
-    if (sent <= 0) {
-      perror("carlos-lock: writing to the backend");
-      return false;
-    }
-    line += sent;
-    size -= (size_t)sent;
-  }
-  return true;
+  ssize_t sent;
+  do {
+    sent = send(STDOUT_FILENO, line, size, MSG_NOSIGNAL);
+  } while (sent < 0 && errno == EINTR);
+  if (sent != (ssize_t)size) return false;
+  /* Wake ScriptC on standard input without sending the secret through it. */
+  do {
+    sent = send(LOCK_CONTROL, ".", 1, MSG_NOSIGNAL);
+  } while (sent < 0 && errno == EINTR);
+  return sent == 1;
 }
 
 static void submit(void) {
@@ -93,8 +89,8 @@ static void news(enum lock_news what) {
     submit();
     break;
   case LOCK_REFUSED:
-    fprintf(stderr, "carlos-lock: the compositor refused the lock; another program holds it\n");
-    exit(EXIT_REFUSED);
+    fprintf(stderr, "carlos-lock: the compositor refused the lock\n");
+    exit(EXIT_FAILURE);
   }
 }
 
@@ -232,33 +228,29 @@ static void take(const char *line, int64_t now) {
   lock_redraw(lock);
 }
 
-/* Takes the backend's lines; one longer than any the backend sends is dropped whole. */
 static bool hear(int64_t now) {
-  char chunk[HEARD_MAX];
-  ssize_t got = read(STDIN_FILENO, chunk, sizeof chunk);
-  if (got < 0 && errno == EINTR) return true;
-  if (got < 0) {
+  char line[HEARD_MAX];
+  ssize_t size;
+  do {
+    size = recv(STDIN_FILENO, line, sizeof line, MSG_TRUNC);
+  } while (size < 0 && errno == EINTR);
+  if (size < 0) {
     perror("carlos-lock: reading from the backend");
-    exit(1);
+    exit(EXIT_FAILURE);
   }
-  for (ssize_t i = 0; i < got; i++) {
-    if (chunk[i] == '\n') {
-      heard_line[heard_size] = '\0';
-      if (!skipping) take(heard_line, now);
-      heard_size = 0;
-      skipping = false;
-    } else if (skipping || heard_size == sizeof heard_line - 1) {
-      skipping = true;
-    } else {
-      heard_line[heard_size++] = chunk[i];
-    }
+  if (size == 0) return false;
+  if ((size_t)size > sizeof line || line[size - 1] != '\n' ||
+      memchr(line, '\n', (size_t)size - 1) || memchr(line, '\0', (size_t)size)) {
+    fprintf(stderr, "carlos-lock: invalid backend packet\n");
+    exit(EXIT_FAILURE);
   }
-  return got > 0;
+  line[size - 1] = '\0';
+  take(line, now);
+  return true;
 }
 
 int main(void) {
   struct sigaction ignore = {.sa_handler = SIG_IGN};
-  /* A closed pipe to the backend shows as a failed write with a message, not a silent signal. */
   if (sigaction(SIGPIPE, &ignore, NULL) || atexit(wipe) ||
       (minute = timerfd_create(CLOCK_REALTIME, TFD_CLOEXEC | TFD_NONBLOCK)) < 0) {
     perror("carlos-lock: starting");

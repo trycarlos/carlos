@@ -331,12 +331,20 @@ done
 if [ "$vm" -eq 0 ] && grep -qs hypervisor /proc/cpuinfo; then vm=1; fi
 [ "$vm" -eq 1 ] && export WLR_NO_HARDWARE_CURSORS=1
 
-# The backend and the auto-suspend loop are started by sway's exec lines, so they outlive sway: a
+# The backend and auto-suspend loop can outlive the compositor. A
 # restarted session would leave the last one's behind, still polling the device, and an orphaned
 # loop takes a missing sway for a dark screen and suspends every 30 s. Stop what an earlier session
 # of this user left, before this one starts. The backend closes Chromium cleanly on SIGTERM, so
 # give it a few seconds before SIGKILL. BusyBox's pkill -x compares the whole command path, so
 # match the backend's own command line, which starts with its path, and the loop's script path.
+# D-Bus, udev and output monitors can survive the backend until the next event.
+orphans() {
+  for pattern in "gdbus monitor --system" "udevadm monitor" "swaymsg -m -t subscribe"; do
+    for pid in $(pgrep -u "$(id -u)" -f "$pattern"); do
+      [ "$(awk '{ print $4 }' "/proc/$pid/stat" 2>/dev/null)" = 1 ] && kill "$pid" 2>/dev/null
+    done
+  done
+}
 stop_old_session() {
   pkill -TERM -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' || true
   pkill -TERM -u "$(id -u)" -f '/carlos-autosuspend$' || true
@@ -349,6 +357,7 @@ stop_old_session() {
   pkill -KILL -u "$(id -u)" -f '^[^ ]*/carlos-shell( |$)' || true
   pkill -KILL -u "$(id -u)" -f '/carlos-autosuspend$' || true
   pkill -KILL -u "$(id -u)" -f '^[^ ]*/carlos-devvm-agent( |$)' || true
+  orphans
 }
 trap 'stop_old_session; exit 0' TERM HUP
 stop_old_session
@@ -447,64 +456,37 @@ swaymsg -t subscribe -m '["output"]' 2>/dev/null | while read -r _; do fit; done
 FIT
 chmod +x "$fit"
 
-# The backend runs through this small runner so an unclean exit (a crash, not a clean stop) leaves
-# its code in crashes.log for the report; a clean stop writes nothing. safe_env passes the safe-mode
-# flag only on a crash-loop start (after sway's exec, which hands the rest to sh -c). Both the runner and the backend inherit CARLOS_GUARD_STATE.
-runner=$XDG_RUNTIME_DIR/carlos-backend
-cat > "$runner" <<'BACKEND'
-#!/bin/sh
-# Watchers an earlier backend left behind: its D-Bus, udev and sway monitors outlive it (one
-# notices its reader is gone only when it next writes, and the modem's may never write), so every
-# restart of the session added two more. Those whose parent is gone (init) are stopped before the
-# backend starts and after it ends.
-orphans() {
-  for pattern in "gdbus monitor --system" "udevadm monitor" "swaymsg -m -t subscribe"; do
-    for pid in $(pgrep -u "$(id -u)" -f "$pattern"); do
-      [ "$(awk '{ print $4 }' "/proc/$pid/stat" 2>/dev/null)" = 1 ] && kill "$pid" 2>/dev/null
-    done
-  done
-}
-orphans
-"$@"
-code=$?
-orphans
-# The page is nothing without its backend: the session ends with it, and greetd logs straight back
-# in to a new one, locked. Not in a safe start, the crash guard's third start in two minutes, which
-# stays up, so a backend that keeps ending cannot restart the session for ever.
-[ "${CARLOS_SAFE:-}" = 1 ] || swaymsg exit >/dev/null 2>&1 || true
-# A stop asked for (SIGHUP, SIGINT, SIGTERM: a new session, a logout, a shutdown) is not a crash.
-case $code in 0|129|130|143) exit "$code" ;; esac
-if [ -n "${CARLOS_GUARD_STATE:-}" ]; then
-  mkdir -p "$CARLOS_GUARD_STATE" 2>/dev/null || true
-  printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$code" >> "$CARLOS_GUARD_STATE/crashes.log" 2>/dev/null || true
-  if [ "$(wc -l < "$CARLOS_GUARD_STATE/crashes.log" 2>/dev/null || echo 0)" -gt 50 ]; then
-    tail -n 50 "$CARLOS_GUARD_STATE/crashes.log" > "$CARLOS_GUARD_STATE/crashes.log.new" 2>/dev/null && mv "$CARLOS_GUARD_STATE/crashes.log.new" "$CARLOS_GUARD_STATE/crashes.log" 2>/dev/null || true
-  fi
-fi
-exit "$code"
-BACKEND
-chmod +x "$runner"
-safe_env=""
-[ "$safe" -eq 1 ] && safe_env="CARLOS_SAFE=1 "
-# The hosts "Block ads and trackers" blocks: the carlos package's copy of StevenBlack's list (a /tmp
-# install's own, when it has one). Without the file the backend blocks nothing and says so.
-blocklist=""
-for list in "$prefix/share/carlos/blocklist.hosts" /usr/share/carlos/blocklist.hosts; do
-  if [ -f "$list" ]; then blocklist="--blocklist $list"; break; fi
-done
-filters=""
-for list in "$prefix/share/carlos/filters.txt" /usr/share/carlos/filters.txt; do
-  if [ -f "$list" ]; then filters="--filters $list"; break; fi
-done
-# The installed backend starts through the identity service's launcher (system/services/identity),
-# which fixes its program and every argument naming code or data, and hands it the connection that
-# makes it the session's gateway. A build anywhere else (platforms/phone/dev, a /tmp test install)
-# starts as it is and is never the gateway: its lock shows and cannot be opened.
+# Use the installed compositor to start the gateway only once across config reloads.
+compositor=sway
+backend_start=""
+unset CARLOS_SAFE
+[ "$safe" -eq 0 ] || export CARLOS_SAFE=1
 if [ "$prefix" = /usr/lib/carlos ]; then
-  backend=/usr/libexec/carlos/gateway-launch
+  compositor=/usr/libexec/carlos/sway
+  export CARLOS_PROFILE="$state/profile" CARLOS_DOWNLOADS="$home/Downloads" CARLOS_TERMINAL="$terminal_socket"
 else
+  # A development build has no access to the private session channels.
+  blocklist=""
+  for list in "$prefix/share/carlos/blocklist.hosts" /usr/share/carlos/blocklist.hosts; do
+    if [ -f "$list" ]; then blocklist="--blocklist $list"; break; fi
+  done
+  filters=""
+  for list in "$prefix/share/carlos/filters.txt" /usr/share/carlos/filters.txt; do
+    if [ -f "$list" ]; then filters="--filters $list"; break; fi
+  done
   backend="$prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist $filters"
+  backend_start="exec $backend --user-data-dir $state/profile --home $home --downloads $home/Downloads --terminal-socket $terminal_socket --windowed"
 fi
+
+run_compositor() {
+  code=0
+  "$@" || code=$?
+  case $code in
+    0|129|130|143) ;;
+    *) guard_record_crash "$code" ;;
+  esac
+}
+
 # Prefer the built-in panel's DSI connector: its name (not always DSI-1) and first mode come from
 # /sys/class/drm. Scale it so the logical screen is 540 pixels wide: Chromium will not make an
 # installed app's window narrower than 500, so the shell gets 540 and zooms its page back to the
@@ -743,9 +725,7 @@ exec "$session_start"
 # --disable-pinch: a two-finger pinch must not rescale the shell or the frames inside it. The
 # viewport meta cannot do it (desktop Chromium ignores it; checked on the phone), and the shell
 # sets its own scale (size.js; the Browser's own zoom controls).
-# The flags reach the backend in its environment, which the launcher passes on; its arguments are
-# only the ones the launcher lets through (absolute paths and --windowed).
-exec ${safe_env}$runner $backend --user-data-dir $state/profile --home $home --downloads $home/Downloads --terminal-socket $terminal_socket --windowed
+$backend_start
 CONF
 export CARLOS_CHROMIUM_FLAGS="--ozone-platform=wayland --no-startup-window --disable-pinch --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera${extra:+ $extra}${CARLOS_CHROMIUM_FLAGS:+ $CARLOS_CHROMIUM_FLAGS}"
 # Settings of the system's own for sway, from packages (carlos-phone-screen: a phone's screen in a
@@ -905,7 +885,7 @@ CONF
   export XDG_CURRENT_DESKTOP=carlOS XDG_SESSION_TYPE=wayland
   # The power key held back from elogind, and the session's output, which the login screen gives
   # the console, sent to syslog (logread on postmarketOS, /var/log/messages on Alpine).
-  set -- elogind-inhibit --what=handle-power-key --who=carlos --why="the shell handles the power key" sway --config "$config"
+  set -- elogind-inhibit --what=handle-power-key --who=carlos --why="the shell handles the power key" "$compositor" --config "$config"
   [ -n "$bus" ] && set -- "$bus" -- "$@"
   # Not a pipe into logger: what sway starts (the backend) inherits the output and outlives sway, so
   # a pipe's logger never saw its end, the script never went on, and greetd never saw the session
@@ -916,7 +896,7 @@ CONF
   mkfifo "$log"
   logger -t carlos-session < "$log" &
   logger_pid=$!
-  "$@" > "$log" 2>&1 || true
+  run_compositor "$@" > "$log" 2>&1
   stop_old_session
   kill "$logger_pid" 2>/dev/null || true
   rm -f "$log"
@@ -932,8 +912,8 @@ if [ "$nested" -eq 1 ]; then
   echo 'output * scale 1.333333' >> "$config"
 fi
 # Not exec: when sway ends (a crash, Restart now, the phone check), this script stops what sway's
-# exec lines started (the backend, the auto-suspend loop), which would outlive it and keep the
+# children left behind (the backend, the auto-suspend loop), which would keep the
 # session from ending; greetd then sees the session end and logs the user straight back in.
-sway --config "$config" || true
+run_compositor "$compositor" --config "$config"
 stop_old_session
 exit 0

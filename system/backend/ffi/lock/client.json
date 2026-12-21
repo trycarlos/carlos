@@ -1,0 +1,10 @@
+{
+  "ffi_format": 1,
+  "functions": [
+    { "name": "lockChannelInit", "symbol": "lock_channel_init", "params": [], "returns": "i32" },
+    { "name": "lockChannelNext", "symbol": "lock_channel_next", "params": [], "returns": "i32" },
+    { "name": "lockChannelCurrent", "symbol": "lock_channel_current", "params": [], "returns": "i32" }
+  ],
+  "libraries": ["./client.o"],
+  "system_libraries": []
+}

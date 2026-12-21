@@ -69,8 +69,10 @@ tag `nixos-final`.
   postmarketOS phone system in a VM (`distribution/scripts/phone-vm-image`), and the Alpine desktop image
   (`platforms/desktop/desktop-image`), all from the same published packages.
 - **Start-up**: greetd starts `carlos-session` (autologin, or carlOS chosen on the login screen),
-  which runs `platforms/phone/session.sh`: sway on the seat, then the backend with the person's paths, which
-  starts Chromium through `chromium-launch` (no capabilities, the DevTools pipe on its stdio).
+  which runs `platforms/phone/session.sh`. The installed session starts the carlOS build of
+  Sway. Sway starts `gateway-launch` once. The launcher supervises the native lock client
+  and starts the backend. The backend starts Chromium through `chromium-launch`
+  (no capabilities, the DevTools pipe on its stdio).
   Chromium installs the page as an Isolated Web App and opens it full screen. The install is
   developer mode, whose origin is random, and the Browser's site data (logins, cookies, site
   storage) lives under that origin: the backend records it in `shell-origin` in the state folder
@@ -94,8 +96,8 @@ tag `nixos-final`.
   `db/*.jsonl` as a tar in Downloads, encrypted with a passphrase when one is given
   (`system/backend/src/export.ts`).
 - **Safe mode**: `platforms/phone/session.sh` counts its starts; the third within two minutes starts the
-  backend with `CARLOS_SAFE=1`, and the page uses carlOS's own lock, home and keyboard for that
-  session and says why (the `safe-mode` controller).
+  session with `CARLOS_SAFE=1`. The launcher waits one second before replacing a lost lock
+  client. The page uses carlOS's own home and keyboard for that session.
 - **Root**: the person's account is never root: phone images have no sudo, no doas rule and root
   locked (`distribution/scripts/phone-image`; a development image may ask for sudo with the PIN). What carlOS
   needs root for goes through `carlos-root` ([`docs/updates.md`](updates.md)), an OpenRC
@@ -383,21 +385,12 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   glyph from the shell's icon set, else its letter, on its colour in the theme's app palette; a
   colour too close to the ground to be told apart (ΔE under 30, `markOn`) draws as its glyph in the
   ink.
-- **The lock** (`carlos-lock`, `#lock.lockscreen`) covers the screen while locked and hosts the
-  chosen lockscreen package: in a controlled frame on carlOS (`src/lib/light-frame.js`, shared with
-  Light apps), in a same-origin iframe from `/locks/<id>/` in a browser tab, where the page injects
-  the client and answers on the iframe's window through the same broker. The shell's fallback
-  (`carlos-lock-fallback`: the time, the date, Unlock) shows when there is no look or the package
-  has not called `lock.shown` within 3 s, and the shell's keypad (`carlos-lock-pin`, the package's
-  mark at its top) takes the PIN over either. Settings › Look (`carlos-settings-look`) chooses the
-  layout, the theme, the layout's own settings and a lock or a home apart from the layout;
-  Settings › Lock screen (`carlos-settings-lock`) the typeface looks draw with and what the lock
-  may show.
-- **The boot** hands over without a seam: Plymouth's splash (`carlos-bootsplash`), sway's
-  background and the page's first paint are the same mustache on cobalt, and `carlos-boot` keeps
-  it (on the theme's ground) until the lock look has drawn its first frame or the fallback shows.
-  The shell answers a look's `lock.shown` once that layer is gone, so Mustache, which starts on the
-  splash's picture, glides the mustache to its foot only when it can be seen.
+- **The lock** is a native client. [Identity](../system/services/identity/) owns the lock state.
+  [The carlOS compositor](../distribution/apk/carlos-sway/) grants the session lock interface
+  only to the private connection for that client. Sway keeps other windows hidden and input
+  blocked if the lock client stops while locked. The replacement checks Identity before release.
+- **The boot** starts the native lock before the backend opens the shell page.
+  The lock client draws the clock and the unlock controls on the selected wallpaper.
 - **The home.** On a phone, Start shows the chosen home package (in the home component's frame,
   `carlos-component-frame`: a controlled frame on carlOS, an iframe from `/homes/<id>/` in a tab,
   like the lock's), under the status and navigation bars, which stay the shell's; a home that has
@@ -730,6 +723,10 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   discover, categories, installed, an app's page, the install sheet. Search finds catalogue apps.
 
 ### Components
+
+The lock package entries below describe the page contract. On an installed carlOS
+session, the native lock owns the entire lock surface. A page package cannot draw
+on it, take a secret or release it.
 
 A **component** is a part of the system carlOS fills with one package at a time, chosen by the
 person: the lock screen, the home and the keyboard, and the parts to come (the notifications,

@@ -8,11 +8,11 @@ Identity owns the graphical session's lock state. The registered backend request
 Each native service decides whether to accept a management request.
 
 ```text
-Shell ── lock or unlock ──► registered backend ── descriptor 3 ──► Identity
-                                    │                                 ▲
-                              management request                      │
-                                    ▼                                 │
-                              native service ── session <sender PID> ─┘
+Shell ── lock ───────────┐
+                         ▼
+carlos-lock ───────► registered backend ─── descriptor 3 ───► Identity
+    submission           │                                      ▲
+                         └──► native service ── session <pid> ──┘
 ```
 
 The [interface](interface.md) defines the calls. [Operations](operations.md) covers startup and recovery.
@@ -40,13 +40,14 @@ never that no secret is set.
 ## How one process becomes the gateway
 
 ```text
-session ──► gateway-launch (set-group-ID carlos-gateway)
-              1 check every argument against its table
-              2 connect to identity ─────────► if the group matches and no gateway exists,
-              3 leave the connection at fd 3      register this process as the locked gateway
-              4 drop the group, replace PATH
-              5 execute /usr/lib/carlos/bin/carlos-shell
-backend: the same process id, ordinary groups, requests on fd 3
+carlOS Sway ──► gateway-launch (set-group-ID carlos-gateway)
+                      │ check arguments and fork
+                      ├── parent drops group and supervises carlos-lock
+                      └── child connects to Identity
+                             │ keep the connection at descriptor 3
+                             │ drop group and replace PATH
+                             ▼
+                          carlos-shell (same process ID as the child)
 ```
 
 ### Registration
@@ -63,13 +64,15 @@ The service sends no registration reply. It refuses gateway requests on ordinary
 
 ### Process lifetime
 
-The launcher runs with group `carlos-gateway` through its set-group-ID mode, `2755`.
-The group has no members. Before starting the backend, the launcher sets its real,
-effective and saved group IDs to its original real group.
-It stops if it can regain the gateway group.
+The carlOS build of Sway starts the installed launcher once per session.
+A configuration reload leaves the launcher running. The launcher runs with
+group `carlos-gateway` through its set-group-ID mode, `2755`. The group has no members.
 
-The launcher executes the installed backend in the same process.
-The process ID and descriptor 3 survive the change of program.
+The launcher forks. The parent drops the group before starting the lock client.
+The child connects to Identity before it drops the group. Both set their real,
+effective and saved group IDs to the original real group and stop if they can
+regain the gateway group. The child executes the installed backend.
+Its process ID and descriptor 3 survive the change of program.
 The backend creates files and starts children under its ordinary groups.
 
 The installed backend belongs to root and has mode `0711`.
@@ -79,6 +82,25 @@ On both lab kernels, Linux marked the process as non-dumpable.
 The lab checks found that another process under the session account could take control
 of the readable build. With mode `0711`, the kernel rejected tracing, memory reads
 and descriptor copies. These observations apply to the two tested VM configurations.
+
+### Lock replacement
+
+The runner gives each instance of `carlos-lock` two new connections.
+
+| Connection | Use |
+|---|---|
+| Private Wayland stream to Sway | Only this client can bind the session lock interface. |
+| Sequenced packets to the backend | Each packet holds one message. The backend discards pending input when the peer disconnects. |
+
+If the client exits while locked, Sway keeps the output covers and input restrictions.
+The runner can replace the client while the backend is paused. The replacement
+gets its own connections. The backend sends the display settings again when
+the client reports that it holds the lock.
+
+The client asks Identity for the current state before it releases the lock.
+A missing answer keeps the session locked. The compositor does not receive
+the secret or query Identity. This rule controls the lock interface only.
+Screen capture and other compositor interfaces have separate permissions.
 
 ### The launcher fixes what runs
 
