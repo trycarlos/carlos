@@ -29,7 +29,7 @@ import { CATALOGUE_URL, Store, storeService } from "../src/store.ts";
 import type { FetchBytes, FetchText } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";
 import { pageDir } from "../tools/page.ts";
-import { serveModelsOn } from "./served-models.ts";
+import { serveSessionOn } from "./served-models.ts";
 import { filesJsonOf, recordWithFilesHash, signedCatalogue, type SignedCatalogue } from "./signed-catalogue.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -204,8 +204,6 @@ const startApp = async (options: StartOptions): Promise<Started> => {
   });
   app.onLog = (level, text) => options.logs.push(level + " " + text);
   app.handle("systemInfo", () => Promise.resolve({ hostname: "permissions", uptime: 0, kernel: "test" }));
-  // Even a device without a PIN waits for the backend to confirm the unlock.
-  app.handle("unlock", () => Promise.resolve({ ok: true, wait: 0 }));
 
   const origin = "http://127.0.0.1:" + String(options.port);
   const catalogue = signedCatalogue({ base: origin + "/", apps: options.records, defaults: [] });
@@ -238,8 +236,8 @@ const startApp = async (options: StartOptions): Promise<Started> => {
   // The page's changes go through its actions (`apps.update`), which the real backend serves
   // beside the models; without them the broker's kept answer would never reach the Store.
   const actions = carlosActions({ store } as unknown as Keepers);
-  const served = await serveModelsOn(app, actions);
-  await served.store.add("setting", { id: "device", onboarded: true, booted: true });
+  const served = await serveSessionOn(app, actions);
+  await served.store.add("setting", { id: "device", onboarded: true, booted: true, weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
   await store.open();
   setLightApps({ dir: state, installed: (id) => store.isLightApp(id) });
 

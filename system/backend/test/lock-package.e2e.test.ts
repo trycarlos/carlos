@@ -1,10 +1,4 @@
-/**
- * @file End to end: the Mustache lock screen as carlOS ships it, a system package served on its own
- * origin, hosted by the shell's lock in a controlled frame and talking over the content script's
- * channel. The shell locks; the package must be the one shown (it called lock.shown, so the shell's
- * fallback never appears), and its controlled frame must be on its origin. Read from the shell page
- * and Target.getTargets only, never by evaluating code inside the package.
- */
+/** @file Check that the shell leaves installed lock packages closed when the session locks. */
 import "./desktop-isolation.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -18,7 +12,7 @@ import { setLightApps } from "../src/iwa.ts";
 import { Store, storeService } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";
 import { pageDir } from "../tools/page.ts";
-import { serveModelsOn } from "./served-models.ts";
+import { serveSessionOn } from "./served-models.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const web = pageDir();
@@ -50,9 +44,10 @@ const systemFolder = (root: string): string => {
 
 const lockTarget = async (app: ChromiumApp, origin: string): Promise<string | null> => {
   const cdp = app.cdp;
-  if (cdp === null) return null;
+  assert.ok(cdp !== null, "Chromium lists the page targets");
   const listed = await cdp.send("Target.getTargets");
-  const infos = Array.isArray(listed["targetInfos"]) ? (listed["targetInfos"] as unknown[]) : [];
+  const infos = listed["targetInfos"];
+  assert.ok(Array.isArray(infos), "the target list is available");
   for (const entry of infos) {
     if (typeof entry !== "object" || entry === null) continue;
     const url = Reflect.get(entry, "url");
@@ -71,7 +66,7 @@ describe("a lock screen package end to end", () => {
     rmSync(launcher, { force: true });
   });
 
-  it("shows Mustache from the system folder on its own origin, not the fallback", { timeout: 180000 }, async (t) => {
+  it("keeps Mustache installed without opening a lock frame or fallback", { timeout: 180000 }, async (t) => {
     const root = mkdtempSync(join(tmpdir(), "carlos-lock-package-"));
     const system = systemFolder(root);
     const app = new ChromiumApp({
@@ -88,7 +83,8 @@ describe("a lock screen package end to end", () => {
     app.handle("systemInfo", () => Promise.resolve({ hostname: "lock-package", uptime: 0, kernel: "test" }));
     const store = new Store({ dir: join(root, "state"), cache: join(root, "catalogue.json"), systemDir: system });
     new ServiceHost([storeService(store)]).register(app);
-    await serveModelsOn(app);
+    const served = await serveSessionOn(app);
+    await served.store.add("setting", { id: "device", onboarded: true, booted: true, weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
     await store.open();
     setLightApps({ dir: join(root, "state"), systemDir: system, installed: (id) => store.isLightApp(id) });
     let ready: () => void = () => undefined;
@@ -115,9 +111,14 @@ describe("a lock screen package end to end", () => {
 
       const hooks = await waitFor(async () => (await app.evaluate("typeof window.__shell === 'object'")) === true, 20000);
       assert.equal(hooks, true, "the automation hooks are up");
+      await app.evaluate("window.__lockedShell = window.__shell; window.__shell.unlock()");
+      const opened = await waitFor(async () => (await app.evaluate("typeof window.__shell === 'object' && window.__shell !== window.__lockedShell && !document.body.classList.contains('locked')")) === true, 5000);
+      assert.equal(opened, true, "the shell restarted after the first unlock");
       await app.evaluate("window.__shell.lock()");
-      const framed = await waitFor(async () => (await lockTarget(app, origin)) !== null, 20000);
-      assert.equal(framed, true, "the lock's controlled frame is on " + origin);
+      const locked = await waitFor(async () => (await app.evaluate("document.body.classList.contains('locked')")) === true, 5000);
+      assert.deepEqual(served.device.reading("session").value, { locked: true }, "the backend published the lock reading");
+      assert.equal(locked, true, "the page received the lock reading");
+      assert.equal(await lockTarget(app, origin), null, "no target opened on the package origin");
       await delay(4000);
       const state = await app.evaluate(`(() => ({
         locked: document.body.classList.contains("locked"),
@@ -126,10 +127,12 @@ describe("a lock screen package end to end", () => {
       }))()`);
       t.diagnostic("lock state: " + JSON.stringify(state));
       t.diagnostic("page logs: " + (logs.length > 0 ? logs.slice(-12).join("; ") : "none"));
-      assert.deepEqual(state, { locked: true, frame: true, fallback: false }, "the package is shown, past the 3 s the fallback waits");
+      assert.deepEqual(state, { locked: true, frame: false, fallback: false }, "the page leaves the lock to the native client");
+      assert.equal(await lockTarget(app, origin), null, "the package stayed closed");
     } finally {
       setLightApps(null);
       app.quit();
+      await served.dispose();
       await delay(1000);
       if (app.child !== null && app.child.exitCode === null) app.child.kill("SIGKILL");
       rmSync(root, { recursive: true, force: true });

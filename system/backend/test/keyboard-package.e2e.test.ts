@@ -18,7 +18,7 @@ import { setLightApps } from "../src/iwa.ts";
 import { Store, storeService } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";
 import { pageDir } from "../tools/page.ts";
-import { serveModelsOn } from "./served-models.ts";
+import { serveSessionOn } from "./served-models.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const web = pageDir();
@@ -81,11 +81,9 @@ describe("a keyboard package end to end", () => {
     const logs: string[] = [];
     app.onLog = (level, text) => logs.push(level + " " + text);
     app.handle("systemInfo", () => Promise.resolve({ hostname: "keyboard-package", uptime: 0, kernel: "test" }));
-    // Even a device without a PIN waits for the backend to confirm the unlock.
-    app.handle("unlock", () => Promise.resolve({ ok: true, wait: 0 }));
     const store = new Store({ dir: join(root, "state"), cache: join(root, "catalogue.json"), systemDir: system });
     new ServiceHost([storeService(store)]).register(app);
-    const served = await serveModelsOn(app);
+    const served = await serveSessionOn(app);
     // A person set up already, the weather decided: no first-use screens, and no location question
     // from the weather's first ask, over the keyboard (it came a moment after the home, and a run
     // that took that moment tapped the question's button in place of the key).
@@ -199,6 +197,7 @@ describe("a keyboard package end to end", () => {
     } finally {
       setLightApps(null);
       app.quit();
+      await served.dispose();
       await delay(1000);
       if (app.child !== null && app.child.exitCode === null) app.child.kill("SIGKILL");
       rmSync(root, { recursive: true, force: true });

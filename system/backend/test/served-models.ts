@@ -64,3 +64,19 @@ export const serveModelsOn = async (app: ChromiumApp, serve: NonNullable<WorkerD
     },
   };
 };
+
+/** Serve a session without a PIN. The page waits for the reading after each state change. */
+export const serveSessionOn = async (app: ChromiumApp, actions: NonNullable<WorkerDefinition["serve"]> = {}) => {
+  let locked = true;
+  app.handle("lock", async () => {
+    locked = true;
+    await served.device.refresh(["session"]);
+  });
+  app.handle("unlock", async () => {
+    locked = false;
+    await served.device.refresh(["session"]);
+    return { ok: true, wait: 0 };
+  });
+  const served = await serveModelsOn(app, actions, { ...fixedDevice(), session: () => Promise.resolve({ locked }) });
+  return served;
+};
