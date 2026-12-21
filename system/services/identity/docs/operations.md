@@ -168,17 +168,23 @@ With the marker present, the record is lost. The upgrade step does not adopt the
 
 ### The upgrade step
 
-`/usr/libexec/carlos/identity-adopt` moves the secret from the account's password into the record.
-The init script runs it as root before every start of Identity. If the step cannot finish, it logs why
-and Identity starts anyway. Each line it logs has the tag `carlos-identity` and starts with `identity-adopt:`.
+Restart the device after an upgrade. Before each start of Identity, OpenRC runs
+[`identity-adopt`](../../../../distribution/apk/carlos-identity/identity-adopt) as root.
 
-On a running device, the post-install script starts Identity, so the step runs at install.
+If both the record and the marker are absent, the script checks the installed
+`carlos` package. It reads the account's password field only if that package
+requires `carlos-identity`. During installation, the old package can still be
+active. At the next boot, the script checks the installed package again.
 
-The step finds the device's account as the `carlos` package does: UID 10000, otherwise the first account with a UID from 1000 to 59999.
-The marker `/etc/carlos/identity-adopted` records that a secret was adopted once,
-so a lost record is never mistaken for a device that never had a secret.
+The script selects UID 10000, or the first account with a UID from 1000 to 59999
+if UID 10000 is absent. The marker `/etc/carlos/identity-adopted` distinguishes
+a lost record from a first installation. A device without a PIN has a `none` record.
 
-| Marker | Record | Account's field in `/etc/shadow` | The step does |
+If the package query fails, the script leaves the account unchanged. Identity
+still starts. It cannot unlock the session without a record. Check the
+`carlos-identity` log for lines that start with `identity-adopt:`.
+
+| Marker | Record | Account's field in `/etc/shadow` | Action |
 |---|---|---|---|
 | Absent | Absent | A `$6$` hash with a plain salt | Writes a `pin` record with lengths `4 12` and the hash as its verifier, reads it back, then writes the marker |
 | Absent | Absent | Empty | Writes a `none` record, reads it back, then writes the marker |
@@ -192,9 +198,8 @@ A run that writes the record or the marker goes on to the field rule in the same
 If the account's field cannot be read, or the record cannot be written and read back, the step adopts nothing.
 It tries again at the next start.
 
-At install on a running device, `greetd` is running, so the account's field keeps its hash for now.
-Where `carlos-autologin` is installed, the field becomes `*` at the next start of Identity while `greetd` is stopped.
-At boot, Identity starts before `greetd`. Without `carlos-autologin`, the field keeps its hash.
+The script leaves the field intact while `greetd` runs. At boot, Identity starts
+before `greetd`. The script sets the field to `*` only on devices with `carlos-autologin`.
 
 Check the field without printing it. Replace `10000` if the device's account has another UID.
 
@@ -235,16 +240,23 @@ with its own message, and nothing changes. After the restart, Settings changes t
 
 ### Going back
 
-“Go back” asks the root helper to reinstall the `carlos` packages it kept from the previous release.
-That release checks the account's password, so the helper first runs `identity-adopt release`
-to hand the secret back to the account's password field.
-If the hand-back fails, the helper installs nothing and shows the reason.
+“Go back” asks the [root helper](../../../../distribution/apk/carlos/carlos-root) to
+reinstall the previous release. The helper checks the saved `carlos` package first.
+
+- If the package requires Identity, the secret stays in the Identity record.
+- If the package uses the old lock, the helper runs `identity-adopt release`
+  to restore the account's password field. If this step fails, the helper
+  stops before installation and reports the reason.
+
+The old lock keeps the PIN even if another package, such as `carlos-identity-root`,
+keeps Identity installed. At boot, the [upgrade step](#the-upgrade-step) checks
+which lock the installed `carlos` package uses.
 
 | Before going back | `identity-adopt release` does |
 |---|---|
 | A `pin` record | Writes the verifier as the account's field, then removes the marker and the record |
 | A `none` record | Empties the account's field, then removes the marker and the record |
-| A `password` record | Nothing. Going back needs a PIN: change the password to a PIN in Settings, then go back. |
+| A `password` record | Stops. Change the password to a PIN in Settings before you return to the old lock. |
 | A damaged record | Nothing. Going back is refused. |
 | A marker and no record | Nothing. Going back is refused. |
 | Neither | Nothing. The secret was already handed back. |

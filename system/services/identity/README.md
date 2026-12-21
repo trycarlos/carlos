@@ -59,8 +59,9 @@ native services ──────────────── session <pid> �
 | OpenRC | Starts Identity before `greetd` and supervises it independently of the graphical session. |
 | [`carlos-identity` package](../../../distribution/apk/carlos-identity/) | Installs the daemon, launcher, accounts, init script and state directory. |
 
-On a running device, the package starts Identity during installation.
-In a system image, OpenRC starts it at [first boot](docs/operations.md#start-order).
+OpenRC starts Identity at [boot](docs/operations.md#start-order). On a running device,
+the package also starts the service during installation. After an upgrade, restart
+the device to [transfer the PIN](docs/operations.md#the-upgrade-step) and start the native lock.
 
 ## How to interact with it
 

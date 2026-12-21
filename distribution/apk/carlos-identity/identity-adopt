@@ -97,6 +97,12 @@ before_login() {
 
 adopt() {
 	if [ ! -e "$marker" ] && [ ! -e "$record" ]; then
+		# The root helper can keep Identity installed after the old lock returns.
+		if ! depends=$(apk info --from installed -R carlos 2>/dev/null); then
+			log "cannot read the installed carlos package; leaving the account unchanged"
+			return 1
+		fi
+		printf '%s\n' "$depends" | grep -qE '^carlos-identity([<>=~]|$)' || return 0
 		if ! account || ! field=$(field_of); then
 			log "the account's password field cannot be read; nothing adopted"
 			return 1
