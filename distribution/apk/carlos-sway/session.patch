@@ -61,3 +61,11 @@
 -	struct sway_output *output;
 -	wl_list_for_each(output, &root->all_outputs, link) {
 -		sway_session_lock_add_output(sway_lock, output);
+--- a/sway/input/cursor.c
++++ b/sway/input/cursor.c
+@@ -118,0 +119,5 @@
++	// A click on the lock surface must not focus the workspace behind it.
++	if (server.session_lock.lock) {
++		return NULL;
++	}
++

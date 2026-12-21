@@ -98,6 +98,10 @@ The runner can replace the client while the backend is paused. The replacement
 gets its own connections. The backend sends the display settings again when
 the client reports that it holds the lock.
 
+While locked, Sway sends pointer input to the lock surface and preserves the
+window that had keyboard focus. If that window is still open, it receives
+keyboard input again after unlock without a click.
+
 The client asks Identity for the current state before it releases the lock.
 A missing answer keeps the session locked. The compositor does not receive
 the secret or query Identity. This rule controls the lock interface only.

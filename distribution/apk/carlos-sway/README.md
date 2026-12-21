@@ -11,6 +11,7 @@ The package installs `/usr/libexec/carlos/sway`. Alpine supplies the regular
 each lock client a private Wayland connection. Only that connection can use
 the session lock interface. The [patch](session.patch) keeps the output covers
 in place when a client exits while locked and its replacement connects.
+It also keeps a click on the lock surface from moving keyboard focus to the workspace.
 
 [Identity](../../../system/services/identity/docs/architecture.md#lock-replacement)
 decides when the session can unlock. The compositor never reads a PIN or password.

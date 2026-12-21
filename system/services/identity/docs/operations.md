@@ -44,6 +44,7 @@ A running service alone does not confirm that a backend registered.
 | A native service refuses one request and accepts the next | Check [connection limits](interface.md#limits) and timeouts. The next request can open a new connection. |
 | Identity reports a delay before checking the PIN | [Read the attempt count](#read-the-attempt-count). A restart can start the full delay again. |
 | Identity exits after a wrong attempt | Check the system log, free space and write access to the [state directory](#installed-files). |
+| A window needs a click before it accepts typing after unlock | Check that the session uses [carlOS Sway](../../../../distribution/apk/carlos-sway/). Focus a text field, lock the session, click the lock surface and unlock. The next character must reach the field without another click. |
 | A development session cannot unlock | Check the [build path](#development-builds). A backend in the home directory cannot register. |
 
 ## When a request fails

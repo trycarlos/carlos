@@ -404,6 +404,8 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   [The carlOS compositor](../distribution/apk/carlos-sway/) grants the session lock interface
   only to the private connection for that client. Sway keeps other windows hidden and input
   blocked if the lock client stops while locked. The replacement checks Identity before release.
+  Sway [preserves keyboard focus](../system/services/identity/docs/architecture.md#lock-replacement)
+  across a lock.
 - **The boot** starts the native lock before the backend opens the shell page.
   The lock client draws the clock and the unlock controls on the selected wallpaper.
 - **Approvals** (`src/controllers/approval.js`, `carlos-approval`). Identity accepts one pending
