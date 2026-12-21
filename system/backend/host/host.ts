@@ -1,7 +1,7 @@
 import { Args, validate, type Method, type Service } from "./service.ts";
 
 export interface HandlerTarget {
-  handle(name: string, invoke: (args: unknown[]) => Promise<unknown>): void;
+  handle(name: string, invoke: (args: unknown[]) => Promise<unknown>, declaration: object): void;
 }
 
 export class ServiceHost {
@@ -40,7 +40,7 @@ export class ServiceHost {
 
   register(target: HandlerTarget): void {
     for (const service of this.services) {
-      for (const entry of service.methods) target.handle(entry.name, this.handlerFor(entry));
+      for (const entry of service.methods) target.handle(entry.name, this.handlerFor(entry), entry);
     }
   }
 

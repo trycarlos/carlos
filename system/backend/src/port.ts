@@ -3,13 +3,17 @@
  * reaches the page as `window.__desktopPort(frame)`, and what the page posts with
  * `window.__desktopPortSend(frame)` arrives through the bridge's binding as a `$port` call (which
  * takes no reply). `@lightstart/rpc` reads it as any `Port`; `serveModels` serves the models on it.
+ * With the lock's check set, every frame passes it on the way in and on the way out.
  */
+import type { LockGate } from "./lock-gate.ts";
 
 type Listener = (event: { data: unknown }) => void;
 
 export class BridgePort {
   private listeners: Listener[] = [];
   private readonly send: (data: unknown) => void;
+  /** Tools without a graphical session can omit the gate. */
+  gate: LockGate | null = null;
 
   /** @param send how a frame reaches the page (it drops frames while the page is not there) */
   constructor(send: (data: unknown) => void) {
@@ -17,7 +21,8 @@ export class BridgePort {
   }
 
   postMessage(data: unknown): void {
-    this.send(data);
+    const frame = this.gate === null ? data : this.gate.leave(data);
+    if (frame !== undefined) this.send(frame);
   }
 
   addEventListener(name: string, listener: Listener): void {
@@ -30,6 +35,7 @@ export class BridgePort {
 
   /** A frame the page posted. */
   deliver(data: unknown): void {
+    if (this.gate !== null && !this.gate.enter(data, this.send)) return;
     for (const listener of this.listeners.slice()) listener({ data });
   }
 }

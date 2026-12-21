@@ -1892,7 +1892,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
-  let screenSettings: { screenOffSeconds: number, sleepAfterSeconds: number, sleepBlocked: string, screenOffAuto: boolean, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "power-key", mode: "auto" };
+  let screenSettings: { screenOffSeconds: number, sleepAfterSeconds: number, sleepBlocked: string, screenOffAuto: boolean, mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, mode: "auto" };
   app.handle("screenSettings", () => Promise.resolve({ ...screenSettings }));
   app.handle("setScreenOffSeconds", (args: unknown[]) => {
     const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);
@@ -1908,12 +1908,6 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   });
   app.handle("setScreenOffAuto", (args: unknown[]) => {
     screenSettings = { ...screenSettings, screenOffAuto: args[0] === true };
-    return Promise.resolve({ ...screenSettings });
-  });
-  app.handle("setLockOn", (args: unknown[]) => {
-    const lockOn = str(args, 0);
-    if (lockOn !== "screen-off" && lockOn !== "power-key") return Promise.reject(new Error('lock must be "screen-off" or "power-key"'));
-    screenSettings = { ...screenSettings, lockOn };
     return Promise.resolve({ ...screenSettings });
   });
   app.handle("setDeviceMode", (args: unknown[]) => {

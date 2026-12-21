@@ -39,6 +39,8 @@ import { setLightApps, setMediaLibrary, setPlayable } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
 import { Auth } from "./src/auth.ts";
 import { LockClient } from "./src/lock-client.ts";
+import { LockGate } from "./src/lock-gate.ts";
+import { whileLocked } from "@carlos/models/while-locked.ts";
 import { TimeZones } from "./src/timezone.ts";
 import { Me } from "./src/me.ts";
 import { Devices } from "./src/devices.ts";
@@ -110,10 +112,16 @@ const identityFdArg = valueAfter(args, "--identity-fd");
 const prepare = args.includes("--prepare");
 const auth = new Auth({ identityFd: /^[0-9]+$/.test(identityFdArg) ? Number(identityFdArg) : null, preparing: prepare });
 // The lock client is the backend's first child, so the compositor is locked before the page starts;
-// the images' preparation has no session to lock. A change of what it says is read into `device.session`.
-// The client's lines and ends arrive as events, after this module has run and `device` below exists.
+// the images' preparation has no session to lock. A change of what it says is read into `device.session`,
+// and at a release the page is sent again what the lock's check dropped, each frame passing the check once more.
+// The client's lines and ends arrive as events, after this module has run and every name used here exists.
 const timeZones = new TimeZones();
-const lockClient = prepare ? null : new LockClient(auth, () => timeZones.currentZone(), () => void device.refresh(["session"]));
+const lockClient = prepare
+  ? null
+  : new LockClient(auth, () => timeZones.currentZone(), () => {
+      void device.refresh(["session"]);
+      if (lockClient?.locked === false) for (const frame of gate.replay(readingMirrors)) app.port.postMessage(frame);
+    });
 // Refresh the lock clock when the backend reads the new time zone.
 if (lockClient !== null) timeZones.zoneRead = (zone) => lockClient.tellZone(zone);
 const lockHeld = new Promise<void>((held) => {
@@ -555,10 +563,15 @@ process.on("SIGUSR2", () => {
   }
 });
 
-watchScreen((on) => {
-  emitShell("screen", on);
-  if (on) activity.resume();
-});
+// Lock if the output monitor exits. A replacement reports only subsequent changes.
+watchScreen(
+  (on) => {
+    if (!on) auth.lock();
+    emitShell("screen", on);
+    if (on) activity.resume();
+  },
+  () => auth.lock(),
+);
 
 
 // One journal line says how the system around the shell looks.
@@ -573,6 +586,11 @@ const startPage = (): void => {
 // the backend's own work can write them, and served to the page over the bridge's port. A store
 // that cannot open leaves the shell on the services alone.
 const modelApp = defineApp({ name: "carlos-os", host: "web", stores });
+// Opening the channel grants no access to the models it serves.
+const readingMirrors = device.mirrors();
+const modelWorker = whileLocked(defineWorker({ serve: servedActions(), mirror: readingMirrors }));
+const gate = new LockGate({ unlocked: () => auth.unlocked(), declarationOf: (name) => app.declarationOf(name), worker: modelWorker });
+app.port.gate = gate;
 openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(stateDir, "db")), new MemoryAdapterType()] }).then(
   (modelStore) => {
     serveModels({
@@ -580,7 +598,7 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
       models,
       port: app.port as unknown as Port,
       store: modelStore,
-      worker: defineWorker({ serve: servedActions(), mirror: device.mirrors() }),
+      worker: modelWorker,
     });
     process.stderr.write("carlos-shell: models served from " + join(stateDir, "db") + "\n");
     onChange("setting", undefined, () => void reloadMediaSettings());

@@ -1,6 +1,7 @@
 /**
  * @file The messages between the shell page and the backend. Both sides import this for its
- * types only. The device's readings and actions are `@carlos/models/device.ts`'s, re-exported here.
+ * types; its one value is the list of events sent while locked. The device's readings and actions
+ * are `@carlos/models/device.ts`'s, re-exported here.
  */
 import type { MobileCarrier, Volume } from "@carlos/models/device.ts";
 
@@ -355,7 +356,7 @@ export interface Api {
   setScale(output: string, scale: number): Display;
   /** Set an output's mode to one of its modes; answers the new state. */
   setMode(output: string, width: number, height: number): Display;
-  /** Screen off after (a choice or the machine's own) and Lock, as kept across restarts. */
+  /** Screen off after (a choice or the machine's own), as kept across restarts. */
   screenSettings(): ScreenSettings;
   /** Screen off after this many seconds untouched (0, 30, 60, 120, 300 or 600); answers the new state. */
   setScreenOffSeconds(seconds: number): ScreenSettings;
@@ -363,8 +364,6 @@ export interface Api {
   setSleepAfterSeconds(seconds: number): ScreenSettings;
   /** Follow the machine's own timeout (a phone's minute, a desktop's never while plugged in and ten minutes on battery). */
   setScreenOffAuto(automatic: boolean): ScreenSettings;
-  /** Lock when the screen turns off ("screen-off") or only with the power key ("power-key"); answers the new state. */
-  setLockOn(lockOn: string): ScreenSettings;
   /** The machine's mode ("auto", "phone" or "desktop"), which a page pins for the interface; answers the new state. */
   setDeviceMode(mode: string): ScreenSettings;
   /** The system's version and its updates (systemd-sysupdate, A/B). */
@@ -467,8 +466,6 @@ export interface ScreenSettings {
   sleepBlocked: string;
   /** Whether `screenOffSeconds` is the machine's own: a phone's minute, a desktop's by power source. */
   screenOffAuto: boolean;
-  /** "screen-off" locks whenever the screen goes off; "power-key" only with the power key. */
-  lockOn: "screen-off" | "power-key";
   /** What the interface is for: the device's own form ("auto"), a phone or a desktop. */
   mode: "auto" | "phone" | "desktop";
 }
@@ -1908,6 +1905,9 @@ export interface Events {
   runs: HomeRuns | null;
   workshop: boolean;
 }
+
+/** The backend drops all other events while locked. */
+export const WHILE_LOCKED_EVENTS: (keyof Events)[] = ["screen"];
 
 /** An offer an app makes on the home: what, from which app, and why now. */
 export interface HomeSuggestion {

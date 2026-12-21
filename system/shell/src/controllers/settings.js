@@ -804,11 +804,6 @@ class Settings extends Controller {
     await this.change("screen", () => backend().call.setScreenOffAuto(automatic), (answer) => this.screenInfo.mutate(() => answer));
   }
 
-  /** @param {string} lockOn */
-  async changeLockOn(lockOn) {
-    await this.change("screen", () => backend().call.setLockOn(lockOn), (answer) => this.screenInfo.mutate(() => answer));
-  }
-
   /** @param {"auto" | "phone" | "desktop"} mode */
   async changeDeviceMode(mode) {
     await this.change("screen", () => backend().call.setDeviceMode(mode), (answer) => {

@@ -102,11 +102,6 @@ export const SLEEP_AFTER_CHOICES = /** @type {Choices} */ (Object.freeze([
   [0, "Never", "settings.choices.sleepAfter.never"],
 ]));
 
-export const LOCK_CHOICES = /** @type {Choices} */ (Object.freeze([
-  ["screen-off", "When the screen turns off", "settings.choices.lock.screenOff"],
-  ["power-key", "Only with the power key", "settings.choices.lock.powerKey"],
-]));
-
 /** The interface's languages; each is named in itself, so no translation is needed. */
 export const LANGUAGE_CHOICES = /** @type {Choices} */ (Object.freeze([
   ["en", "English"],

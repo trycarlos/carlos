@@ -132,7 +132,7 @@ class Root extends View {
     system.controlledFrames.value = hasControlledFrame();
     this.$own(attachAudio(player));
     keyboard.useStorage(localStorage);
-    preferences.carryFrom(localStorage, indexedDB);
+    preferences.carryFrom(localStorage, indexedDB, lock.finishStart());
     this.$own(keyboard.blurField.on(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }));

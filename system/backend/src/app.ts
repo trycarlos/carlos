@@ -10,6 +10,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, ren
 import { hostname, release, uptime } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import type { ChildProcess } from "node:child_process";
+import { whileLocked } from "@carlos/models/while-locked.ts";
 import { initScript } from "../light/packages/light/native/desktop/init.js";
 import { createAssetServer, type AssetServer } from "../light/packages/light/native/desktop/server.js";
 import { Cdp } from "./cdp.ts";
@@ -32,10 +33,12 @@ import type { FrameIdentities, FrameIdentity, GpuInfo, LocationSourceChoice, Loc
 export class Route {
   name: string;
   invoke: (args: unknown[]) => Promise<unknown>;
+  declaration: object;
 
-  constructor(name: string, invoke: (args: unknown[]) => Promise<unknown>) {
+  constructor(name: string, invoke: (args: unknown[]) => Promise<unknown>, declaration: object) {
     this.name = name;
     this.invoke = invoke;
+    this.declaration = declaration;
   }
 }
 
@@ -709,6 +712,14 @@ export class ChromiumApp {
     this.onConnect = null;
     this.onClose = null;
     this.onLog = null;
+    this.handle("$log", whileLocked((args: unknown[]): Promise<unknown> => {
+      const level = typeof args[0] === "string" ? args[0] : "info";
+      const text = typeof args[1] === "string" ? args[1] : "";
+      const onLog = this.onLog;
+      if (onLog !== null) onLog(level, text);
+      else process.stderr.write("[page " + level + "] " + text + "\n");
+      return Promise.resolve(null);
+    }));
     this.readyWaiters = [];
     this.port = new BridgePort((data) => this.toPort(data));
     this.port.addEventListener("message", (event) => this.fromPage(event.data));
@@ -756,9 +767,14 @@ export class ChromiumApp {
     this.blocking = () => readBlocking(this.settingsPath);
   }
 
-  /** @param name @param invoke */
-  handle(name: string, invoke: (args: unknown[]) => Promise<unknown>): void {
-    this.routes.set(name, new Route(name, invoke));
+  /** @param name @param invoke @param declaration what the route's lock mark is read from */
+  handle(name: string, invoke: (args: unknown[]) => Promise<unknown>, declaration: object = invoke): void {
+    this.routes.set(name, new Route(name, invoke, declaration));
+  }
+
+  /** The route's declaration, or undefined for an unknown route. */
+  declarationOf(name: string): object | undefined {
+    return this.routes.get(name)?.declaration;
   }
 
   /** @param name @param receive */
@@ -800,15 +816,6 @@ export class ChromiumApp {
       const invoke = route.invoke;
       table[route.name] = (payload: unknown): Promise<unknown> => invoke(Array.isArray(payload) ? payload : []);
     }
-    table["$log"] = (payload: unknown): Promise<unknown> => {
-      const args = Array.isArray(payload) ? payload : [];
-      const level = typeof args[0] === "string" ? args[0] : "info";
-      const text = typeof args[1] === "string" ? args[1] : "";
-      const onLog = this.onLog;
-      if (onLog !== null) onLog(level, text);
-      else process.stderr.write("[page " + level + "] " + text + "\n");
-      return Promise.resolve(null);
-    };
     return table;
   }
 
@@ -832,6 +839,8 @@ export class ChromiumApp {
         },
         this.camera,
         this.music,
+        undefined,
+        this.port.gate,
       );
       return;
     }

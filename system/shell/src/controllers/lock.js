@@ -1,8 +1,4 @@
-/**
- * @file The lock as the page follows it: locked while the backend's `session` reading says the lock
- * client holds the screen, and until the reading first says otherwise. The page draws no lock; it
- * asks the backend to lock, and a route that carries no secret asks it to unlock with none.
- */
+/** Restart the page after unlock if the lock interrupted startup. */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect } from "@lightstart/light/signals";
 import app from "../app.js";
@@ -14,6 +10,11 @@ class Lock extends Controller {
     const reading = device.readings.session.value;
     return reading.error !== "" || reading.value === null || reading.value.locked;
   });
+
+  /** @type {boolean | null} */
+  _ranUnlocked = null;
+
+  _lockedInStart = false;
 
   constructor() {
     super("lock");
@@ -31,7 +32,36 @@ class Lock extends Controller {
 
   connected() {
     if (app.args.string("unlock") === "auto") void this._unlockAfterBoot();
+    this._ranUnlocked = null;
+    this._lockedInStart = false;
+    let wasLocked = this.locked.peek();
+    const following = effect(() => {
+      const locked = this.locked.value;
+      if (this._ranUnlocked === null && device.readings.session.value.value?.locked === true) this._lockedInStart = true;
+      if (wasLocked && !locked && this._ranUnlocked === false) this._restart();
+      wasLocked = locked;
+    });
+    this.$own(() => following.dispose());
     return null;
+  }
+
+  /** @returns {boolean} */
+  finishStart() {
+    const locked = this.locked.peek();
+    this._ranUnlocked = !locked && !this._lockedInStart;
+    if (!locked && !this._ranUnlocked) this._restart();
+    return this._ranUnlocked;
+  }
+
+  /** @returns {void} */
+  restartAtUnlock() {
+    this._ranUnlocked = false;
+  }
+
+  _restart() {
+    this._ranUnlocked = null;
+    const timer = setTimeout(() => void app.restart(), 0);
+    this.$own(() => clearTimeout(timer));
   }
 
   /** @returns {void} */

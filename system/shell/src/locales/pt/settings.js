@@ -48,10 +48,6 @@ export default {
       minutes15: "15 minutos",
       never: "Nunca",
     },
-    lock: {
-      screenOff: "Quando a tela desliga",
-      powerKey: "Só com o botão de energia",
-    },
   },
   ai: {
     carlos: "Carlos",
@@ -137,8 +133,6 @@ export default {
     sleepAfter: "Dormir após a tela desligar",
     sleepAfterCaption: "Dormir economiza a bateria. Uma chamada, uma mensagem ou o botão de energia acorda o dispositivo.",
     sleepBlocked: "Este dispositivo não pode dormir: {reason}",
-    lockOn: "Bloqueio",
-    lockOnCaption: "Quando o telefone se bloqueia",
     mode: "Modo",
     modeCaption: "Como o carlOS se organiza: como a máquina é, ou fixo",
     modeAutomaticPhone: "Automático (telefone)",

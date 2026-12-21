@@ -12,6 +12,7 @@ import { pinWords } from "../lib/pin.js";
 import { actionItem, button, endBox, group, item, valueText } from "./carlos-settings-parts.js";
 
 /** @import { SavedLogin } from "../lib/passwords.js" */
+/** @import { Template } from "./carlos-settings-parts.js" */
 
 class SettingsPasswords extends View {
   connected() {
@@ -102,7 +103,7 @@ class SettingsPasswords extends View {
     `;
   }
 
-  /** The lock secret asked in place before a password is shown or copied. */
+  /** The lock secret asked in place before a password is shown or copied. @returns {Template | typeof nothing} */
   pin() {
     const sheet = passwords.pinSheet.value;
     if (sheet === null) return nothing;

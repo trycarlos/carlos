@@ -1,10 +1,12 @@
 /**
- * @file The owner's secret: every unlock, lock, change and reading of the secret's kind and rules is
- * one request to the identity service on the connection the launcher left open, which holds the
- * secret and keeps the retry limit. A failed request never opens the lock and, outside a safe start
- * and the images' preparation, ends the session so the next one starts with a new connection.
+ * @file The owner's secret: every unlock, lock, change, reading of the secret's kind and rules, and
+ * question whether the session is unlocked is one request to the identity service on the connection
+ * the launcher left open, which holds the secret and keeps the retry limit. A failed request never
+ * opens the lock or reads as unlocked and, outside a safe start and the images' preparation, ends
+ * the session so the next one starts with a new connection.
  */
 import { readSync, writeSync } from "node:fs";
+import { whileLocked } from "@carlos/models/while-locked.ts";
 import type { Change, SecretKind, SecretRules, Unlock } from "../contract.ts";
 import { recordOf } from "../host/check.ts";
 import { defineService, method, type Service } from "../host/service.ts";
@@ -15,6 +17,7 @@ const ASK_LOCK = "lock";
 const ASK_KIND = "kind";
 const ASK_RULES = "rules";
 const ASK_CHANGE = "change";
+const ASK_SESSION = "session";
 const SAY_UNLOCKED = "unlocked";
 const SAY_LOCKED = "locked";
 const SAY_NONE = "none";
@@ -115,11 +118,21 @@ export class Auth {
   /** Discard a failed connection so a late reply cannot answer the next request. */
   private fd: number | null;
   private readonly safe: boolean;
+  private readonly preparing: boolean;
   private answered = false;
 
   constructor(options: AuthOptions) {
     this.fd = options.identityFd;
-    this.safe = process.env["CARLOS_SAFE"] === "1" || options.preparing === true;
+    this.preparing = options.preparing === true;
+    this.safe = process.env["CARLOS_SAFE"] === "1" || this.preparing;
+  }
+
+  /** Only a fresh reply from Identity can grant access. */
+  unlocked(): boolean {
+    if (this.preparing) return false;
+    const reply = this.ask(ASK_SESSION + " " + String(process.pid), [SAY_UNLOCKED, SAY_LOCKED, SAY_NONE, SAY_REFUSED]);
+    if (reply === null) this.endIfAnswered();
+    return reply?.form === SAY_UNLOCKED;
   }
 
   /** An unreadable record is an error even on a device that previously had no PIN. */
@@ -197,7 +210,7 @@ export const authService = (auth: Auth): Service =>
     methods: [
       method("secretKind", [], () => auth.secretKind()),
       method("secretRules", [], () => auth.secretRules()),
-      method("unlock", ["string"], (args) => auth.unlock(args.str(0))),
+      whileLocked(method("unlock", ["string"], (args) => auth.unlock(args.str(0)))),
       method("lock", [], () => auth.lock()),
       method("changeSecret", ["string", "string", "string"], (args) => auth.changeSecret(args.str(0), args.str(1), args.str(2))),
     ],

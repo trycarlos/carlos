@@ -193,6 +193,9 @@ export const READING_NAMES: ReadingName[] = ["battery", "modem", "network", "wif
 /** The readings the backend reads again on its own, every 30 seconds; the rest when asked and after a change. */
 export const POLLED_READINGS: ReadingName[] = ["battery", "modem", "network", "hotspot", "form"];
 
+/** The backend withholds all other readings until unlock. */
+export const WHILE_LOCKED_READINGS: ReadingName[] = ["session", "battery", "form"];
+
 /** A reading as the channel carries it: its last value (null until the first read) and the last read's error ("" when it went). */
 export interface Reading<T> {
   value: T | null;

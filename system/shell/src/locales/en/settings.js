@@ -48,10 +48,6 @@ export default {
       minutes15: "15 minutes",
       never: "Never",
     },
-    lock: {
-      screenOff: "When the screen turns off",
-      powerKey: "Only with the power key",
-    },
   },
   ai: {
     carlos: "Carlos",
@@ -137,8 +133,6 @@ export default {
     sleepAfter: "Sleep after the screen turns off",
     sleepAfterCaption: "Sleep saves the battery. A call, a message or the power key wakes the device.",
     sleepBlocked: "This device cannot sleep: {reason}",
-    lockOn: "Lock",
-    lockOnCaption: "When the phone locks itself",
     mode: "Mode",
     modeCaption: "How carlOS lays itself out: as the machine it is, or pinned",
     modeAutomaticPhone: "Automatic (phone)",

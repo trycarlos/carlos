@@ -1,8 +1,8 @@
 /**
  * @file The person's choices, carried once from where the page kept them to the backend's `setting`
  * row: the page's own IndexedDB (`carlos-os`, its `setting` row), or before it the old shell's
- * localStorage keys (lib/legacy.js). The backend keeps blocking, the screen's timeout and when to
- * lock itself, so those stay its own. Done once, marked in localStorage; the old database stays.
+ * localStorage keys (lib/legacy.js). The backend keeps blocking, the screen's timeouts and the
+ * mode, so those stay its own. Done once, marked in localStorage; the old database stays.
  */
 import { legacySettings } from "./legacy.js";
 
@@ -13,7 +13,7 @@ export const CARRIED_KEY = "carlos.carried";
 const OLD_DATABASE = "carlos-os";
 
 /** @type {Set<string>} */
-const BACKEND_FIELDS = new Set(["id", "blocking", "screenOffSeconds", "sleepAfterSeconds", "screenOffAuto", "lockOn", "mode"]);
+const BACKEND_FIELDS = new Set(["id", "blocking", "screenOffSeconds", "sleepAfterSeconds", "screenOffAuto", "mode"]);
 
 /** @typedef {{ getItem: (key: string) => string | null, setItem: (key: string, value: string) => void }} CarryStorage */
 

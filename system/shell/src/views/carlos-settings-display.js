@@ -11,7 +11,7 @@ import { FONTS } from "../lib/appearance.js";
 import { NAV_BUTTONS } from "../lib/navbar.js";
 import { screenOffAutomaticKey } from "../lib/power.js";
 import { TEXT_SIZES } from "../lib/size.js";
-import { LANGUAGE_CHOICES, LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, SLEEP_AFTER_CHOICES, choiceLabel, choiceOptions } from "../lib/settings.js";
+import { LANGUAGE_CHOICES, SCALES, SCREEN_OFF_CHOICES, SLEEP_AFTER_CHOICES, choiceLabel, choiceOptions } from "../lib/settings.js";
 import { actionItem, choices, endBox, group, item, slider, valueText } from "./carlos-settings-parts.js";
 /** @import { Output, ScreenSettings } from "../../../backend/contract.ts" */
 
@@ -145,13 +145,6 @@ class SettingsDisplay extends View {
           : group(t("settings.display.screenGroup"), [
             this.screenOff(screen),
             this.sleepAfter(screen),
-            actionItem(
-              t("settings.display.lockOn"),
-              t("settings.display.lockOnCaption"),
-              valueText(choiceLabel(LOCK_CHOICES, screen.lockOn, t("settings.choices.lock.powerKey"))),
-              () => settings.openChoice(t("settings.display.lockOn"), choiceOptions(LOCK_CHOICES), screen.lockOn, (value) => { void settings.changeLockOn(String(value)); }),
-              settings.screenBusy.value,
-            ),
           ])}
         ${display.outputs.length === 0 ? html`<p class="settings-note">${t("settings.display.noOutputs")}</p>` : nothing}
         ${display.outputs.map((output) => key(output.name, this.output(output)))}

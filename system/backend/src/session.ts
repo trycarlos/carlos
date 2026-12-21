@@ -4,6 +4,7 @@
  * laptop) each answers false.
  */
 import { spawn } from "node:child_process";
+import { whileLocked } from "@carlos/models/while-locked.ts";
 import { parseJson, recordOf } from "../host/check.ts";
 import { defineService, asyncMethod, method, type Service } from "../host/service.ts";
 import { run, runSync, type Runner } from "../host/run.ts";
@@ -97,10 +98,11 @@ export const powerOff = (options: SessionOptions = {}): Promise<boolean> => askL
 /**
  * Follows the screen going off and on (the power key, which sway handles itself, or idle): sway
  * announces every output change on its IPC; each one is answered with the outputs' power, so the
- * shell can lock when the screen goes dark. Without sway it does nothing.
+ * session can lock when the screen goes dark. Without sway it does nothing.
  * @param changed called with whether the screen shows, on every change
+ * @param ended called each time the watch ends, before it is taken again, since nothing then says the screen is on
  */
-export const watchScreen = (changed: (on: boolean) => void): void => {
+export const watchScreen = (changed: (on: boolean) => void, ended: () => void): void => {
   if ((process.env.SWAYSOCK ?? "").length === 0) return;
   const start = (): void => {
     const child = spawn("swaymsg", ["-m", "-t", "subscribe", '["output"]'], { stdio: ["ignore", "pipe", "ignore"] });
@@ -112,7 +114,10 @@ export const watchScreen = (changed: (on: boolean) => void): void => {
       changed(on);
     });
     // swaymsg ends with sway; while the session runs, a lost subscription is taken again.
-    child.on("exit", () => setTimeout(start, 2000));
+    child.on("exit", () => {
+      ended();
+      setTimeout(start, 2000);
+    });
   };
   start();
 };
@@ -121,7 +126,7 @@ export const sessionService = (options: SessionOptions = {}): Service =>
   defineService({
     name: "session",
     methods: [
-      method("setScreen", ["boolean"], (args) => setScreen(args.bool(0))),
+      whileLocked(method("setScreen", ["boolean"], (args) => setScreen(args.bool(0)))),
       method("leaveSession", [], () => leaveSession()),
       asyncMethod("restart", [], () => restart(options)),
       asyncMethod("powerOff", [], () => powerOff(options)),
