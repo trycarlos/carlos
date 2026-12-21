@@ -317,6 +317,12 @@ export interface Api {
   lock(): void;
   /** Verify the current secret before changing it. Use kind "none" to remove it. */
   changeSecret(kind: SecretKind["kind"], current: string, next: string): Change;
+  /** The pending operation, or null if none is available. */
+  pending(): Approval;
+  /** Verify the secret only if the operation number still matches. */
+  approve(number: number, secret: string): Unlock;
+  /** Ignore a denial for an operation that has already ended. */
+  deny(number: number): void;
 
   // Quick settings. The device's readings and their changes are @carlos/models/device.ts's.
   /** A short vibration for a touch on the shell's own buttons (feedbackd's carlos-tap, which the phone's theme defines); false when none went. */
@@ -501,6 +507,8 @@ export interface About {
   uptime: number;
   memory: { total: number; available: number };
   storage: Storage;
+  /** The policy in /etc/carlos/root-policy, or null if missing, unreadable or invalid. */
+  rootPolicy: "none" | "approved" | "development" | null;
 }
 
 /**
@@ -1417,6 +1425,9 @@ export interface LocationStatus {
   mode: LocationSource;
 }
 
+/** The operation shown to the owner and the number that binds the answer to it. */
+export type Approval = { number: number; operation: string } | null;
+
 export interface SystemInfo {
   hostname: string;
   uptime: number;
@@ -1825,6 +1836,8 @@ export interface Events {
   webmcp: { frame: string; tag: string | null; owner: WebMcpOwner; count: number };
   /** The screen went off (false) or on (true): the power key or idle. */
   screen: boolean;
+  /** Current approval on each notice from Identity, or null when none is available. */
+  approval: Approval;
   /** Automatic sleep was turned off because the last sleep did not wake the device. */
   sleepNotice: string;
   /** The power key was held: the session's power-key script sends it. */

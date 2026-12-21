@@ -50,7 +50,7 @@ static unsigned long attempts;
 static int64_t since;
 
 /* CLOCK_BOOTTIME includes time asleep in the retry delay (clock_gettime(2)). */
-static int64_t boot_ns(void)
+int64_t boot_ns(void)
 {
     struct timespec now;
     if (clock_gettime(CLOCK_BOOTTIME, &now)) {
@@ -216,6 +216,11 @@ const char *secret_stored(void)
     if (!readable)
         return IDENTITY_SAY_REFUSED;
     return record.kind == NONE ? IDENTITY_SAY_SECRET_NONE : IDENTITY_SAY_SECRET_SET;
+}
+
+bool secret_is_set(void)
+{
+    return readable && record.kind != NONE;
 }
 
 void secret_kind(char reply[IDENTITY_REPLY_MAX])

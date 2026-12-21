@@ -1,9 +1,10 @@
-# Updates, the root helper and sudo
+# Updates, the root helper and root policy
 
 carlOS runs the session as `user`; updates and a rollback need root. This is how that happens
 without giving the user root: a small OpenRC service with fixed verbs, and a repository line that
 names a channel. It is the design of `distribution/apk/carlos/carlos-root`, `carlos-root.initd` and
-the Updates page, and it says what the phone tests cannot cover.
+the Updates page, and it says what the phone tests cannot cover. [Root policy](#root-policy) says
+when the person's account may become root itself.
 
 ## The root helper: `carlos-root`
 
@@ -14,7 +15,6 @@ the Updates page, and it says what the phone tests cannot cover.
 /run/carlos-root/                 root:root 0755
 /run/carlos-root/requests/        root:carlos-root 0770   the session's user may write here
 /run/carlos-root/state.json       root:root 0644         everyone may read the answer
-/run/carlos-root/pin.json         root:root 0644         set-pin's answer
 /run/carlos-root/timezone.json    root:root 0644         timezone's answer
 /run/carlos-root/lock/            root:root               one verb at a time
 /var/lib/carlos-root/previous/    root:root 0700          the carlos package kept for rollback
@@ -22,9 +22,9 @@ the Updates page, and it says what the phone tests cannot cover.
 
 The `carlos` package's post-install creates the `carlos-root` group and adds the device's user
 (the image's uid 10000, else the first ordinary user) to it. Nothing else is in the group. A file
-in `requests/` is a request; only its *name* is read, never its contents — except `set-pin`, whose
-two lines are the current and the new PIN, and `timezone`, whose one line is the zone name, each
-read once and then deleted.
+in `requests/` is a request; only its *name* is read, never its contents — except `timezone`, whose
+one line is the zone name, and `sim-phonebook`, whose one line is a token, each read once and then
+deleted.
 
 The service runs `busybox inotifyd` on `requests:n` (new files). busybox calls the handler as
 `PROG ACTUAL_EVENTS FILEn [SUBFILE]`, so `carlos-root` is started with the event, the watched
@@ -37,28 +37,23 @@ Only these names mean anything:
 |---|---|
 | `check` | `apk update`, then lists `apk version -l '<'` (carlOS's packages among them) |
 | `install` | keeps the installed carlos apk, then `apk upgrade` |
-| `rollback` | `apk add` of the kept carlos apk |
+| `rollback` | `apk add` of the packages kept with carlos, after handing the owner's secret back when that carlos has no identity service ([Rollback](#rollback)) |
 | `channel-stable` | points carlOS's `/etc/apk/repositories` line at stable |
 | `channel-testing` | points it at testing |
-| `set-pin` | reads two lines, current then new PIN, checks the current against `/etc/shadow`, then sets the account's password with `chpasswd -c sha512` (`passwd -d` when the new one is empty) |
 | `timezone` | reads one line, a zone under `/usr/share/zoneinfo`, then links it to `/etc/localtime` and writes `/etc/timezone`, as Alpine's `setup-timezone` does |
+| `sim-phonebook` | reads the SIM's phonebook over QMI, read only, and answers it in `sim-phonebook.txt` |
+| `bluetooth-up` | unblocks Bluetooth with rfkill and starts the `bluetooth` OpenRC service |
 
 Anything else is logged (`logger -t carlos-root`) and removed, never run. The handler never reads a
-request's contents as commands, and no digit of a PIN ever reaches the log or a state file.
-
-`set-pin` trusts neither the page nor the backend: it reads the account named in `/etc/carlos/user`
-when present, else `user`, and compares the current PIN with the shadow hash using busybox's
-`cryptpw -m sha512 -S <salt>` (or `mkpasswd`). An empty shadow entry accepts only an empty current
-PIN; a `$y$` (yescrypt) hash it cannot reproduce is refused with a message. The answer is
-`/run/carlos-root/pin.json`, written the same way as `state.json`:
-`{ "state": "idle"|"done"|"error", "message": "…", "at": 1765000000000 }`, with no digits.
+request's contents as commands. The helper takes no part in the lock's secret: a `set-pin` request
+from an older Settings is an unknown name, removed and logged.
 
 `timezone` trusts neither the page nor the backend: it accepts only a name matching
 `^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$` (so `..` and an absolute path cannot be named) that is a
 regular file under `/usr/share/zoneinfo/`, with the path built from that name alone. It then does
 what `setup-timezone` does: `ln -sf /usr/share/zoneinfo/<zone> /etc/localtime` and
 `/etc/timezone` holding the name. The answer is `/run/carlos-root/timezone.json`, written like
-`pin.json`: `{ "state": "idle"|"error", "message": "…", "zone": "…", "at": … }`. A refusal answers
+`state.json`: `{ "state": "idle"|"error", "message": "…", "zone": "…", "at": … }`. A refusal answers
 `error` and changes neither file. The zone database and the two paths are fields
 (`CARLOS_ROOT_ZONEINFO`, `CARLOS_ROOT_LOCALTIME`, `CARLOS_ROOT_TIMEZONE_FILE`) for the test.
 
@@ -105,9 +100,15 @@ after every transaction), else `apk fetch`, else downloaded from carlOS's reposi
 so on today's phones the download is the path that works, and it works because the published
 repository keeps the release before the newest beside it (`distribution/scripts/build-packages`); until 0.3.6 it
 held only the newest, and Go back never had a version to go back to. `rollback` runs `apk add
-/var/lib/carlos-root/previous/carlos-<v>.apk`: signatures are still checked against
-`/etc/apk/keys/carlos-packages.rsa.pub`, so the rollback needs no `--allow-untrusted`, and the
-used file is removed.
+/var/lib/carlos-root/previous/*.apk`, every package kept with carlos: signatures are still checked
+against `/etc/apk/keys/carlos-packages.rsa.pub`, so the rollback needs no `--allow-untrusted`, and
+the used files are removed.
+
+A kept carlos that does not depend on `carlos-identity` checks the account's password, not the
+identity service. Before installing it, `rollback` runs `identity-adopt release` to hand the
+owner's secret back to the account's password field. When that fails, it installs nothing and
+`state.json` says why. [Going back](../system/services/identity/docs/operations.md#going-back) lists
+each case.
 
 The limit is deliberate: *only the `carlos` package* goes back, not Alpine's or postmarketOS's
 packages that the same install upgraded. A bad Alpine package is undone by installing its older
@@ -174,33 +175,68 @@ equals it, one "Updated to carlOS <version>" notice is posted. An install that e
 posts a notice that says so and opens Settings › Updates. The notes are shown under the available
 version as plain-text paragraphs, never as HTML.
 
-The PIN is `system/backend/src/auth.ts`'s: `setAccountPin(current, next)` checks `current` through the same
-`unix_chkpwd` check and rate limit as `unlock` (a wrong current PIN is a try), then writes
-`/run/carlos-root/requests/set-pin` with two lines, current then next, atomically and 0600. It
-answers `state: "working"` at once; the page polls `pinState()`, which reads `pin.json`, until it
-says done or error. `next` "" removes the PIN and the lock becomes a swipe again.
-
-## No passwordless sudo
-
-The images used to write `user ALL=(ALL) NOPASSWD: ALL`, which made anything running as the user
-root without a question. Now nothing makes the user root (`distribution/scripts/phone-image`):
-
-- sudo-rs, postmarketOS's recommended sudo, is left out of the image;
-- doas's `permit` rules are removed;
-- root's own password is locked (`root:!`).
-
-The user still has no password on a fresh image (the shadow entry is emptied, as before), because
-the lock's PIN is the account's password, checked by the setuid `unix_chkpwd` (`system/backend/src/auth.ts`):
-with no password the lock is a swipe, until the person sets a PIN. With no sudo and no doas, a
-passwordless account is not a way to root. `carlos-root` reaches root only through its fixed verbs
-and reads no request's contents.
-
-A development image (`CARLOS_DEV_SUDO=1`) gets sudo-rs and `user ALL=(ALL) ALL`, which asks for the
-account's password: it works once a PIN is set.
-
-The PIN is set from carlOS now: Settings › Lock has "Set a PIN", "Change PIN" and "Remove PIN",
-and setup offers an optional "Protect your phone with a PIN" step, both through the same sheet.
+The lock's secret is the identity service's, not the root helper's. Settings › Lock screen sets,
+changes or removes it, and setup offers an optional "Protect your phone with a PIN" step, both
+through the backend's `changeSecret`: identity checks the current secret and replaces its record in
+one request ([Change the secret](../system/services/identity/docs/interface.md#change-the-secret)).
 Never put a password or a PIN in a file, a command or a commit.
+
+## Root policy
+
+Each image is built with one root policy, which decides whether the person's account can become
+root. The image script writes the policy's word and a line feed to `/etc/carlos/root-policy`.
+
+| Policy | Built by | What the person's account can do |
+|---|---|---|
+| `none` | `distribution/scripts/phone-image`, by default | Nothing: no sudo (sudo-rs is left out), no doas `permit` rule, and root's password locked (`root:!`) |
+| `approved` | `platforms/desktop/desktop-image`, by default | Run `/usr/bin/as-root` through doas, which runs one command once the owner approves it ([Root with approval](#root-with-approval)) |
+| `development` | `phone-image --root development`, `desktop-image --root development`, and every `distribution/scripts/phone-vm-image` | Become root with no secret: sudo-rs with `user ALL=(ALL) NOPASSWD: ALL` on a phone or a phone VM, `permit nopass :wheel` on a desktop |
+
+`carlos-root` reaches root under every policy, through its fixed verbs alone. A development image
+is for development only: any program the person runs can become root without asking.
+
+Settings › About shows the policy in its Root row: "none", "with approval", or a "development" mark.
+The row is absent when the file is missing, unreadable, or holds anything but one of the three
+words and a line feed. The backend's start line in the journal names the policy too, or says
+`not set`:
+
+```
+carlos-shell: …, root policy development
+```
+
+`CARLOS_DEV_SUDO` is gone. `distribution/scripts/phone-image` and `phone-image-mac` stop with exit
+status 2 when it is set, before building anything:
+
+```
+CARLOS_DEV_SUDO is gone: build a development image with --root development
+```
+
+### Root with approval
+
+`as-root` comes in the `carlos-identity-root` package, which desktop images and development images
+install. On a desktop built with the `approved` policy, carlOS's doas rule for the `wheel` group, which
+`user` is in, is `permit nopass :wheel cmd /usr/bin/as-root` (`/etc/doas.d/10-carlos.conf`).
+OpenDoas matches the command exactly as it is typed, so type the full path:
+
+```sh
+doas /usr/bin/as-root apk upgrade
+```
+
+`as-root` asks the identity service to approve `root: apk upgrade`: `root:` and then the words it
+will run, each after one space. The owner sees that text on the screen and approves it with the
+lock's secret, or refuses it. Only when identity answers `approved` does `as-root` replace itself
+with the command, as root. Each run needs its own approval. Identity refuses every request while no
+PIN or password is set, answers `locked` while the session is locked, and ends a request nobody
+answers after 60 seconds
+([Approvals](../system/services/identity/docs/architecture.md#approvals)).
+
+| Exit status | Message on stderr | Cause |
+|---|---|---|
+| The command's own | None from `as-root` | Approved; the command ran |
+| 64 | `as-root: this command cannot be shown for approval; put it in a script` | No command, an empty word, a word with a space or a byte outside printable ASCII, or a text longer than 160 bytes with `root:` counted |
+| 126 | `as-root: run it through doas or sudo` | `as-root` is not running as root |
+| 126 | `as-root: not approved (denied)` | Identity's answer was not `approved`: `denied`, `expired`, `locked`, `busy`, `refused`, or `unavailable` when identity could not be asked |
+| 127 | `as-root: apk: No such file or directory` | The approved command could not be run |
 
 ## The page
 
@@ -225,8 +261,7 @@ shows a dot while one is available. The words are short: the state line comes fr
   script itself, run with `sh` against a temporary tree, with fake `apk` and `logger` first on
   `PATH`. It covers an unknown verb ignored, `check` writing state from `apk version` output, the
   lock refusing a second run, `install` keeping the previous apk, `rollback` adding it, the
-  channel line switching, `set-pin` (the right and a wrong current PIN, a malformed request, a
-  yescrypt refusal, removing it, the request gone, and no digits in the log or `pin.json`), and
+  channel line switching, a `set-pin` request removed with no `pin.json` written, and
   `timezone` (a valid zone's link, `/etc/timezone` and answer; `../etc/passwd`, an absent zone and
   garbage refused without changing either file; the request gone). It lives under `system/backend/test/`
   because that is where the backend's tests run (Node with `node --test`, no Alpine VM needed).
@@ -234,11 +269,10 @@ shows a dot while one is available. The words are short: the state line comes fr
   zone1970.tab and zone.tab parsing (countries, order, fallback), the modem's offset parser, the
   link's name, and a whole reading against a fake tree and fake `mmcli`; `setTimeZone` writes a
   renamed request and refuses a path that could leave the database.
-- `system/backend/test/auth.test.ts`: the PIN change's validation, the current PIN checked through the
-  injected check and counted in the rate limit, and the request file's 0600 two-line content.
+- `system/backend/test/auth.test.ts`: the auth service's methods, by name and in order.
 - `system/shell/test/settings.test.js`: the updates line, including the changes count.
-- `system/shell/test/settings-pin.browser.test.js`: the PIN sheet on the demo backend, setting one and
-  waiting for the helper's answer.
+- `system/shell/test/settings-pin.browser.test.js`: the PIN sheet on the demo backend, setting one a
+  step at a time, and changing or removing one after the current PIN is checked.
 - `system/backend/test/settings.test.ts` also reads `updateNotes` from a local http server through a
   repositories fixture (stable and testing root, a missing note, one over 32 KB, a path-shaped
   version, and the base override).
@@ -265,20 +299,15 @@ shows a dot while one is available. The words are short: the state line comes fr
   `timeZone()` reads the same name the helper wrote.
 - That the published repository will have a `testing/` path, and that the stable line keeps
   serving.
-- That Alpine's busybox has `cryptpw` (or `mkpasswd`) with `-m sha512 -S <salt>`, that
-  `chpasswd -c sha512` and `passwd -d` change and clear the account in this image's `/etc/shadow`,
-  and which hash its `set-pin` first sees (an empty entry on a fresh image, `$6$` after the first
-  set, or `$y$` if another tool set it, which this helper refuses).
-- That the account is the one `/etc/carlos/user` names when the image writes that file, else
-  `user`.
 
 ## Testing updates on a phone
 
 `CARLOS_MAC=user@host node platforms/phone/check-updates.mjs [host]` is the end-to-end update check on a real
 phone (default `pmos-wifi`; `CARLOS_PHONE_SSH` adds ssh options, as `platforms/phone/check.mjs` and
-`platforms/phone/try-packages`). It needs a phone whose user may use `sudo` without a password; an image
-without that cannot run it, and it says so at the first step. It never publishes: the newer build
-stays in `~/carlos-packages/update-test` on the Mac.
+`platforms/phone/try-packages`). It is a development tool: it needs a phone whose user may use `sudo`
+without a password, which on a carlOS image means the `development` root policy
+([Root policy](#root-policy)). On any other image it stops at the first step and says so. It never
+publishes: the newer build stays in `~/carlos-packages/update-test` on the Mac.
 
 Each step prints `ok` or `FAIL`, and a `finally` restores the phone and the Mac whatever happens:
 

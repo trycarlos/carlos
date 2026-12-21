@@ -6,23 +6,26 @@
 
 The shell calls the backend. Native services ask Identity about the sender of each request.
 Only the registered backend can change the lock state or the secret.
+A program can ask the owner to approve an operation. Only the registered backend can approve or deny it.
 
 ```text
 Shell ── auth methods ──► backend ── registered connection ──► Identity
-                                                                 ▲
-Native service ── session query, state query or separate watch ──┘
+                             ▲                                   ▲
+                             └── identity-notices ◄── notices ───┤
+Native service ── session query, state query or separate watch ──┤
+Program asking for approval ── request ──────────────────────────┘
 ```
 
 | Consumer | Entry point | Purpose |
 |---|---|---|
-| Shell | [Backend methods](#shell-and-backend) | Show the lock, request an unlock or change the secret. |
-| Native service | [C client](#what-a-native-reader-does) | Check a sender, read the session's state and cancel work when the session changes. |
+| Shell | [Backend methods](#shell-and-backend) | Show the lock, request an unlock, change the secret, or approve or deny an operation. |
+| Native service | [C client](#what-a-native-reader-does) | Check a sender, read the session's state, cancel work when the session changes, or ask the owner to approve an operation. |
 | Backend | [Gateway connection](#the-gateway) | Send requests on the descriptor supplied by [the launcher](#the-launcher). |
-| Local program | [Socket protocol](#requests-and-replies) | Read the session's state, whether a secret is set, its kind or the rules for a new one. |
+| Local program | [Socket protocol](#requests-and-replies) | Read the session's state, whether a secret is set, its kind or the rules for a new one, or follow approval notices. |
 
 ## Shell and backend
 
-The shell uses five [backend methods](../../../backend/contract.ts) through `backend().call`.
+The shell uses eight [backend methods](../../../backend/contract.ts) through `backend().call`.
 The table shows the result of each completed call.
 The [auth service](../../../backend/src/auth.ts) sends each call to Identity.
 
@@ -33,6 +36,9 @@ The [auth service](../../../backend/src/auth.ts) sends each call to Identity.
 | `unlock(pin)` | `Unlock` | Asks Identity to check the secret and unlock the session. |
 | `lock()` | `void` | Asks Identity to lock the session. The page shows the lock immediately. |
 | `changeSecret(kind, current, next)` | `Change` | Asks Identity to check `current`, then set, change or remove the secret. |
+| `pending()` | `Approval` | Asks Identity for the operation waiting for the owner's approval. |
+| `approve(number, secret)` | `Unlock` | Asks Identity to check the secret and approve the pending operation with that number. |
+| `deny(number)` | `void` | Asks Identity to refuse the pending operation with that number. |
 
 The backend keeps no copy of the kind or the rules. Each call asks Identity.
 A call that gets no valid reply follows the [request failure rules](operations.md#when-a-request-fails).
@@ -86,6 +92,22 @@ The call returns Identity's answer. There is no report to poll.
 Identity's `refused` reply reaches the shell as `{ result: "failed", wait: 0 }`.
 Identity refuses when the session is not unlocked or it cannot read its record. Nothing was checked or changed.
 
+### Approve an operation
+
+`pending()` returns the operation waiting for the owner, or `null` when none is.
+The backend runs [`identity-notices`](#identity-notices) as a child. At each line it prints,
+the backend asks `pending()` again and sends the answer to the page as the `approval` event.
+
+| `Approval` field | Type | Meaning |
+|---|---|---|
+| `number` | `number` | Identifies this approval. Pass it to `approve` or `deny`. |
+| `operation` | `string` | The text the requesting program sent, exactly as Identity holds it |
+
+`approve(number, secret)` returns an `Unlock`, as `unlock` does. A wrong secret counts toward the
+[retry delay](#wrong-attempts-and-waits) and leaves the operation pending.
+If `number` is no longer pending, the result is `{ ok: false, wait: 0 }` and nothing is checked.
+`deny(number)` refuses the operation. If `number` is no longer pending, nothing happens.
+
 ## What a native reader does
 
 A native service uses the sender's process ID (PID) to check access.
@@ -134,6 +156,43 @@ The answer is the session's state at the moment of asking, not the last state a 
 | `IDENTITY_NONE` | No gateway is registered. |
 | `IDENTITY_UNAVAILABLE` | The connection or the exchange failed, or the reply was invalid. |
 
+### Ask the owner to approve
+
+`identity_request(operation, &said)` asks Identity to show `operation` to the owner and waits for the answer.
+Only `IDENTITY_APPROVED` means the owner's secret was checked for this operation.
+Every other outcome is `IDENTITY_NOT_APPROVED`, the zero value.
+
+```c
+#include <stdio.h>
+
+#include "client.h"
+
+static int approved(void)
+{
+	const char *said;
+	if (identity_request("root: apk add nano", &said) == IDENTITY_APPROVED)
+		return 1;
+	fprintf(stderr, "not approved (%s)\n", said);
+	return 0;
+}
+```
+
+`operation` is 1 to 160 bytes of printable ASCII (`IDENTITY_OPERATION_MAX`). The owner sees it exactly as sent.
+The call sends [`request`](#request) on a new connection, waits up to 61 seconds (`IDENTITY_APPROVAL_S` + 1)
+for one reply and closes the connection. Connecting and sending keep the one-second timeout.
+
+`said` is set on every return and points to a static string. Do not free it.
+
+| `said` | Meaning |
+|---|---|
+| `approved` | The owner entered the secret for this operation. The result is `IDENTITY_APPROVED`. |
+| `busy` | Another approval is pending. |
+| `locked` | No session is unlocked, or the session locked or its gateway ended before the owner answered. |
+| `refused` | Identity refused the request, for example because no secret is set. |
+| `denied` | The owner refused. |
+| `expired` | Nobody answered within 60 seconds. |
+| `unavailable` | No reply arrived, the reply was not one of these words, or the request was too long to send. |
+
 ### C client
 
 | Function | Success | Failure |
@@ -143,8 +202,12 @@ The answer is the session's state at the moment of asking, not the last state a 
 | `enum identity_session identity_state(void)` | Opens a connection, sends `state`, reads one `state` message and closes the connection. | `IDENTITY_UNAVAILABLE` |
 | `int identity_watch(void)` | Opens a separate connection and sends `watch`. | `-1` |
 | `enum identity_session identity_watched(int connection)` | Reads one `state` message. | `IDENTITY_UNAVAILABLE` |
+| `enum identity_approval identity_request(const char *operation, const char **said)` | Sends `request` on a new connection, reads one reply and closes it. Returns `IDENTITY_APPROVED`. | `IDENTITY_NOT_APPROVED`, with the reason in `*said` |
+| `int identity_notices(void)` | Opens a separate connection and sends `notices`. | `-1` |
+| `int identity_noticed(int connection)` | Reads one `notice` message and returns `1`. | `0` |
 
 The client sets a one-second timeout for each blocking socket operation.
+`identity_request` waits up to 61 seconds for its reply instead.
 Connection setup, sending and receiving can each take time. They share no overall deadline.
 
 After a failed exchange, `identity_ask` closes the socket and sets the descriptor to `-1`.
@@ -163,6 +226,30 @@ Use a [watch](#watch) only to cancel work. A watch cannot authorize a request.
 Calling `identity_watched` on an idle socket can return `IDENTITY_UNAVAILABLE` after the receive timeout.
 A closed connection gives the same result. See [connection limits](#limits).
 
+### Follow approval notices
+
+A notice says only that a pending approval was made or ended. Ask [`pending`](#pending) for the approval itself.
+
+1. Open a separate connection with `identity_notices()`. Identity sends one notice at once.
+2. Wait for `poll(2)` to report a readable descriptor before calling `identity_noticed`.
+3. `identity_noticed` returns `1` for a notice. It returns `0` at end of file, on an error or for any other reply.
+4. Close the descriptor after `0`, or when the program no longer needs notices.
+
+Calling `identity_noticed` on an idle socket returns `0` after the receive timeout.
+
+### identity-notices
+
+`/usr/libexec/carlos/identity-notices` prints the line `notice` on standard output for each notice
+and flushes it. It takes no arguments and holds no secret and no state.
+The [backend](#approve-an-operation) runs it as a child and reads its output.
+
+| End | Exit status |
+|---|---|
+| Identity cannot be reached | `1`, after `identity-notices: cannot connect to identity` on standard error |
+| Identity closes the connection or sends a reply other than `notice` | `0` |
+| The reader of its standard output closes it | `0`, or the process ends by `SIGPIPE` if it was writing at that moment |
+| `poll(2)` fails | `1`, after an `identity-notices: poll` error on standard error |
+
 ## The socket
 
 [`wire.h`](../wire.h) defines the shared paths, request and reply words, and protocol limits.
@@ -178,7 +265,7 @@ A closed connection gives the same result. See [connection limits](#limits).
 
 Send one request per packet. Separate the request word and its argument with one space.
 A final line feed is optional. The [C client](#c-client) omits it.
-[`change`](#change) also carries two secrets, each on a line of its own.
+[`change`](#change) and [`approve`](#approve) also carry secrets, each on a line of its own.
 Each reply occupies one packet and ends with a line feed.
 
 Identity checks the sender's kernel credentials on each packet.
@@ -213,6 +300,11 @@ In the examples, `→` marks a request and `←` marks a reply.
 | [`check <secret>`](#check) | Gateway | `right`, `wrong <wait>`, `wait <seconds>` or `refused` |
 | [`lock`](#lock) | Gateway | `locked` |
 | [`change <kind>` and two secrets](#change) | Gateway, session unlocked | `changed`, `wrong <wait>`, `wait <seconds>`, `unfit`, `failed`, `unconfirmed` or `refused` |
+| [`request <operation>`](#request) | Any account but the gateway's | At once `busy`, `locked` or `refused`. Later, once, `approved`, `denied`, `expired` or `locked` |
+| [`notices`](#notices) | Any local program | `notice` at once, then one each time a pending approval is made or ends |
+| [`pending`](#pending) | Gateway | `pending none` or `pending <number> <operation>` |
+| [`approve <number>` and a secret](#approve) | Gateway | `approved`, `wrong <wait>`, `wait <seconds>` or `gone` |
+| [`deny <number>`](#deny) | Gateway | `denied` or `gone` |
 
 An ordinary connection receives `refused` for a gateway-only request.
 The gateway must use its registered connection for those requests.
@@ -351,6 +443,78 @@ In this example, `⏎` marks a line feed inside the packet.
 ← changed
 ```
 
+### request
+
+The argument is the operation's text: 1 to 160 bytes of printable ASCII, 0x20 to 0x7E.
+Identity shows it to the owner exactly as sent. It holds at most one pending approval.
+Identity keeps the requester's connection and answers it once. `approved` always means the owner's secret was checked.
+
+| Condition | Reply |
+|---|---|
+| Another approval is pending | `busy`, at once |
+| No session is unlocked | `locked`, at once |
+| No secret is set, or the caller runs under the gateway's account | `refused`, at once |
+| The owner approves with the right secret | `approved` |
+| The owner denies | `denied` |
+| 60 seconds pass without an answer (`IDENTITY_APPROVAL_S`) | `expired` |
+| The session locks or the gateway ends | `locked` |
+
+The approval also ends when the requester disconnects. The next request needs a new approval.
+
+```text
+→ request root: apk add nano
+← approved
+```
+
+### notices
+
+Identity replies `notice` at once and again each time a pending approval is made or ends.
+The connection accepts no other request. It closes when Identity ends.
+A notice carries nothing. Ask [`pending`](#pending) for the approval itself.
+
+```text
+→ notices
+← notice
+← notice
+```
+
+### pending
+
+Only the gateway can ask. Any other connection receives `refused`.
+The reply names the pending approval's number and its text, or `none`.
+
+```text
+→ pending
+← pending 7 root: apk add nano
+```
+
+### approve
+
+Send one packet: `approve <number>`, a line feed, the secret and a line feed.
+The number must be the one the owner was shown, so a secret entered for one operation cannot approve another.
+
+| Condition | Reply and effect |
+|---|---|
+| Right secret, number pending | `approved`. The requester receives `approved` and the approval ends. |
+| Wrong secret | `wrong <wait>`. The attempt counts on the same count as `unlock`. The approval stays pending. |
+| Retry delay in effect | `wait <seconds>`, as for `unlock` |
+| Number not pending | `gone`. Identity checks nothing. |
+
+```text
+→ approve 7⏎<PIN>⏎
+← approved
+```
+
+### deny
+
+`deny <number>` refuses the pending approval with that number. The requester receives `denied`.
+A number that is not pending receives `gone`.
+
+```text
+→ deny 7
+← denied
+```
+
 ## Wrong attempts and waits
 
 Identity starts a delay after every fifth consecutive wrong attempt.
@@ -402,7 +566,9 @@ See [the attempt count](operations.md#read-the-attempt-count) for storage and re
 | Secret | 128 bytes | `IDENTITY_SECRET_MAX` | Identity refuses longer values. |
 | New PIN | 6 to 12 digits | `IDENTITY_PIN_MIN`, `IDENTITY_PIN_MAX` | `change` replies `unfit` outside this range. |
 | New password | 8 to 128 bytes | `IDENTITY_PASSWORD_MIN`, `IDENTITY_SECRET_MAX` | `change` replies `unfit` to a shorter password. |
-| Reply | 32 bytes | `IDENTITY_REPLY_MAX` | Includes the final line feed. |
+| Reply | 32 bytes | `IDENTITY_REPLY_MAX` | Includes the final line feed. A `pending` reply with an operation can be longer. |
+| Operation text | 1 to 160 bytes | `IDENTITY_OPERATION_MAX` | Printable ASCII, 0x20 to 0x7E |
+| Pending approval | 60 s | `IDENTITY_APPROVAL_S` | Unanswered, it ends with `expired`. At most one is pending. |
 | Ordinary connections per account | 8 | `IDENTITY_PEERS_PER_UID` | At capacity, a new connection displaces the account's oldest connection. |
 | Ordinary connections in total | 32 | `IDENTITY_PEERS_MAX` | At capacity, Identity closes the oldest connection to make room. |
 | Socket timeout | 1,000 ms | `IDENTITY_BOUND_MS` | Applies separately to sends and receives. |

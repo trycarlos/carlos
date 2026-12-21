@@ -1,4 +1,4 @@
-/* Answer requests by the sender the kernel names, so only the gateway changes its session. */
+/* Check the sender of each request before allowing access to the registered session. */
 
 #define _GNU_SOURCE
 
@@ -11,6 +11,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,8 +20,11 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-enum action { SESSION, WATCH, STORED, UNLOCK, CHECK, LOCK, STATE, KIND, RULES, CHANGE, UNKNOWN };
-enum argument { NOTHING, PROCESS, SECRET, SECRETS };
+enum action {
+    SESSION, WATCH, STORED, UNLOCK, CHECK, LOCK, STATE, KIND, RULES, CHANGE,
+    REQUEST, NOTICES, PENDING, APPROVE, DENY, UNKNOWN,
+};
+enum argument { NOTHING, PROCESS, SECRET, SECRETS, OPERATION, NUMBER, NUMBER_AND_SECRET };
 
 static const struct request {
     const char *word;
@@ -37,6 +41,11 @@ static const struct request {
     [KIND] = {IDENTITY_ASK_KIND, NOTHING, false},
     [RULES] = {IDENTITY_ASK_RULES, NOTHING, false},
     [CHANGE] = {IDENTITY_ASK_CHANGE, SECRETS, true},
+    [REQUEST] = {IDENTITY_ASK_REQUEST, OPERATION, false},
+    [NOTICES] = {IDENTITY_ASK_NOTICES, NOTHING, false},
+    [PENDING] = {IDENTITY_ASK_PENDING, NOTHING, true},
+    [APPROVE] = {IDENTITY_ASK_APPROVE, NUMBER_AND_SECRET, true},
+    [DENY] = {IDENTITY_ASK_DENY, NUMBER, true},
 };
 
 static const char *const verdicts[] = {
@@ -50,10 +59,13 @@ static const char *const verdicts[] = {
     [CHANGED] = IDENTITY_SAY_CHANGED,
 };
 
+/* A subscription takes over the connection. */
+enum hold { ASKING, WATCHING, NOTICING };
+
 struct peer {
     int fd;
     uid_t uid;
-    bool watching;
+    enum hold hold;
 };
 
 /* Peers are ordered by arrival and exclude the registered gateway. */
@@ -61,10 +73,25 @@ static struct peer peers[IDENTITY_PEERS_MAX];
 static size_t count;
 static const char *told = IDENTITY_SAY_NONE;
 
+/* Keep the last approval number so a late answer cannot approve the next request. */
+static struct approval {
+    int fd;
+    unsigned number;
+    int64_t since;
+    char operation[IDENTITY_OPERATION_MAX + 1];
+} pending = {.fd = -1};
+static bool notice_owed;
+
+static const int64_t millisecond = 1000000;
+
 enum slot { PROCESS_SLOT, GATEWAY_SLOT, LISTENER_SLOT, PEER_SLOTS };
 
 static void drop(size_t i)
 {
+    if (peers[i].fd == pending.fd) {
+        pending.fd = -1;
+        notice_owed = true;
+    }
     close(peers[i].fd);
     count--;
     memmove(&peers[i], &peers[i + 1], (count - i) * sizeof *peers);
@@ -86,10 +113,60 @@ static void tell(void)
     char text[IDENTITY_REPLY_MAX];
     snprintf(text, sizeof text, "%s %s\n", IDENTITY_SAY_STATE, now);
     for (size_t i = 0; i < count;) {
-        if (peers[i].watching && !say(peers[i].fd, text))
+        if (peers[i].hold == WATCHING && !say(peers[i].fd, text))
             drop(i);
         else
             i++;
+    }
+}
+
+static void notify(void)
+{
+    char text[IDENTITY_REPLY_MAX];
+    snprintf(text, sizeof text, "%s\n", IDENTITY_SAY_NOTICE);
+    for (size_t i = 0; i < count;) {
+        if (peers[i].hold == NOTICING && !say(peers[i].fd, text))
+            drop(i);
+        else
+            i++;
+    }
+}
+
+static bool conclude(const char *word)
+{
+    char text[IDENTITY_REPLY_MAX];
+    snprintf(text, sizeof text, "%s\n", word);
+    bool taken = say(pending.fd, text);
+    pending.fd = -1;
+    notice_owed = true;
+    return taken;
+}
+
+static int left_ms(void)
+{
+    int64_t left = (int64_t)IDENTITY_APPROVAL_S * 1000 * millisecond - (boot_ns() - pending.since);
+    return left > 0 ? (int)((left + millisecond - 1) / millisecond) : 0;
+}
+
+static void expire(void)
+{
+    if (pending.fd < 0)
+        return;
+    const struct gateway *gateway = session_live();
+    if (!gateway || !gateway->unlocked)
+        conclude(IDENTITY_SAY_LOCKED);
+    else if (!left_ms())
+        conclude(IDENTITY_SAY_EXPIRED);
+}
+
+static void settle(void)
+{
+    expire();
+    tell();
+    /* Dropping the requester in notify() can cancel the approval and trigger another notice. */
+    while (notice_owed) {
+        notice_owed = false;
+        notify();
     }
 }
 
@@ -114,15 +191,25 @@ static enum action parse(char *message, size_t size, char **argument)
     return UNKNOWN;
 }
 
-static bool process_of(const char *text, pid_t *pid)
+static bool number_of(const char *text, unsigned long most, unsigned long *n)
 {
     if (!*text || strspn(text, "0123456789") != strlen(text))
         return false;
     errno = 0;
-    unsigned long n = strtoul(text, NULL, 10);
-    if (errno || n > INT_MAX)
+    *n = strtoul(text, NULL, 10);
+    return !errno && *n <= most;
+}
+
+/* The approval sheet displays this text verbatim. */
+static bool showable(const char *text)
+{
+    size_t size = strlen(text);
+    if (!size || size > IDENTITY_OPERATION_MAX)
         return false;
-    *pid = (pid_t)n;
+    for (const unsigned char *byte = (const unsigned char *)text; *byte; byte++) {
+        if (*byte < 0x20 || *byte > 0x7e)
+            return false;
+    }
     return true;
 }
 
@@ -139,14 +226,46 @@ static bool change_of(char *argument, char **current, char **next)
     return true;
 }
 
-/* The gateway's own connection has no watching bit: a watch there would silence the gateway. */
-static void answer(int fd, bool *watching, char *message, size_t size,
-                   char reply[IDENTITY_REPLY_MAX])
+static bool approval_of(char *argument, unsigned long *number, char **secret)
+{
+    char *feed = strchr(argument, '\n');
+    if (!feed || strchr(feed + 1, '\n') || strlen(feed + 1) > IDENTITY_SECRET_MAX)
+        return false;
+    *feed = 0;
+    *secret = feed + 1;
+    return number_of(argument, UINT_MAX, number);
+}
+
+/* A null return defers the reply until the approval ends. */
+static const char *make_approval(const struct peer *peer, const char *operation)
+{
+    const struct gateway *gateway = session_live();
+    /* Prevent programs in the session from prompting the owner for a secret. */
+    if (!peer || (gateway && gateway->uid == peer->uid))
+        return IDENTITY_SAY_REFUSED;
+    if (!secret_is_set())
+        return IDENTITY_SAY_REFUSED;
+    if (!gateway || !gateway->unlocked)
+        return IDENTITY_SAY_LOCKED;
+    if (pending.fd >= 0)
+        return IDENTITY_SAY_BUSY;
+    pending.fd = peer->fd;
+    pending.number++;
+    pending.since = boot_ns();
+    strcpy(pending.operation, operation);
+    notice_owed = true;
+    return NULL;
+}
+
+/* Reserve the gateway connection for requests so a subscription cannot block it. */
+static void answer(int fd, struct peer *peer, char *message, size_t size,
+                   char reply[IDENTITY_PROMPT_MAX + 1])
 {
     char *argument = NULL;
     bool line_ended = message && size && message[size - 1] == '\n';
-    enum action action = !message || (watching && *watching) ? UNKNOWN
-                                                              : parse(message, size, &argument);
+    enum action action = !message || (peer && peer->hold != ASKING)
+                             ? UNKNOWN
+                             : parse(message, size, &argument);
     const struct gateway *gateway = session_live();
     bool from_gateway = gateway && gateway->fd == fd;
     const char *word = IDENTITY_SAY_REFUSED;
@@ -155,28 +274,38 @@ static void answer(int fd, bool *watching, char *message, size_t size,
     if (action != UNKNOWN && requests[action].argument == SECRET &&
         strlen(argument) > IDENTITY_SECRET_MAX)
         action = UNKNOWN;
-    /* A change carries exactly three line feeds, the last ending it, so no secret can hold one. */
-    if (action != UNKNOWN && requests[action].argument == SECRETS && !line_ended)
+    /* Require the final newline so embedded newlines cannot change the field count. */
+    if (action != UNKNOWN && !line_ended &&
+        (requests[action].argument == SECRETS || requests[action].argument == NUMBER_AND_SECRET))
+        action = UNKNOWN;
+    if (action != UNKNOWN && requests[action].argument == OPERATION && !showable(argument))
         action = UNKNOWN;
 
     unsigned long seconds = 0;
     enum verdict verdict = REFUSED;
-    pid_t pid;
+    unsigned long n;
     char *current;
     char *next;
+    char *secret;
     switch (action) {
     case SESSION:
-        if (process_of(argument, &pid))
-            word = session_answer(pid);
+        if (number_of(argument, INT_MAX, &n))
+            word = session_answer((pid_t)n);
         break;
     case WATCH:
     case STATE:
         if (action == WATCH) {
-            if (!watching)
+            if (!peer)
                 break;
-            *watching = true;
+            peer->hold = WATCHING;
         }
         snprintf(reply, IDENTITY_REPLY_MAX, "%s %s\n", IDENTITY_SAY_STATE, session_state());
+        return;
+    case NOTICES:
+        if (!peer)
+            break;
+        peer->hold = NOTICING;
+        snprintf(reply, IDENTITY_REPLY_MAX, "%s\n", IDENTITY_SAY_NOTICE);
         return;
     case STORED:
         word = secret_stored();
@@ -205,6 +334,38 @@ static void answer(int fd, bool *watching, char *message, size_t size,
         session_set(false);
         word = IDENTITY_SAY_LOCKED;
         break;
+    case REQUEST:
+        word = make_approval(peer, argument);
+        if (word)
+            break;
+        *reply = 0;
+        return;
+    case PENDING:
+        if (pending.fd < 0)
+            snprintf(reply, IDENTITY_PROMPT_MAX + 1, "%s %s\n", IDENTITY_SAY_PENDING,
+                     IDENTITY_SAY_NONE);
+        else
+            snprintf(reply, IDENTITY_PROMPT_MAX + 1, "%s %u %s\n", IDENTITY_SAY_PENDING,
+                     pending.number, pending.operation);
+        return;
+    case APPROVE:
+        if (!secret_is_set() || !approval_of(argument, &n, &secret))
+            break;
+        word = IDENTITY_SAY_GONE;
+        if (pending.fd < 0 || n != pending.number)
+            break;
+        verdict = secret_check(secret, &seconds);
+        word = verdicts[verdict];
+        if (verdict == RIGHT)
+            word = conclude(IDENTITY_SAY_APPROVED) ? IDENTITY_SAY_APPROVED : IDENTITY_SAY_GONE;
+        break;
+    case DENY:
+        if (!number_of(argument, UINT_MAX, &n))
+            break;
+        word = IDENTITY_SAY_GONE;
+        if (pending.fd >= 0 && n == pending.number)
+            word = conclude(IDENTITY_SAY_DENIED) ? IDENTITY_SAY_DENIED : IDENTITY_SAY_GONE;
+        break;
     case UNKNOWN:
         break;
     }
@@ -214,7 +375,7 @@ static void answer(int fd, bool *watching, char *message, size_t size,
         snprintf(reply, IDENTITY_REPLY_MAX, "%s\n", word);
 }
 
-static bool serve(int fd, bool *watching)
+static bool serve(int fd, struct peer *peer)
 {
     char message[IDENTITY_REQUEST_MAX + 1];
     /* Reserve space for the sender credentials only. */
@@ -247,12 +408,13 @@ static bool serve(int fd, bool *watching)
     const struct gateway *gateway = session_live();
     /* The gateway could mistake a reply to another sender for its own. */
     bool stranger = gateway && gateway->fd == fd && gateway->pid != sender;
-    char reply[IDENTITY_REPLY_MAX];
+    char reply[IDENTITY_PROMPT_MAX + 1];
     bool whole = !(header.msg_flags & MSG_TRUNC);
     if (!stranger)
-        answer(fd, watching, whole ? message : NULL, (size_t)size, reply);
+        answer(fd, peer, whole ? message : NULL, (size_t)size, reply);
     explicit_bzero(message, sizeof message);
-    return stranger || say(fd, reply);
+    /* A pending approval has no immediate reply. */
+    return stranger || !*reply || say(fd, reply);
 }
 
 static void admit(int listener)
@@ -337,23 +499,26 @@ int main(void)
             fds[PEER_SLOTS + i] = (struct pollfd){.fd = peers[i].fd, .events = POLLIN};
 
         alarm(0);
-        if (poll(fds, PEER_SLOTS + polled, -1) < 0) {
+        if (poll(fds, PEER_SLOTS + polled, pending.fd < 0 ? -1 : left_ms()) < 0) {
             if (errno == EINTR)
                 continue;
             perror("identity: poll");
             return EXIT_FAILURE;
         }
+        /* Expire pending requests before processing an answer. */
+        alarm(IDENTITY_EVENT_LIMIT_S);
+        settle();
 
         if (fds[PROCESS_SLOT].revents) {
             alarm(IDENTITY_EVENT_LIMIT_S);
-            tell();
+            settle();
         }
         gateway = session_live();
         if (fds[GATEWAY_SLOT].revents && gateway && gateway->fd == fds[GATEWAY_SLOT].fd) {
             alarm(IDENTITY_EVENT_LIMIT_S);
             if (!serve(gateway->fd, NULL))
                 session_end();
-            tell();
+            settle();
         }
         for (size_t slot = PEER_SLOTS; slot < PEER_SLOTS + polled; slot++) {
             if (!fds[slot].revents)
@@ -364,15 +529,15 @@ int main(void)
             if (i == count)
                 continue;
             alarm(IDENTITY_EVENT_LIMIT_S);
-            if (!serve(peers[i].fd, &peers[i].watching))
+            if (!serve(peers[i].fd, &peers[i]))
                 drop(i);
-            tell();
+            settle();
         }
         /* Accept new peers last to avoid reusing a descriptor in the current poll results. */
         if (fds[LISTENER_SLOT].revents) {
             alarm(IDENTITY_EVENT_LIMIT_S);
             admit(listener);
-            tell();
+            settle();
         }
     }
 }

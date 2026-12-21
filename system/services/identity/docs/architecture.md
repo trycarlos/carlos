@@ -25,6 +25,7 @@ The [interface](interface.md) defines the calls. [Operations](operations.md) cov
 | Gateway and lock state | Process ID, account UID, process descriptor, connection and one `unlocked` flag | Identity keeps one record in memory ([session.c](../daemon/session.c)). |
 | Consecutive wrong attempts | One unsigned integer in `/var/lib/carlos-identity/attempts` | Identity saves the count ([secret.c](../daemon/secret.c)). |
 | Owner's secret | Four lines in `/var/lib/carlos-identity/secret`: the format and its version, the kind (`none`, `pin` or `password`), the least and greatest length in bytes, and a `crypt` verifier | Identity reads the record once at startup and is its only writer. |
+| Pending approval | A number, the operation's text, the requester's connection and the start time on the boot clock | Identity keeps at most one in memory. |
 
 The lock state belongs to the gateway record. A new gateway starts locked.
 Without a record, Identity returns `none` to session queries. Native services refuse access.
@@ -165,6 +166,29 @@ A fresh query costs one exchange per check and requires no cached lock state.
 Services use a separate watch to cancel work. On `state locked`, `state none` or a failed watch,
 the service cancels pending edits and stops notifications.
 Identity closes a watch if it cannot deliver a change. It refuses `watch` on the gateway connection.
+
+## Approvals
+
+A program asks with [`request`](interface.md#request), and Identity keeps that connection until it answers once.
+Only one approval is pending at a time, so a second request receives `busy`.
+The owner's answer reaches only the connection that asked. The next request needs a new approval.
+
+The gateway approves by the number the owner was shown. If another request replaced the approval,
+that number receives `gone` and the secret is not checked. A secret entered for one operation
+cannot approve another. `approved` always means the secret was checked.
+
+A notice carries no approval. It wakes the reader, which asks [`pending`](interface.md#pending) for the current one.
+Identity sends a notice when a reader subscribes, so a reader that starts late needs no other rule.
+
+| Event | The pending approval |
+|---|---|
+| The owner approves or denies | Ends. The requester receives `approved` or `denied`. |
+| 60 seconds pass | Ends. The requester receives `expired`. |
+| The session locks or the gateway ends | Ends. The requester receives `locked`. |
+| The requester disconnects | Ends without a reply. |
+| Identity restarts | Ends. The requester's connection closes. |
+
+Except at a restart, which closes them, every `notices` connection receives a notice when an approval is made and when it ends.
 
 ## The retry limit
 

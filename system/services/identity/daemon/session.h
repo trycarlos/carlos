@@ -9,6 +9,7 @@
 
 struct gateway {
     pid_t pid;
+    uid_t uid;
     int process;
     int fd;
     bool unlocked;

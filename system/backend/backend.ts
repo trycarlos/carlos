@@ -22,7 +22,7 @@ import { Transcode } from "./src/transcode.ts";
 import { Playable } from "./src/playable.ts";
 import { NativePlayer, setNativePlayer } from "./src/native-player.ts";
 import { Transcribe } from "./src/transcribe.ts";
-import { Settings } from "./src/settings.ts";
+import { Settings, readRootPolicy } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
 import { AiRelay } from "./src/ai-relay.ts";
 import { Voice } from "./src/voice.ts";
@@ -37,7 +37,7 @@ import { Store } from "./src/store.ts";
 import { Passwords } from "./src/passwords.ts";
 import { setLightApps, setMediaLibrary, setPlayable } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
-import { Auth } from "./src/auth.ts";
+import { Auth, watchNotices } from "./src/auth.ts";
 import { LockClient } from "./src/lock-client.ts";
 import { LockGate } from "./src/lock-gate.ts";
 import { whileLocked } from "@carlos/models/while-locked.ts";
@@ -569,10 +569,11 @@ watchScreen(
   },
   () => auth.lock(),
 );
+if (!prepare) watchNotices(() => route("auth", "approval", auth.pending()));
 
 
-// One journal line says how the system around the shell looks.
-process.stderr.write("carlos-shell: " + platform.describe() + "\n");
+// One journal line says how the system around the shell looks, and the root policy its image was built with.
+process.stderr.write("carlos-shell: " + platform.describe() + ", root policy " + (readRootPolicy() ?? "not set") + "\n");
 
 // Wait for the compositor lock before showing the page.
 const startPage = (): void => {

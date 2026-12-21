@@ -16,6 +16,7 @@ import { effect } from "@lightstart/light/signals";
 import { applyTheme } from "@lightstart/light/theme";
 import { applyScheme } from "@lightstart/light/theme/color-scheme.js";
 import appearance from "../controllers/appearance.js";
+import approval from "../controllers/approval.js";
 import browser from "../controllers/browser.js";
 import call from "../controllers/call.js";
 import hostApi from "../controllers/host-api.js";
@@ -132,7 +133,9 @@ class Root extends View {
     system.controlledFrames.value = hasControlledFrame();
     this.$own(attachAudio(player));
     keyboard.useStorage(localStorage);
-    preferences.carryFrom(localStorage, indexedDB, lock.finishStart());
+    const unlocked = lock.finishStart();
+    preferences.carryFrom(localStorage, indexedDB, unlocked);
+    if (unlocked) void approval.ask();
     this.$own(keyboard.blurField.on(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }));

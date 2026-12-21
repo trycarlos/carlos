@@ -3,7 +3,7 @@
  * may ask for, the system's update state and what About shows. Every outside reach is a field
  * (a command runner, a path or a clock), so tests run it against fakes.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { hostname as osHostname, release as osKernel, uptime as osUptime } from "node:os";
 import { join } from "node:path";
 import type {
@@ -98,6 +98,32 @@ const readText = (path: string): string => {
   } catch {
     return "";
   }
+};
+
+const ROOT_POLICY = "/etc/carlos/root-policy";
+const ROOT_POLICIES = ["none", "approved", "development"] as const;
+// Read one byte beyond the longest valid line to detect trailing data.
+const ROOT_POLICY_READ = Math.max(...ROOT_POLICIES.map((word) => word.length)) + 2;
+
+/** Return null unless the file contains exactly one recognized policy and a newline. */
+export const readRootPolicy = (): About["rootPolicy"] => {
+  let fd: number;
+  try {
+    fd = openSync(ROOT_POLICY, "r");
+  } catch {
+    return null;
+  }
+  const buffer = Buffer.alloc(ROOT_POLICY_READ);
+  let length: number;
+  try {
+    length = readSync(fd, buffer, 0, buffer.length, 0);
+  } catch {
+    return null;
+  } finally {
+    closeSync(fd);
+  }
+  const text = buffer.subarray(0, length).toString("utf8");
+  return ROOT_POLICIES.find((word) => text === word + "\n") ?? null;
 };
 
 const defaultRun: Run = (command, args) => runSync(command, args);
@@ -859,6 +885,7 @@ export class Settings {
       uptime: this.uptimeFn(),
       memory: this.memory(),
       storage: this.storageFn(),
+      rootPolicy: readRootPolicy(),
     };
   }
 

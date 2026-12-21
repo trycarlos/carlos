@@ -1,7 +1,7 @@
 /**
- * @file The prompts that ask the person before something reaches a site or an app: a permission,
- * a saved password. A group that lays out nothing of its own (`display: contents`), so each prompt
- * stacks over the shell exactly as it did as the root's own child.
+ * @file The prompts that ask the person before something reaches a site, an app or another program:
+ * a permission, a saved password, an approval. A group that lays out nothing of its own
+ * (`display: contents`), so each prompt stacks over the shell exactly as it did as the root's own child.
  */
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
@@ -23,6 +23,7 @@ class Prompts extends View {
       <carlos-media-picker></carlos-media-picker>
       <carlos-bluetooth-picker></carlos-bluetooth-picker>
       <carlos-bluetooth-pair></carlos-bluetooth-pair>
+      <carlos-approval></carlos-approval>
     `;
   }
 }

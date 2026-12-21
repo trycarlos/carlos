@@ -53,7 +53,9 @@ tag `nixos-final`.
 
 - **Packages** (`distribution/apk/`), on OpenRC only (carlOS has no systemd path): `carlos` (the
   backend, the page, `chromium-launch`, the session script and its desktop entry, with elogind,
-  polkit, D-Bus, greetd and udev), `carlos-autologin` (no login screen), `carlos-phone-screen`,
+  polkit, D-Bus, greetd and udev), `carlos-identity` (the [identity service](../system/services/identity/),
+  which holds the owner's secret and the session's lock state, and its gateway launcher; `carlos`
+  depends on it), `carlos-autologin` (no login screen), `carlos-phone-screen`,
   `carlos-release` (names the system carlOS in `os-release`), `carlos-bootsplash`,
   `carlos-sample-music` (three free albums in `/usr/share/carlos/music`, to try Music),
   `carlos-desktop` (what an Alpine desktop installs: carlOS with autologin, NetworkManager,
@@ -67,7 +69,8 @@ tag `nixos-final`.
   one repository per Alpine release.
 - **Images**: a phone's image (`distribution/scripts/phone-image`, pmbootstrap in the Alpine VM), the
   postmarketOS phone system in a VM (`distribution/scripts/phone-vm-image`), and the Alpine desktop image
-  (`platforms/desktop/desktop-image`), all from the same published packages.
+  (`platforms/desktop/desktop-image`), all from the same published packages. Each is built with
+  one root policy, written to `/etc/carlos/root-policy` (below).
 - **Start-up**: greetd starts `carlos-session` (autologin, or carlOS chosen on the login screen),
   which runs `platforms/phone/session.sh`. The installed session starts the carlOS build of
   Sway. Sway starts `gateway-launch` once. The launcher supervises the native lock client
@@ -98,14 +101,20 @@ tag `nixos-final`.
 - **Safe mode**: `platforms/phone/session.sh` counts its starts; the third within two minutes starts the
   session with `CARLOS_SAFE=1`. The launcher waits one second before replacing a lost lock
   client. The page uses carlOS's own home and keyboard for that session.
-- **Root**: the person's account is never root: phone images have no sudo, no doas rule and root
-  locked (`distribution/scripts/phone-image`; a development image may ask for sudo with the PIN). What carlOS
-  needs root for goes through `carlos-root` ([`docs/updates.md`](updates.md)), an OpenRC
+- **Root**: the image's root policy decides whether the person's account can become root
+  ([Root policy](updates.md#root-policy)). `none`, a phone image's default, gives no sudo, no doas
+  rule and root locked. `approved`, the desktop image's default, lets doas run only
+  `/usr/bin/as-root`, which runs one command once the owner approves its text on the screen with
+  the lock's secret (with none set, identity refuses). OpenDoas matches the command exactly, so a
+  person types `doas /usr/bin/as-root <command>`.
+  `development`, chosen with `--root development` and always on the phone VM, gives root with no
+  secret. Settings › About shows the policy, and the backend's start line in the journal names it.
+  What carlOS needs root for goes through `carlos-root` ([`docs/updates.md`](updates.md)), an OpenRC
   service in the `carlos` package that watches `/run/carlos-root/requests/` (writable by the
   `carlos-root` group) with busybox `inotifyd` and runs only fixed verbs named by the request's
-  file name, never its contents: `check`, `install`, `rollback`, `channel-stable`,
-  `channel-testing`, `set-pin`, `timezone`, `sim-phonebook`, `bluetooth-up`; updates answer in
-  `/run/carlos-root/state.json`, the others in their own files or by the work they do.
+  file name: `check`, `install`, `rollback`, `channel-stable`, `channel-testing`, `timezone`,
+  `sim-phonebook`, `bluetooth-up`; updates answer in `/run/carlos-root/state.json`, the others in
+  their own files or by the work they do.
 
 ## The backend
 
@@ -217,6 +226,12 @@ never reaches it: only the page's own context at the page's origin may post on i
   go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
   and Go back to the carlos version kept before the last install); the disk's encryption expected
   a runner that only the NixOS images had, so the Security page has nothing behind it yet.
+- **Identity** (`system/backend/src/auth.ts`): the backend is the session's gateway to the
+  [identity service](../system/services/identity/docs/interface.md#shell-and-backend). It passes
+  the page's unlock, lock, secret change and approval answers to identity and checks no secret
+  itself. It runs `/usr/libexec/carlos/identity-notices` as a child, started again 2 s after it
+  ends; at each line it prints, the backend asks identity which approval is pending and sends the
+  answer to the page as the `approval` event.
 
 ## The page
 
@@ -391,6 +406,13 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   blocked if the lock client stops while locked. The replacement checks Identity before release.
 - **The boot** starts the native lock before the backend opens the shell page.
   The lock client draws the clock and the unlock controls on the selected wallpaper.
+- **Approvals** (`src/controllers/approval.js`, `carlos-approval`): a program running under another
+  account than the session's, such as `as-root`, asks identity to approve an operation, and the
+  page shows its text in a sheet exactly as identity holds it. The owner types the secret to
+  approve it or denies it; closing the sheet denies it too.
+  The secret goes once, with the approval's number, and is kept nowhere after. Identity checks it,
+  holds one approval at a time and ends it after 60 seconds or when the session locks, which also
+  closes the sheet ([Approvals](../system/services/identity/docs/architecture.md#approvals)).
 - **The home.** On a phone, Start shows the chosen home package (in the home component's frame,
   `carlos-component-frame`: a controlled frame on carlOS, an iframe from `/homes/<id>/` in a tab,
   like the lock's), under the status and navigation bars, which stay the shell's; a home that has

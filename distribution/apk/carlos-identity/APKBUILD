@@ -1,5 +1,3 @@
-# Builds carlOS's identity service and gateway launcher from the C sources beside it, with its upgrade step.
-# The launcher is root:carlos-gateway 2755; the state folder is carlos-identity's, 0700.
 pkgname=carlos-identity
 maintainer="carlOS <packages@trycarlos.dev>"
 pkgver=0.1.0
@@ -11,6 +9,7 @@ license="AGPL-3.0-or-later"
 pkgusers="carlos-identity"
 pkggroups="carlos-identity carlos-gateway"
 install="$pkgname.pre-install $pkgname.post-install $pkgname.pre-deinstall"
+subpackages="$pkgname-root:as_root"
 source="
 	identity.c
 	session.c
@@ -24,6 +23,8 @@ source="
 	client.c
 	client.h
 	wire.h
+	notices.c
+	as-root.c
 	$pkgname.initd
 	identity-adopt
 	"
@@ -39,14 +40,24 @@ build() {
 	local flags="$CFLAGS -std=c11 -O2 -Wall -Wextra -Werror"
 	${CC:-cc} $flags identity.c session.c secret.c $LDFLAGS -o identity
 	${CC:-cc} $flags launch.c runner.c client.c $LDFLAGS -o gateway-launch
+	${CC:-cc} $flags notices.c client.c $LDFLAGS -o identity-notices
+	${CC:-cc} $flags as-root.c client.c $LDFLAGS -o as-root
 }
 
 package() {
 	install -Dm755 identity "$pkgdir"/usr/libexec/carlos/identity
 	install -Dm755 identity-adopt "$pkgdir"/usr/libexec/carlos/identity-adopt
+	install -Dm755 identity-notices "$pkgdir"/usr/libexec/carlos/identity-notices
 	install -Dm2755 -g carlos-gateway gateway-launch "$pkgdir"/usr/libexec/carlos/gateway-launch
 	install -Dm755 $pkgname.initd "$pkgdir"/etc/init.d/$pkgname
 	install -d -m700 -o carlos-identity -g carlos-identity "$pkgdir"/var/lib/carlos-identity
+}
+
+as_root() {
+	pkgdesc="Runs one command as root once the device's owner approves it on the screen"
+	# Pin as-root to the daemon version that implements its protocol.
+	depends="$pkgname=$pkgver-r$pkgrel"
+	install -Dm755 "$builddir"/as-root "$subpkgdir"/usr/bin/as-root
 }
 
 sha512sums="

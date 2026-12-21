@@ -1,0 +1,34 @@
+/* Preserve whitespace so the owner sees the full operation as Identity received it. */
+
+:where(carlos-approval, carlos-approval *) .approval-operation {
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--color-field);
+  color: var(--text-color);
+  font: 400 15px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:where(carlos-approval, carlos-approval *) .approval-secret {
+  display: block;
+  width: 100%;
+}
+
+:where(carlos-approval, carlos-approval *) .approval-note {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+
+:where(carlos-approval, carlos-approval *) .approval-error {
+  margin: 8px 0 0;
+  color: var(--color-danger);
+  font: var(--font-caption);
+}
+
+:where(carlos-approval, carlos-approval *) .approval-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

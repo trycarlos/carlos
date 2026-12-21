@@ -222,7 +222,7 @@ test("a list summary is built from what the page knows", () => {
     privacy: { blocking: true, hosts: 10 },
     security: { encrypted: true, unlock: "tpm" },
     updates: { current: "1", available: "", state: "idle", message: "", checked: 0, server: "", channel: "stable", changes: [], previous: "" },
-    about: { name: "carlOS", version: "1", sealed: true, hostname: "", kernel: "", uptime: 0, memory: { total: 0, available: 0 }, storage: { total: 0, free: 0 } },
+    about: { name: "carlOS", version: "1", sealed: true, hostname: "", kernel: "", uptime: 0, memory: { total: 0, available: 0 }, storage: { total: 0, free: 0 }, rootPolicy: null },
   };
   assert.equal(summaryFor("network", state), "Wired · connected");
   assert.equal(summaryFor("display", state), "brightness 60% · 1920×1200 · 100%");

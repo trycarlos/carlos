@@ -1,13 +1,8 @@
-/**
- * @file The owner's secret: every unlock, lock, change, reading of the secret's kind and rules, and
- * question whether the session is unlocked is one request to the identity service on the connection
- * the launcher left open, which holds the secret and keeps the retry limit. A failed request never
- * opens the lock or reads as unlocked and, outside a safe start and the images' preparation, ends
- * the session so the next one starts with a new connection.
- */
+// Send requests to Identity over the connection from the launcher.
+import { spawn } from "node:child_process";
 import { readSync, writeSync } from "node:fs";
 import { whileLocked } from "@carlos/models/while-locked.ts";
-import type { Change, SecretKind, SecretRules, Unlock } from "../contract.ts";
+import type { Approval, Change, SecretKind, SecretRules, Unlock } from "../contract.ts";
 import { recordOf } from "../host/check.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 
@@ -18,6 +13,9 @@ const ASK_KIND = "kind";
 const ASK_RULES = "rules";
 const ASK_CHANGE = "change";
 const ASK_SESSION = "session";
+const ASK_PENDING = "pending";
+const ASK_APPROVE = "approve";
+const ASK_DENY = "deny";
 const SAY_UNLOCKED = "unlocked";
 const SAY_LOCKED = "locked";
 const SAY_NONE = "none";
@@ -30,10 +28,16 @@ const SAY_CHANGED = "changed";
 const SAY_UNFIT = "unfit";
 const SAY_FAILED = "failed";
 const SAY_UNCONFIRMED = "unconfirmed";
+const SAY_APPROVED = "approved";
+const SAY_DENIED = "denied";
+const SAY_GONE = "gone";
+const SAY_PENDING = "pending";
 const SAY_PIN = "pin";
 const SAY_PASSWORD = "password";
 const REQUEST_MAX = 274;
-const REPLY_MAX = 32;
+const OPERATION_MAX = 160;
+// Allow ten decimal digits for the approval number (IDENTITY_PROMPT_MAX in wire.h).
+const PROMPT_MAX = (SAY_PENDING + " ").length + 10 + 1 + OPERATION_MAX + 1;
 /** Match the launcher's socket timeout (IDENTITY_BOUND_MS in wire.h). */
 const BOUND_MS = 1000;
 
@@ -45,11 +49,18 @@ export const EXIT_RESTART = 75;
 
 const CANNOT_UNLOCK = "The device cannot be unlocked right now.";
 
-/** Stands in a reply's form for a whole number: seconds, or a length in bytes. */
 const NUMBER = "#";
+/** Match the rest of the line, including spaces in the operation. */
+const REST = "*";
 
 const WRONG = SAY_WRONG + " " + NUMBER;
 const WAIT = SAY_WAIT + " " + NUMBER;
+const PENDING_NONE = SAY_PENDING + " " + SAY_NONE;
+const PENDING = [SAY_PENDING, NUMBER, REST].join(" ");
+
+const NOTICES = "/usr/libexec/carlos/identity-notices";
+
+const approvalNumber = (number: number): string | null => (Number.isSafeInteger(number) && number >= 0 ? String(number) : null);
 const RULES = [SAY_RULES, SAY_PIN, NUMBER, NUMBER, SAY_PASSWORD, NUMBER, NUMBER].join(" ");
 
 const KINDS = new Map<string, SecretKind["kind"]>([
@@ -77,7 +88,7 @@ interface Reply {
 
 /** Retry interrupted reads within the original deadline. */
 const exchange = (fd: number, message: Buffer): string | null => {
-  const answer = Buffer.alloc(REPLY_MAX);
+  const answer = Buffer.alloc(PROMPT_MAX);
   try {
     writeSync(fd, message);
   } catch {
@@ -100,9 +111,10 @@ const replyIn = (text: string | null, forms: readonly string[]): Reply | null =>
   const tokens = line.split(" ");
   for (const form of forms) {
     const places = form.split(" ");
+    const rest = places[places.length - 1] === REST;
     const fits =
-      places.length === tokens.length &&
-      places.every((place, index) => (place === NUMBER ? /^[0-9]+$/.test(tokens[index]) : place === tokens[index]));
+      (rest ? tokens.length >= places.length : places.length === tokens.length) &&
+      places.every((place, index) => place === REST || (place === NUMBER ? /^[0-9]+$/.test(tokens[index]) : place === tokens[index]));
     if (fits) return { form, numbers: tokens.filter((_token, index) => places[index] === NUMBER).map(Number), line };
   }
   return null;
@@ -174,6 +186,27 @@ export class Auth {
     return { result, wait: reply.numbers[0] ?? 0 };
   }
 
+  pending(): Approval {
+    const reply = this.ask(ASK_PENDING, [PENDING_NONE, PENDING, SAY_REFUSED]);
+    if (reply === null) this.endIfAnswered();
+    if (reply === null || reply.form !== PENDING) return null;
+    return { number: reply.numbers[0] ?? 0, operation: reply.line.split(" ").slice(2).join(" ") };
+  }
+
+  approve(number: number, secret: string): Unlock {
+    const wire = approvalNumber(number);
+    if (wire === null) return { ok: false, wait: 0 };
+    const reply = this.ask([ASK_APPROVE + " " + wire, secret].join("\n"), [SAY_APPROVED, WRONG, WAIT, SAY_GONE, SAY_REFUSED]);
+    if (reply === null) return this.cannotOpen();
+    return { ok: reply.form === SAY_APPROVED, wait: reply.numbers[0] ?? 0 };
+  }
+
+  deny(number: number): void {
+    const wire = approvalNumber(number);
+    if (wire === null) return;
+    if (this.ask(ASK_DENY + " " + wire, [SAY_DENIED, SAY_GONE, SAY_REFUSED]) === null) this.endIfAnswered();
+  }
+
   private unlockReply(secret: string): Reply {
     const reply = this.ask(ASK_UNLOCK + " " + secret, [SAY_UNLOCKED, WRONG, WAIT, SAY_REFUSED]);
     return reply === null ? this.cannotOpen() : reply;
@@ -213,6 +246,28 @@ export const authService = (auth: Auth): Service =>
       whileLocked(method("unlock", ["string"], (args) => auth.unlock(args.str(0)))),
       method("lock", [], () => auth.lock()),
       method("changeSecret", ["string", "string", "string"], (args) => auth.changeSecret(args.str(0), args.str(1), args.str(2))),
+      method("pending", [], () => auth.pending()),
+      method("approve", ["number", "string"], (args) => auth.approve(args.num(0), args.str(1))),
+      method("deny", ["number"], (args) => auth.deny(args.num(0))),
     ],
-    events: [],
+    events: ["approval"],
   });
+
+/** Read the current operation because notices carry no approval details. */
+export const watchNotices = (noticed: () => void): void => {
+  const start = (): void => {
+    const child = spawn(NOTICES, [], { stdio: ["ignore", "pipe", "ignore"] });
+    let ended = false;
+    const end = (): void => {
+      if (ended) return;
+      ended = true;
+      setTimeout(start, 2000);
+    };
+    // One read of the pending operation covers all notices in this batch.
+    child.stdout?.on("data", () => noticed());
+    // Schedule one restart even if the child emits both error and exit.
+    child.on("error", end);
+    child.on("exit", end);
+  };
+  start();
+};

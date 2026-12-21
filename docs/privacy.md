@@ -408,9 +408,13 @@ They are not written to disk.
 ## SSH
 
 A phone image has no SSH server unless it is built with `--ssh KEYS.pub`, which adds OpenSSH with
-those public keys for a test image. Without that option nothing listens on the network. A
-development image with `CARLOS_DEV_SUDO=1` instead gets sudo that asks for the account's PIN; a
-normal image has no sudo and no doas, and root is locked.
+those public keys for a test image. Without that option nothing listens on the network. SSH takes
+keys only on every carlOS, so the lock's secret can never be tried over SSH
+(`distribution/apk/carlos/60-carlos-ssh.conf`).
+
+A phone image built with the default root policy, `none`, has no sudo and no doas, and root is
+locked. One built with `--root development` gives the account sudo with no password, for
+development only; [Root policy](updates.md#root-policy) has every image's.
 
 ## Encryption
 
@@ -423,8 +427,10 @@ files without the passphrase. It does not protect a running, unlocked phone, and
 the partition layout or stop someone from erasing the phone. There is no recovery key on these
 images: forgetting the passphrase means the data is gone.
 
-The boot passphrase and the lock's PIN are two secrets. The PIN is the account's password in
-`/etc/shadow`, checked through `unix_chkpwd`; it is not stored in the carlOS folders. Settings ›
+The boot passphrase and the lock's secret are two secrets. The identity service keeps the lock's
+PIN or password as a `crypt` verifier in `/var/lib/carlos-identity/secret`, which only its own
+account and root can read; it is not stored in the carlOS folders
+([The secret record](../system/services/identity/docs/operations.md#the-secret-record)). Settings ›
 Security shows whether this phone's storage was installed encrypted; it does not change it.
 
 ## Seeing and deleting it
@@ -433,13 +439,14 @@ Security shows whether this phone's storage was installed encrypted; it does not
 - **The Browser's data:** it lives in `~/.local/share/carlos/profile`; Erase removes the profile.
 - **Everything carlOS keeps:** Settings › Reset › Erase writes a marker, and the next start removes
   `~/.local/share/carlos` and the state folder except `crashes.log`, and optionally the person's
-  files in Pictures, Music, Downloads and Documents. The PIN stays.
+  files in Pictures, Music, Downloads and Documents. The lock's secret stays.
 - **The journal and crash record:** `~/.local/state/carlos/journal.log`,
   `journal.1.log`, `crashes.log` and `starts` can be deleted directly; Erase removes all but
   `crashes.log`.
 - **The catalogue cache and thumbnails:** `~/.cache/carlos`.
 - **A report or export:** the files in `~/Downloads`.
-- **A PIN:** Settings › Lock changes or removes it; it becomes a swipe again when removed.
+- **The lock's secret:** Settings › Lock screen changes or removes it; the lock becomes a swipe
+  again when it is removed.
 
 ## What this does not cover
 

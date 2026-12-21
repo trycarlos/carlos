@@ -52,6 +52,7 @@ bool session_register(int fd, const struct ucred *peer)
         return false;
     gateway = (struct gateway){
         .pid = peer->pid,
+        .uid = peer->uid,
         .process = (int)process,
         .fd = fd,
         .unlocked = false,

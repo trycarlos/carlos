@@ -1051,6 +1051,10 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     demoSecretText = next;
     return answer("changed");
   });
+  // The demo has no pending requests to approve.
+  app.handle("pending", () => Promise.resolve(null));
+  app.handle("approve", () => Promise.resolve({ ok: false, wait: 0 }));
+  app.handle("deny", () => Promise.resolve(undefined));
 
   // Tasks: `tasks.json`'s projects, tasks and duties, as the stores are seeded with them.
   const tasksFile = env.data.tasks;
@@ -1995,6 +1999,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     uptime: env.system.uptime,
     memory: { total: 4 * 1024 * 1024 * 1024, available: 2.5 * 1024 * 1024 * 1024 },
     storage: { ...filesFile.storage },
+    rootPolicy: "none",
   };
 
   app.handle("display", () => Promise.resolve(display));

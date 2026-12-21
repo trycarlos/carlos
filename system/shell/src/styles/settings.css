@@ -175,6 +175,9 @@
   color: var(--color-success);
   font: 600 12px/1 var(--font-family-base);
 }
+:where(carlos-settings-about, carlos-settings-about *).settings-badge.settings-badge-development {
+  color: var(--color-warning);
+}
 :where(carlos-settings-display, carlos-settings-display *).settings-select {
   height: 32px;
   min-width: 180px;

@@ -38,6 +38,14 @@
 #define IDENTITY_WAIT_S 30
 #define IDENTITY_WAIT_DOUBLINGS 10
 
+#define IDENTITY_APPROVAL_S 60
+
+/* Allow four lines of 40 printable ASCII characters on the approval sheet. */
+#define IDENTITY_OPERATION_MAX 160
+
+/* Reserve ten decimal digits for the approval number. */
+#define IDENTITY_PROMPT_MAX (sizeof IDENTITY_SAY_PENDING " " - 1 + 10 + 1 + IDENTITY_OPERATION_MAX + 1)
+
 #define IDENTITY_ASK_SESSION "session"
 #define IDENTITY_ASK_WATCH "watch"
 #define IDENTITY_ASK_SECRET "secret"
@@ -48,6 +56,11 @@
 #define IDENTITY_ASK_KIND "kind"
 #define IDENTITY_ASK_RULES "rules"
 #define IDENTITY_ASK_CHANGE "change"
+#define IDENTITY_ASK_REQUEST "request"
+#define IDENTITY_ASK_NOTICES "notices"
+#define IDENTITY_ASK_PENDING "pending"
+#define IDENTITY_ASK_APPROVE "approve"
+#define IDENTITY_ASK_DENY "deny"
 
 #define IDENTITY_SAY_UNLOCKED "unlocked"
 #define IDENTITY_SAY_LOCKED "locked"
@@ -65,6 +78,13 @@
 #define IDENTITY_SAY_UNFIT "unfit"
 #define IDENTITY_SAY_FAILED "failed"
 #define IDENTITY_SAY_UNCONFIRMED "unconfirmed"
+#define IDENTITY_SAY_APPROVED "approved"
+#define IDENTITY_SAY_DENIED "denied"
+#define IDENTITY_SAY_EXPIRED "expired"
+#define IDENTITY_SAY_BUSY "busy"
+#define IDENTITY_SAY_GONE "gone"
+#define IDENTITY_SAY_NOTICE "notice"
+#define IDENTITY_SAY_PENDING "pending"
 
 #define IDENTITY_SAY_PIN "pin"
 #define IDENTITY_SAY_PASSWORD "password"

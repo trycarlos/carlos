@@ -9,16 +9,19 @@ Alpine 3.24, and `v26.06/carlos` holds the same files for phones set up before),
 | Package | What it installs |
 |---|---|
 | `carlos` | For aarch64 (phones, Apple Silicon) and x86_64 (PCs and their virtual machines), on OpenRC (carlOS has no systemd path): the build under `/usr/lib/carlos` (the backend, `chromium-launch`, the page and Light's client), `/usr/bin/carlos-session` and the login screen's entry `/usr/share/wayland-sessions/carlos.desktop`. It brings elogind and polkit (the session's seat and power key, and NetworkManager's and logind's settings, go through them) and enables D-Bus, elogind and greetd, and makes udev the device manager in place of Alpine's mdev (as `setup-devd udev` does; elogind needs udev's seat tags), from the next boot. Its sound is PipeWire with WirePlumber, and alsa-utils' udev rule, which plays each sound card's UCM boot sequence as the card appears (a phone's amplifier starts muted without it); calls ring and vibrate through feedbackd with the freedesktop sound theme, and the user joins feedbackd's group, which owns the vibration motor (`80-carlos-feedbackd.rules`). State stays in each user's `~/.local/share/carlos`. |
+| `carlos-identity` | The [identity service](../system/services/identity/), which `carlos` depends on: `/usr/libexec/carlos/identity`, run as `carlos-identity` by its OpenRC service before greetd, holds the owner's secret in `/var/lib/carlos-identity` and the session's lock state; `gateway-launch`, set-group-ID `carlos-gateway`, which Sway starts once and which supervises the lock client and starts the backend; `identity-adopt`, which the service runs before every start to take the secret over from the account's password, and which hands it back before Go back installs a carlos without identity; and `identity-notices`, which the backend runs to hear of approvals. Its subpackage `carlos-identity-root` installs `/usr/bin/as-root`, which runs one command as root once the owner approves it on the screen; desktop images and development phone images install it. |
 | `carlos-autologin` | Starts the device in carlOS, with no login screen: greetd logs the user in at boot, and carlOS's lock screen keeps the device. When the session ends, carlOS's greeter (`/usr/lib/carlos/greeter`) clears greetd's record of that boot's login and exits, and greetd, under `supervise-daemon`, starts again and logs the user back in. Its OpenRC service runs `/usr/lib/carlos/autologin` before greetd, which writes `/etc/greetd/carlos.toml`, greetd's `cfgfile`. |
 | `carlos-phone-screen` | A phone's screen in a virtual machine: QEMU's display at 540x1200, so carlOS shows its phone layout (`distribution/scripts/phone-vm-image ARCH --phone` builds a VM with it). |
 | `carlos-sample-music` | Music to try carlOS's Music on a fresh phone: three albums, eight tracks as Opus (about 28 MB) in `/usr/share/carlos/music`, which Music reads beside `~/Music`: Ketsa's Jazz Hop (CC BY 4.0), Juanitos' Exotica (CC BY 2.0 France) and the Eroica's Scherzo and Finale by the Musopen Symphony (public domain), with their covers and `CREDITS`. Downloaded from their archives and encoded at build time. Phone images bring it (`carlos-phone` recommends it); `apk del carlos-sample-music` removes it. |
 | `carlos-bootsplash` | The boot splash: a Plymouth theme with the mustache, cream on cobalt. Installing it sets it as Plymouth's theme and makes the initramfs again; removing it goes back to postmarketOS's. |
 | `carlos-desktop` | What a carlOS desktop on Alpine installs: carlOS with autologin, the NetworkManager daemon (with Wi-Fi and wpa_supplicant), Bluetooth and UPower, the package key and repository line, and a setup that moves Alpine's runlevels onto NetworkManager. No postmarketOS base, and none of the phone's modem, mobile-data, GNSS, sensor or sleep services. |
-| `carlos-phone` | What a carlOS phone's image is built from, on postmarketOS's OpenRC edition, and what an existing postmarketOS installs to become carlOS. It is carlOS's own base in place of postmarketOS's `postmarketos-base-openrc`, `postmarketos-base-ui` and `postmarketos-base-ui-networkmanager` (only the OpenRC services and files a phone uses, BusyBox syslogd's rotated log instead of logbookd, carlOS's firewall, key-only SSH for development images, NetworkManager and wpa_supplicant), plus the phone's services: autologin, the modem's helpers, mobile data, Bluetooth, sensors, UPower, the clock and the sleep hook. It trusts carlOS's repository so `apk upgrade` keeps it current. Its files copied from postmarketOS stay GPL-3.0-or-later; the package is AGPL-3.0-or-later. |
+| `carlos-phone` | What a carlOS phone's image is built from, on postmarketOS's OpenRC edition, and what an existing postmarketOS installs to become carlOS. It is carlOS's own base in place of postmarketOS's `postmarketos-base-openrc`, `postmarketos-base-ui` and `postmarketos-base-ui-networkmanager` (only the OpenRC services and files a phone uses, BusyBox syslogd's rotated log instead of logbookd, carlOS's firewall, key-only SSH for images built with `--ssh`, NetworkManager and wpa_supplicant), plus the phone's services: autologin, the modem's helpers, mobile data, Bluetooth, sensors, UPower, the clock and the sleep hook. It trusts carlOS's repository so `apk upgrade` keeps it current. Its files copied from postmarketOS stay GPL-3.0-or-later; the package is AGPL-3.0-or-later. |
 | `postmarketos-ui-carlos` | The name pmbootstrap takes an image's interface from (`postmarketos-ui-NAME`), and every carlOS phone has it in its world: kept as a door that only depends on `carlos-phone`. |
 | `carlos-sleep-inhibitor` | An empty package in place of postmarketOS's `sleep-inhibitor`, a Python daemon that postmarketos-base-ui depends on: carlOS's auto-suspend (its session) holds sleep during an upgrade and an ssh login itself. With `carlos-xfs-growfs`, it keeps Python off a carlOS phone. |
 | `carlos-xfs-growfs` | `xfs_growfs` alone (aarch64 and x86_64, taken from Alpine's `xfsprogs-extra` at build time), in place of `xfsprogs-extra`, which postmarketOS's initramfs depends on for that one program and which brings Python for two scripts nothing runs. |
-The packages repack what `distribution/build.sh` builds (all static): nothing is compiled by abuild.
+`carlos` repacks what `distribution/build.sh` builds (all static). A package whose APKBUILD has a
+`build()` step builds in the builder VM from the sources `distribution/scripts/build-packages`
+copies beside it, as `carlos-identity` compiles from `system/services/identity`.
 Device packages (the SM7125 kernel, `carlos-xiaomi-excalibur` and `tqftpserv`) are built and
 published by [trycarlos/devices](https://github.com/trycarlos/devices) at
 packages.trycarlos.dev/alpine/v3.24/devices, with the same signing key; carlOS's build does not
@@ -50,8 +53,8 @@ artwork icons, pipewire-webrtc, pipewire-tools, networkmanager-tui, gojq, busctl
 shared mode (`ipv4.method shared`), only while the hotspot is on; its `dns=dnsmasq` plugin stays
 off, and Alpine's `dnsmasq` package installs its OpenRC service without enabling it. `iw` is in the
 dependencies for the backend's reading of joined clients (`iw dev wlan0 station dump`), and none of
-the other dependencies brings it. Its dependencies name only real carlOS needs; the lock's PIN goes
-through `unix_chkpwd` (linux-pam), not ssh's PAM, and `postmarketos-bootsplash` brings
+the other dependencies brings it. Its dependencies name only real carlOS needs; linux-pam is there
+for greetd's logins and sessions, not ssh's PAM, and `postmarketos-bootsplash` brings
 `kill-plymouth`, without which OpenRC and Plymouth are known to hang.
 
 It carries the files of those layers carlOS relies on: the `tmpfs` and `deferred-initcalls` init
@@ -64,16 +67,18 @@ whose `logread` shows 100 lines by default). `/etc/conf.d/syslog` writes `/var/l
 rotation (`-s 1024 -b 4`, about 5 MB), and `klogd` feeds the kernel's messages to it, so a night's
 lines survive a crash or a dead battery.
 
-**SSH is key only, for a developer.** On carlOS the account's password is the person's PIN, four to
-six digits, so password login over SSH must never be possible on any carlOS, a phone or a PC:
-the `carlos` package's `60-carlos-ssh.conf` sets
+**SSH is key only, for a developer.** On carlOS the identity service holds the owner's secret, often
+a short PIN, and once it has taken the secret over the account's own password field is locked
+(`*`) where `carlos-autologin` is installed. Password login over SSH must never be possible on any
+carlOS, a phone or a PC, whatever the account's field holds: the `carlos` package's
+`60-carlos-ssh.conf` sets
 `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitEmptyPasswords no` and
 `PermitRootLogin no` (Alpine's `sshd_config` includes `sshd_config.d` first, and the `60` sorts after
 postmarketOS's `50-postmarketos-ui-policy.conf`, which only sets `UsePAM`). On install and upgrade
 the runlevels are put right (syslog, klogd, tmpfs, deferred-initcalls, dbus, chronyd, nftables,
 networkmanager, wpa_supplicant and postmarketos-zram-swap enabled; logbookd and swapfile removed).
-`sshd` is removed from every runlevel only when `openssh-server` is not in `/etc/apk/world`: a
-development image put it there (`distribution/scripts/phone-image --ssh`), and a developer must not lose the way
+`sshd` is removed from every runlevel only when `openssh-server` is not in `/etc/apk/world`: an
+image built with `--ssh` put it there (`distribution/scripts/phone-image --ssh`), and a developer must not lose the way
 in to a phone they reach over ssh.
 
 **The firewall is carlOS's.** Alpine's base policy stays (input drop, forward drop, established
@@ -84,7 +89,7 @@ the Wi-Fi hotspot: DHCP (udp 67) and DNS (udp and tcp 53) arriving on `wlan*`, a
 and `wwan*`) with the established/related replies back; Alpine's forward policy drops, so that
 accept is needed, and NetworkManager's shared mode adds its own masquerade table. SSH (tcp 22, on
 Wi-Fi and USB only) and USB networking (`usb*`, input) are opened only when the same
-`openssh-server` rule marks a development image, written and removed by the setup script.
+`openssh-server` rule marks an image built with `--ssh`, written and removed by the setup script.
 `carlos-phone` replaces `postmarketos-config-nftables` and conflicts with it and its rule
 subpackages, so an upgrade cannot bring back its SSH-anywhere, AusweisApp2, mDNS or USB internet
 rules (carlOS ships its own hotspot rule in place of postmarketOS's); it also ships the

@@ -233,7 +233,8 @@ If the field cannot be written, or the marker or the record cannot be removed af
 
 ## Installed files
 
-The [`carlos-identity` package](../../../../distribution/apk/carlos-identity/) provides the service, the launcher and the upgrade step.
+The [`carlos-identity` package](../../../../distribution/apk/carlos-identity/) provides the service, the launcher, the upgrade step and `identity-notices`.
+Its subpackage `carlos-identity-root` provides `as-root`.
 The [`carlos` package](../../../../distribution/apk/carlos/APKBUILD) supplies the backend.
 
 | Path | Purpose and access |
@@ -241,6 +242,8 @@ The [`carlos` package](../../../../distribution/apk/carlos/APKBUILD) supplies th
 | `/usr/libexec/carlos/identity` | Root-owned service binary, mode `0755`. Runs as `carlos-identity`. |
 | `/usr/libexec/carlos/gateway-launch` | Launcher, `root:carlos-gateway`, mode `2755` (set-group-ID). |
 | `/usr/libexec/carlos/identity-adopt` | The [upgrade step](#the-upgrade-step), root-owned, mode `0755`. Run as root by the init script and by “Go back”. |
+| `/usr/libexec/carlos/identity-notices` | Prints [one line for each approval notice](interface.md#identity-notices), mode `0755`. The backend runs it under the session account. |
+| `/usr/bin/as-root` | Runs one command as root once the owner approves it, mode `0755`, from `carlos-identity-root` ([Root with approval](../../../../docs/updates.md#root-with-approval)). Not set-user-ID: it runs as root only through doas or sudo. |
 | `/usr/lib/carlos/bin/carlos-shell` | Root-owned backend, mode `0711`. The session account can execute the binary but cannot read it. |
 | `/etc/init.d/carlos-identity` | OpenRC service script |
 | `/var/lib/carlos-identity/` | State directory, `carlos-identity:carlos-identity`, mode `0700` |
