@@ -6,7 +6,7 @@ import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { createIwaServer, setMediaLibrary, type IwaServer, type LightApps } from "../src/iwa.ts";
+import { createLoopbackServer, setMediaLibrary, type LoopbackServer, type LightApps } from "../src/loopback.ts";
 import { Library, hashFile } from "../src/library.ts";
 import { NATIVE_PLAYER_HELPER, NativePlayer, setNativePlayer } from "../src/native-player.ts";
 
@@ -47,7 +47,7 @@ describe("the loopback server's native player route", () => {
   let root: string;
   let home: string;
   let state: string;
-  let server: IwaServer;
+  let server: LoopbackServer;
   let library: Library;
   let clip: string;
   let picture: string;
@@ -89,7 +89,7 @@ describe("the loopback server's native player route", () => {
     setNativePlayer(player);
     server = await new Promise((resolve) => {
       const apps: LightApps = { dir: join(state, "apps"), installed: (id) => (id === "gallery" && installed) || id === "demo" };
-      createIwaServer(home, home, 0, resolve, undefined, undefined, apps);
+      createLoopbackServer(home, home, 0, resolve, undefined, undefined, apps);
     });
   });
 

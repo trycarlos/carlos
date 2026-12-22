@@ -39,6 +39,8 @@ const setting = defineModel("setting", {
   keyboardLook: T.string({ defaultValue: "" }),
   /** What installed apps put on their live tiles, by app id: `{ [id]: { eyebrow, text, sub } }`. */
   gameTiles: T.object({ defaultValue: {} }),
+  /** The installed apps whose companion page runs, by id. */
+  pages: T.array({ defaultValue: [] }),
   onboarded: T.boolean({ defaultValue: false }),
   booted: T.boolean({ defaultValue: false }),
   quiet: T.boolean({ defaultValue: false }),

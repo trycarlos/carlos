@@ -4,7 +4,7 @@ import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { createIwaServer, setMediaLibrary, setPlayable, type IwaServer, type LightApps } from "../src/iwa.ts";
+import { createLoopbackServer, setMediaLibrary, setPlayable, type LoopbackServer, type LightApps } from "../src/loopback.ts";
 import { Library, hashFile } from "../src/library.ts";
 import { Playable } from "../src/playable.ts";
 import { RunResult } from "../host/run.ts";
@@ -44,7 +44,7 @@ describe("the loopback server's playable video copies", () => {
   let root: string;
   let home: string;
   let state: string;
-  let server: IwaServer;
+  let server: LoopbackServer;
   let library: Library;
   let playable: Playable;
   let hevc: string;
@@ -116,7 +116,7 @@ describe("the loopback server's playable video copies", () => {
     setPlayable(playable);
     server = await new Promise((resolve) => {
       const apps: LightApps = { dir: join(state, "apps"), installed: (id) => id === "demo" };
-      createIwaServer(home, home, 0, resolve, undefined, undefined, apps);
+      createLoopbackServer(home, home, 0, resolve, undefined, undefined, apps);
     });
   });
 

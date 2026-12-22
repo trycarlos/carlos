@@ -2,7 +2,7 @@
  * @file The channel between an installed Light app and the shell (ARCHITECTURE.md, "The host API").
  * The app dispatches `carlos-request` CustomEvents carrying `@lightstart/rpc` frames; a
  * document-start content script in an isolated world holds a per-frame token and relays each one
- * through the console; the shell answers, mirrors a value or relays an event by `executeScript`
+ * through the console; the shell answers, mirrors a value or relays an event by running a script
  * code that dispatches `carlos-message`. This module builds the pieces of code, reads
  * token-prefixed frames, and holds the method and capability tables. The arguments themselves are
  * checked here too, so no app value reaches the backend unchecked.
@@ -90,6 +90,8 @@ export const MAX_SESSION_QUESTION = 2000;
 /** The most answers one `computer.answer` may carry, and labels per answer. */
 export const MAX_SESSION_ANSWERS = 50;
 export const MAX_SESSION_LABELS = 32;
+/** One message to an app's companion page, as JSON. */
+export const MAX_PAGE_MESSAGE = 1024 * 1024;
 /** The approval modes a `computer.approval` call may set. */
 export const APPROVAL_MODES = Object.freeze(["ask", "auto", "plan", "full"]);
 /** Maximum length of an `owner.confirm` action in UTF-8 bytes. */
@@ -115,7 +117,7 @@ export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 9;
+export const API_LEVEL = 10;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -158,8 +160,12 @@ export const LEVELS = Object.freeze({
     summary: "Fullscreen and keeping the screen on, for any app (a game, a presentation, a workout).",
   }),
   9: Object.freeze({
+    released: "0.6.12",
+    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message, answering an open request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
+  }),
+  10: Object.freeze({
     released: null,
-    summary: "A foreground app can ask the owner to confirm one action. With permission, an app can read sessions on a paired computer, send messages, answer requests and change approval modes. Starting a session or the assistant requires a separate permission.",
+    summary: "A foreground app can ask the owner to confirm one action. A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two.",
   }),
 });
 
@@ -332,6 +338,9 @@ export const CAPABILITIES = Object.freeze({
   "computer.answer": "computer:sessions",
   "computer.approval": "computer:sessions",
   "computer.start": "computer:start",
+  "page.open": "page",
+  "page.send": "page",
+  "page.close": "page",
 });
 
 /**
@@ -341,7 +350,8 @@ export const CAPABILITIES = Object.freeze({
  * level 2, `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
  * workout, activity, heart, bluetooth and live methods at level 5, the media and library methods
- * at level 6, `window.fullscreen` and `window.keepAwake` at level 8, and `owner.confirm` at level 9.
+ * at level 6, `window.fullscreen` and `window.keepAwake` at level 8, the paired computers' at level
+ * 9, and `owner.confirm` and the companion page's at level 10.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -389,7 +399,7 @@ export const METHOD_LEVELS = Object.freeze({
   "window.setTitle": 3,
   "window.fullscreen": 8,
   "window.keepAwake": 8,
-  "owner.confirm": 9,
+  "owner.confirm": 10,
   "games.save": 3,
   "games.load": 3,
   "games.progress": 3,
@@ -475,6 +485,9 @@ export const METHOD_LEVELS = Object.freeze({
   "computer.answer": 9,
   "computer.approval": 9,
   "computer.start": 9,
+  "page.open": 10,
+  "page.send": 10,
+  "page.close": 10,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -893,6 +906,19 @@ export const readContribute = (args) => {
     tasks.push({ ref: id.trim(), title: title.trim(), due: /** @type {string | null} */ (due), note: /** @type {string | null} */ (note), route: /** @type {string | null} */ (route), done });
   }
   return { value: tasks };
+};
+
+/**
+ * One message to the app's companion page, checked and as JSON.
+ * @param {unknown[]} args
+ * @returns {{ value: string } | { error: string }}
+ */
+export const readPageSend = (args) => {
+  if (args.length !== 1 || args[0] === undefined) return { error: "page.send takes one value" };
+  const text = JSON.stringify(args[0]);
+  if (typeof text !== "string") return { error: "page.send takes a value JSON can carry" };
+  if (text.length > MAX_PAGE_MESSAGE) return { error: "page.send takes at most " + String(MAX_PAGE_MESSAGE) + " characters of JSON" };
+  return { value: text };
 };
 
 /**
@@ -2179,6 +2205,10 @@ export const argumentError = (method, args) => {
     const read = readContribute(args);
     return "error" in read ? read.error : null;
   }
+  if (method === "page.send") {
+    const read = readPageSend(args);
+    return "error" in read ? read.error : null;
+  }
   if (method === "calls.report") {
     const read = readCallReport(args);
     return "error" in read ? read.error : null;
@@ -2528,7 +2558,7 @@ export const wireCode = (name, detail) =>
   "window.dispatchEvent(new CustomEvent(" + JSON.stringify(name) + ",{detail:" + JSON.stringify(detail) + "}))";
 
 /**
- * An rpc frame to the app, as `executeScript` code.
+ * An rpc frame to the app, as code the frame runs.
  * @param {unknown} frame
  * @returns {string}
  */

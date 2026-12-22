@@ -1,20 +1,20 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.5",
   "files": [
     {
       "path": "404.html",
       "size": 378,
-      "sha256": "0c97a91c585bc4bc5c2739c7c3ef4ba8497f7d99f5ea443b1bb7d52c2496fd8f"
+      "sha256": "e4e89507f116a09e919e27dc27a6274f8c4294481c0f6fb672d68472c7103aa8"
     },
     {
       "path": "_headers",
       "size": 963,
-      "sha256": "a011ae79d8e7490fdacb6a91106a6f81a045fa6c1d955280c5de406f143ffa68"
+      "sha256": "bcb066ae13b6c749ab2e699b3ab6643ad3b3f48ad4a8e18131147e48a7c94c79"
     },
     {
-      "path": "chunk-ASRH4ISF.js",
-      "size": 4455,
-      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
+      "path": "chunk-JJX5EKPT.js",
+      "size": 4469,
+      "sha256": "c21274ac0151f6dcab13058c4b1e80af34150c570a61562237171fccc1c3fbed"
     },
     {
       "path": "daisy-TXHTI5SQ.js",
@@ -39,17 +39,17 @@
     {
       "path": "index.html",
       "size": 689,
-      "sha256": "8af39e5b12c529b86bc88a95f9017c333148e0cc6991f0a51471c7fa23fa9d0c"
+      "sha256": "ba23cff417132e217208b2bf1eae6f1364d3ca8445ab0482c1ff17f68fe3f261"
     },
     {
-      "path": "indexeddb-6FDXDM3I.js",
-      "size": 5770,
-      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
+      "path": "indexeddb-RFHEO3PE.js",
+      "size": 8520,
+      "sha256": "a936e8c972d3f27c3b9edddae3de07a109797d1f59869882c4efb3037e87ccec"
     },
     {
-      "path": "module-0-YMH5FVTU.js",
-      "size": 218716,
-      "sha256": "c4ec11a70788bc13df7986f74353bf3527c4e1abb721aff8df7736295313e28f"
+      "path": "module-0-VZ4GDKGU.js",
+      "size": 245983,
+      "sha256": "801bd129a9de3f923ce6b14957becb02394d5d31f61dd6b0cd5dc5936d154344"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -62,14 +62,14 @@
       "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
     },
     {
-      "path": "style-0-KFZIKGDX.css",
-      "size": 42420,
-      "sha256": "cdb9f8a7aeca6c645c200425b5af4ce88783314feeb2997b266ccd0b0dfce43f"
+      "path": "style-0-7ALSMHKG.css",
+      "size": 42857,
+      "sha256": "67df7f85cdb67d56c59d1f98693b14d61d526bf3de056facc05b79c776a4c575"
     },
     {
       "path": "worker.js",
-      "size": 75020,
-      "sha256": "6ab98129f37991e72fa3d9bd4be083e9728ed7f8c5556b955ddaa2d09ab36ca3"
+      "size": 85051,
+      "sha256": "78c0a601a42f4d118cd596de209ec46f9099af89b7fb117f1cb83d1031d7c05e"
     }
   ]
 }

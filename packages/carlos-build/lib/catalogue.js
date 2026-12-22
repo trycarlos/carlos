@@ -21,6 +21,10 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const ACTIONS_MAX = 20;
 const ACTION_DESCRIPTION_MAX = 200;
 const LIGHT_PATH = 200;
+const PAGE_ENTRY_MAX = 300;
+const PAGE_HOST_MAX = 253;
+const PAGE_HOSTS_MAX = 20;
+const PAGE_HOST = /^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
 
 export class CatalogueError extends Error {}
 
@@ -260,6 +264,43 @@ const actionsOf = (value) => {
   return actions;
 };
 
+const pageHostAllowed = (hosts, hostname) => {
+  const host = hostname.toLowerCase();
+  for (const allowed of hosts) {
+    if (allowed.startsWith("*.")) {
+      const suffix = allowed.slice(1);
+      if (host.length > suffix.length && host.endsWith(suffix)) return true;
+    } else if (host === allowed) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const pageOf = (value) => {
+  if (!isPlainObject(value)) return null;
+  const entry = textOf(value.entry);
+  if (pyLen(entry) < 1 || pyLen(entry) > PAGE_ENTRY_MAX || !isHttps(entry)) return null;
+  let hostname = "";
+  try {
+    hostname = new URL(entry).hostname;
+  } catch {
+    return null;
+  }
+  if (value.script === undefined || value.script === null) return null;
+  const script = textOf(value.script);
+  if (!lightFilePath(script) || !script.endsWith(".js")) return null;
+  const rawHosts = value.hosts;
+  if (!Array.isArray(rawHosts) || rawHosts.length < 1 || rawHosts.length > PAGE_HOSTS_MAX) return null;
+  const hosts = [];
+  for (const item of rawHosts) {
+    if (typeof item !== "string" || pyLen(item) < 1 || pyLen(item) > PAGE_HOST_MAX || !fullMatch(PAGE_HOST, item)) return null;
+    hosts.push(item);
+  }
+  if (!pageHostAllowed(hosts, hostname)) return null;
+  return { entry, script, hosts };
+};
+
 const testedOf = (value) => {
   if (!Array.isArray(value)) return [];
   const result = [];
@@ -466,6 +507,12 @@ export const appOf = (raw, where, write, data) => {
     actions = actionsOf(item.actions);
     if (actions === null) appRefuse("actions");
   }
+  let page = null;
+  if (hasOwn(item, "page")) {
+    if (kind !== "light") appRefuse("page");
+    page = pageOf(item.page);
+    if (page === null) appRefuse("page");
+  }
   let needs = null;
   if (hasOwn(item, "needs")) {
     needs = needsOf(item.needs, data.needs);
@@ -500,6 +547,7 @@ export const appOf = (raw, where, write, data) => {
   if (keyboard !== null) record.keyboard = keyboard;
   if (game !== null) record.game = game;
   if (actions !== null) record.actions = actions;
+  if (page !== null) record.page = page;
   if (api !== null && hasOwn(item, "api")) record.api = api;
   if (system) record.system = true;
   if (folder !== "") record.folder = folder;
@@ -526,6 +574,7 @@ export const appOf = (raw, where, write, data) => {
         if (!paths.has(path)) appRefuse(`game preview ${path}`);
       }
     }
+    if (page !== null && !paths.has(page.script)) appRefuse("page");
   }
   return record;
 };
@@ -551,7 +600,8 @@ export const writeCatalogue = (rootDir, data) => {
     const manifest = join(here, name, "app.json");
     if (!isFile(manifest)) continue;
     const raw = JSON.parse(readFileSync(manifest, "utf8"));
-    if (isPlainObject(raw) && raw.system === true) {
+    // `listed: false` is an app being worked on: checked like the others, kept out of the Store.
+    if (isPlainObject(raw) && (raw.system === true || raw.listed === false)) {
       appOf(raw, manifest, false, data);
       continue;
     }

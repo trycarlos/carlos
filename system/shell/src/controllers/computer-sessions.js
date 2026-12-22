@@ -14,6 +14,7 @@ import carlosAi from "./carlos-ai.js";
 import lock from "./lock.js";
 import notifications from "./notifications.js";
 import power from "./power.js";
+import device from "./device.js";
 import {
   NOTIFIED_STORAGE,
   NOTIFY_FINISHED_KEY,
@@ -36,6 +37,8 @@ import {
   saveComputerSessionRows,
   saveComputerSessions,
 } from "../lib/carlos-keys.js";
+import journal from "./journal.js";
+import { endpointsOf, localLinkUp, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
 
 /** @import { HostNotices, HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostSessions } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
@@ -244,6 +247,13 @@ class ComputerSessions extends Controller {
       if (woke) this._backgroundNow();
       else this._rescheduleBackground();
     });
+    let network = device.readings.network.value;
+    const networkChanges = effect(() => {
+      const next = device.readings.network.value;
+      if (next === network) return;
+      network = next;
+      noteNetworkChanged();
+    });
     this.$own(() => {
       this._connected = false;
       this._active = false;
@@ -251,6 +261,7 @@ class ComputerSessions extends Controller {
       installed.dispose();
       pairings.dispose();
       screenChanges.dispose();
+      networkChanges.dispose();
       this._stopBackground();
       for (const state of this._states.values()) this._stopState(state);
     });
@@ -411,10 +422,12 @@ class ComputerSessions extends Controller {
       return;
     }
     if (!this._active) return;
+    for (const id of this._states.keys()) noteAppReturned(id);
     void this._sync().then(() => {
       if (!this._active || !this._visible) return;
       for (const state of this._states.values()) {
         if (state.closed) continue;
+        noteAppReturned(state.id);
         void this._refreshSnapshot(state, false).finally(() => {
           if (this._active && this._visible) this._scheduleSnapshot(state);
         });
@@ -902,6 +915,7 @@ class ComputerSessions extends Controller {
       this._states.delete(id);
       changed = true;
     }
+    void registerEndpoints(records);
     if (changed) this._publish();
   }
 
@@ -927,12 +941,16 @@ class ComputerSessions extends Controller {
   async _clientFor(state) {
     if (state.client !== null) return state.client;
     const key = await this._readKey();
+    const baseFetch = /** @type {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} */ (isNative()
+      ? relayFetch
+      : (/** @type {RequestInfo | URL} */ input, /** @type {RequestInit | undefined} */ init) => fetch(input, init));
+    const fetchRoute = routeFetchFor(state.pairing, baseFetch, { readKey: () => this._readKey(), log: (text) => journal.write("warn", text), onWifi: () => localLinkUp(device.readings.network.value.value) });
     const client = this._makeClient({
-      url: state.pairing.url,
+      url: endpointsOf(state.pairing).home,
       phoneId: state.pairing.phoneId,
       staticKey: key,
       hostKey: state.pairing.hostKey,
-      fetch: isNative() ? relayFetch : (input, init) => fetch(input, init),
+      fetch: fetchRoute,
     });
     state.client = client;
     return client;

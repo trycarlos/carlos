@@ -16,9 +16,7 @@ const ConversationProps = View.props({
   id: T.string({ defaultValue: "" }),
 });
 
-const ConversationBase = View.createClass("messages-conversation", {}, ConversationProps);
-
-class MessagesConversation extends ConversationBase {
+class MessagesConversation extends ConversationProps {
   _shownId = "";
   _lastCount = -1;
 

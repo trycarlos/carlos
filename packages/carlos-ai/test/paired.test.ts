@@ -407,6 +407,7 @@ describe("pairWithHost", () => {
       assert.equal(kept.hostName, "test-mac");
       assert.equal(kept.phoneId, "phone-1");
       assert.equal(kept.url, host.url);
+      assert.equal(kept.internet, "");
     } finally {
       await host.close();
     }

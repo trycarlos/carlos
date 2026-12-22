@@ -37,6 +37,8 @@ export interface SecureOptions {
   idleMs?: number;
   /** The host's name told in a snapshot answer. */
   hostName?: string;
+  /** The host's internet address told through the sealed endpoints op, or "". */
+  internet?: string;
 }
 
 /** A request's answer when it is a small JSON body rather than a stream. */
@@ -152,6 +154,7 @@ export class SecureSessions {
   private readonly hub: Hub;
   private readonly idleMs: number;
   private readonly hostName: string;
+  private readonly internet: string;
   private readonly active = new Map<string, ActiveSession>();
 
   constructor(options: SecureOptions) {
@@ -161,6 +164,7 @@ export class SecureSessions {
     this.hub = options.hub;
     this.idleMs = options.idleMs ?? IDLE_MS;
     this.hostName = options.hostName ?? "";
+    this.internet = options.internet ?? "";
   }
 
   /** Answer `/v2/session`: run KK with the known phones and return the new session id. */
@@ -358,6 +362,23 @@ export class SecureSessions {
     const notices = await this.hub.sessionNotices();
     if (notices === null) return { status: 503, body: { ok: false } };
     return this.sealedReply(active, { ok: true, ...notices });
+  }
+
+  /** Answer `/v2/endpoints`: open `{}` and answer the host's internet address sealed. */
+  async endpoints(body: Record<string, unknown>): Promise<SecureReply> {
+    const active = this.active.get(str(body["session"]));
+    if (active === undefined) return { status: 404, body: { ok: false, message: "no such session" } };
+    const plaintext = await this.openMessage(active, body);
+    if (typeof plaintext === "string") return { status: 400, body: { ok: false, message: plaintext } };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(plaintext));
+    } catch {
+      return { status: 400, body: { ok: false, message: "the endpoints request is not JSON" } };
+    }
+    if (recordOf(parsed) === null) return { status: 400, body: { ok: false, message: "the endpoints request is not an object" } };
+    this.touch(active);
+    return this.sealedReply(active, { internet: this.internet });
   }
 
   /** Answer `/v2/cancel`: open "cancel" and cancel the session's running turn. */

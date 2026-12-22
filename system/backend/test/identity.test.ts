@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fallbackMetadata, mobileIdentity } from "../src/app.ts";
+import { fallbackMetadata, mobileIdentity } from "../engine/hints.ts";
 
 describe("fallbackMetadata", () => {
   it("names Chromium's version from the user agent and never the ControlledFrame brand", () => {

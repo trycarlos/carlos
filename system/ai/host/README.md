@@ -90,6 +90,42 @@ With `--lan` the v2 endpoints answer on the home network, while the v1 endpoints
 page on this computer) answer only requests from `127.0.0.1` or `::1`, refusing anything else with
 403 whatever the token.
 
+The pairing paths (`/v2/pair/*`) answer only requests whose source address is loopback or a
+private address (`10/8`, `172.16/12`, `192.168/16`, `169.254/16`, `fc00::/7`, `fe80::/10`, and
+IPv4-mapped forms of those); any other source is refused with 403 `pairing is only on the home
+network` before any pairing work. The sealed session routes (`/v2/session`, `/v2/turn`,
+`/v2/sessions`, `/v2/tasks`, `/v2/links`, `/v2/endpoints` and their siblings) still answer from
+anywhere.
+
+## The internet path
+
+For a computer reached from outside the home network, the owner puts the external port and the
+zone in `~/.config/carlos-ai-host/internet.json` (mode 0600; the config directory is
+`CARLOS_AI_HOST_CONFIG` when set):
+
+```json
+{ "zone": "trycarlos.dev", "port": 8765 }
+```
+
+The `name` is optional. When it is missing, the host picks a random name once: eight lowercase
+letters and digits from the cryptographic source, `<random>.<zone>` (for example
+`k7q2xh9m.trycarlos.dev`), and writes it back into `internet.json` (0600). A configured `name` is
+kept as it is. The name is random and not guessable, and the record is DNS-only, so no certificate
+names it.
+
+The Cloudflare API token is `cloudflare-token` in the same directory (0600): it is read, never
+logged and never sent to a phone. When both files exist, the host runs a DNS updater at start and
+every five minutes: it reads the home's public IPv4 from two HTTPS echo services (the first answer
+that parses as an IPv4 wins), finds the zone id by name and the `A` record by name and type through
+Cloudflare's API v4, and creates or updates that record DNS-only (`proxied: false`, TTL 120) when
+the address differs. It logs one line per change or failure, never the token. Missing
+`cloudflare-token` means no updater.
+
+The internet address `http://<name>:<port>` reaches phones inside the sealed channel: it is in
+the pairing completion (`/v2/pair/status` when paired, and the QR pairing reply) and in the sealed
+`POST /v2/endpoints` op (`{ session, m: seal({}) }` → `{ m: seal({ internet }) }`, `""` when the
+host has none), so phones paired earlier learn it on their next successful home request.
+
 ## Protocol
 
 Everything is HTTP on `127.0.0.1`, every request with `Authorization: Bearer <token>` (401
@@ -112,6 +148,12 @@ tab) may call the host across origins; it answers their preflight and names them
 | `POST /v2/session-notices` | [Session notices](#session-notices) for a locked phone |
 | `POST /v1/cancel` | `{ ok: true }`, cancels the session's current turn |
 | `POST /v1/close` | `{ ok: true }`, closes the session's agent process |
+
+### Endpoints
+
+`POST /v2/endpoints` takes `{ session, m: seal(JSON of {}) }` and answers
+`{ m: seal(JSON of { internet: "<url>" | "" }) }` inside the paired phone's Noise KK session.
+`/v1/endpoints` does not exist.
 
 ### A turn
 

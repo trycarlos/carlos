@@ -5,6 +5,7 @@
  * with its URL.
  */
 import { hostOf } from "../lib/browser.js";
+import { frameHandle } from "./frame-handle.js";
 
 /** @import { FrameElement } from "../lib/frame.js" */
 
@@ -15,13 +16,12 @@ import { hostOf } from "../lib/browser.js";
  * @returns {boolean} whether the frame has a request interceptor
  */
 export const attachFrameBlocking = (frame, isBlocked, blocked) => {
-  const request = frame.request;
-  if (request === undefined || typeof request.createWebRequestInterceptor !== "function") return false;
+  const handle = frameHandle(frame);
+  if (!handle.canIntercept()) return false;
   /** @type {Set<string>} */
   const told = new Set();
   try {
-    const interceptor = request.createWebRequestInterceptor({ urlPatterns: ["http://*/*", "https://*/*"], blocking: true });
-    interceptor.addEventListener("beforerequest", (event) => {
+    handle.intercept({ urlPatterns: ["http://*/*", "https://*/*"], blocking: true }, (event) => {
       const ev = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (event));
       const value = ev.request;
       if (typeof value !== "object" || value === null) return;

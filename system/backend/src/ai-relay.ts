@@ -3,7 +3,8 @@
  * App cannot fetch plain http: addresses itself, so the page hands the bytes to this service and
  * the backend carries them: one request and answer, or one streamed NDJSON turn whose lines are
  * pushed to the page as `ai` events. The bodies are already sealed by the page; the relay never
- * sees a key or a plaintext, and it refuses anything but a private address under /v2/.
+ * sees a key or a plaintext, and it refuses anything but a private address (or an internet origin
+ * the shell registered for a pairing) under /v2/.
  */
 import { whileLocked } from "@carlos/models/while-locked.ts";
 import { recordOf } from "../host/check.ts";
@@ -53,7 +54,7 @@ export const isPrivateHost = (host: string): boolean => {
  * What will not do about a request's address and path, "" when it will: the address is an http:
  * URL on a private host, and the path is under /v2/.
  */
-export const checkTarget = (url: string, path: string): string => {
+export const checkTarget = (url: string, path: string, endpoints?: Iterable<string>): string => {
   if (!path.startsWith("/v2/") || path.includes("..") || path.includes("\r") || path.includes("\n")) {
     return "the AI host path must be under /v2/";
   }
@@ -63,9 +64,27 @@ export const checkTarget = (url: string, path: string): string => {
   } catch {
     return "the AI host address is not a URL";
   }
+  if (endpoints !== undefined) {
+    for (const origin of endpoints) {
+      if (address.origin === origin && (address.protocol === "http:" || address.protocol === "https:")) return "";
+    }
+  }
   if (address.protocol !== "http:") return "the AI host address must be http:";
   if (!isPrivateHost(address.hostname)) return "the AI host must be on the home network";
   return "";
+};
+
+/** An origin the shell may register: http or https, no credentials, with its origin as the key. */
+export const endpointOrigin = (url: string): string => {
+  let address: URL;
+  try {
+    address = new URL(url);
+  } catch {
+    return "";
+  }
+  if (address.protocol !== "http:" && address.protocol !== "https:") return "";
+  if (address.username.length > 0 || address.password.length > 0) return "";
+  return address.origin;
 };
 
 /** The address a request goes to, with no trailing slash on the base. */
@@ -93,6 +112,8 @@ interface OpenStream {
 export interface AiRelayOptions {
   /** Where an `ai` event goes: the page, through the backend's emitter. */
   emit: (value: AiEvent) => void;
+  /** The fetch to use (default the global one; tests inject a fake). */
+  fetch?: typeof fetch;
 }
 
 const envelope = (body: string): Record<string, unknown> | null => {
@@ -109,16 +130,29 @@ export class AiRelay {
   private next = 1;
   // Only an unlocked sessions request can bind a host to a notice check.
   private noticeSessions = new Map<string, string>();
+  private fetchImpl: typeof fetch;
+  private endpoints = new Set<string>();
 
   constructor(options: AiRelayOptions) {
     this.emit = options.emit;
+    this.fetchImpl = options.fetch ?? globalThis.fetch;
+  }
+
+  /** Replace the learned internet origins the shell has registered for its pairings. */
+  registerEndpoints(urls: string[]): void {
+    const next = new Set<string>();
+    for (const url of urls) {
+      const origin = endpointOrigin(url);
+      if (origin.length > 0) next.add(origin);
+    }
+    this.endpoints = next;
   }
 
   /** A plain POST whose answer is its status and text. */
   async request(url: string, path: string, body: string): Promise<AiAnswer> {
     const target = this.checked(url, path, body);
     if (path === "/v2/close" && this.noticeSessions.get(url) === envelope(body)?.["session"]) this.noticeSessions.delete(url);
-    const response = await fetch(target, {
+    const response = await this.fetchImpl(target, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
@@ -178,7 +212,7 @@ export class AiRelay {
   }
 
   private checked(url: string, path: string, body: string): string {
-    const problem = checkTarget(url, path);
+    const problem = checkTarget(url, path, this.endpoints);
     if (problem.length > 0) throw new Error(problem);
     if (body.length > MAX_BODY) throw new Error("the AI request body is over 1 MB");
     return addressOf(url, path);
@@ -195,7 +229,7 @@ export class AiRelay {
     };
     let status = 0;
     try {
-      const response = await fetch(target, {
+      const response = await this.fetchImpl(target, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body,
@@ -270,6 +304,7 @@ export const aiService = (relay: AiRelay): Service =>
       method("aiRequest", ["string", "string", "string"], (args) => relay.request(args.str(0), args.str(1), args.str(2))),
       method("aiOpen", ["string", "string", "string"], (args) => Promise.resolve(relay.open(args.str(0), args.str(1), args.str(2)))),
       method("aiCancel", ["string"], (args) => Promise.resolve(relay.cancel(args.str(0)))),
+      method("aiEndpoints", ["strings"], (args) => Promise.resolve(relay.registerEndpoints(args.strings(0)))),
     ],
     events: ["ai"],
   });

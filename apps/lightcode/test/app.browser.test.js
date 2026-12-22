@@ -106,6 +106,27 @@ const lastCall = (method, calls) => {
   return found;
 };
 
+const watchUnavailable = () => {
+  /** @type {string[]} */
+  const seen = [];
+  const check = () => {
+    const text = document.body.textContent ?? "";
+    if (text.includes("Session unavailable")) seen.push(text);
+  };
+  check();
+  const observer = new MutationObserver(check);
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  return {
+    seen,
+    stop: () => observer.disconnect(),
+    assertNone: () => {
+      check();
+      observer.disconnect();
+      assert.equal(seen.length, 0, "Session unavailable must not appear");
+    },
+  };
+};
+
 const stopPage = async () => {
   const opened = page;
   page = null;
@@ -548,6 +569,7 @@ describe("one live session and its transcript", () => {
       },
     ]);
     await opened.shows("Rotate it again");
+    await until(() => document.querySelector("lightcode-session .lc-continuewrap") === null, 4000);
     assert.equal(document.querySelector("lightcode-session .lc-continuewrap"), null, "the resumed session is live again");
     const run = [...document.querySelectorAll("lightcode-session .lc-tool")].find((tool) => tool.textContent?.includes("ssh-add -l"));
     assert.ok(run);
@@ -1196,5 +1218,434 @@ describe("polling, pausing and pairing changes", () => {
       host.calls.some((call) => call.method === "computer.computers"),
       "a pairing change rereads the computer list",
     );
+  });
+});
+
+describe("opening a session that has just started", () => {
+  const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const routePath = (/** @type {Awaited<ReturnType<typeof openPage>>} */ opened) => opened.run.router?.currentRoute?.path ?? "";
+
+  /** @param {Awaited<ReturnType<typeof openPage>>} opened @param {string} folder @param {string} prompt */
+  const openStartSheet = async (opened, folder, prompt) => {
+    click(document.querySelector("lightcode-sessions .lc-newbtn") ?? document.body);
+    await opened.find("carlos-sheet.lc-startpanel[open]");
+    const sheet = await opened.find("carlos-sheet.lc-startpanel[open]");
+    setInput(sheet.querySelector("lc-input.lc-startinput") ?? document.body, folder);
+    if (prompt.length > 0) setInput(sheet.querySelector("lc-textarea.lc-startprompt") ?? document.body, prompt);
+    await opened.settle();
+    return sheet;
+  };
+
+  it("opens a started session with its message, then takes over with the real key and Back reaches the list", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    opened.run.router?.adapter.pushState({ path: "/" }, "/");
+    const host = devHost();
+    host.calls.length = 0;
+    const watch = watchUnavailable();
+    try {
+      const sheet = await openStartSheet(opened, "/home/me/newapp", "Build the new app");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.start"));
+      await until(() => /^\/session\/studio\/\d+$/.test(routePath(opened)));
+      const pidPath = routePath(opened);
+      await opened.shows("Starting Claude…");
+      await opened.shows("Build the new app");
+      assert.match(document.querySelector("lightcode-session .lc-folder")?.textContent ?? "", /newapp/);
+      assert.match(document.querySelector("lightcode-session .lc-ag")?.textContent ?? "", /Claude/);
+      assert.equal(document.querySelectorAll("lightcode-session .lc-u").length, 1);
+      await until(() => /^\/session\/studio\/claude-/.test(routePath(opened)), 4000);
+      assert.notEqual(routePath(opened), pidPath);
+      await opened.shows("Build the new app");
+      await until(() => !(document.querySelector("lightcode-session")?.textContent ?? "").includes("Starting Claude…"));
+      assert.equal(document.querySelectorAll("lightcode-session .lc-u").length, 1, "the first message is shown once");
+      assert.equal(document.querySelector("lightcode-session .lc-u")?.textContent?.match(/Build the new app/g)?.length, 1);
+      opened.run.router?.back();
+      await opened.settle();
+      await opened.shows("sessions");
+      assert.equal(routePath(opened), "/", "Back goes to the list, not to the pid route");
+    } finally {
+      watch.assertNone();
+    }
+  });
+
+  it("opens a started session without a message and sends its first message while pending", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const host = devHost();
+    host.calls.length = 0;
+    const watch = watchUnavailable();
+    try {
+      const sheet = await openStartSheet(opened, "/home/me/empty", "");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.start"));
+      await until(() => /^\/session\/studio\/\d+$/.test(routePath(opened)));
+      const pidKey = routePath(opened).split("/").pop() ?? "";
+      assert.equal(document.querySelectorAll("lightcode-session .lc-u").length, 0);
+      const input = document.querySelector("lightcode-session .lc-composer-input");
+      assert.ok(input);
+      setInput(input, "Start with this");
+      await until(() => {
+        const button = document.querySelector("lightcode-session .lc-send");
+        return button !== null && !disabled(button);
+      });
+      click(document.querySelector("lightcode-session .lc-send") ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.send"));
+      assert.deepEqual(lastCall("computer.send", host.calls).args, [
+        { computer: "studio", target: pidKey, text: "Start with this" },
+      ]);
+      await until(() => /^\/session\/studio\/claude-/.test(routePath(opened)), 4000);
+      await opened.shows("Start with this");
+      await until(() => !(document.querySelector("lightcode-session")?.textContent ?? "").includes("Starting Claude…"));
+      assert.equal(document.querySelectorAll("lightcode-session .lc-u").length, 1);
+      assert.equal(document.querySelector("lightcode-session .lc-u")?.textContent?.match(/Start with this/g)?.length, 1);
+    } finally {
+      watch.assertNone();
+    }
+  });
+
+  it("opens the assistant as soon as it starts and lands on its key", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("Start the assistant");
+    const host = devHost();
+    host.calls.length = 0;
+    const watch = watchUnavailable();
+    try {
+      const buttons = [...document.querySelectorAll("lightcode-sessions .lc-arow lc-button.lc-startassistant")];
+      click(buttons[0] ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.start"));
+      await until(() => /^\/session\/studio\/\d+$/.test(routePath(opened)));
+      await opened.shows("Assistant");
+      await until(() => routePath(opened) === "/session/studio/assistant", 4000);
+      await opened.shows("Assistant");
+      assert.equal((document.querySelector("lightcode-session")?.textContent ?? "").includes("Starting Claude…"), false);
+    } finally {
+      watch.assertNone();
+    }
+  });
+
+  it("continues an ended session with the transcript kept and the new message under it", async () => {
+    localStorage.clear();
+    setDevScenario("ended");
+    const opened = await openAt("/session/linux/ssh", 390);
+    await opened.shows("Rotate the SSH config include");
+    await opened.shows("Continue this session");
+    const host = devHost();
+    host.calls.length = 0;
+    const watch = watchUnavailable();
+    try {
+      setInput(document.querySelector("lightcode-session .lc-continuewrap lc-textarea") ?? document.body, "Rotate it again");
+      await opened.settle();
+      click(document.querySelector("lightcode-session lc-button.lc-continue") ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.start"));
+      await opened.shows("Starting light agent…");
+      await opened.shows("Rotate it again");
+      assert.ok(document.querySelector("lightcode-session .lc-tool"), "the ended transcript stays on screen");
+      assert.equal(routePath(opened), "/session/linux/ssh");
+      await until(() => document.querySelector("lightcode-session .lc-continuewrap") === null, 4000);
+      await opened.shows("Rotate it again");
+      assert.equal([...document.querySelectorAll("lightcode-session .lc-u")].filter((row) => row.textContent?.includes("Rotate it again")).length, 1);
+      assert.equal(document.querySelectorAll("lightcode-session .lc-tool").length > 0, true);
+    } finally {
+      watch.assertNone();
+    }
+  });
+
+  it("opens two sessions started in the same folder each on its own key", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const host = devHost();
+    const watch = watchUnavailable();
+    try {
+      host.calls.length = 0;
+      let sheet = await openStartSheet(opened, "/home/me/same", "First one");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => /^\/session\/studio\/claude-/.test(routePath(opened)), 4000);
+      const firstRoute = routePath(opened);
+      await opened.shows("First one");
+      await opened.navigate("/");
+      await opened.shows("New session");
+      sheet = await openStartSheet(opened, "/home/me/same", "Second one");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => /^\/session\/studio\/claude-/.test(routePath(opened)), 4000);
+      await opened.shows("Second one");
+      const secondRoute = routePath(opened);
+      assert.notEqual(secondRoute, firstRoute);
+      assert.equal((document.querySelector("lightcode-session")?.textContent ?? "").includes("First one"), false);
+      assert.equal(document.querySelectorAll("lightcode-session .lc-u").length, 1);
+    } finally {
+      watch.assertNone();
+    }
+  });
+
+  it("accepts a hub summary whose key is the pid text while the session has no id", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const host = devHost();
+    const original = host.request.bind(host);
+    host.request = async (method, args) => {
+      const answer = await original(method, args);
+      if (method === "computer.sessions") {
+        const snapshot = /** @type {{ computers: Array<{ sessions: Array<Record<string, unknown>> }> }} */ (structuredClone(answer));
+        for (const computer of snapshot.computers)
+          for (const row of computer.sessions)
+            if (row["session"] === "" && Number(row["pid"]) > 0) row["key"] = String(row["pid"]);
+        return snapshot;
+      }
+      return answer;
+    };
+    const watch = watchUnavailable();
+    try {
+      const sheet = await openStartSheet(opened, "/home/me/hub", "Hub form");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => /^\/session\/studio\/\d+$/.test(routePath(opened)));
+      await opened.shows("Starting Claude…");
+      await opened.shows("Hub form");
+      await until(() => /^\/session\/studio\/claude-/.test(routePath(opened)), 4000);
+      await opened.shows("Hub form");
+      assert.equal(document.querySelectorAll("lightcode-session .lc-u").length, 1);
+    } finally {
+      host.request = original;
+      watch.assertNone();
+    }
+  });
+
+  it("keeps the typed text and stays on the sheet or ended session when a start is refused", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    let opened = await openAt("/", 390);
+    await opened.shows("New session");
+    let host = devHost();
+    let original = host.request.bind(host);
+    host.request = (method, args) => {
+      if (method === "computer.start") {
+        host.calls.push({ method, args });
+        return Promise.resolve({ started: false, pid: 0, why: "The folder is busy." });
+      }
+      return original(method, args);
+    };
+    try {
+      const sheet = await openStartSheet(opened, "/home/me/refused", "Keep this message");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await opened.shows("The folder is busy.");
+      const still = await opened.find("carlos-sheet.lc-startpanel[open]");
+      assert.equal(Reflect.get(still.querySelector("lc-input.lc-startinput") ?? {}, "value"), "/home/me/refused");
+      assert.equal(Reflect.get(still.querySelector("lc-textarea.lc-startprompt") ?? {}, "value"), "Keep this message");
+      assert.equal(opened.run.router?.currentRoute?.path ?? "/", "/");
+      await stopPage();
+    } finally {
+      host.request = original;
+    }
+
+    setDevScenario("ended");
+    opened = await openAt("/session/linux/ssh", 390);
+    await opened.shows("Continue this session");
+    host = devHost();
+    original = host.request.bind(host);
+    host.request = (method, args) => {
+      if (method === "computer.start") {
+        host.calls.push({ method, args });
+        return Promise.resolve({ started: false, pid: 0, why: "The agent did not resume." });
+      }
+      return original(method, args);
+    };
+    try {
+      setInput(document.querySelector("lightcode-session .lc-continuewrap lc-textarea") ?? document.body, "Keep this too");
+      await opened.settle();
+      click(document.querySelector("lightcode-session lc-button.lc-continue") ?? document.body);
+      await opened.shows("The agent did not resume.");
+      assert.equal(Reflect.get(document.querySelector("lightcode-session .lc-continuewrap lc-textarea") ?? {}, "value"), "Keep this too");
+      assert.ok(document.querySelector("lightcode-session .lc-continuewrap"));
+      assert.ok(document.querySelector("lightcode-session .lc-tool"));
+    } finally {
+      host.request = original;
+    }
+  });
+
+  it("pauses the one-second pending refresh while hidden and resumes it", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const host = devHost();
+    const original = host.request.bind(host);
+    let hide = true;
+    host.request = async (method, args) => {
+      const answer = await original(method, args);
+      if (hide && method === "computer.sessions") {
+        const snapshot = /** @type {{ computers: Array<{ sessions: Array<Record<string, unknown>> }> }} */ (structuredClone(answer));
+        for (const computer of snapshot.computers)
+          computer.sessions = computer.sessions.filter((row) => !(String(row["folder"] ?? "").startsWith("/home/me/hidden") && row["session"] === ""));
+        return snapshot;
+      }
+      return answer;
+    };
+    try {
+      const sheet = await openStartSheet(opened, "/home/me/hidden", "Hidden start");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.start"));
+      await opened.shows("Starting Claude…");
+      assert.ok(sessions._listDelay() === 1000, "a pending start polls the list every second");
+      const emit = /** @type {(name: string, value?: unknown) => void} */ (Reflect.get(host, "emit"));
+      emit("app.paused", null);
+      host.calls.length = 0;
+      await wait(1150);
+      assert.equal(host.calls.filter((call) => call.method === "computer.sessions").length, 0, "nothing refreshes while app.paused");
+      emit("app.resumed", null);
+      await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+      assert.ok(sessions._listTimer !== null);
+    } finally {
+      hide = false;
+      host.request = original;
+    }
+  });
+
+  it("times out a start that never appears with Try again without starting another session", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const host = devHost();
+    const original = host.request.bind(host);
+    host.request = async (method, args) => {
+      const answer = await original(method, args);
+      if (method === "computer.sessions") {
+        const snapshot = /** @type {{ computers: Array<{ sessions: Array<Record<string, unknown>> }> }} */ (structuredClone(answer));
+        for (const computer of snapshot.computers)
+          computer.sessions = computer.sessions.filter((row) => String(row["folder"] ?? "") !== "/home/me/never");
+        return snapshot;
+      }
+      if (method === "computer.transcript") {
+        const request = /** @type {Array<Record<string, unknown>>} */ (args ?? [])[0] ?? {};
+        if (String(request["computer"]) === "studio" && /^\d+$/.test(String(request["target"] ?? "")))
+          return Promise.resolve({ revision: 0, seq: 0, rows: [], hasMore: false, lastRowId: "" });
+      }
+      return answer;
+    };
+    try {
+      const sheet = await openStartSheet(opened, "/home/me/never", "Never shows");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.start"));
+      await opened.shows("Starting Claude…");
+      const map = new Map(sessions.pendingStarts.value);
+      for (const [id, pending] of map) map.set(id, { ...pending, startedAt: Date.now() - 31000 });
+      sessions.pendingStarts.value = map;
+      await sessions.refresh();
+      await opened.shows("Claude is taking longer than usual to start");
+      await opened.find("lightcode-session lc-button.lc-retrystart");
+      const startsBefore = host.calls.filter((call) => call.method === "computer.start").length;
+      host.calls.length = 0;
+      click(document.querySelector("lightcode-session lc-button.lc-retrystart") ?? document.body);
+      await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+      assert.equal(host.calls.filter((call) => call.method === "computer.start").length, 0, "Try again never starts another session");
+      assert.equal(startsBefore, 1);
+    } finally {
+      host.request = original;
+    }
+  });
+
+  it("is ready once a start without a message is up, and slows the refresh after 30 seconds", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const sheet = await openStartSheet(opened, "/home/me/quiet", "");
+    click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+    await until(() => /^\/session\/studio\/\d+$/.test(routePath(opened)));
+    await until(() => [...sessions.pendingStarts.value.values()].some((pending) => pending.appeared), 4000);
+    await opened.shows("No transcript yet.");
+    assert.equal((document.querySelector("lightcode-session")?.textContent ?? "").includes("Starting Claude…"), false);
+    assert.equal(sessions._listDelay(), 1000);
+    sessions.pendingStarts.value = new Map([...sessions.pendingStarts.value].map(([id, pending]) => [id, { ...pending, startedAt: Date.now() - 31000 }]));
+    assert.equal(sessions._listDelay(), 15000, "an idle session with no message does not poll every second");
+  });
+
+  it("keeps a pending start when the start sheet opens and closes", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const sheet = await openStartSheet(opened, "/home/me/kept", "Keep me");
+    click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+    await until(() => sessions.pendingStarts.value.size === 1);
+    sessions.openStart("studio");
+    sessions.closeStart();
+    assert.equal(sessions.pendingStarts.value.size, 1);
+    assert.ok(sessions.snapshotAt.value > 0);
+  });
+
+  it("does not move the screen when a start resolves behind another session", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 1200);
+    await opened.shows("New session");
+    const other = sessions.sessions.value.find((session) => session.computer === "studio" && !session.ended);
+    assert.ok(other);
+    const sheet = await openStartSheet(opened, "/home/me/behind", "Behind");
+    click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+    await until(() => sessions.pendingStarts.value.size === 1);
+    await opened.navigate("/session/studio/" + encodeURIComponent(other.key));
+    const shown = routePath(opened);
+    await until(() => sessions.sessions.value.some((session) => session.folder === "/home/me/behind" && session.session.length > 0), 6000);
+    await sessions.refresh();
+    await opened.settle();
+    assert.equal(routePath(opened), shown);
+  });
+
+  it("stops waiting for a start that came up and then went away", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    const host = devHost();
+    const original = host.request.bind(host);
+    let gone = false;
+    host.request = async (method, args) => {
+      const answer = await original(method, args);
+      if (method !== "computer.sessions") return answer;
+      const snapshot = /** @type {{ computers: Array<{ sessions: Array<Record<string, unknown>> }> }} */ (structuredClone(answer));
+      for (const computer of snapshot.computers)
+        computer.sessions = computer.sessions.filter((row) => !(gone && String(row["folder"] ?? "") === "/home/me/dies"));
+      return snapshot;
+    };
+    try {
+      const sheet = await openStartSheet(opened, "/home/me/dies", "");
+      click(sheet.querySelector("lc-button.lc-startgo") ?? document.body);
+      await until(() => [...sessions.pendingStarts.value.values()].some((pending) => pending.appeared), 4000);
+      gone = true;
+      await sessions.refresh();
+      await opened.shows("Session unavailable");
+      assert.equal(sessions.pendingStarts.value.size, 0);
+    } finally {
+      host.request = original;
+    }
+  });
+
+  it("shows Session unavailable only after a fresh snapshot lacks it, with Back to sessions, and says out of reach when offline", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/missing", 390);
+    await opened.shows("Session unavailable");
+    await opened.shows("This session is not on any paired computer now.");
+    click(document.querySelector("lightcode-session lc-button.lc-back") ?? document.body);
+    await opened.settle();
+    await opened.shows("sessions");
+    assert.equal(opened.run.router?.currentRoute?.path ?? "/", "/");
+    await stopPage();
+
+    setDevScenario("outofreach");
+    const offline = await openAt("/session/linux/missing", 390);
+    await offline.shows("alanleal-730QDA is out of reach.");
+    assert.equal((document.querySelector("lightcode-session")?.textContent ?? "").includes("Session unavailable"), false);
   });
 });

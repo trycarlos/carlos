@@ -84,7 +84,8 @@ mkdir -p "$out/bin" "$out/share/carlos-shell/light/native/desktop"
 { git log --oneline -1; echo "light $light"; } > "$out/commit"
 cd system/backend
 # At scriptc 0.5.0's default -O2 a model write crashes in its runtime (scr_dyn_typed_ref_materialize
-# under the store's add; vercel-labs/scriptc#4887); -O0 runs it. Back to the default once scriptc fixes it.
+# under the store's add; vercel-labs/scriptc#4887, still open at 0.6.0, whose notes do not mention it);
+# -O0 runs it. Back to the default once a phone runs an -O2 build through a model write.
 sh build.sh "$arch" "$out/bin/carlos-shell"
 rm -f "$out"/bin/*.ll
 CARLOS_PAGE_INSTALL=0 ../shell/build.sh "$out/share/carlos-shell/web"

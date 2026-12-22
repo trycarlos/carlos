@@ -8,7 +8,7 @@ import { READABILITY_SOURCE } from "./readability-source.js";
 /** @typedef {{ title: string, byline: string, excerpt: string, content: string, textContent: string, length: number, siteName: string, images: { src: string, alt: string }[] }} ReaderArticle */
 
 /**
- * JavaScript source for executeScript that runs Readability on a copy of the document and
+ * JavaScript source, run in a frame, that runs Readability on a copy of the document and
  * answers a JSON string of the article, or null when the page is not an article.
  * @returns {string}
  */
@@ -43,7 +43,7 @@ export function readerCode() {
 }
 
 /**
- * JavaScript source for executeScript that cheaply guesses whether the page is an article:
+ * JavaScript source, run in a frame, that cheaply guesses whether the page is an article:
  * an article element, or more than 400 words in paragraph elements.
  * @returns {string}
  */
@@ -61,7 +61,7 @@ export function readableCode() {
 }
 
 /**
- * The article object from executeScript's answer, or null.
+ * The article object from a frame's answer, or null.
  * @param {unknown} value
  * @returns {{ title: string, byline: string, excerpt: string, content: string, textContent: string, length: number, siteName: string, images: { src: string, alt: string }[] } | null}
  */

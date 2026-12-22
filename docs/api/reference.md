@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 9 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 10 or
 below its floor, level 1.
 
 ## app
@@ -361,6 +361,16 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `window.keepAwake` | 8 | None | One boolean: on to keep the screen on, off to let it sleep again. | `true`: the screen stays on while on; released when the app leaves the front, closes or the phone locks. |
 | `window.setTitle` | 3 | None | One string: 1 to 200 characters after trimming. | `null`: the app's window title is set in its title bar and the switcher. |
 
+## page.*
+
+Light apps (`light`) whose record names a companion page: a site carlOS keeps in a hidden frame for the app, in the app's own partition, reaching only the hosts the record names, with the script of the app's bundle it names running in it. Behind the `page` permission.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `page.close` | 10 | `page` — A page of its own (install; allowed at install, not prompted) | Takes no arguments. | `null`: the page is gone; what the site keeps in the app's partition stays. |
+| `page.open` | 10 | `page` — A page of its own (install; allowed at install, not prompted) | Takes no arguments. The record names the page (`page`: `entry`, `script`, `hosts`). | `null`: carlOS keeps the page from now on, after a restart too, until `page.close`, or the app is removed or refused the permission. |
+| `page.send` | 10 | `page` — A page of its own (install; allowed at install, not prompted) | One value JSON can carry, at most 1048576 characters as JSON. | Whether the page took it; false while it is not there yet. |
+
 ## computer.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). Your paired computers' agent sessions, sending a message, answering a request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.
@@ -381,7 +391,7 @@ Only a foreground app (`shell`, `site`, `pwa` or `light`) on an unlocked device 
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
-| `owner.confirm` | 9 | None | One action string of 1 to 160 UTF-8 bytes. See the [text rules](../../system/services/identity/docs/interface.md#request). | `{ confirmed: true }` for this action only. Denial, expiry or a session lock returns `{ confirmed: false }`. A refused request rejects the promise. |
+| `owner.confirm` | 10 | None | One action string of 1 to 160 UTF-8 bytes. See the [text rules](../../system/services/identity/docs/interface.md#request). | `{ confirmed: true }` for this action only. Denial, expiry or a session lock returns `{ confirmed: false }`. A refused request rejects the promise. |
 
 ## terminal.*
 
@@ -475,6 +485,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 | Event | Since | Kinds | Values |
 |---|---|---|---|
 | `messages.onSend` | 4 | `shell`, `site`, `pwa`, `light` | `{ app, action, id, handle, text }`: the person sent in the app's conversation; the app sends it. |
+
+### page
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `page.message` | 10 | `light` | What the app's script in its companion page sent, as JSON carried it; to that app only, while it is open. |
 
 ### stores
 
@@ -662,6 +678,7 @@ never use what it does not declare.
 | `library:write` | Your media library | asked | Yes, at first use | No | change titles, tags and notes in your media library |
 | `library:all` | All your media | install | No, on at install | No | read and change every item in your media library |
 | `tasks:contribute` | Tasks | install | No, on at install | No | add its tasks to your Tasks |
+| `page` | A page of its own | install | No, on at install | No | keep a website open in the background |
 | `computer:sessions` | Your computers' sessions | asked | Yes, at first use | No | see and answer the agent sessions on your paired computers |
 | `computer:start` | Start agent sessions | asked | Yes, at first use | No | start agent sessions on your paired computers |
 

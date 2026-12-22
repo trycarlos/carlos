@@ -11,6 +11,7 @@ import browser from "../controllers/browser.js";
 import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
 import { accessLine, answerCode, handlePermission } from "../lib/frame.js";
+import { frameHandle } from "./frame-handle.js";
 
 /** @import { FrameElement } from "../lib/frame.js" */
 
@@ -81,6 +82,7 @@ const keptOf = (subject) => {
  * @returns {() => void}
  */
 export const attachFrameAccess = (frame, options) => {
+  const handle = frameHandle(frame);
   const now = options.clock ?? Date.now;
   const log = options.log;
   const resolve = () => (typeof options.subject === "function" ? options.subject() : options.subject);
@@ -133,9 +135,9 @@ export const attachFrameAccess = (frame, options) => {
    * @param {boolean} allowed
    */
   const answer = (id, allowed) => {
-    if (typeof frame.executeScript !== "function") return;
+    if (!handle.canRun()) return;
     try {
-      Promise.resolve(frame.executeScript({ code: answerCode(id, allowed), allFrames: true })).catch((error) => log("warn", "could not answer the frame: " + String(error)));
+      Promise.resolve(handle.run(answerCode(id, allowed), { allFrames: true })).catch((error) => log("warn", "could not answer the frame: " + String(error)));
     } catch (error) {
       log("warn", "could not answer the frame: " + String(error));
     }
@@ -275,25 +277,25 @@ export const attachFrameAccess = (frame, options) => {
     }
     if (signature === revoked) return;
     revoked = signature;
-    if (typeof frame.reload === "function")
+    if (handle.canReload())
       try {
-        frame.reload();
+        handle.reload();
       } catch (error) {
         log("warn", "could not reload the frame: " + String(error));
       }
   });
 
-  frame.addEventListener("consolemessage", onConsole);
-  frame.addEventListener("permissionrequest", onPermission);
-  frame.addEventListener("loadcommit", onCommit);
+  const offConsole = handle.on("console", onConsole);
+  const offPermission = handle.on("permission", onPermission);
+  const offCommit = handle.on("commit", onCommit);
 
   return () => {
     if (disposed) return;
     disposed = true;
     follow.dispose();
-    frame.removeEventListener("consolemessage", onConsole);
-    frame.removeEventListener("permissionrequest", onPermission);
-    frame.removeEventListener("loadcommit", onCommit);
+    offConsole();
+    offPermission();
+    offCommit();
     closeUses();
   };
 };

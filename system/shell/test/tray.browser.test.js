@@ -86,4 +86,14 @@ describe("the desktop tray and its toasts, on the demo backend", () => {
     close.click();
     await until(() => !notifications.toasts.value.some((notice) => notice.id === id));
   });
+
+  it("draws a notification that arrives while the flyout is open", async () => {
+    quick.openTray("notifications");
+    await until(() => quick.trayOpen.value);
+    await opened().settle();
+    notifications.notify({ app: "files", appName: "Files", title: "Copied while open", text: "photo.jpg" });
+    const tray = document.querySelector("carlos-tray");
+    await until(() => tray?.textContent?.includes("Copied while open") === true, 2000);
+    quick.closeTray();
+  });
 });

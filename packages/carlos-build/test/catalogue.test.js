@@ -59,6 +59,73 @@ test("a bad record is refused naming the field", () => {
   );
 });
 
+test("a Light app's companion page is validated and its script must be in the bundle", () => {
+  const root = mkdtempSync(join(tmpdir(), "carlos-catalogue-page-"));
+  try {
+    const app = join(root, "apps", "notes");
+    mkdirSync(join(app, "bundle"), { recursive: true });
+    const html = "<!doctype html>\n";
+    const script = "page.send('hi');\n";
+    writeFileSync(join(app, "bundle", "index.html"), html);
+    writeFileSync(join(app, "bundle", "page.js"), script);
+    writeFileSync(
+      join(app, "bundle", "files.json"),
+      JSON.stringify({
+        version: "1.0.0",
+        files: [
+          { path: "index.html", size: Buffer.byteLength(html) },
+          { path: "page.js", size: Buffer.byteLength(script) },
+        ],
+      }),
+    );
+    const manifest = join(app, "app.json");
+    const light = (overrides = {}) =>
+      site({ id: "notes", kind: "light", name: "Notes", entry: "bundle/", version: "1.0.0", ...overrides });
+    const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com", "*.cdn.example.com"] };
+    const record = appOf(light({ page }), manifest, true, data);
+    assert.deepEqual(record.page, page);
+
+    const badPages = [
+      null,
+      "page",
+      {},
+      { entry: "http://example.com/", script: "page.js", hosts: ["example.com"] },
+      { entry: "https://example.com/" + "a".repeat(300), script: "page.js", hosts: ["example.com"] },
+      { entry: "https://example.com/", script: "../page.js", hosts: ["example.com"] },
+      { entry: "https://example.com/", script: "/page.js", hosts: ["example.com"] },
+      { entry: "https://example.com/", script: "dir\\page.js", hosts: ["example.com"] },
+      { entry: "https://example.com/", script: "page.txt", hosts: ["example.com"] },
+      { entry: "https://example.com/", script: "a//page.js", hosts: ["example.com"] },
+      { entry: "https://example.com/", script: "page.js", hosts: [] },
+      { entry: "https://example.com/", script: "page.js", hosts: Array.from({ length: 21 }, () => "example.com") },
+      { entry: "https://example.com/", script: "page.js", hosts: ["Example.com"] },
+      { entry: "https://example.com/", script: "page.js", hosts: ["bad_host.com"] },
+      { entry: "https://example.com/", script: "page.js", hosts: ["*.example.com"] },
+      { entry: "https://example.com/", script: "page.js", hosts: ["other.com"] },
+      { entry: "https://example.com/", script: "page.js", hosts: ["a".repeat(254)] },
+      { entry: "https://example.com/", script: "page.js", hosts: "example.com" },
+    ];
+    for (const candidate of badPages) {
+      assert.throws(
+        () => appOf(light({ page: candidate }), manifest, true, data),
+        (error) => error instanceof CatalogueError && error.message.includes(": page"),
+      );
+    }
+    assert.throws(
+      () => appOf(site({ page }), manifest, true, data),
+      (error) => error instanceof CatalogueError && error.message.includes(": page"),
+      "a page on another kind is refused",
+    );
+    assert.throws(
+      () => appOf(light({ page: { ...page, script: "missing.js" } }), manifest, true, data),
+      (error) => error instanceof CatalogueError && error.message.includes(": page"),
+      "a script not listed in files.json is refused",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("validateLight checks and rewrites files.json", () => {
   const root = mkdtempSync(join(tmpdir(), "carlos-catalogue-"));
   try {
@@ -117,6 +184,8 @@ test("writeCatalogue writes the JSON, table and demo copy", () => {
       join(root, "apps", "README.md"),
       "# Apps\n\n<!-- CATALOGUE:START -->\nold\n<!-- CATALOGUE:END -->\n",
     );
+    mkdirSync(join(root, "apps", "later"), { recursive: true });
+    writeFileSync(join(root, "apps", "later", "app.json"), JSON.stringify(site({ id: "later", listed: false })));
     const count = writeCatalogue(root, data);
     assert.equal(count, 1);
     const catalogue = readFileSync(join(root, "apps", "catalogue.json"), "utf8");

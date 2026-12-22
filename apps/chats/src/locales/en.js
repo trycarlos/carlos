@@ -1,0 +1,41 @@
+export default {
+  chats: {
+    title: "Chats",
+    empty: "No chats yet.",
+    back: "Back",
+    message: "Message",
+    deleted: "This message was deleted",
+    edited: "edited",
+    draft: "Draft:",
+    status: {
+      offline: "",
+      loading: "Opening WhatsApp…",
+      link: "",
+      syncing: "Getting your chats…",
+      ready: "",
+    },
+    link: {
+      title: "Link your WhatsApp",
+      steps: {
+        open: "Open WhatsApp on your phone",
+        menu: "In Settings, choose Linked devices, then Link a device",
+        scan: "Point that phone at this code",
+      },
+      code: "QR code to link WhatsApp",
+      waiting: "Getting a code…",
+      note: "carlOS becomes a linked device, like WhatsApp Web. You can unlink it from your phone at any time. This app is not made by WhatsApp.",
+    },
+    kind: {
+      image: "Photo",
+      video: "Video",
+      voice: "Voice message",
+      audio: "Audio",
+      document: "Document",
+      sticker: "Sticker",
+      location: "Location",
+      contact: "Contact",
+      poll: "Poll",
+      other: "Not shown here yet",
+    },
+  },
+};

@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ChromiumApp } from "../src/app.ts";
-import type { Cdp } from "../src/cdp.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
 import { recordClip } from "./capture.ts";
 import { pageDir } from "./page.ts";
 import { installFakeBackend } from "./demo/fake-backend.ts";

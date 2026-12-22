@@ -4,6 +4,7 @@
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { frameHandle } from "../attach/frame-handle.js";
 import browser from "../controllers/browser.js";
 import library from "../controllers/library.js";
 import apps from "../controllers/apps.js";
@@ -124,11 +125,13 @@ class BrowserApp extends View {
    */
   async _runInActive(code) {
     const id = browser.activeId.peek();
-    const frames = /** @type {{ frameFor: (id: string) => (Element & { executeScript?: (details: { code: string }) => unknown }) | null } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+    const frames = /** @type {{ frameFor: (id: string) => import("../lib/frame.js").FrameElement | null } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
     const frame = frames === null || id.length === 0 ? null : frames.frameFor(id);
-    if (frame === null || typeof frame.executeScript !== "function") return null;
+    if (frame === null) return null;
+    const handle = frameHandle(frame);
+    if (!handle.canRun()) return null;
     try {
-      return await frame.executeScript({ code });
+      return await handle.run(code);
     } catch {
       return null;
     }
@@ -311,7 +314,7 @@ class BrowserApp extends View {
         return;
       }
     }
-    browser.log("warn", "newwindow has no attach; opening " + winner + " detached");
+    browser.log("warn", "new window has no attach; opening " + winner + " detached");
     if (winner.length > 0) browser.openTab(winner);
   }
 

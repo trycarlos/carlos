@@ -99,6 +99,9 @@ const METHODS = [
   "library.transcribeState",
   "tasks.contribute",
   "tasks.contributed",
+  "page.open",
+  "page.send",
+  "page.close",
 ];
 
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.workout", "lock.live", "lock.glance", "lock.theme"];

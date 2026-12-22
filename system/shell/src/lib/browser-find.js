@@ -115,7 +115,7 @@ export function stopCode() {
 }
 
 /**
- * Reads the find result from what executeScript answers.
+ * Reads the find result from what a frame answers.
  * @param {unknown} value
  * @returns {FindResult}
  */

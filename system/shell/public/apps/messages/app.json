@@ -30,6 +30,16 @@
   ],
   "api": 4,
   "system": true,
-  "version": "1.0.0",
-  "tested": []
+  "version": "1.0.5",
+  "tested": [],
+  "actions": [
+    {
+      "name": "read_conversation",
+      "description": "Read a conversation's latest messages"
+    },
+    {
+      "name": "send_message",
+      "description": "Send a text message"
+    }
+  ]
 }

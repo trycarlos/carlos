@@ -53,7 +53,7 @@ describe("Settings › About › carlOS API, on the demo backend", () => {
     await openAbout();
     const row = [...document.querySelectorAll("carlos-settings-about lc-setting-row")].find((entry) => entry.getAttribute("label") === "carlOS API");
     assert.ok(row, "About has the carlOS API row");
-    assert.match(row.textContent ?? "", /Level 9\b/);
+    assert.match(row.textContent ?? "", /Level 10/);
 
     row.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await until(() => settings.page.value === "api");
@@ -63,11 +63,13 @@ describe("Settings › About › carlOS API, on the demo backend", () => {
 
   it("shows the levels newest first and at least one installed app", async () => {
     const labels = [...document.querySelectorAll("carlos-settings-api lc-setting-row")].map((entry) => entry.getAttribute("label"));
+    assert.ok(labels.includes("Level 10"), "the page names level 10");
     assert.ok(labels.includes("Level 9"), "the page names level 9");
     assert.ok(labels.includes("Level 8"), "the page names level 8");
     assert.ok(labels.includes("Level 7"), "the page names level 7");
     assert.ok(labels.includes("Level 6"), "the page names level 6");
     assert.ok(labels.includes("Level 1"), "the page names level 1");
+    assert.ok(labels.indexOf("Level 10") < labels.indexOf("Level 9"), "the newest level comes first");
     assert.ok(labels.indexOf("Level 9") < labels.indexOf("Level 8"), "the newest level comes first");
     assert.ok(labels.indexOf("Level 8") < labels.indexOf("Level 7"), "level 8 comes before level 7");
     assert.ok(labels.indexOf("Level 7") < labels.indexOf("Level 6"), "the newest level comes first");

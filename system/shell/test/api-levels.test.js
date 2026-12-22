@@ -8,18 +8,18 @@ describe("the API page's data", () => {
     const data = apiLevels([]);
     assert.equal(data.level, API_LEVEL);
     assert.equal(data.floor, 1);
-    assert.deepEqual(data.levels.map((entry) => entry.level), [9, 8, 7, 6, 5, 4, 3, 2, 1]);
+    assert.deepEqual(data.levels.map((entry) => entry.level), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
     for (const entry of data.levels) {
       assert.equal(entry.released, LEVELS[entry.level].released);
       assert.equal(entry.summary, LEVELS[entry.level].summary);
     }
-    assert.equal(data.levels[0].released, null);
-    assert.equal(data.levels[0].summary, LEVELS[9].summary);
-    assert.equal(data.levels[1].released, "0.6.10");
-    assert.equal(data.levels[2].released, "0.6.7");
-    assert.equal(data.levels[3].released, "0.6.5");
-    assert.equal(data.levels[4].released, "0.6.0");
-    assert.equal(data.levels[7].released, "0.4.0");
+    assert.equal(data.levels[1].released, "0.6.12");
+    assert.equal(data.levels[1].summary, LEVELS[9].summary);
+    assert.equal(data.levels[2].released, "0.6.10");
+    assert.equal(data.levels[3].released, "0.6.7");
+    assert.equal(data.levels[4].released, "0.6.5");
+    assert.equal(data.levels[5].released, "0.6.0");
+    assert.equal(data.levels[8].released, "0.4.0");
   });
 
   it("sorts the apps by level then name and marks one above the served level as not running", () => {

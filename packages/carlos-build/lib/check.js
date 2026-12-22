@@ -9,6 +9,8 @@ import { spawnSync } from "node:child_process";
 import { appOf, CatalogueError, layoutsOf, relativeOf, textOf, validateLight } from "./catalogue.js";
 
 const JS_BUDGET = 600 * 1024;
+/** The most a companion page's script may weigh: it is parsed at every start, but never by the window. */
+const PAGE_BUDGET = 1024 * 1024;
 const BUNDLE_KINDS = new Set(["light", "lockscreen", "home", "keyboard"]);
 
 const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -168,13 +170,22 @@ export const checkApp = (folderArg, options) => {
       report(false, "bundle: " + String(checked));
     } else {
       const listed = checked.listed;
+      // A companion page's script never loads in the app's own window, so it has a budget of its own.
+      const page = typeof item.page === "object" && item.page !== null ? textOf(item.page.script) : "";
       const size = listed
-        .filter((file) => file.path.endsWith(".js") || file.path.endsWith(".mjs"))
+        .filter((file) => file.path !== page && (file.path.endsWith(".js") || file.path.endsWith(".mjs")))
         .reduce((sum, file) => sum + file.size, 0);
       report(
         size <= JS_BUDGET,
         `bundle: ${Math.floor(size / 1024)} KB JS (budget ${Math.floor(JS_BUDGET / 1024)} KB), files.json matches`,
       );
+      if (page.length > 0) {
+        const script = listed.filter((file) => file.path === page).reduce((sum, file) => sum + file.size, 0);
+        report(
+          script > 0 && script <= PAGE_BUDGET,
+          `page: ${page}, ${Math.floor(script / 1024)} KB JS (budget ${Math.floor(PAGE_BUDGET / 1024)} KB)`,
+        );
+      }
     }
   }
 

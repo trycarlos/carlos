@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import type { Cdp } from "../src/cdp.ts";
+import type { MemoryEngine } from "../engine/engine.ts";
 import { ProcessMemory, pssFromSmapsRollup, readProcessMemory, sitesFromTrace } from "../src/process-memory.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -63,16 +63,18 @@ describe("the process memory", () => {
     try {
       let traced = 0;
       let pids = [200, 201, 202, 203];
+      const engine: MemoryEngine = {
+        processIds: () => Promise.resolve(pids),
+        memoryDump: () => {
+          traced += 1;
+          return Promise.resolve({ trace: events, pids });
+        },
+      };
       const memory = new ProcessMemory({
-        cdp: () => ({} as Cdp),
+        engine: () => engine,
         shellOrigin: () => "isolated-app://abc123",
         root,
         now: () => 1000,
-        trace: () => {
-          traced += 1;
-          return Promise.resolve(events);
-        },
-        pids: () => Promise.resolve(pids),
       });
       const first = await memory.read();
       assert.equal(traced, 1);

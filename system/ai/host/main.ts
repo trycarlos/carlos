@@ -17,6 +17,7 @@ import { createHost, type Host } from "./server.ts";
 import { SERVER_NAME, startHostAgent } from "./factory.ts";
 import { defaultConfigDir, loadOrCreateHostKey } from "./keys.ts";
 import { PairingWindow, PhoneStore } from "./pairing.ts";
+import { internetAddress, readCloudflareToken, readInternetConfig, startInternetUpdater, type InternetUpdater } from "./internet.ts";
 
 const CONFIG_DIR = process.env["CARLOS_AI_HOST_CONFIG"] ?? defaultConfigDir();
 const TOKEN_FILE = join(CONFIG_DIR, "token");
@@ -146,10 +147,13 @@ const serve = async (command: ServeCommand): Promise<void> => {
       });
     });
 
+  const internetConfig = readInternetConfig(CONFIG_DIR);
+  const internet = internetConfig === null ? "" : internetAddress(internetConfig);
   const pairing = new PairingWindow({
     hostKey,
     phones,
     hostName: name,
+    internet,
     askCode,
     say: (message: string) => process.stdout.write(message + "\n"),
   });
@@ -162,14 +166,24 @@ const serve = async (command: ServeCommand): Promise<void> => {
     bind: command.lan ? "0.0.0.0" : "127.0.0.1",
     name,
     serverName: SERVER_NAME,
-    v2: { hostKey, phones, pairing },
+    v2: { hostKey, phones, pairing, internet },
   });
+  let updater: InternetUpdater | null = null;
+  const cloudflareToken = internetConfig === null ? null : readCloudflareToken(CONFIG_DIR);
+  if (internetConfig !== null && cloudflareToken !== null) {
+    updater = startInternetUpdater({
+      config: internetConfig,
+      token: cloudflareToken,
+      log: (line: string) => process.stdout.write(line + "\n"),
+    });
+  }
 
   process.stdout.write("carlOS AI host listening on " + host.url + "\n");
   for (const address of addresses) {
     process.stdout.write("home network: http://" + address + ":" + String(host.port) + "\n");
   }
   process.stdout.write("token file: " + TOKEN_FILE + "\n");
+  if (internet.length > 0) process.stdout.write("internet address: " + internet + "\n");
 
   if (command.pair) {
     const address = addresses[0];
@@ -189,6 +203,7 @@ const serve = async (command: ServeCommand): Promise<void> => {
   }
 
   const stop = async (): Promise<void> => {
+    updater?.stop();
     if (readline !== null) readline.close();
     await host.close();
     process.exit(0);

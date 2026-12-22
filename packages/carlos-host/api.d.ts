@@ -757,6 +757,9 @@ export interface CarlosRequest {
   "capture.start": { args: [] | [{ audio?: "none" | "mic" | "system"; output?: string }]; answer: { id: string } };
   "capture.stop": { args: []; answer: { path: string; seconds: number } };
   "capture.state": { args: []; answer: CaptureState | null };
+  "page.open": { args: []; answer: null };
+  "page.send": { args: [unknown]; answer: boolean };
+  "page.close": { args: []; answer: null };
   "tasks.contribute": { args: [{ tasks: ContributedTask[] }]; answer: true };
   "tasks.contributed": { args: []; answer: { tasks: ContributedTask[] } };
 }
@@ -788,6 +791,7 @@ export interface CarlosEvent {
   "assistant.acting": { task: string; acting: boolean };
   "window.fullscreen": { on: false; reason: "back" | "background" | "lock" | "app" };
   "tasks.done": { id: string };
+  "page.message": unknown;
 }
 
 export type CarlosEventName = keyof CarlosEvent;

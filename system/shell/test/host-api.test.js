@@ -313,6 +313,7 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval"])
       assert.equal(capabilityOf(method), "computer:sessions", method);
     assert.equal(capabilityOf("computer.start"), "computer:start");
+    for (const method of ["page.open", "page.send", "page.close"]) assert.equal(capabilityOf(method), "page", method);
     assert.equal(capabilityOf("window.fullscreen"), null);
     assert.equal(capabilityOf("window.keepAwake"), null);
     assert.equal(scopeOf("files:all"), "");
@@ -428,11 +429,12 @@ describe("the host API's methods and capabilities", () => {
     ]);
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
-    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start", "owner.confirm"]);
-    assert.equal(API_LEVEL, 9);
+    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start"]);
+    const level10 = new Set(["page.open", "page.send", "page.close", "owner.confirm"]);
+    assert.equal(API_LEVEL, 10);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
-      assert.equal(levelOf(method), level9.has(method) ? 9 : level8.has(method) ? 8 : level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
+      assert.equal(levelOf(method), level10.has(method) ? 10 : level9.has(method) ? 9 : level8.has(method) ? 8 : level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");

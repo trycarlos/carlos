@@ -179,6 +179,25 @@ host, checked against Noise's published test vectors.
 - **On the phone the page does the cryptography**: its static key is a WebCrypto key that cannot be
   exported, kept in the page's IndexedDB; the backend only relays bytes to the host's address (the
   page, an Isolated Web App, cannot reach plain HTTP on the network itself).
+- **The internet path:** each computer can also be reached at its own random name under
+  `trycarlos.dev` (eight lowercase letters and digits, such as `k7q2xh9m.trycarlos.dev`), a
+  DNS-only record on Cloudflare kept pointing at the home's public IPv4 by the host's DNS updater
+  (`system/ai/host/internet.ts`; config `~/.config/carlos-ai-host/internet.json` holds `zone` and
+  `port`, and token file `cloudflare-token`, both 0600; the token is never logged or sent to a
+  phone). When `name` is missing the host generates it once from the cryptographic source and
+  writes it back into `internet.json` (0600); a configured `name` is kept. The name is random and
+  not guessable, and because the record is DNS-only no certificate names it. The host's `A` record
+  is updated through Cloudflare's API v4 at start and every five minutes when the echo-read public
+  IPv4 differs. The internet address `http://<name>:<port>` travels inside the sealed channel: in
+  the pairing completion and through the sealed `POST /v2/endpoints` op. The phone's backend relay
+  accepts that learned origin (http or https) as well as private home addresses, because the shell
+  registers each pairing's learned internet origins with it; any other public target stays
+  refused.
+- **Pairing only at home:** the pairing routes (`/v2/pair/*`) refuse any request whose socket's
+  remote address is not loopback or private (`10/8`, `172.16/12`, `192.168/16`, `169.254/16`,
+  `fc00::/7`, `fe80::/10` and IPv4-mapped forms of those) with 403 and a short reason, before any
+  pairing work. The sealed session routes (`/v2/session`, `/v2/turn`, `/v2/sessions`, `/v2/tasks`,
+  `/v2/links`, `/v2/endpoints`, ...) keep answering from anywhere.
 - **What it does not hide:** that the phone talks to the computer, and how much. What it protects:
   the requests, the answers, the phone's tools and their results, and the host's agents, which no
   one else on the network can drive.
@@ -190,7 +209,7 @@ binary value is base64 (`encodeBase64`/`decodeBase64` from `@carlos/pair`). No t
 the paired keys is the authentication. The v1 protocol (token, 127.0.0.1 only) stays as it is for a
 page on the computer itself.
 
-Pairing (only while the host's pairing window is open, else 403 `{ ok:false, message:"not pairing" }`):
+Pairing (only from a loopback or private address, else 403 `{ ok:false, message:"pairing is only on the home network" }`, and only while the host's pairing window is open, else 403 `{ ok:false, message:"not pairing" }`):
 the phone runs `pairInitiator`, the host `pairResponder` from `@carlos/pair`, their six messages
 carried over three requests, each side adapting HTTP to `MessageChannel`:
 - `POST /v2/pair/1` `{ m: <XX message 1> }` → `{ pairing: <random id>, m: <XX message 2> }`
@@ -226,6 +245,8 @@ After that, inside the session, `seal`/`open` are the session's Channels (phone'
 - `POST /v2/result` `{ session, m: seal(JSON { id, text, isError }) }` → `{ m: seal(JSON { ok: true }) }`
 - `POST /v2/cancel` `{ session, m: seal("cancel") }` → `{ m: seal(JSON { ok: true }) }`
 - `POST /v2/close` `{ session, m: seal("close") }` → `{ m: seal(JSON { ok: true }) }`
+- `POST /v2/endpoints` `{ session, m: seal(JSON {}) }` →
+  `{ m: seal(JSON { internet: "<url>" | "" }) }`
 - `POST /v2/sessions` `{ session, m: seal(JSON { op: "snapshot", ended?, limit? }) }` →
   `{ m: seal(JSON { ok: true, computer: { name }, sessions, requests, limits, generatedMs }) }`, or
   `{ op: "rows", target, before?, limit? }` → `{ m: seal(JSON { ok: true, revision, seq, rows, hasMore, lastRowId }) }`,

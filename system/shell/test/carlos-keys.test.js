@@ -22,6 +22,7 @@ import {
   savePairing,
   savePairingRecord,
   touchComputer,
+  updatePairingEndpoints,
 } from "../src/lib/carlos-keys.js";
 
 const memory = () => {
@@ -76,7 +77,11 @@ test("a pairing is saved with a stable id, read back and forgotten", async () =>
   const expectedId = await pairingIdOf(record);
   await savePairing(record, storage);
   const saved = await pairedComputer(storage);
-  assert.deepEqual(saved, { ...record, id: expectedId });
+  assert.deepEqual(saved, {
+    ...record,
+    id: expectedId,
+    endpoints: { home: record.url, internet: "", lastHomeMs: 0, lastInternetMs: 0 },
+  });
   assert.notEqual(saved?.id, record.url);
   assert.notEqual(saved?.id, record.hostKey);
   assert.deepEqual(await pairedComputers(storage), [saved]);
@@ -289,4 +294,36 @@ test("a computer's sessions cache is kept by id, touched, and its rows are bound
   assert.equal(kept?.rows.length, MAX_CACHED_ROWS);
   assert.equal(kept?.rows[0]?.id, "r20");
   assert.ok(stored["s" + String(MAX_CACHED_SESSIONS + 2)], "the most recently synced sessions stay");
+});
+
+test("the pairing endpoints migrate from the old record and update without clearing caches", async () => {
+  const storage = memory();
+  const legacy = {
+    url: "http://192.168.15.57:8765",
+    hostKey: "aG9zdA==",
+    hostName: "Studio",
+    phoneId: "phone-1",
+    pairedAt: "2026-12-10T12:00:00.000Z",
+  };
+  const saved = await savePairing(legacy, storage);
+  assert.deepEqual(saved.endpoints, {
+    home: "http://192.168.15.57:8765",
+    internet: "",
+    lastHomeMs: 0,
+    lastInternetMs: 0,
+  });
+  const updated = await updatePairingEndpoints(saved.id, { internet: "https://pc.trycarlos.dev:8766", lastInternetMs: 500 }, storage);
+  assert.equal(updated?.endpoints?.internet, "https://pc.trycarlos.dev:8766");
+  assert.equal(updated?.endpoints?.lastInternetMs, 500);
+  assert.equal((await pairedComputer(storage))?.endpoints?.lastInternetMs, 500);
+  const pairing = {
+    url: "http://192.168.15.57:8765",
+    hostKey: "a2V5Mg==",
+    hostName: "Mac",
+    phoneId: "phone-2",
+    pairedAt: "2026-12-11T12:00:00.000Z",
+    endpoints: { home: "http://192.168.15.51:8765", internet: "https://mac.trycarlos.dev:8766", lastHomeMs: 7, lastInternetMs: 0 },
+  };
+  const second = await savePairing(pairing, storage);
+  assert.deepEqual(second.endpoints, pairing.endpoints);
 });

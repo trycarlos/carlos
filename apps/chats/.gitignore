@@ -1,0 +1,4 @@
+node_modules
+.light/
+.deployed/
+public/page.js

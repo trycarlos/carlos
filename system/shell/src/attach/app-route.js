@@ -9,6 +9,7 @@ import windows from "../controllers/windows.js";
 import { addressOf, windowId } from "../lib/installed.js";
 import { originOfUrl } from "../lib/frame.js";
 import { frameRoute } from "./frame.js";
+import { findFrame, frameHandle } from "./frame-handle.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -63,7 +64,7 @@ export const followRoute = (view, frame, origin, route) => {
  * @returns {boolean}
  */
 const isAt = (frame, address) => {
-  const win = /** @type {Window | null} */ (/** @type {{ contentWindow?: Window | null }} */ (/** @type {unknown} */ (frame)).contentWindow ?? null);
+  const win = frameHandle(frame).window();
   if (win === null) return false;
   try {
     const at = new URL(address, win.location.href);
@@ -99,7 +100,7 @@ export const homeRoute = (view, frame, origin, id) => {
  */
 export const homeWindow = (view, record, origin) => {
   const id = windowId(record.id);
-  const frame = /** @type {FrameElement | null} */ (view.querySelector("controlledframe, iframe"));
+  const frame = findFrame(view);
   if (frame !== null && origin.length > 0) homeRoute(view, frame, origin, id);
   else windows.setRoute(id, null);
 };

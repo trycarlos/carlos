@@ -1,16 +1,16 @@
 /**
  * @file How much memory each open app's site holds: Chromium's own processes, mapped to the sites
- * they serve by a short memory-infra trace over the backend's DevTools connection, then read from
- * /proc. The switcher asks for it when it opens and while it stays open; nothing polls it.
+ * they serve by a short memory-infra trace the engine reads, then read from /proc. The switcher asks for it when it opens and while it stays open; nothing polls it.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Cdp } from "./cdp.ts";
 import type { AppMemory, ProcessMemoryReading } from "../contract.ts";
+import type { MemoryDump, MemoryEngine } from "../engine/engine.ts";
 
 const KIB = 1024;
 const REFRESH_MS = 30000;
 const TRACE_MS = 1500;
+const PROCESS_TIMEOUT_MS = 2000;
 
 /** A CDP event as the trace carries it: only the fields this file reads. */
 type TraceEvent = Record<string, unknown>;
@@ -135,103 +135,43 @@ export const readProcessMemory = (
   return { at, apps: [...apps.values()], shell, other };
 };
 
-/** One memory dump's events, from the start of a short memory-infra trace to its end. */
-const collectTrace = (cdp: Cdp): Promise<TraceEvent[]> =>
-  new Promise((resolve, reject) => {
-    const events: TraceEvent[] = [];
-    let settled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const finish = (error?: Error): void => {
-      if (settled) return;
-      settled = true;
-      if (timer !== null) clearTimeout(timer);
-      cdp.off("Tracing.dataCollected", onData);
-      cdp.off("Tracing.tracingComplete", onComplete);
-      if (error !== undefined) reject(error);
-      else resolve(events);
-    };
-    const onData = (params: Record<string, unknown>): void => {
-      const value = params["value"];
-      if (!Array.isArray(value)) return;
-      for (const item of value) {
-        if (typeof item === "object" && item !== null && !Array.isArray(item)) events.push(item as TraceEvent);
-      }
-    };
-    const onComplete = (): void => finish();
-    cdp.on("Tracing.dataCollected", onData);
-    cdp.on("Tracing.tracingComplete", onComplete);
-    timer = setTimeout(() => finish(), TRACE_MS);
-    cdp
-      .send("Tracing.start", {
-        traceConfig: { includedCategories: ["disabled-by-default-memory-infra"], memoryDumpConfig: { triggers: [] } },
-        transferMode: "ReportEvents",
-      })
-      .then(() => cdp.send("Tracing.requestMemoryDump", { deterministic: true, levelOfDetail: "light" }))
-      .then(() => cdp.send("Tracing.end", {}))
-      .catch((error: unknown) => finish(error instanceof Error ? error : new Error(String(error))));
-  });
-
-/** The browser's current process ids, or null when the protocol cannot say. */
-const processIds = async (cdp: Cdp): Promise<number[] | null> => {
-  try {
-    const result = await cdp.send("SystemInfo.getProcessInfo", {}, undefined, 2000);
-    const infos = Array.isArray(result["processInfo"]) ? (result["processInfo"] as unknown[]) : [];
-    const pids: number[] = [];
-    for (const info of infos) {
-      const id = recordOf(info)["id"];
-      if (typeof id === "number" && Number.isFinite(id) && !pids.includes(id)) pids.push(id);
-    }
-    return pids;
-  } catch {
-    return null;
-  }
-};
-
 export interface ProcessMemoryOptions {
-  /** The backend's Chromium DevTools connection, or null when Chromium is not running. */
-  cdp: () => Cdp | null;
+  /** The engine's memory readings, or null when Chromium is not running. */
+  engine: () => MemoryEngine | null;
   /** The shell page's own origin. */
   shellOrigin: () => string;
   /** The proc folder (a test passes its own); /proc on the machine. */
   root?: string;
   /** The clock. */
   now?: () => number;
-  /** The trace's events (a test passes its own). */
-  trace?: (cdp: Cdp) => Promise<TraceEvent[]>;
-  /** The current process ids (a test passes its own). */
-  pids?: (cdp: Cdp) => Promise<number[] | null>;
 }
 
 /** What each open app's site holds, with the pid-to-site map kept between readings. */
 export class ProcessMemory {
-  private readonly cdp: () => Cdp | null;
+  private readonly engine: () => MemoryEngine | null;
   private readonly shellOrigin: () => string;
   private readonly root: string;
   private readonly now: () => number;
-  private readonly trace: (cdp: Cdp) => Promise<TraceEvent[]>;
-  private readonly pidsOf: (cdp: Cdp) => Promise<number[] | null>;
   private sites = new Map<number, string>();
   private sitesAt = 0;
   private pending: Promise<void> | null = null;
 
   constructor(options: ProcessMemoryOptions) {
-    this.cdp = options.cdp;
+    this.engine = options.engine;
     this.shellOrigin = options.shellOrigin;
     this.root = options.root ?? "/proc";
     this.now = options.now ?? Date.now;
-    this.trace = options.trace ?? collectTrace;
-    this.pidsOf = options.pids ?? processIds;
   }
 
   /** Read now: refresh the pid-to-site map when it is stale or lacks a process, then sum /proc. */
   async read(): Promise<ProcessMemoryReading> {
-    const cdp = this.cdp();
-    let pids = cdp === null ? null : await this.pidsOf(cdp);
+    const engine = this.engine();
+    let pids = engine === null ? null : await engine.processIds(PROCESS_TIMEOUT_MS);
     const seen = pids ?? [...this.sites.keys()];
     const stale = this.now() - this.sitesAt >= REFRESH_MS;
     const unknown = seen.some((pid) => !this.sites.has(pid));
-    if (cdp !== null && (this.sites.size === 0 || stale || unknown)) {
-      await this.refresh(cdp);
+    if (engine !== null && (this.sites.size === 0 || stale || unknown)) {
+      await this.refresh(engine);
       if (pids === null) pids = [...this.sites.keys()];
     }
     const all = pids ?? [...this.sites.keys()];
@@ -239,13 +179,13 @@ export class ProcessMemory {
   }
 
   /** Trace once for the pid-to-site map, naming every current process even when it has no site. */
-  private refresh(cdp: Cdp): Promise<void> {
+  private refresh(engine: MemoryEngine): Promise<void> {
     if (this.pending !== null) return this.pending;
     const run = async (): Promise<void> => {
       try {
-        const events = await this.trace(cdp);
-        const found = sitesFromTrace(events);
-        const pids = await this.pidsOf(cdp);
+        const dump: MemoryDump = await engine.memoryDump(TRACE_MS, PROCESS_TIMEOUT_MS);
+        const found = sitesFromTrace(dump.trace);
+        const pids = dump.pids;
         const next = new Map<number, string>();
         for (const pid of pids ?? []) next.set(pid, found.get(pid) ?? "");
         for (const [pid, site] of found) if (!next.has(pid)) next.set(pid, site);

@@ -27,6 +27,8 @@ import {
   headerStateLabel,
   IDLE_TRANSCRIPT_POLL_MS,
   LIST_POLL_MS,
+  START_POLL_MS,
+  START_TIMEOUT_MS,
   LIVE_TRANSCRIPT_POLL_MS,
   isGrantRefusal,
   isWaiting,
@@ -67,6 +69,9 @@ import {
   recentFolders,
   startBody,
   matchStartedSession,
+  pendingSessionSummary,
+  sessionRouteKey,
+  transcriptAdvanced,
   startAgentName,
   START_AGENTS,
   subagentOf,
@@ -589,6 +594,8 @@ describe("the agents' rate-limit windows", () => {
 describe("polling cadences", () => {
   it("refreshes the list every 15 s and the transcript by the session's state", () => {
     assert.equal(LIST_POLL_MS, 15000);
+    assert.equal(START_POLL_MS, 1000);
+    assert.equal(START_TIMEOUT_MS, 30000);
     assert.equal(LIVE_TRANSCRIPT_POLL_MS, 2500);
     assert.equal(IDLE_TRANSCRIPT_POLL_MS, 10000);
     assert.equal(transcriptPollMs(session("a", "studio", { state: "working" })), 2500);
@@ -597,6 +604,74 @@ describe("polling cadences", () => {
     assert.equal(transcriptPollMs(session("a", "studio", { state: "idle" })), 10000);
     assert.equal(transcriptPollMs(session("a", "studio", { state: "ended" })), null);
     assert.equal(transcriptPollMs(null), 10000);
+  });
+});
+
+describe("a started session's identity", () => {
+  it("finds a session by key, then by pid text, never by pid 0 and preferring live", () => {
+    const byPid = session("claude-1", "studio", { pid: 42, session: "uuid-1" });
+    const ended = session("old", "studio", { pid: 43, session: "old-uuid", ended: true, state: "ended" });
+    const live = session("new", "studio", { pid: 43, session: "new-uuid" });
+    const zero = session("zero", "studio", { pid: 0 });
+    const all = [byPid, ended, live, zero];
+    assert.equal(findSession(all, "studio", "claude-1"), byPid);
+    assert.equal(findSession(all, "studio", "42"), byPid);
+    assert.equal(findSession(all, "studio", "43"), live);
+    assert.equal(findSession(all, "studio", "0"), null);
+    assert.equal(findSession(all, "studio", "999"), null);
+    assert.equal(findSession([byPid], "linux", "42"), null);
+    assert.equal(sessionRouteKey(session("claude-", "studio", { pid: 42, session: "" })), "42");
+    assert.equal(sessionRouteKey(session("42", "studio", { pid: 42, session: "" })), "42");
+    assert.equal(sessionRouteKey(session("claude-uuid", "studio", { pid: 42, session: "uuid" })), "claude-uuid");
+    assert.equal(sessionRouteKey(session("plain", "studio", { pid: 0, session: "" })), "plain");
+  });
+
+  it("matches a started session by pid when there is one, falling back to folder and agent for pid 0", () => {
+    const first = session("claude-", "studio", { pid: 7, folder: "/home/me/app", agent: "Claude Code", session: "", updatedMs: at(2 * MIN) });
+    const second = session("claude-", "studio", { pid: 8, folder: "/home/me/app", agent: "Claude Code", session: "", updatedMs: at(MIN) });
+    const all = [first, second];
+    assert.equal(matchStartedSession(all, "studio", { pid: 8, folder: "/home/me/app", agent: "claude" }), second);
+    assert.equal(matchStartedSession(all, "studio", { pid: 7, folder: "/home/me/other", agent: "codex" }), first);
+    assert.equal(matchStartedSession(all, "studio", { pid: 0, folder: "/home/me/app", agent: "claude", existing: [] }), second);
+    assert.equal(
+      matchStartedSession(all, "studio", { pid: 0, folder: "/home/me/app", agent: "claude", existing: ["claude-"] }),
+      null,
+    );
+    const renamed = session("claude-uuid", "studio", { pid: 7, folder: "/home/me/app", agent: "Claude Code", session: "uuid" });
+    assert.equal(matchStartedSession([renamed], "studio", { pid: 7, folder: "/home/me/other" }), renamed);
+  });
+
+  it("knows when a transcript moved past its baseline and builds a pending summary", () => {
+    const win = { revision: 1, seq: 1, rows: [{ id: "a", kind: "message", at: 1 }, { id: "b", kind: "message", at: 2 }], hasMore: false, lastRowId: "b" };
+    assert.equal(transcriptAdvanced(null, ""), false);
+    assert.equal(transcriptAdvanced({ ...win, rows: [] }, ""), false);
+    assert.equal(transcriptAdvanced(win, ""), true);
+    assert.equal(transcriptAdvanced(win, "b"), false);
+    assert.equal(transcriptAdvanced({ ...win, rows: [...win.rows, { id: "c", kind: "message", at: 3 }] }, "b"), true);
+    const pending = {
+      computer: "studio",
+      key: "42",
+      pid: 42,
+      folder: "/home/me/app",
+      agent: "claude",
+      prompt: "Build it",
+      assistant: false,
+      resume: "",
+      baselineLastRowId: "",
+      startedAt: 1000,
+      appeared: false,
+      resolvedId: false,
+      timedOut: false,
+      existing: [],
+    };
+    const summary = pendingSessionSummary(pending);
+    assert.equal(summary.key, "42");
+    assert.equal(summary.projectName, "app");
+    assert.equal(summary.agent, "Claude");
+    assert.equal(summary.title, "Build it");
+    assert.equal(summary.ended, false);
+    const assistant = pendingSessionSummary({ ...pending, folder: "", assistant: true, agent: "claude", prompt: "" });
+    assert.equal(assistant.projectName, "Assistant");
   });
 });
 
@@ -863,15 +938,19 @@ describe("starting sessions, saved folders and the dev stand-in's start", () => 
   });
 
   it("starts the assistant, a new session and an ended session in the dev stand-in", async () => {
+    const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
     setDevScenario("default");
     const host = createDevHost();
     const assistant = await host.request("computer.start", [{ computer: "studio", assistant: true, prompt: "Hello" }]);
     assert.equal(/** @type {Record<string, unknown>} */ (assistant)["started"], true);
+    const assistantPid = /** @type {number} */ (/** @type {Record<string, unknown>} */ (assistant)["pid"]);
+    assert.ok(assistantPid > 0);
     const snapshot = /** @type {Record<string, unknown>} */ (await host.request("computer.sessions", [{}]));
     const studio = /** @type {Array<Record<string, unknown>>} */ (snapshot["computers"]).find((entry) => entry["id"] === "studio");
-    const assistantRow = /** @type {Array<Record<string, unknown>>} */ (studio?.["sessions"]).find((entry) => entry["assistant"] === true);
+    const assistantRow = /** @type {Array<Record<string, unknown>>} */ (studio?.["sessions"]).find((entry) => entry["pid"] === assistantPid);
     assert.equal(assistantRow?.["key"], "assistant");
-    assert.match(String(assistantRow?.["title"]), /Assistant/);
+    assert.equal(assistantRow?.["session"], "");
+    await wait(400);
     const assistantTranscript = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
       await host.request("computer.transcript", [{ computer: "studio", target: "assistant" }])
     );
@@ -881,16 +960,30 @@ describe("starting sessions, saved folders and the dev stand-in's start", () => 
       { computer: "studio", folder: "/home/me/newapp", agent: "codex", prompt: "Build it" },
     ]);
     assert.equal(/** @type {Record<string, unknown>} */ (started)["started"], true);
-    const startedSnapshot = /** @type {Record<string, unknown>} */ (
+    const startedPid = /** @type {number} */ (/** @type {Record<string, unknown>} */ (started)["pid"]);
+    assert.ok(startedPid > 0);
+    const earlySnapshot = /** @type {Record<string, unknown>} */ (
       await host.request("computer.sessions", [{ computer: "studio" }])
     );
-    const startedStudio = /** @type {Array<Record<string, unknown>>} */ (startedSnapshot["computers"])[0];
-    const newRow = /** @type {Array<Record<string, unknown>>} */ (startedStudio?.["sessions"]).find(
-      (entry) => entry["folder"] === "/home/me/newapp",
+    const earlyStudio = /** @type {Array<Record<string, unknown>>} */ (earlySnapshot["computers"])[0];
+    const earlyRow = /** @type {Array<Record<string, unknown>>} */ (earlyStudio?.["sessions"]).find(
+      (entry) => entry["pid"] === startedPid,
     );
-    assert.ok(newRow);
+    assert.equal(earlyRow?.["key"], "claude-");
+    assert.equal(earlyRow?.["session"], "");
+    await wait(170);
+    const idSnapshot = /** @type {Record<string, unknown>} */ (
+      await host.request("computer.sessions", [{ computer: "studio" }])
+    );
+    const idStudio = /** @type {Array<Record<string, unknown>>} */ (idSnapshot["computers"])[0];
+    const idRow = /** @type {Array<Record<string, unknown>>} */ (idStudio?.["sessions"]).find(
+      (entry) => entry["pid"] === startedPid,
+    );
+    assert.match(String(idRow?.["key"]), /^claude-.+/);
+    assert.match(String(idRow?.["session"]), /.+/);
+    await wait(200);
     const after = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
-      await host.request("computer.transcript", [{ computer: "studio", target: newRow["key"] }])
+      await host.request("computer.transcript", [{ computer: "studio", target: String(startedPid) }])
     );
     assert.equal(after.rows[0]?.["text"], "Build it");
 
@@ -898,6 +991,7 @@ describe("starting sessions, saved folders and the dev stand-in's start", () => 
       { computer: "linux", folder: "/home/alan/dotfiles", agent: "light-agent", resume: "ssh-session", prompt: "Again" },
     ]);
     assert.equal(/** @type {Record<string, unknown>} */ (resumed)["started"], true);
+    await wait(400);
     const linuxSnapshot = /** @type {Record<string, unknown>} */ (
       await host.request("computer.sessions", [{ computer: "linux" }])
     );
@@ -909,5 +1003,47 @@ describe("starting sessions, saved folders and the dev stand-in's start", () => 
     await assert.rejects(host.request("computer.start", [{ computer: "studio", folder: "relative" }]), /absolute path/);
     await assert.rejects(host.request("computer.start", [{ computer: "studio", folder: "/home/me/a", agent: "bogus" }]), /agent is/);
     await assert.rejects(host.request("computer.start", [{ computer: "missing", assistant: true }]), /no paired computer/);
+  });
+
+  it("reproduces a start without a first message until the message is sent, and two starts in one folder keep their pids", async () => {
+    const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    setDevScenario("default");
+    const host = createDevHost();
+    const first = /** @type {Record<string, unknown>} */ (
+      await host.request("computer.start", [{ computer: "studio", folder: "/home/me/app", agent: "claude" }])
+    );
+    const second = /** @type {Record<string, unknown>} */ (
+      await host.request("computer.start", [{ computer: "studio", folder: "/home/me/app", agent: "claude", prompt: "Second" }])
+    );
+    assert.ok(Number(first["pid"]) > 0 && Number(second["pid"]) > 0 && first["pid"] !== second["pid"]);
+    const snapshot = /** @type {Record<string, unknown>} */ (await host.request("computer.sessions", [{ computer: "studio" }]));
+    const studio = /** @type {Array<Record<string, unknown>>} */ (snapshot["computers"])[0];
+    const rows = /** @type {Array<Record<string, unknown>>} */ (studio?.["sessions"]);
+    const firstRow = rows.find((entry) => entry["pid"] === first["pid"]);
+    assert.equal(firstRow?.["key"], "claude-");
+    assert.equal(firstRow?.["session"], "");
+    await wait(400);
+    const afterSecond = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
+      await host.request("computer.transcript", [{ computer: "studio", target: String(second["pid"]) }])
+    );
+    assert.equal(afterSecond.rows[0]?.["text"], "Second");
+    const firstStill = /** @type {Record<string, unknown>} */ (await host.request("computer.sessions", [{ computer: "studio" }]));
+    const firstStudio = /** @type {Array<Record<string, unknown>>} */ (firstStill["computers"])[0];
+    const firstLater = /** @type {Array<Record<string, unknown>>} */ (firstStudio?.["sessions"]).find((entry) => entry["pid"] === first["pid"]);
+    assert.equal(firstLater?.["key"], "claude-");
+    assert.equal(firstLater?.["session"], "");
+
+    const sent = await host.request("computer.send", [{ computer: "studio", target: String(first["pid"]), text: "Start now" }]);
+    assert.equal(/** @type {Record<string, unknown>} */ (sent)["delivered"], true);
+    await wait(180);
+    const changed = /** @type {Record<string, unknown>} */ (await host.request("computer.sessions", [{ computer: "studio" }]));
+    const changedStudio = /** @type {Array<Record<string, unknown>>} */ (changed["computers"])[0];
+    const changedRow = /** @type {Array<Record<string, unknown>>} */ (changedStudio?.["sessions"]).find((entry) => entry["pid"] === first["pid"]);
+    assert.match(String(changedRow?.["key"]), /^claude-.+/);
+    await wait(180);
+    const firstTranscript = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
+      await host.request("computer.transcript", [{ computer: "studio", target: String(first["pid"]) }])
+    );
+    assert.equal(firstTranscript.rows[0]?.["text"], "Start now");
   });
 });

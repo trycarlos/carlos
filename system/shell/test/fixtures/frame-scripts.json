@@ -1,0 +1,349 @@
+{
+  "context": {
+    "token": "tok-1",
+    "origin": "http://notes.apps.localhost:8471/",
+    "componentOrigin": "http://home.apps.localhost:8471/",
+    "previewAddress": "http://game.apps.localhost:8471/preview?replay=abc",
+    "entry": "https://app.example/inbox",
+    "adapter": {
+      "css": "body{color:red}",
+      "js": "boot()",
+      "runAt": "document-start"
+    },
+    "filters": "news.example##.ad\n##.banner\nnews.example#@#.ad",
+    "patterns": [
+      "http://notes.apps.localhost:8471/*"
+    ],
+    "uses": [
+      "bluetooth"
+    ]
+  },
+  "kinds": {
+    "tab": [
+      {
+        "name": "carlos-shortcuts",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-links",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-fields",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-access",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-pull",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": false,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-filter-css-0",
+        "css": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://news.example/*",
+          "https://news.example/*",
+          "http://*.news.example/*",
+          "https://*.news.example/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true
+      },
+      {
+        "name": "carlos-filter-css-1",
+        "css": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true
+      }
+    ],
+    "private": [
+      {
+        "name": "carlos-shortcuts",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-links",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-fields",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-access",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-pull",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": false,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-filter-css-0",
+        "css": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://news.example/*",
+          "https://news.example/*",
+          "http://*.news.example/*",
+          "https://*.news.example/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true
+      },
+      {
+        "name": "carlos-filter-css-1",
+        "css": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true
+      }
+    ],
+    "site": [
+      {
+        "name": "carlos-app-adapter-css",
+        "css": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "https://app.example/*"
+        ],
+        "runAt": "document-start"
+      },
+      {
+        "name": "carlos-app-adapter-js",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "https://app.example/*"
+        ],
+        "runAt": "document-start"
+      },
+      {
+        "name": "carlos-fields",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-access",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-filter-css-0",
+        "css": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://news.example/*",
+          "https://news.example/*",
+          "http://*.news.example/*",
+          "https://*.news.example/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true
+      },
+      {
+        "name": "carlos-filter-css-1",
+        "css": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://*/*",
+          "https://*/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true
+      }
+    ],
+    "app": [
+      {
+        "name": "carlos-host-api",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://notes.apps.localhost:8471/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": false,
+        "matchAboutBlank": false
+      },
+      {
+        "name": "carlos-fields",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://notes.apps.localhost:8471/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      },
+      {
+        "name": "carlos-access",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://notes.apps.localhost:8471/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": true,
+        "matchAboutBlank": true
+      }
+    ],
+    "component": [
+      {
+        "name": "carlos-host-api",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://home.apps.localhost:8471/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": false,
+        "matchAboutBlank": false
+      }
+    ],
+    "preview": [
+      {
+        "name": "carlos-host-api",
+        "js": {
+          "code": "…"
+        },
+        "urlPatterns": [
+          "http://game.apps.localhost:8471/*"
+        ],
+        "runAt": "document-start",
+        "allFrames": false,
+        "matchAboutBlank": false
+      }
+    ]
+  }
+}

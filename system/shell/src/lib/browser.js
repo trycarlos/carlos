@@ -8,6 +8,7 @@
 /** @import { Installed } from "../../../backend/contract.ts" */
 
 import { t } from "@lightstart/i18n";
+import { pageOf } from "./companion.js";
 
 /**
  * A key's text in the current language, or the English fallback when the page has no dictionary.
@@ -135,16 +136,18 @@ export const siteForHost = (host, installed) => {
 
 /**
  * The hosts whose site notifications the shell catches: the installed sites and PWAs that declare
- * `notifications` and were allowed it, by their entry's host name. Sorted, without duplicates.
+ * `notifications` and were allowed it, by their entry's host name, and the companion pages of the
+ * Light apps that were. Sorted, without duplicates.
  * @param {readonly Installed[]} installed
  * @returns {string[]}
  */
 export const notifyHostsOf = (installed) => {
   const hosts = new Set();
   for (const record of installed) {
-    if (record.kind !== "site" && record.kind !== "pwa") continue;
     if (!record.uses.includes("notifications") || !record.granted.includes("notifications")) continue;
-    const host = hostOf(record.entry);
+    const entry = record.kind === "site" || record.kind === "pwa" ? record.entry : pageOf(record)?.entry;
+    if (entry === undefined) continue;
+    const host = hostOf(entry);
     if (host.length > 0) hosts.add(host);
   }
   return [...hosts].sort();

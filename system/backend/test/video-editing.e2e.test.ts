@@ -17,7 +17,7 @@ import { frameTools, runTurn, undoSteps } from "@carlos/ai";
 import type { Environment, Model, ModelEvent, TurnEvent } from "@carlos/ai";
 import { ChromiumApp } from "../src/app.ts";
 import { Files, filesService } from "../src/files.ts";
-import { setLightApps, setMediaLibrary } from "../src/iwa.ts";
+import { setLightApps, setMediaLibrary } from "../src/loopback.ts";
 import { libraryService, parseMediaInfo } from "../src/library.ts";
 import { Store, storeService } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";

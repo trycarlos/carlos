@@ -1,6 +1,6 @@
 /**
  * @file A site's Chrome identity: the backend's desktop and mobile user agents and client hints,
- * applied to a controlled frame with ControlledFrame's setUserAgentOverride before it navigates,
+ * applied to a controlled frame with the engine's user-agent override before it navigates,
  * and the person's per-site choice (Settings kept in the setting row's `siteAgents`).
  */
 import { Controller } from "@lightstart/light/controller/class";

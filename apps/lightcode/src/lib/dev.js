@@ -39,7 +39,7 @@ const session = (computer, fields) => ({
   key: fields.key,
   computer,
   live: fields.live !== false,
-  pid: 0,
+  pid: fields.pid ?? 0,
   folder: fields.folder ?? "",
   project: fields.project ?? "",
   projectName: fields.projectName ?? fields.project ?? "",
@@ -1129,13 +1129,28 @@ export const createDevHost = () => {
   let stateFor = "";
   let stateGeneration = -1;
   let nextRow = 1;
+  let nextPid = 9100;
+  /** @type {Array<{ at: number, run: () => void }>} */
+  let scheduled = [];
   const getState = () => {
     if (state === null || stateFor !== scenarioName || stateGeneration !== scenarioGeneration) {
       state = dataFor(scenarioName);
       stateFor = scenarioName;
       stateGeneration = scenarioGeneration;
+      scheduled = [];
     }
     return state;
+  };
+  /** @param {() => void} run @param {number} ms */
+  const later = (ms, run) => {
+    scheduled.push({ at: Date.now() + ms, run });
+  };
+  const advance = () => {
+    const now = Date.now();
+    const due = scheduled.filter((entry) => entry.at <= now).sort((left, right) => left.at - right.at);
+    if (due.length === 0) return;
+    scheduled = scheduled.filter((entry) => entry.at > now);
+    for (const entry of due) entry.run();
   };
   /** @param {{ transcripts: Record<string, { revision: number, seq: number, rows: TranscriptRow[], hasMore: boolean, lastRowId: string }> }} data @param {string} computer @param {string} target @param {TranscriptRow} row */
   const pushRow = (data, computer, target, row) => {
@@ -1146,6 +1161,43 @@ export const createDevHost = () => {
     window.seq += 1;
     window.lastRowId = row.id;
   };
+  /** @param {ReturnType<typeof dataFor>} data @param {string} computer @param {SessionSummary} target @param {TranscriptRow} row */
+  const pushRowFor = (data, computer, target, row) => {
+    if (data.transcripts[computer + "/" + target.key] === undefined)
+      data.transcripts[computer + "/" + target.key] = windowOf([]);
+    pushRow(data, computer, target.key, row);
+  };
+  /** @param {ReturnType<typeof dataFor>} data @param {string} computer @param {string} from @param {string} to */
+  const moveTranscript = (data, computer, from, to) => {
+    if (from === to) return;
+    const found = data.transcripts[computer + "/" + from];
+    if (found !== undefined) {
+      data.transcripts[computer + "/" + to] = found;
+      delete data.transcripts[computer + "/" + from];
+    }
+  };
+  /** @param {ReturnType<typeof dataFor>} data @param {string} computer @param {string} target @returns {SessionSummary | undefined} */
+  const findForTarget = (data, computer, target) => {
+    const exact = data.sessions.filter((entry) => entry.computer === computer && entry.key === target);
+    if (exact.length > 0) return exact.find((entry) => !entry.ended) ?? exact[0];
+    if (/^\d+$/.test(target)) {
+      const pid = Number(target);
+      if (pid > 0) {
+        const byPid = data.sessions.filter((entry) => entry.computer === computer && entry.pid === pid);
+        if (byPid.length > 0) return byPid.find((entry) => !entry.ended) ?? byPid[0];
+      }
+    }
+    return undefined;
+  };
+  /** @param {ReturnType<typeof dataFor>} data @param {string} computer @param {string} target */
+  const transcriptFor = (data, computer, target) => {
+    const found = findForTarget(data, computer, target);
+    if (found !== undefined)
+      return data.transcripts[computer + "/" + found.key] ?? data.transcripts[computer + "/" + String(found.pid)];
+    return data.transcripts[computer + "/" + target];
+  };
+  /** @param {number} pid @returns {string} */
+  const uuidFor = (pid) => "00000000-0000-4000-8000-" + String(pid).padStart(12, "0");
   /** @type {Array<{ method: string, args: unknown[] | undefined }>} */
   const calls = [];
   /** @type {Map<string, Set<(value: unknown) => void>>} */
@@ -1169,6 +1221,7 @@ export const createDevHost = () => {
     request: (method, args) => {
       calls.push({ method, args });
       const data = getState();
+      advance();
       if (data.pending === true) return new Promise(() => {});
       if (method === "computer.computers") {
         if (data.computersError !== undefined && data.computersError.length > 0) return Promise.reject(new Error(data.computersError));
@@ -1189,7 +1242,7 @@ export const createDevHost = () => {
         const request = firstObject(args);
         const computer = textOf(request, "computer");
         const target = textOf(request, "target");
-        const found = data.transcripts[computer + "/" + target];
+        const found = transcriptFor(data, computer, target);
         if (found === undefined) return Promise.reject(new Error("No transcript for " + computer + "/" + target));
         const limit = typeof request["limit"] === "number" && request["limit"] > 0 ? Math.floor(request["limit"]) : 80;
         const rows = found.rows.slice(-limit);
@@ -1205,40 +1258,59 @@ export const createDevHost = () => {
         const read = readDevComputerSend(args);
         if ("error" in read) return Promise.reject(new Error(read.error));
         const { computer, target, text } = read.value;
-        const row = data.computers.find((entry) => entry.id === computer);
-        if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
-        if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
-        const found = data.sessions.find((entry) => entry.computer === computer && entry.key === target);
+        const computerRow = data.computers.find((entry) => entry.id === computer);
+        if (computerRow === undefined) return Promise.reject(new Error("no paired computer " + computer));
+        if (!computerRow.online) return Promise.reject(new Error(computerRow.name + " is out of reach"));
+        const found = findForTarget(data, computer, target);
         if (found === undefined) return Promise.resolve({ delivered: false, queued: false, why: "No session " + target + "." });
         if (found.ended || found.state === "ended")
           return Promise.resolve({ delivered: false, queued: false, why: "This session has ended." });
         const now = Date.now();
-        pushRow(data, computer, target, {
+        const messageRow = {
           id: "dev-send-" + String(nextRow++),
           kind: "message",
           role: "user",
           at: now,
           text,
           done: true,
-        });
-        found.updatedMs = now;
+        };
+        if (found.pid > 0 && found.session.trim().length === 0) {
+          const targetSession = found;
+          const pid = found.pid;
+          later(150, () => {
+            targetSession.session = uuidFor(pid);
+            const oldKey = targetSession.key;
+            targetSession.key = "claude-" + targetSession.session;
+            moveTranscript(data, computer, oldKey, targetSession.key);
+            moveTranscript(data, computer, String(pid), targetSession.key);
+          });
+          later(300, () => {
+            pushRowFor(data, computer, targetSession, messageRow);
+            targetSession.updatedMs = Date.now();
+          });
+        } else {
+          pushRowFor(data, computer, found, messageRow);
+          found.updatedMs = now;
+        }
         return Promise.resolve({ delivered: true, queued: false, why: "" });
       }
       if (method === "computer.start") {
         const read = readDevComputerStart(args);
         if ("error" in read) return Promise.reject(new Error(read.error));
         const { computer, folder = "", prompt = "", agent = "", resume = "", assistant } = read.value;
-        const row = data.computers.find((entry) => entry.id === computer);
-        if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
-        if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
+        const computerRow = data.computers.find((entry) => entry.id === computer);
+        if (computerRow === undefined) return Promise.reject(new Error("no paired computer " + computer));
+        if (!computerRow.online) return Promise.reject(new Error(computerRow.name + " is out of reach"));
         const now = Date.now();
         const run = "dev-start-" + String(nextRow++);
+        const pid = nextPid++;
         if (assistant) {
-          let live = data.sessions.find((entry) => entry.computer === computer && entry.assistant === true && !entry.ended);
+          const live = data.sessions.find((entry) => entry.computer === computer && entry.assistant === true && !entry.ended);
           if (live === undefined) {
-            live = session(computer, {
+            const created = session(computer, {
               key: "assistant",
-              session: "assistant-session",
+              session: "",
+              pid,
               title: "Assistant",
               assistant: true,
               agent: startAgentDisplay(agent || "claude"),
@@ -1250,15 +1322,28 @@ export const createDevHost = () => {
               startedMs: now,
               updatedMs: now,
             });
-            data.sessions.push(live);
-            data.transcripts[computer + "/assistant"] = windowOf(prompt.trim().length > 0 ? [userRow(run, now, prompt)] : []);
+            data.sessions.push(created);
+            data.transcripts[computer + "/" + String(pid)] = windowOf([]);
+            const target = created;
+            later(150, () => {
+              target.session = "assistant-session";
+              moveTranscript(data, computer, String(pid), target.key);
+              if (data.transcripts[computer + "/" + target.key] === undefined)
+                data.transcripts[computer + "/" + target.key] = windowOf([]);
+            });
+            if (prompt.trim().length > 0)
+              later(300, () => {
+                pushRowFor(data, computer, target, userRow(run, Date.now(), prompt));
+                target.updatedMs = Date.now();
+              });
           } else {
             live.updatedMs = now;
             live.state = "idle";
             if (!data.transcripts[computer + "/" + live.key]) data.transcripts[computer + "/" + live.key] = windowOf([]);
             if (prompt.trim().length > 0) pushRow(data, computer, live.key, userRow(run, now, prompt));
+            return Promise.resolve({ started: true, pid: live.pid || pid, why: "" });
           }
-          return Promise.resolve({ started: true, pid: 9001, why: "" });
+          return Promise.resolve({ started: true, pid, why: "" });
         }
         if (resume.length > 0) {
           let found = data.sessions.find(
@@ -1273,24 +1358,34 @@ export const createDevHost = () => {
               (entry) => entry.computer === computer && entry.ended && entry.folder === folder && (agent.length === 0 || startAgentDisplay(agent) === entry.agent),
             );
           if (found === undefined) return Promise.resolve({ started: false, pid: 0, why: "No session to resume." });
-          found.ended = false;
-          found.live = true;
-          found.state = "idle";
-          found.endedMs = 0;
-          found.updatedMs = now;
-          found.activity = "";
           if (!found.session) found.session = resume;
+          if (found.pid === 0) found.pid = pid;
           if (!data.transcripts[computer + "/" + found.key]) data.transcripts[computer + "/" + found.key] = windowOf([]);
-          if (prompt.trim().length > 0) pushRow(data, computer, found.key, userRow(run, now, prompt));
-          return Promise.resolve({ started: true, pid: 9002, why: "" });
+          const target = found;
+          const promptText = prompt;
+          later(150, () => {
+            target.ended = false;
+            target.live = true;
+            target.state = promptText.trim().length > 0 ? "working" : "idle";
+            target.endedMs = 0;
+            target.updatedMs = Date.now();
+            target.activity = "";
+          });
+          if (prompt.trim().length > 0)
+            later(300, () => {
+              pushRowFor(data, computer, target, userRow(run, Date.now(), promptText));
+              target.updatedMs = Date.now();
+            });
+          return Promise.resolve({ started: true, pid: target.pid, why: "" });
         }
         const parts = folder.replace(/\/+$/, "").split("/").filter((part) => part.length > 0);
         const name = parts.length > 0 ? parts[parts.length - 1] : folder;
         const chosen = agent.length > 0 ? agent : "claude";
         const titleLine = prompt.trim().split(/\r?\n/)[0].trim();
         const created = session(computer, {
-          key: "started-" + String(nextRow),
-          session: "started-session-" + String(nextRow),
+          key: "claude-",
+          session: "",
+          pid,
           folder,
           project: name,
           projectName: name,
@@ -1303,8 +1398,22 @@ export const createDevHost = () => {
           live: true,
         });
         data.sessions.push(created);
-        data.transcripts[computer + "/" + created.key] = windowOf(prompt.trim().length > 0 ? [userRow(run, now, prompt)] : []);
-        return Promise.resolve({ started: true, pid: 9003, why: "" });
+        data.transcripts[computer + "/" + String(pid)] = windowOf([]);
+        if (prompt.trim().length > 0) {
+          const target = created;
+          later(150, () => {
+            target.session = uuidFor(pid);
+            const oldKey = target.key;
+            target.key = "claude-" + target.session;
+            moveTranscript(data, computer, oldKey, target.key);
+            moveTranscript(data, computer, String(pid), target.key);
+          });
+          later(300, () => {
+            pushRowFor(data, computer, target, userRow(run, Date.now(), prompt));
+            target.updatedMs = Date.now();
+          });
+        }
+        return Promise.resolve({ started: true, pid, why: "" });
       }
       if (method === "computer.approval") {
         const read = readDevComputerApproval(args);
@@ -1313,7 +1422,7 @@ export const createDevHost = () => {
         const row = data.computers.find((entry) => entry.id === computer);
         if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
         if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
-        const found = data.sessions.find((entry) => entry.computer === computer && entry.key === target);
+        const found = findForTarget(data, computer, target);
         if (found === undefined) return Promise.resolve({ ok: false, why: "No session " + target + "." });
         if (found.ended || found.state === "ended") return Promise.resolve({ ok: false, why: "This session has ended." });
         if (found.approval === "") return Promise.resolve({ ok: false, why: "Restart this session to change its mode from here." });
@@ -1328,8 +1437,14 @@ export const createDevHost = () => {
         const row = data.computers.find((entry) => entry.id === computer);
         if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
         if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
+        const answerSession = findForTarget(data, computer, target);
         const index = data.requests.findIndex(
-          (entry) => entry.id === id && entry.session === target && entry.computer === computer,
+          (entry) =>
+            entry.id === id &&
+            entry.computer === computer &&
+            (entry.session === target ||
+              (answerSession !== undefined &&
+                (entry.session === answerSession.key || entry.session === answerSession.session))),
         );
         if (index < 0) return Promise.resolve({ ok: false, why: "No open request " + id + "." });
         const open = data.requests[index];
@@ -1358,7 +1473,7 @@ export const createDevHost = () => {
             answered = parts.join(", ");
           } else answered = choice || message || "Answered";
         data.requests.splice(index, 1);
-        const found = data.sessions.find((entry) => entry.computer === open.computer && entry.key === open.session);
+        const found = findForTarget(data, open.computer, open.session);
         const now = Date.now();
         if (found !== undefined) {
           if (stateName !== "cancelled" && found.state === "waiting") found.state = "working";
@@ -1371,7 +1486,7 @@ export const createDevHost = () => {
               : open.category === "plan"
                 ? answered
                 : "Answered: " + answered;
-          pushRow(data, open.computer, open.session, {
+          pushRowFor(data, open.computer, found ?? /** @type {SessionSummary} */ (/** @type {unknown} */ ({ key: open.session })), {
             id: "dev-answer-" + String(nextRow++),
             kind: "notice",
             at: now,

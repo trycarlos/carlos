@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PassThrough } from "node:stream";
-import { Cdp } from "../src/cdp.ts";
+import { Cdp } from "../engine/chromium/cdp.ts";
 
 interface Fake {
   cdp: Cdp;

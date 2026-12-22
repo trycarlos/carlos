@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { WebMcp, ownerFromUrl, type WebMcpCdp } from "../src/webmcp.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
+import { ChromiumFrames } from "../engine/chromium/frames.ts";
+import type { Frame } from "../engine/engine.ts";
+import { WebMcp, ownerFromUrl } from "../src/webmcp.ts";
 import type { Events, WebMcpResult } from "../contract.ts";
 
 type Listener = (params: Record<string, unknown>, sessionId: string | undefined) => void;
 
 /** A DevTools connection that records commands and lets the test send events. */
-class FakeCdp implements WebMcpCdp {
+class FakeCdp {
   listeners = new Map<string, Listener[]>();
   sent: { method: string; params: Record<string, unknown> | undefined; sessionId: string | undefined }[] = [];
   replies = new Map<string, (params: Record<string, unknown> | undefined, sessionId: string | undefined) => Record<string, unknown>>();
@@ -61,15 +64,19 @@ const attached = async (
   url: string,
   sessionId = "s1",
   options: { tag?: unknown } = {},
-): Promise<{ cdp: FakeCdp; webmcp: WebMcp; events: Events["webmcp"][]; setTag: (value: unknown) => void }> => {
+): Promise<{ cdp: FakeCdp; webmcp: WebMcp; events: Events["webmcp"][]; setTag: (value: unknown) => void; frame: Frame; otherFrame: Frame }> => {
   const cdp = new FakeCdp();
   cdp.replies.set("Page.getFrameTree", treeReply(url));
   let marker: unknown = options.tag ?? null;
   cdp.replies.set("Runtime.evaluate", () => ({ result: { value: marker } }));
+  const frames = new ChromiumFrames(cdp as unknown as Cdp, "/tmp");
+  frames.addSession(sessionId);
+  const frame = [...frames.all()][0];
+  if (frame === undefined) throw new Error("no frame");
   const events: Events["webmcp"][] = [];
-  const webmcp = new WebMcp({ cdp, log: () => undefined, emit: (event) => events.push(event) });
-  await webmcp.attach(sessionId);
-  return { cdp, webmcp, events, setTag: (value) => { marker = value; } };
+  const webmcp = new WebMcp({ log: () => undefined, emit: (event) => events.push(event) });
+  await webmcp.attach(frame);
+  return { cdp, webmcp, events, setTag: (value) => { marker = value; }, frame, otherFrame: { id: "s9" } as unknown as Frame };
 };
 
 describe("WebMCP tools", () => {
@@ -128,9 +135,9 @@ describe("WebMCP tools", () => {
   });
 
   it("clears the session's tools when the frame detaches", async () => {
-    const { cdp, webmcp } = await attached(appUrl);
+    const { cdp, webmcp, frame } = await attached(appUrl);
     cdp.emit("WebMCP.toolsAdded", { tools: [tool()] }, "s1");
-    webmcp.detach("s1");
+    webmcp.detach(frame);
     assert.deepEqual(webmcp.tools(), []);
   });
 
@@ -148,11 +155,11 @@ describe("WebMCP tools", () => {
   });
 
   it("emits webmcp when a tool is removed, and not when nothing changed", async () => {
-    const { cdp, webmcp, events } = await attached(appUrl, "s1", { tag: "tab-1" });
+    const { cdp, webmcp, events, otherFrame } = await attached(appUrl, "s1", { tag: "tab-1" });
     cdp.emit("WebMCP.toolsAdded", { tools: [] }, "s1");
     cdp.emit("WebMCP.toolsRemoved", { tools: [{ toolId: "t0", name: "missing", frameId: "f1" }] }, "s1");
     cdp.emit("Page.frameNavigated", { frame: { id: "f1", url: "https://other.test/" } }, "s1");
-    webmcp.detach("s9");
+    webmcp.detach(otherFrame);
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(events, []);
 
@@ -188,11 +195,11 @@ describe("WebMCP tools", () => {
   });
 
   it("emits webmcp with count 0 when the frame detaches", async () => {
-    const { cdp, webmcp, events, setTag } = await attached(appUrl, "s1", { tag: "tab-1" });
+    const { cdp, webmcp, events, setTag, frame } = await attached(appUrl, "s1", { tag: "tab-1" });
     cdp.emit("WebMCP.toolsAdded", { tools: [tool()] }, "s1");
     await waitFor(() => events.length === 1);
     setTag(null);
-    webmcp.detach("s1");
+    webmcp.detach(frame);
     await waitFor(() => events.length === 2);
     assert.deepEqual(events[1], {
       frame: "s1|f1",
@@ -268,12 +275,12 @@ describe("WebMCP tools", () => {
   });
 
   it("answers gone when the frame detaches during a call", async () => {
-    const { cdp, webmcp } = await attached(appUrl);
+    const { cdp, webmcp, frame: controlled } = await attached(appUrl);
     cdp.emit("WebMCP.toolsAdded", { tools: [tool()] }, "s1");
     cdp.replies.set("WebMCP.invokeTool", () => ({ invocationId: "inv3" }));
     const frame = webmcp.tools()[0]?.frame ?? "";
     const pending: Promise<WebMcpResult> = webmcp.call(frame, "add_numbers", "{}", 5000);
-    webmcp.detach("s1");
+    webmcp.detach(controlled);
     assert.equal((await pending).status, "gone");
   });
 

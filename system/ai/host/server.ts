@@ -28,6 +28,8 @@ export interface V2Options {
   hostName?: string;
   /** How long a v2 session may sit unused before it is forgotten (default ten minutes). */
   idleMs?: number;
+  /** The host's internet address told to phones inside the sealed channel, or "". */
+  internet?: string;
 }
 
 /** What `createHost` takes. */
@@ -52,6 +54,8 @@ export interface HostOptions {
   v2?: V2Options;
   /** The client for lightcode's hub (default one that reads `$LIGHTCODE_HOME` or `~/.lightcode`). */
   lightcodeHub?: Hub;
+  /** Pretend every request comes from this address (tests over loopback). */
+  sourceAddress?: string;
 }
 
 /** A running host: the address it listens on and a close. */
@@ -85,6 +89,56 @@ export const isLoopback = (address: string | undefined): boolean => {
   const plain = address.startsWith("::ffff:") ? address.slice("::ffff:".length) : address;
   return plain === "127.0.0.1" || plain === "::1";
 };
+
+const parseIPv4 = (address: string): number[] | null => {
+  const parts = address.split(".");
+  if (parts.length !== 4) return null;
+  const octets: number[] = [];
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const value = Number(part);
+    if (value > 255) return null;
+    octets.push(value);
+  }
+  return octets;
+};
+
+const isPrivateIPv4 = (octets: number[]): boolean => {
+  const [a, b] = octets;
+  if (a === 127 || a === 10) return true;
+  if (a === 172 && b !== undefined && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 169 && b === 254) return true;
+  return false;
+};
+
+/**
+ * Whether an address is loopback or the home network: 127/8, ::1, 10/8, 172.16/12,
+ * 192.168/16, 169.254/16, fc00::/7, fe80::/10 and IPv4-mapped forms of those.
+ */
+export const isHomeAddress = (address: string | undefined): boolean => {
+  if (address === undefined) return false;
+  const plain = address.toLowerCase().split("%")[0] ?? "";
+  if (plain.startsWith("::ffff:")) {
+    const mapped = plain.slice("::ffff:".length);
+    const octets = parseIPv4(mapped);
+    if (octets !== null) return isPrivateIPv4(octets);
+    const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(mapped);
+    if (hex === null) return false;
+    const high = Number.parseInt(hex[1]!, 16);
+    const low = Number.parseInt(hex[2]!, 16);
+    return isPrivateIPv4([(high >> 8) & 0xff, high & 0xff, (low >> 8) & 0xff, low & 0xff]);
+  }
+  const octets = parseIPv4(plain);
+  if (octets !== null) return isPrivateIPv4(octets);
+  if (plain === "::1") return true;
+  const first = plain.split(":")[0] ?? "";
+  if (/^f[cd][0-9a-f]{2}$/.test(first)) return true;
+  if (/^fe[89ab][0-9a-f]$/.test(first)) return true;
+  return false;
+};
+
+const isPairingPath = (path: string): boolean => path === "/v2/pair" || path.startsWith("/v2/pair/");
 
 const readBody = (req: IncomingMessage, res: ServerResponse): Promise<{ value: unknown } | null> =>
   new Promise((resolve) => {
@@ -142,6 +196,7 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
           hub,
           idleMs: v2.idleMs,
           hostName: name,
+          internet: v2.internet,
         });
 
   const handleV2 = async (path: string, record: Record<string, unknown>, res: ServerResponse): Promise<void> => {
@@ -198,6 +253,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       send(res, reply.status, reply.body);
       return;
     }
+    if (path === "/v2/endpoints") {
+      const reply = await secure.endpoints(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
     fail(res, 404, "not found");
   };
 
@@ -208,8 +268,13 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       res.setHeader("vary", "origin");
     }
     const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (path.startsWith("/v1/") && !isLoopback(req.socket.remoteAddress)) {
+    const source = options.sourceAddress ?? req.socket.remoteAddress;
+    if (path.startsWith("/v1/") && !isLoopback(source)) {
       fail(res, 403, "v1 is only for this computer");
+      return;
+    }
+    if (isPairingPath(path) && !isHomeAddress(source)) {
+      fail(res, 403, "pairing is only on the home network");
       return;
     }
     if (req.method === "OPTIONS") {

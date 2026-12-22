@@ -13,6 +13,7 @@ import { backend, isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
 import { startScan } from "../lib/carlos-scan.js";
 import { NOTIFY_FINISHED_KEY } from "../lib/computer-sessions.js";
+import { registerEndpoints } from "../lib/host-routes.js";
 
 /** @import { ScanCall } from "../lib/carlos-scan.js" */
 /** @import { PairWithLinkOptions, PairedHost } from "@carlos/ai/pairing" */
@@ -113,6 +114,7 @@ class CarlosAi extends Controller {
     } catch {
       this.computers.value = [];
     }
+    void registerEndpoints(this.computers.value);
   }
 
   /** Forget one paired computer and refresh the list and Carlos's active pairing. @param {string} id @returns {Promise<void>} */
@@ -267,6 +269,7 @@ class CarlosAi extends Controller {
         hostName: paired.hostName,
         phoneId: paired.phoneId,
         pairedAt: new Date().toISOString(),
+        endpoints: { home: paired.url, internet: paired.internet ?? "", lastHomeMs: 0, lastInternetMs: 0 },
       });
       await carlos.refreshPairing();
       await this.refreshComputers();
@@ -309,6 +312,7 @@ class CarlosAi extends Controller {
         hostName: paired.hostName,
         phoneId: paired.phoneId,
         pairedAt: new Date().toISOString(),
+        endpoints: { home: paired.url, internet: paired.internet ?? "", lastHomeMs: 0, lastInternetMs: 0 },
       });
       await carlos.refreshPairing();
       await this.refreshComputers();

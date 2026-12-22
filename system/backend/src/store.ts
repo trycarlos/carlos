@@ -19,6 +19,7 @@ import type {
   App,
   AppAction,
   AppAdapter,
+  AppPage,
   AppIcon,
   AppTest,
   AppWindow,
@@ -51,7 +52,7 @@ const COLOR = /^#[0-9a-f]{6}$/;
 const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
 const SOURCES = new Set(["shell", "catalogue", "site", "made", "developer"]);
 /** The app API levels: the highest this backend serves and the catalogue's floor, copied from `system/shell/src/lib/host-api.js` (`API_LEVEL`, `API_FLOOR`). */
-const API_LEVEL = 9;
+const API_LEVEL = 10;
 const API_FLOOR = 1;
 const HASH = /^[a-f0-9]{64}$/;
 const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
@@ -60,7 +61,7 @@ const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
  * system/shell/src/lib/permissions.js, is what names the kinds; this is the backend's copy for the
  * defaults it installs.
  */
-const INSTALL_GRANTS = ["notifications", "system:battery", "system:network", "bluetooth"];
+const INSTALL_GRANTS = ["notifications", "system:battery", "system:network", "bluetooth", "page"];
 /** Fetch a text body over HTTPS, following redirects and refusing anything longer than `limit` bytes. */
 export type FetchText = (url: string, limit: number) => Promise<string>;
 
@@ -359,6 +360,51 @@ const actionsOf = (value: unknown): AppAction[] | null => {
   return actions;
 };
 
+const PAGE_ENTRY_MAX = 300;
+const PAGE_HOST_MAX = 253;
+const PAGE_HOSTS_MAX = 20;
+const PAGE_HOST = /^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+
+/** Whether a host name matches one of a companion page's allowed hosts ("example.com" or "*.example.com"). */
+const pageHostAllowed = (hosts: string[], hostname: string): boolean => {
+  const host = hostname.toLowerCase();
+  for (const allowed of hosts) {
+    if (allowed.startsWith("*.")) {
+      const suffix = allowed.slice(1);
+      if (host.length > suffix.length && host.endsWith(suffix)) return true;
+    } else if (host === allowed) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/** A Light app's companion page when the record names one: its https entry, bundle script and allowed hosts; null when it is not valid. */
+const pageOf = (value: unknown, kind: App["kind"]): AppPage | null => {
+  if (kind !== "light") return null;
+  const item = recordOf(value);
+  if (item === null) return null;
+  const entry = textOf(item["entry"]);
+  if (entry.length === 0 || entry.length > PAGE_ENTRY_MAX || !isHttps(entry)) return null;
+  const script = bundlePathOf(item["script"]);
+  if (script === null || !script.endsWith(".js")) return null;
+  const rawHosts = item["hosts"];
+  if (!Array.isArray(rawHosts) || rawHosts.length < 1 || rawHosts.length > PAGE_HOSTS_MAX) return null;
+  const hosts: string[] = [];
+  for (const raw of rawHosts as unknown[]) {
+    if (typeof raw !== "string" || raw.length === 0 || raw.length > PAGE_HOST_MAX || !PAGE_HOST.test(raw)) return null;
+    hosts.push(raw);
+  }
+  let hostname = "";
+  try {
+    hostname = new URL(entry).hostname;
+  } catch {
+    return null;
+  }
+  if (!pageHostAllowed(hosts, hostname)) return null;
+  return { entry, script, hosts };
+};
+
 /** The system theme a look suggests: an id, or "" for none (a look draws in whichever is chosen). */
 const suggestedOf = (value: unknown): string => {
   const id = textOf(value);
@@ -525,6 +571,7 @@ const appOf = (value: unknown): App | null => {
   if (kind === "keyboard" && keyboard === null) return null;
   const game = gameOf(item["game"]);
   const actions = actionsOf(item["actions"]);
+  const page = pageOf(item["page"], kind as App["kind"]);
   const version = textOf(item["version"]).slice(0, 40);
   if ((kind === "lockscreen" || kind === "home" || kind === "keyboard") && version.length === 0) return null;
   const api = bundled(kind as App["kind"]) ? Math.max(API_FLOOR, positiveIntOf(item["api"]) ?? 1) : undefined;
@@ -541,6 +588,7 @@ const appOf = (value: unknown): App | null => {
     categories: categoriesOf(item["categories"]),
     ...(game === null ? {} : { game }),
     ...(actions === null ? {} : { actions }),
+    ...(page === null ? {} : { page }),
     layouts: layoutsOf(item["layouts"]),
     entry,
     window: windowOf(item["window"]),
@@ -660,6 +708,7 @@ const copyApp = (app: App): App => ({
   categories: [...app.categories],
   ...(app.game === undefined ? {} : { game: { ...app.game, controls: [...app.game.controls], ...(app.game.preview === undefined ? {} : { preview: { replays: [...app.game.preview.replays] } }) } }),
   ...(app.actions === undefined ? {} : { actions: app.actions.map((action) => ({ ...action })) }),
+  ...(app.page === undefined ? {} : { page: { ...app.page, hosts: [...app.page.hosts] } }),
   layouts: [...app.layouts],
   window: app.window === null ? null : { ...app.window },
   adapter: app.adapter === null ? null : { ...app.adapter },
@@ -691,6 +740,7 @@ const copyApps = (apps: Installed[]): Installed[] =>
     categories: [...app.categories],
     ...(app.game === undefined ? {} : { game: { ...app.game, controls: [...app.game.controls], ...(app.game.preview === undefined ? {} : { preview: { replays: [...app.game.preview.replays] } }) } }),
     ...(app.actions === undefined ? {} : { actions: app.actions.map((action) => ({ ...action })) }),
+    ...(app.page === undefined ? {} : { page: { ...app.page, hosts: [...app.page.hosts] } }),
     layouts: [...app.layouts],
     window: app.window === null ? null : { ...app.window },
     adapter: app.adapter === null ? null : { ...app.adapter },
@@ -1533,6 +1583,14 @@ export class Store {
     } catch {
       return false;
     }
+  }
+
+  /** The installed Light app's companion page record, or null when it has none. */
+  appPage(id: string): AppPage | null {
+    const installed = this.apps.find((entry) => entry.id === id);
+    const app = installed ?? this.systemApp(id);
+    if (app === undefined || app.kind !== "light" || app.page === undefined) return null;
+    return { entry: app.page.entry, script: app.page.script, hosts: [...app.page.hosts] };
   }
 
   /** Whether an installed or system bundle (a Light app, a lock screen, a home) has a current version on disk. */

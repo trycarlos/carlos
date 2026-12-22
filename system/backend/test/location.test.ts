@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { RunResult, type Run } from "../src/modem.ts";
 import { Location, parseLocation, type Timers } from "../src/location.ts";
+import type { Frame } from "../engine/engine.ts";
 
 const result = (stdout: string, code = 0, stderr = ""): RunResult => new RunResult(code, stdout, stderr, false);
 
@@ -81,6 +82,43 @@ const fakeRun = (output: string, code = 0, listed = true): FakeRun => {
   };
 };
 
+interface SentPosition {
+  session: string;
+  method: string;
+  params: Record<string, unknown> | undefined;
+}
+
+/** A frame that records the positions Location gives it. */
+const fakeFrame = (id: string, sent: SentPosition[]): Frame => ({
+  id,
+  partition: null,
+  tag: () => Promise.resolve(null),
+  url: () => Promise.resolve(null),
+  addPageScript: () => Promise.resolve(""),
+  removePageScript: () => Promise.resolve(),
+  binding: () => Promise.resolve(),
+  evaluate: () => Promise.resolve(undefined),
+  setIdentity: () => Promise.resolve(),
+  keepAwake: () => Promise.resolve(),
+  setPosition: (position) => {
+    if (position === null) {
+      sent.push({ session: id, method: "Emulation.clearGeolocationOverride", params: {} });
+      return Promise.resolve();
+    }
+    const params: Record<string, unknown> = { latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy };
+    if (position.altitude !== undefined) params["altitude"] = position.altitude;
+    sent.push({ session: id, method: "Emulation.setGeolocationOverride", params });
+    return Promise.resolve();
+  },
+  print: () => Promise.resolve(new Uint8Array()),
+  tools: null,
+});
+
+/** Location's frames over a mutable set of session ids. */
+const fakeLocationFrames = (sessions: Set<string>, sent: SentPosition[]) => ({
+  all: () => [...sessions].map((id) => fakeFrame(id, sent)),
+});
+
 describe("the modem's GPS output", () => {
   it("reads the raw latitude, longitude and altitude from mmcli's human output", () => {
     assert.deepEqual(parseLocation(RAW), { latitude: 37.7749, longitude: -122.4194, accuracy: 10, altitude: 15.2 });
@@ -157,17 +195,14 @@ describe("the location source", () => {
     const timers = new FakeTimers();
     const fake = fakeRun(RAW);
     const sessions = new Set(["s1", "s2"]);
-    const sent: { session: string; method: string; params: Record<string, unknown> | undefined }[] = [];
+    const sent: SentPosition[] = [];
     const location = new Location({
       run: fake.run,
       timers,
       now: () => timers.now,
       pollMs: 2000,
       offMs: 30000,
-      frames: {
-        sessions: () => sessions,
-        send: (session, method, params) => sent.push({ session, method, params }),
-      },
+      frames: fakeLocationFrames(sessions, sent),
     });
 
     await location.start();
@@ -176,7 +211,7 @@ describe("the location source", () => {
     assert.deepEqual(overrides[0]?.params, { latitude: 37.7749, longitude: -122.4194, accuracy: 10, altitude: 15.2 });
 
     sessions.add("s3");
-    location.attach("s3");
+    location.attach(fakeFrame("s3", sent));
     const forNew = sent.filter((entry) => entry.session === "s3" && entry.method === "Emulation.setGeolocationOverride");
     assert.equal(forNew.length, 1, "a session that attaches later gets the position too");
 
@@ -242,14 +277,14 @@ describe("the location source", () => {
     const timers = new FakeTimers();
     const fake = fakeRun(RAW);
     const sessions = new Set(["s1"]);
-    const sent: { session: string; method: string; params: Record<string, unknown> | undefined }[] = [];
+    const sent: SentPosition[] = [];
     const location = new Location({
       run: fake.run,
       timers,
       now: () => timers.now,
       pollMs: 2000,
       offMs: 30000,
-      frames: { sessions: () => sessions, send: (session, method, params) => sent.push({ session, method, params }) },
+      frames: fakeLocationFrames(sessions, sent),
     });
     await location.start();
     assert.deepEqual(location.status(), { enabled: true, source: true, on: true, mode: "gps" });
@@ -315,14 +350,14 @@ describe("the location source", () => {
     const timers = new FakeTimers();
     const fake = fakeRun(RAW);
     const sessions = new Set(["s1"]);
-    const sent: { session: string; method: string; params: Record<string, unknown> | undefined }[] = [];
+    const sent: SentPosition[] = [];
     const location = new Location({
       run: fake.run,
       timers,
       now: () => timers.now,
       pollMs: 2000,
       offMs: 30000,
-      frames: { sessions: () => sessions, send: (session, method, params) => sent.push({ session, method, params }) },
+      frames: fakeLocationFrames(sessions, sent),
     });
     await location.setLocationSource({ source: "place", place: { name: "Lisbon", latitude: 38.7, longitude: -9.1 } });
     assert.deepEqual(location.status(), { enabled: true, source: true, on: false, mode: "place" });
@@ -339,7 +374,7 @@ describe("the location source", () => {
     assert.equal(override?.session, "s1");
 
     sessions.add("s2");
-    location.attach("s2");
+    location.attach(fakeFrame("s2", sent));
     assert.ok(sent.some((entry) => entry.session === "s2" && entry.method === "Emulation.setGeolocationOverride"));
 
     location.stop();
@@ -374,14 +409,14 @@ describe("the location source", () => {
     const timers = new FakeTimers();
     const fake = fakeRun(RAW);
     const sessions = new Set(["s1"]);
-    const sent: { session: string; method: string; params: Record<string, unknown> | undefined }[] = [];
+    const sent: SentPosition[] = [];
     const location = new Location({
       run: fake.run,
       timers,
       now: () => timers.now,
       pollMs: 2000,
       offMs: 30000,
-      frames: { sessions: () => sessions, send: (session, method, params) => sent.push({ session, method, params }) },
+      frames: fakeLocationFrames(sessions, sent),
     });
     await location.start();
     assert.equal(location.status().on, true);

@@ -4,7 +4,7 @@ import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { createIwaServer, setMediaLibrary, type IwaServer, type LightApps } from "../src/iwa.ts";
+import { createLoopbackServer, setMediaLibrary, type LoopbackServer, type LightApps } from "../src/loopback.ts";
 import { Library, hashFile } from "../src/library.ts";
 
 interface Answer {
@@ -24,16 +24,16 @@ const answer = (port: number, host: string, path: string, extra: Record<string, 
     req.end();
   });
 
-const start = (web: string, apps: LightApps): Promise<IwaServer> =>
+const start = (web: string, apps: LightApps): Promise<LoopbackServer> =>
   new Promise((resolve) => {
-    createIwaServer(web, web, 0, resolve, undefined, undefined, apps);
+    createLoopbackServer(web, web, 0, resolve, undefined, undefined, apps);
   });
 
 describe("the loopback server's media library route", () => {
   let root: string;
   let home: string;
   let state: string;
-  let server: IwaServer;
+  let server: LoopbackServer;
   let library: Library;
   let clip: string;
   let long: string;

@@ -663,3 +663,21 @@ export function installWebBluetooth(win) {
 
 /** The main-world code a frame runs for an app that declares the `bluetooth` use. */
 export const WEB_BLUETOOTH_LAYER = "(" + installWebBluetooth.toString() + ")(window);";
+
+/** @type {import("./index.js").Layer} */
+export const webBluetooth = {
+  name: "web-bluetooth",
+  descriptorName: "carlos-host-api",
+  world: "main",
+  runAt: "document-start",
+  allFrames: false,
+  matchAboutBlank: false,
+  kinds: ["app", "component", "preview"],
+  bundle: "host",
+  uses: "bluetooth",
+  replaces: ["navigator.bluetooth", "BluetoothUUID"],
+  wraps: [],
+  listens: [],
+  answers: "window.carlos",
+  source: () => WEB_BLUETOOTH_LAYER,
+};

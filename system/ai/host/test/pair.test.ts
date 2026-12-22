@@ -43,6 +43,7 @@ const setup = async (options?: {
   neverCodes?: boolean;
   qrSecret?: Bytes;
   windowMs?: number;
+  sourceAddress?: string;
 }): Promise<Setup> => {
   const dir = mkdtempSync(join(tmpdir(), "carlos-ai-host-pair-"));
   const hostKey = await loadOrCreateHostKey(dir);
@@ -67,6 +68,7 @@ const setup = async (options?: {
     token: "pair-token",
     start: fake.start,
     port: 0,
+    sourceAddress: options?.sourceAddress,
     v2: { hostKey, phones, pairing },
   });
   const cleanup = async (): Promise<void> => {
@@ -111,6 +113,36 @@ test("the closed window refuses a pairing request with 403", async () => {
     });
     assert.equal(response.status, 403);
     assert.deepEqual(await response.json(), { ok: false, message: "not pairing" });
+  } finally {
+    await setupState.cleanup();
+  }
+});
+
+test("pairing paths refuse a public source with 403 before pairing work, while sealed routes answer", async () => {
+  const setupState = await setup({ sourceAddress: "203.0.113.5" });
+  try {
+    for (const path of ["/v2/pair/1", "/v2/pair/2", "/v2/pair/3", "/v2/pair/qr", "/v2/pair/status"]) {
+      const response = await fetch(setupState.host.url + path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ m: "AAAA" }),
+      });
+      assert.equal(response.status, 403, path);
+      assert.deepEqual(await response.json(), { ok: false, message: "pairing is only on the home network" });
+    }
+    assert.equal(setupState.phones.list().length, 0);
+    const sealed = await fetch(setupState.host.url + "/v2/endpoints", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session: "nope", m: "AAAA" }),
+    });
+    assert.equal(sealed.status, 404);
+    const result = await fetch(setupState.host.url + "/v2/result", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session: "nope", m: "AAAA" }),
+    });
+    assert.equal(result.status, 404);
   } finally {
     await setupState.cleanup();
   }

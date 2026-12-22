@@ -58,7 +58,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 44);
+    assert.equal(Object.keys(PERMISSIONS).length, 45);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",

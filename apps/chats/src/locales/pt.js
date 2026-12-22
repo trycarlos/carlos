@@ -1,0 +1,41 @@
+export default {
+  chats: {
+    title: "Conversas",
+    empty: "Nenhuma conversa ainda.",
+    back: "Voltar",
+    message: "Mensagem",
+    deleted: "Esta mensagem foi apagada",
+    edited: "editada",
+    draft: "Rascunho:",
+    status: {
+      offline: "",
+      loading: "Abrindo o WhatsApp…",
+      link: "",
+      syncing: "Buscando suas conversas…",
+      ready: "",
+    },
+    link: {
+      title: "Conecte seu WhatsApp",
+      steps: {
+        open: "Abra o WhatsApp no seu celular",
+        menu: "Em Configurações, escolha Dispositivos conectados e depois Conectar dispositivo",
+        scan: "Aponte aquele celular para este código",
+      },
+      code: "Código QR para conectar o WhatsApp",
+      waiting: "Buscando um código…",
+      note: "O carlOS vira um dispositivo conectado, como o WhatsApp Web. Você pode desconectá-lo pelo celular quando quiser. Este app não é feito pelo WhatsApp.",
+    },
+    kind: {
+      image: "Foto",
+      video: "Vídeo",
+      voice: "Mensagem de voz",
+      audio: "Áudio",
+      document: "Documento",
+      sticker: "Figurinha",
+      location: "Localização",
+      contact: "Contato",
+      poll: "Enquete",
+      other: "Ainda não aparece aqui",
+    },
+  },
+};

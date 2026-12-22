@@ -1,4 +1,4 @@
-/** @file The Browser's error pages: a controlled frame's loadabort reason turned into the kind of
+/** @file The Browser's error pages: a controlled frame's load abort reason turned into the kind of
  * page, the icon, the words and the actions that answer it. */
 
 /**
@@ -67,7 +67,7 @@ const PAGES = {
 };
 
 /**
- * The name of a loadabort reason, without Chromium's "net::" prefix.
+ * The name of a load abort reason, without Chromium's "net::" prefix.
  * @param {string} reason
  * @returns {string}
  */
@@ -78,7 +78,7 @@ const reasonName = (reason) => {
 };
 
 /**
- * The error page a loadabort reason asks for, or null when it is not worth a page.
+ * The error page a load abort reason asks for, or null when it is not worth a page.
  * @param {string} reason
  * @returns {ErrorKind | null}
  */

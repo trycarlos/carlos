@@ -49,7 +49,9 @@ every `apps/<id>/app.json`. The Store fetches `catalogue.json` from this reposit
 branch and keeps it for an hour. carlOS's own apps (`"system": true`, the ids in
 [`docs/api/current.json`](../docs/api/current.json)'s `systemApps`) are not in the catalogue:
 they ship with the system in the page (`system/shell/public/apps/<id>/`) and the phone image's
-system packages, and update with carlOS.
+system packages, and update with carlOS. An app being worked on says `"listed": false`: it is
+checked like the others but stays out of the catalogue, and installs from its own address
+(Developer options).
 
 ## Kinds of app
 
@@ -90,7 +92,8 @@ old one.
 `light carlos:check apps/notes` checks one app folder and writes nothing. It reports one OK or problem
 line each: the record against the catalogue's own validation, its `api` level against carlOS's
 floor and served level, each `uses` entry (a privileged one only for a system app), a bundle's
-`files.json` and its total JavaScript against the 600 KB budget, and a Light app's `en` and `pt`
+`files.json` and its total JavaScript against the 600 KB budget (a companion page's script apart,
+against 1 MB), and a Light app's `en` and `pt`
 locale folders when it has `src/locales`. A failure exits non-zero; a missing locale only warns.
 
 ## Add a site to the catalogue
@@ -146,6 +149,7 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
   (notifications, battery, network); the rest (camera, microphone, location, ...) are asked for the
   first time the app needs one ([`docs/permissions.md`](../docs/permissions.md)).
 - `actions`: the WebMCP tools the app's page registers, when it has some: a list of at most 20 `{ "name", "description" }` entries. `name` is 1 to 128 characters of `A-Z a-z 0-9 _ - .`, unique in the block; `description` is a non-empty string of at most 200 characters. The block only declares what the app offers — Carlos reads it in `list_apps` and opens the app for its live tools — since each tool's risk comes from its live WebMCP annotations. `light carlos:catalogue` refuses a malformed block naming `actions`; the backend drops one.
+- `page`: a `light` app's companion page, when it has one: `{ "entry", "script", "hosts" }`. `entry` is an https URL of at most 300 characters; `script` is a file in the bundle (relative, no `..`, no leading `/`, no backslash, ending in `.js`, at most 200 characters); `hosts` is 1 to 20 lowercase host names the page may reach, each `example.com` or `*.example.com` (letters, digits, dots and hyphens, at most 253 characters), and the entry's own host must be matched by one of them. `light carlos:catalogue` refuses a malformed block naming `page`, a `page` on any other kind, or a script that is not in the bundle's `files.json`; the backend drops one.
 - `version`: its version, `""` when it has none. Change it whenever the adapter changes: an installed app's adapter is the one fetched at its install; a `light` or `lockscreen` bundle has a version, and it must match its `files.json`.
 - `api`: the lowest level of the carlOS API the app needs, an integer, for `light`, `lockscreen`, `home` and `keyboard`; absent means 1. Sites, PWAs and shell apps have none. carlOS refuses to open or install an app that needs a level it does not serve, and the catalogue refuses one above the served level or below its floor ([`docs/api/levels.md`](../docs/api/levels.md)).
 - `system`: `true` only for carlOS's own apps. The catalogue sets it when the id is on its `systemApps` list in [`docs/api/current.json`](../docs/api/current.json), and only a `catalogue` or `shell` record may carry it; a developer's, made or site record is forced false. Only a system app may use a privileged capability; anyone else asking is refused without a prompt.

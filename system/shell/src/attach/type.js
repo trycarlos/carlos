@@ -336,7 +336,7 @@ export function typeInto(op, fallback) {
 }
 
 /**
- * `typeInto` as code a frame runs (`executeScript`) in each of its frames.
+ * `typeInto` as code a frame runs in each of its frames.
  * @param {import("../lib/keyboard.js").KeyOp} op
  * @returns {string}
  */

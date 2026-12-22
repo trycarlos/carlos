@@ -4,49 +4,18 @@
  * written as content scripts, and the script by which a frame says a field took the focus. What the page itself answers is in attach/frame.js.
  */
 /** @import { AdapterCode } from "../../../backend/contract.ts" */
+import { descriptorsFor } from "../attach/frame-layers.js";
+import { adapter as adapterLayer } from "./layers/adapter.js";
+import { fields as fieldsLayer } from "./layers/fields.js";
+import { accessRelay as accessRelayLayer, ACCESS_STOP, ACCESS_WANT } from "./layers/access.js";
 
-/**
- * A frame element as the controlled-frame APIs see it.
- * @typedef {Element & {
- *   setZoom?: (zoom: number) => unknown,
- *   reload?: () => void,
- *   addContentScripts?: (scripts: unknown[]) => unknown,
- *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
- *   setUserAgentOverride?: (userAgent: string, metadata?: Record<string, unknown>) => unknown,
- *   getUserAgent?: () => string,
- *   canGoBack?: () => boolean | Promise<boolean>,
- *   canGoForward?: () => boolean | Promise<boolean>,
- *   forward?: () => unknown,
- *   back?: () => unknown,
- *   goBack?: () => unknown,
- *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
- * }} FrameElement
- */
+export { linkScript } from "./layers/links.js";
+export { fieldScript } from "./layers/fields.js";
+export { accessScript } from "./layers/access.js";
+
+/** @typedef {import("../attach/frame-handle.js").FrameElement} FrameElement */
 
 export const FRAME_READY = "__carlos_frame_ready__";
-
-/**
- * The script that stops a page's `tel:`, `sms:` and `mailto:` links and tells the shell, so the
- * system's own sheet asks before anything leaves the page. It runs in the isolated world with the
- * frame's token, so a page cannot speak for another frame.
- * @param {string} token
- * @returns {string}
- */
-export const linkScript = (token) => `(() => {
-  const token = ${JSON.stringify(token)};
-  const wanted = /^(tel|sms|mailto):/i;
-  addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const anchor = target.closest("a[href]");
-    if (!anchor) return;
-    const href = anchor.href || anchor.getAttribute("href") || "";
-    if (!wanted.test(href)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    console.log(token + JSON.stringify({ link: href, origin: location.origin }));
-  }, true);
-})();`;
 
 /**
  * What a frame's console line says about a scheme link it stopped; null when the line is not the
@@ -129,27 +98,12 @@ export const newWindowRequest = (event) => {
 };
 
 /**
- * An installed app's adapter as the scripts `addContentScripts` takes, matching its entry's origin.
+ * An installed app's adapter as the content scripts a frame takes, matching its entry's origin.
  * @param {string} entry
  * @param {AdapterCode | null} adapter
  * @returns {unknown[]}
  */
-export const adapterScripts = (entry, adapter) => {
-  if (adapter === null) return [];
-  let origin = "";
-  try {
-    origin = new URL(entry).origin;
-  } catch {
-    return [];
-  }
-  const urlPatterns = [origin + "/*"];
-  const runAt = adapter.runAt === "document-start" ? "document-start" : "document-idle";
-  /** @type {unknown[]} */
-  const scripts = [];
-  if (adapter.css.length > 0) scripts.push({ name: "carlos-app-adapter-css", css: { code: adapter.css }, urlPatterns, runAt });
-  if (adapter.js.length > 0) scripts.push({ name: "carlos-app-adapter-js", js: { code: adapter.js }, urlPatterns, runAt });
-  return scripts;
-};
+export const adapterScripts = (entry, adapter) => descriptorsFor([adapterLayer], { entry, adapter });
 
 /**
  * Whether a frame has not been sent to a page yet: no `src`, or only the about:blank its identity
@@ -163,146 +117,19 @@ export const unnavigated = (frame) => {
 };
 
 /**
- * Keeps a frame at its own size (zoom 1) inside the shell's zoomed page: Chromium remembers a zoom
- * per site, so a frame once given another keeps it across restarts unless told otherwise.
- * @param {FrameElement} frame
- */
-export const resetZoom = (frame) => {
-  if (typeof frame.setZoom !== "function") return;
-  try {
-    Promise.resolve(frame.setZoom(1)).catch(() => undefined);
-  } catch {}
-};
-
-/**
- * The script that tells the shell when a field in a frame takes or loses the focus (and takes it
- * again when the page comes back into view): a console line carrying the frame's token and
- * `{ "edit": true, "field": { its attributes } }` or `{ "edit": false }`, which the shell's frame
- * hears as a console message. It runs in the
- * content scripts' own world, so the page cannot read the token to speak for it.
- * @param {string} token
- * @returns {string}
- */
-export const fieldScript = (token) => `(() => {
-  const token = ${JSON.stringify(token)};
-  const editable = (node) => node instanceof Element && (node.isContentEditable || node.matches("input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], input[type=tel], textarea"));
-  const attrs = (node) => ({ tag: node.tagName.toLowerCase(), type: node.getAttribute("type") || "", inputmode: node.getAttribute("inputmode") || "", enterkeyhint: node.getAttribute("enterkeyhint") || "", autocapitalize: node.getAttribute("autocapitalize") || "", autocorrect: node.getAttribute("autocorrect") || "", spellcheck: node.getAttribute("spellcheck") || "", multiline: node instanceof HTMLTextAreaElement || node.isContentEditable, keyboard: node.getAttribute("data-keyboard") || "" });
-  const typeOf = (node) => (node.getAttribute("type") || "").toLowerCase();
-  const roleOf = (node) => {
-    if (!(node instanceof HTMLInputElement)) return "";
-    const type = typeOf(node);
-    const auto = (node.getAttribute("autocomplete") || "").toLowerCase();
-    if (type === "password") {
-      if (auto.indexOf("new-password") !== -1) return "new-password";
-      const form = node.form;
-      if (form && form.querySelectorAll('input[type="password"]').length >= 2) return "new-password";
-      return "password";
-    }
-    if (type === "email" || type === "text" || type === "") {
-      if (auto.indexOf("username") !== -1 || auto.indexOf("email") !== -1 || type === "email") return "username";
-      const form = node.form;
-      if (form) {
-        const inputs = Array.prototype.slice.call(form.querySelectorAll("input"));
-        const at = inputs.indexOf(node);
-        const next = at >= 0 ? inputs[at + 1] : null;
-        if (next && typeOf(next) === "password") return "username";
-      }
-    }
-    return "";
-  };
-  const usernameOf = (form) => {
-    if (!form) return "";
-    for (const input of form.querySelectorAll("input")) if (roleOf(input) === "username") return input.value;
-    return "";
-  };
-  // The last focused field, marked in the DOM (shared across the content script's world and the
-  // page's). A tap on the on-screen keyboard takes the focus from the frame and the frame element's
-  // focus does not give it back to the page inside, so the keys find the field through this mark.
-  const mark = (node) => {
-    for (const old of document.querySelectorAll("[data-carlos-field]")) if (old !== node) old.removeAttribute("data-carlos-field");
-    node.setAttribute("data-carlos-field", "");
-  };
-  const report = (node) => {
-    mark(node);
-    console.log(token + JSON.stringify({ edit: true, field: attrs(node), origin: location.origin, role: roleOf(node) }));
-  };
-  addEventListener("focusin", (event) => {
-    if (editable(event.target)) report(event.target);
-  }, true);
-  addEventListener("focusout", (event) => {
-    if (editable(event.target)) console.log(token + JSON.stringify({ edit: false, origin: location.origin }));
-  }, true);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && editable(document.activeElement)) report(document.activeElement);
-  });
-  const sent = [];
-  const sendLogin = (form) => {
-    if (!form) return;
-    let password = "";
-    for (const input of form.querySelectorAll('input[type="password"]')) if (input.value) { password = input.value; break; }
-    if (!password) return;
-    const username = usernameOf(form);
-    const key = JSON.stringify([username, password]);
-    if (sent.indexOf(key) !== -1) return;
-    sent.push(key);
-    console.log(token + JSON.stringify({ login: { username: username, password: password }, origin: location.origin }));
-  };
-  document.addEventListener("submit", (event) => {
-    if (event.target instanceof HTMLFormElement) sendLogin(event.target);
-  }, true);
-  document.addEventListener("keydown", (event) => {
-    const node = event.target;
-    if (event.key === "Enter" && node instanceof HTMLInputElement && typeOf(node) === "password") sendLogin(node.form);
-  }, true);
-  document.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const button = target.closest("button, input[type=submit], input[type=image]");
-    if (!button || (button instanceof HTMLButtonElement && button.type !== "submit")) return;
-    sendLogin(button instanceof HTMLButtonElement ? button.form : button.closest("form"));
-  }, true);
-})();`;
-
-/**
- * Whether a frame's `executeScript` answer says a field took what was typed (one answer a frame).
- * @param {unknown} answer
- * @returns {boolean}
- */
-export const typedInFrame = (answer) => Array.isArray(answer) ? answer.some((one) => one === true) : answer === true;
-
-/**
  * `fieldScript` as the content script a controlled frame is given before it navigates.
  * @param {string} token
  * @param {string[]} [urlPatterns]
  * @returns {unknown[]}
  */
-export const fieldScripts = (token, urlPatterns = ["http://*/*", "https://*/*"]) => [{
-  name: "carlos-fields",
-  js: { code: fieldScript(token) },
-  urlPatterns,
-  runAt: "document-start",
-  allFrames: true,
-  matchAboutBlank: true,
-}];
+export const fieldScripts = (token, urlPatterns = ["http://*/*", "https://*/*"]) => descriptorsFor([fieldsLayer], { token, urlPatterns });
 
 /**
- * The script that forwards the access shim's `carlos-access` events to the shell as a console line
- * carrying the frame's token, the parsed detail and the frame's real origin: the page cannot read
- * the token to speak for it (`docs/permissions.md`, "How a frame's web permission reaches the
- * broker").
- * @param {string} token
- * @returns {string}
+ * Whether a frame's script answer says a field took what was typed (one answer a frame).
+ * @param {unknown} answer
+ * @returns {boolean}
  */
-export const accessScript = (token) => `(() => {
-  const token = ${JSON.stringify(token)};
-  addEventListener("carlos-access", (event) => {
-    const detail = event.detail;
-    if (typeof detail !== "string" || detail.length > 2000) return;
-    let access;
-    try { access = JSON.parse(detail); } catch (error) { return; }
-    console.log(token + JSON.stringify({ access, origin: location.origin }));
-  }, true);
-})();`;
+export const typedInFrame = (answer) => Array.isArray(answer) ? answer.some((one) => one === true) : answer === true;
 
 /**
  * `accessScript` as the content script a controlled frame is given before it navigates.
@@ -310,20 +137,7 @@ export const accessScript = (token) => `(() => {
  * @param {string[]} [urlPatterns]
  * @returns {unknown[]}
  */
-export const accessScripts = (token, urlPatterns = ["http://*/*", "https://*/*"]) => [{
-  name: "carlos-access",
-  js: { code: accessScript(token) },
-  urlPatterns,
-  runAt: "document-start",
-  allFrames: true,
-  matchAboutBlank: true,
-}];
-
-/** The permissions an access ask may want. @type {string[]} */
-const ACCESS_WANT = ["camera", "microphone", "location", "clipboard-read"];
-
-/** The uses an access stop report may name. @type {string[]} */
-const ACCESS_STOP = ["camera", "microphone", "location"];
+export const accessScripts = (token, urlPatterns = ["http://*/*", "https://*/*"]) => descriptorsFor([accessRelayLayer], { token, urlPatterns });
 
 /**
  * What a frame's console line says about its access: an ask (`want`) or a use that ended
@@ -371,7 +185,7 @@ export const accessLine = (token, message) => {
 };
 
 /**
- * The `executeScript` code that answers a frame's access ask with `carlos-access-answer`.
+ * The code that answers a frame's access ask with `carlos-access-answer`.
  * @param {string} id
  * @param {boolean} allowed
  * @returns {string}

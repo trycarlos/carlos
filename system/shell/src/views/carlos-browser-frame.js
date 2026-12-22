@@ -1,35 +1,28 @@
 /** @file One tab's frame: its controlled frame or iframe, or the page of a site that refuses to be framed. */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
-import { element, html, nothing } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import browser from "../controllers/browser.js";
 import windows from "../controllers/windows.js";
-import { hasControlledFrame, noMenuScripts } from "../attach/frame.js";
+import { frameCapabilities, noMenuOn, selectionAccent } from "../attach/frame.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { accessScripts, fieldScripts, linkScript } from "../lib/frame.js";
-import { pullScripts } from "../lib/pull-script.js";
+import { addLayers } from "../attach/frame-layers.js";
+import { layersFor, partitionFor } from "../lib/frame-kinds.js";
 import { hostOf } from "../lib/browser.js";
 import { applyFrameIdentity } from "../attach/identity.js";
+import { frameHandle } from "../attach/frame-handle.js";
+
+export { shortcutScript } from "../lib/layers/shortcuts.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
 /** @import { Installed } from "../../../backend/contract.ts" */
-
-/**
- * A frame element as the browser's APIs see it.
- * @typedef {Element & {
- *   setZoom?: (zoom: number) => unknown,
- *   reload?: () => void,
- *   addContentScripts?: (scripts: unknown[]) => unknown,
- *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
- *   setUserAgentOverride?: (userAgent: string, metadata?: Record<string, unknown>) => unknown,
- *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
- * }} FrameElement
- */
+/** @import { FrameElement } from "../lib/frame.js" */
+/** @import { CarlosFrame } from "./carlos-frame.js" */
 
 /**
  * A frame event the host performs.
  * @typedef {{
- *   type: "loadstart" | "load" | "loadabort" | "error" | "console" | "newwindow" | "permission" | "blocked" | "log",
+ *   type: "start" | "load" | "abort" | "error" | "console" | "newWindow" | "permission" | "blocked" | "log",
  *   id: string,
  *   event?: Event,
  *   host?: string,
@@ -63,35 +56,6 @@ export const META_CODE = `(() => {
 })()`;
 
 /**
- * The frame's isolated world watches the page's keys the shell cannot see and logs them with the
- * tab's token; the shell performs the shortcut.
- * @param {string} token
- * @returns {string}
- */
-export const shortcutScript = (token) => `(() => {
-  const token = ${JSON.stringify(token)};
-  const isShortcut = (event) => {
-    if (event.ctrlKey && !event.altKey && !event.metaKey) {
-      const key = event.key.toLowerCase();
-      if (key === "l" || key === "t" || key === "w" || key === "r" || key === "tab") return true;
-      if (key === "n" && event.shiftKey) return true;
-      if (key === "+" || key === "=" || key === "-" || key === "0") return true;
-      if (/^[1-9]$/.test(key)) return true;
-    }
-    if (event.altKey && !event.ctrlKey && !event.metaKey) {
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") return true;
-    }
-    return event.key === "F5" || event.key === "Power";
-  };
-  addEventListener("keydown", (event) => {
-    if (!isShortcut(event)) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    console.log(token + JSON.stringify({ key: event.key, code: event.code, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey }));
-  }, true);
-})();`;
-
-/**
  * Where a tab's frame is: its document's address when the page may be read, else its `src`.
  * @param {EventTarget | null} target
  * @returns {string}
@@ -102,7 +66,8 @@ export const hrefOf = (target) => {
   const src = Reflect.get(target, "src");
   if (typeof src === "string") href = src;
   try {
-    const location = target instanceof HTMLIFrameElement ? target.contentWindow?.location?.href : undefined;
+    const win = frameHandle(/** @type {FrameElement} */ (/** @type {unknown} */ (target))).window();
+    const location = win?.location?.href;
     if (typeof location === "string" && location !== "about:blank") href = location;
   } catch {}
   return href;
@@ -126,11 +91,12 @@ class BrowserFrame extends View.props({
   updated() {
     const tab = this.tab;
     if (tab === null) return;
-    const frame = /** @type {FrameElement | null} */ (this.$("controlledframe"));
-    if (frame !== null) {
-      this._install(tab, frame);
-      void this._sync(tab, frame);
-    }
+    const host = /** @type {CarlosFrame | null} */ (this.$("carlos-frame"));
+    if (host === null || !host.capabilities.scripts) return;
+    const frame = host.frame;
+    if (frame === null) return;
+    this._install(tab, frame);
+    void this._sync(tab, frame);
   }
 
   /**
@@ -146,11 +112,11 @@ class BrowserFrame extends View.props({
     if (seq !== this._syncSeq || !this.isConnected) return;
     const current = this.tab;
     if (current === null || current.id !== tab.id || current.attached || current.url.length === 0) return;
-    const src = typeof frame.getAttribute === "function" ? frame.getAttribute("src") ?? "" : "";
+    const src = frame.getAttribute("src") ?? "";
     if (src === current.url) return;
     if (src.length > 0 && src !== "about:blank" && !(current.loading && this._lastNav !== current.url)) return;
     this._lastNav = current.url;
-    if (typeof frame.setAttribute === "function") frame.setAttribute("src", current.url);
+    frame.setAttribute("src", current.url);
   }
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
@@ -182,11 +148,9 @@ class BrowserFrame extends View.props({
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
   _intercept(tab, frame) {
-    const request = frame.request;
-    if (request === undefined || typeof request.createWebRequestInterceptor !== "function") return;
+    const handle = frameHandle(frame);
     try {
-      const interceptor = request.createWebRequestInterceptor({ urlPatterns: ["http://*/*", "https://*/*"], blocking: true });
-      interceptor.addEventListener("beforerequest", (event) => {
+      handle.intercept({ urlPatterns: ["http://*/*", "https://*/*"], blocking: true }, (event) => {
         const ev = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (event));
         const value = ev.request;
         if (typeof value !== "object" || value === null) return;
@@ -206,23 +170,12 @@ class BrowserFrame extends View.props({
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
   _contentScripts(tab, frame) {
-    if (typeof frame.addContentScripts !== "function") return;
+    const handle = frameHandle(frame);
+    if (!handle.canAddScripts()) return;
     try {
-      const added = frame.addContentScripts([{
-        name: "carlos-shortcuts",
-        js: { code: shortcutScript(tab.token) },
-        urlPatterns: ["http://*/*", "https://*/*"],
-        runAt: "document-start",
-        allFrames: true,
-        matchAboutBlank: true,
-      }, {
-        name: "carlos-links",
-        js: { code: linkScript(tab.token) },
-        urlPatterns: ["http://*/*", "https://*/*"],
-        runAt: "document-start",
-        allFrames: true,
-        matchAboutBlank: true,
-      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...pullScripts(tab.token), ...noMenuScripts(tab.token), ...browser.cosmeticScripts()]);
+      const context = { token: tab.token, filters: browser.frameFilters(), noMenu: noMenuOn(), selectionToken: tab.token, accent: selectionAccent() };
+      const kind = tab.private === true ? "private" : "tab";
+      const added = addLayers(handle, layersFor(kind, context), context);
       Promise.resolve(added).catch((error) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) }));
     } catch (error) {
       this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) });
@@ -234,27 +187,24 @@ class BrowserFrame extends View.props({
     if (tab === null || (tab.url.length === 0 && !tab.attachable)) return nothing;
     const style = "display:" + (this.active ? "block" : "none") + ";";
     if (this.outside) return html`<carlos-browser-outside .tab=${tab} .sites=${this.sites} .style=${style}></carlos-browser-outside>`;
-    const src = !tab.attached && tab.url.length > 0 ? { src: tab.url } : {};
-    if (hasControlledFrame())
-      return element("controlledframe", {
-        class: "view",
-        "data-tab": tab.id,
-        partition: tab.partition,
-        style,
-        "@loadstart": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadstart", id: tab.id, event }),
-        "@loadstop": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "load", id: tab.id, event }),
-        "@loadabort": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadabort", id: tab.id, event }),
-        "@newwindow": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "newwindow", id: tab.id, event }),
-      }, nothing);
-    return element("iframe", {
-      class: "view",
-      "data-tab": tab.id,
-      style,
-      ...src,
-      "@load": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "load", id: tab.id, event }),
-      "@loadstart": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadstart", id: tab.id, event }),
-      "@error": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "error", id: tab.id, event }),
-    }, nothing);
+    const capabilities = frameCapabilities();
+    const src = !capabilities.scripts && !tab.attached && tab.url.length > 0 ? tab.url : nothing;
+    /** @param {Event} event @returns {Event} */
+    const original = (event) => /** @type {CustomEvent<{ event: Event }>} */ (event).detail.event;
+    /** @param {FrameEvent["type"]} type @returns {(event: Event) => void} */
+    const emit = (type) => (event) => this.$emit("carlos-browser-frame", { type, id: (this.tab ?? tab).id, event: original(event) });
+    return html`<carlos-frame
+      class=${"view" + (capabilities.scripts ? " carlos-frame" : "")}
+      tab=${tab.id}
+      partition=${capabilities.scripts ? partitionFor(tab.private === true ? "private" : "tab", tab) : nothing}
+      src=${src}
+      style=${style}
+      @start=${emit("start")}
+      @load=${emit("load")}
+      @abort=${emit("abort")}
+      @error=${emit("error")}
+      @new-window=${emit("newWindow")}
+    ></carlos-frame>`;
   }
 }
 

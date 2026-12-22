@@ -624,6 +624,14 @@ export class Browser extends Controller {
   }
 
   /**
+   * The filter rules a frame's cosmetic layer reads; empty while blocking is off.
+   * @returns {import("../lib/filters.js").Filters}
+   */
+  frameFilters() {
+    return this._blocking ? this._filters : emptyFilters();
+  }
+
+  /**
    * The cosmetic rules' content scripts for a frame.
    * @returns {unknown[]}
    */

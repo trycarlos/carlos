@@ -26,6 +26,7 @@ import {
   parseQuestions,
   parseTodos,
   patchStat,
+  pendingSessionSummary,
   permissionChoices,
   pickLabels,
   projectOf,
@@ -36,16 +37,18 @@ import {
   rowText,
   safeDecode,
   sessionTitle,
+  startAgentName,
   stringOf,
   subagentOf,
   toolInputText,
   toolResultFlags,
   toolResultText,
   toolStatus,
+  transcriptAdvanced,
   verbOf,
 } from "../lib/sessions.js";
 
-/** @import { Computer, LimitPart, OpenRequest, SessionSummary, TranscriptRow, Question, PatchHunk, Todo } from "../lib/sessions.js" */
+/** @import { Computer, LimitPart, OpenRequest, PendingStart, SessionSummary, TranscriptRow, Question, PatchHunk, Todo } from "../lib/sessions.js" */
 
 class LightcodeSession extends View.props({
   computer: T.string({ defaultValue: "" }),
@@ -113,9 +116,18 @@ class LightcodeSession extends View.props({
     const key = safeDecode(this.key);
     const id = computer + "\n" + key;
     if (this._shown !== id) {
+      const carried = sessions.transcriptKey.value === id;
+      const scroller = this.$(".lc-trwrap");
+      const scrollTop = scroller instanceof HTMLElement ? scroller.scrollTop : 0;
       this._shown = id;
-      this._lastRowId = "";
+      if (!carried) this._lastRowId = "";
       sessions.showSession(computer, key);
+      if (carried)
+        requestAnimationFrame(() => {
+          if (!this.isConnected) return;
+          const next = this.$(".lc-trwrap");
+          if (next instanceof HTMLElement) next.scrollTop = scrollTop;
+        });
     }
   }
 
@@ -263,11 +275,11 @@ class LightcodeSession extends View.props({
     >${saved ? "Folder saved" : "Save this folder"}</lc-button>`;
   }
 
-  /** @param {SessionSummary} session @param {Computer | null} computer @param {boolean} offline */
-  _phoneHeader(session, computer, offline) {
-    const request = sessions.requestFor(session);
-    const waiting = isWaiting(session, request);
-    const stateLabel = headerStateLabel(session, request, offline);
+  /** @param {SessionSummary} session @param {Computer | null} computer @param {boolean} offline @param {boolean} [pending] */
+  _phoneHeader(session, computer, offline, pending = false) {
+    const request = pending ? null : sessions.requestFor(session);
+    const waiting = !pending && isWaiting(session, request);
+    const stateLabel = pending ? "Starting" : headerStateLabel(session, request, offline);
     const where = computer === null ? session.computer : computer.name;
     const limits = this._sessionLimits(session, computer);
     return html`<header class="lc-shead">
@@ -284,17 +296,17 @@ class LightcodeSession extends View.props({
         <span class="lc-ag">${agentLine(session)}${where.length > 0 ? " · " + where : ""}</span>
         <span class="lc-shstats">${this._stats(session)}</span>
       </div>
-      ${this._approval(session, true, offline)}
+      ${pending ? nothing : this._approval(session, true, offline)}
       ${this._saveButton(session) !== nothing ? html`<div class="lc-shacts">${this._saveButton(session)}</div>` : nothing}
       ${limits.length > 0 ? html`<div class="lc-shlimits">${this._limitParts(limits)}</div>` : nothing}
     </header>`;
   }
 
-  /** @param {SessionSummary} session @param {Computer | null} computer @param {boolean} offline */
-  _deskHeader(session, computer, offline) {
-    const request = sessions.requestFor(session);
-    const waiting = isWaiting(session, request);
-    const stateLabel = headerStateLabel(session, request, offline);
+  /** @param {SessionSummary} session @param {Computer | null} computer @param {boolean} offline @param {boolean} [pending] */
+  _deskHeader(session, computer, offline, pending = false) {
+    const request = pending ? null : sessions.requestFor(session);
+    const waiting = !pending && isWaiting(session, request);
+    const stateLabel = pending ? "Starting" : headerStateLabel(session, request, offline);
     const where = computer === null ? session.computer : computer.name;
     const age = formatAge(session.updatedMs || session.endedMs || session.startedMs);
     const limits = this._sessionLimits(session, computer);
@@ -310,7 +322,7 @@ class LightcodeSession extends View.props({
           <span>${age}</span>
         </div>
         ${limits.length > 0 ? html`<div class="lc-dhlimits">${this._limitParts(limits)}</div>` : nothing}
-        ${this._approval(session, false, offline)}
+        ${pending ? nothing : this._approval(session, false, offline)}
       </div>
       <div class="lc-dhside">
         <span class="lc-state">${waiting && !offline ? html`<span class="lc-wdot"></span>` : nothing}${stateLabel}</span>
@@ -462,9 +474,10 @@ class LightcodeSession extends View.props({
     if (ended) {
       const at = formatClock(session.endedMs) || formatClock(session.updatedMs);
       const starting = sessions.starting.value;
+      const pending = sessions.pendingFor(session.computer, session.key) !== null;
       const text = sessions.composerText.value;
       const error = sessions.startError.value;
-      const disabled = offline || starting;
+      const disabled = offline || starting || pending;
       const placeholder = "Write a message to continue this session…";
       return html`<div class="lc-composerwrap lc-continuewrap">
         <div class=${"lc-reason" + (error.length > 0 ? " error" : "")}>
@@ -492,7 +505,7 @@ class LightcodeSession extends View.props({
             icon="send"
             ?disabled=${disabled}
             @click=${() => void sessions.continueSession()}
-          >${starting ? "Starting…" : "Continue this session"}</lc-button>
+          >${starting || pending ? "Starting…" : "Continue this session"}</lc-button>
         </div>
       </div>`;
     }
@@ -764,6 +777,15 @@ class LightcodeSession extends View.props({
     </carlos-sheet>`;
   }
 
+  /** @param {import("../lib/sessions.js").TranscriptWindow} win @param {SessionSummary} session */
+  _rows(win, session) {
+    return html`
+      ${win.hasMore
+        ? html`<div class="lc-trhead"><lc-button class="lc-older" flat @click=${() => void sessions.loadOlder()}>Load earlier</lc-button></div>`
+        : nothing}
+      ${win.rows.map((row) => this._row(row, session))}`;
+  }
+
   /** @param {SessionSummary} session */
   _transcript(session) {
     const win = sessions.transcript.value;
@@ -775,37 +797,90 @@ class LightcodeSession extends View.props({
       return html`<div class="lc-trnone">No transcript yet.</div>`;
     }
     if (win.rows.length === 0) return html`<div class="lc-trnone">No transcript yet.</div>`;
-    return html`
-      ${win.hasMore
-        ? html`<div class="lc-trhead"><lc-button class="lc-older" flat @click=${() => void sessions.loadOlder()}>Load earlier</lc-button></div>`
+    return this._rows(win, session);
+  }
+
+  /** @param {PendingStart} pending @param {SessionSummary} session */
+  _pendingBody(pending, session) {
+    if (pending.appeared && pending.prompt.trim().length === 0) return this._transcript(session);
+    const win = sessions.transcript.value;
+    const advanced = pending.prompt.trim().length === 0 ? false : transcriptAdvanced(win, pending.baselineLastRowId);
+    const agent = startAgentName(pending.agent);
+    if (pending.timedOut && !pending.appeared)
+      return html`<div class="lc-trnone lc-starting">${agent} is taking longer than usual to start</div>
+        <div class="lc-startretry">
+          <lc-button class="lc-retrystart" size="md" @click=${() => sessions.retryPendingStart()}>Try again</lc-button>
+        </div>`;
+    const rows = advanced ? html`` : html`
+      ${win !== null && win.rows.length > 0 ? this._rows(win, session) : nothing}
+      ${pending.prompt.trim().length > 0
+        ? this._row(
+            {
+              id: "pending-first-message",
+              kind: "message",
+              role: "user",
+              at: pending.startedAt,
+              text: pending.prompt,
+              done: true,
+            },
+            session,
+          )
         : nothing}
-      ${win.rows.map((row) => this._row(row, session))}`;
+      <div class="lc-trnone lc-starting">Starting ${agent}…</div>`;
+    if (advanced) return this._transcript(session);
+    return rows;
+  }
+
+  /** @param {string} title @param {string} message @param {boolean} back */
+  _emptySession(title, message, back) {
+    const compact = sessions.compact.value;
+    const header = compact
+      ? html`<header class="lc-shead"><div class="lc-shtop"><div class="lc-shmain"><div class="lc-shtitle">${title}</div></div></div></header>`
+      : html`<header class="lc-dhead"><div class="lc-dhmain"><div class="lc-dhtitle">${title}</div></div></header>`;
+    return html`<div class="lc-session">
+      ${header}
+      <div class="lc-trwrap"><div class="lc-tr">
+        <div class="lc-trnone">${message}</div>
+        ${back
+          ? html`<div class="lc-startretry"><lc-button class="lc-back" size="md" @click=${() => sessions.goToList()}>Back to sessions</lc-button></div>`
+          : nothing}
+      </div></div>
+    </div>`;
   }
 
   render() {
     const computerId = safeDecode(this.computer);
     const key = safeDecode(this.key);
-    const session = sessions.findSession(computerId, key);
     const computer = sessions.findComputer(computerId);
     const compact = sessions.compact.value;
-    if (session === null) {
-      const waitingList = sessions.status.value === "loading" || sessions.transcriptLoading.value;
-      return html`<div class="lc-session">
-        ${compact
-          ? html`<header class="lc-shead"><div class="lc-shtop"><div class="lc-shmain"><div class="lc-shtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></div></header>`
-          : html`<header class="lc-dhead"><div class="lc-dhmain"><div class="lc-dhtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></header>`}
-        <div class="lc-trwrap"><div class="lc-tr">${waitingList ? html`<div class="lc-trnone">Loading transcript…</div>` : html`<div class="lc-trnone">This session is not on any paired computer now.</div>`}</div></div>
-      </div>`;
+    const pending = sessions.pendingFor(computerId, key);
+    let session = sessions.findSession(computerId, key);
+    if (session === null && pending === null) {
+      const status = sessions.status.value;
+      const loading = status === "loading" || (status === "ready" && sessions.snapshotAt.value === 0) || sessions.transcriptLoading.value;
+      if (loading) return this._emptySession("Loading session…", "Loading transcript…", false);
+      if (computer !== null && !computer.online) {
+        const seen = formatClock(computer.lastSeenMs);
+        return this._emptySession(computer.name, computer.name + " is out of reach." + (seen.length > 0 ? " Last seen " + seen + "." : ""), false);
+      }
+      if (status === "ready")
+        return this._emptySession("Session unavailable", "This session is not on any paired computer now.", true);
+      return this._emptySession("Could not load this session", "carlOS’s AI host did not answer.", false);
     }
-    const request = sessions.requestFor(session);
+    const pendingOnly = session === null;
+    const shown = session ?? (pending !== null ? pendingSessionSummary(pending) : null);
+    if (shown === null) return this._emptySession("Session unavailable", "This session is not on any paired computer now.", true);
+    session = shown;
+    const request = pendingOnly ? null : sessions.requestFor(session);
     const offline = computer !== null && !computer.online;
     const ended = isEnded(session);
     const compactHeader = compact
-      ? this._phoneHeader(session, computer, offline)
-      : this._deskHeader(session, computer, offline);
+      ? this._phoneHeader(session, computer, offline, pendingOnly)
+      : this._deskHeader(session, computer, offline, pendingOnly);
+    const body = pending !== null ? this._pendingBody(pending, session) : this._transcript(session);
     return html`<div class=${"lc-session" + (compact ? "" : " desk")}>
       ${compactHeader}
-      <div class="lc-trwrap"><div class="lc-tr">${this._transcript(session)}</div></div>
+      <div class="lc-trwrap"><div class="lc-tr">${body}</div></div>
       ${this._composer(session, computer, request, offline, ended, compact)}
       ${request !== null && !ended ? this._waiting(request, session, computer, compact, offline) : nothing}
     </div>`;

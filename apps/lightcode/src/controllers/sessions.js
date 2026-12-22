@@ -9,10 +9,13 @@ import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
 import { navigate } from "@lightstart/app/web";
+import { replaceRoute } from "../lib/router.js";
 import { whenCarlos } from "@carlos/host";
 import {
   LIST_POLL_MS,
   START_AGENTS,
+  START_POLL_MS,
+  START_TIMEOUT_MS,
   addSavedFolder,
   answerBody,
   findComputer,
@@ -36,12 +39,14 @@ import {
   removeSavedFolder,
   requestFor as requestForSession,
   sessionRoute,
+  sessionRouteKey,
   startBody,
   stringOf,
+  transcriptAdvanced,
   transcriptPollMs,
 } from "../lib/sessions.js";
 
-/** @import { Computer, OpenRequest, SessionSummary, TranscriptWindow } from "../lib/sessions.js" */
+/** @import { Computer, OpenRequest, PendingStart, SessionSummary, TranscriptWindow } from "../lib/sessions.js" */
 
 /**
  * @typedef {{ request: (method: string, args?: unknown[]) => Promise<unknown>, on: (name: string, fn: (value: unknown) => void) => () => void }} HostClient
@@ -115,6 +120,10 @@ class Sessions extends Controller {
   starting = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   startError = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<Map<string, PendingStart>>} */
+  pendingStarts = signal(/** @type {Map<string, PendingStart>} */ (new Map()));
+  /** @type {import("@lightstart/light/signals").Signal<number>} */
+  snapshotAt = signal(0);
   /** @type {import("@lightstart/light/signals").Signal<boolean>} */
   editingFolders = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<number>} */
@@ -137,6 +146,7 @@ class Sessions extends Controller {
   _paused = false;
   _documentHidden = false;
   _connected = false;
+  _startCounter = 0;
 
   constructor() {
     super("sessions");
@@ -173,6 +183,9 @@ class Sessions extends Controller {
     this.startPrompt.value = "";
     this.starting.value = false;
     this.startError.value = "";
+    this.pendingStarts.value = new Map();
+    this.snapshotAt.value = 0;
+    this._startCounter = 0;
     this.editingFolders.value = false;
     this.savedFolders.value = this._readSavedFolders();
     this.lastAgent.value = this._readLastAgent();
@@ -194,6 +207,7 @@ class Sessions extends Controller {
 
   disconnected() {
     this._connected = false;
+    this.pendingStarts.value = new Map();
     this._paused = false;
     this._documentHidden = false;
     this._clearListTimer();
@@ -253,6 +267,26 @@ class Sessions extends Controller {
     this._transcriptTimer = null;
   }
 
+  /** @returns {boolean} */
+  _hasPendingPoll() {
+    for (const pending of this.pendingStarts.value.values()) {
+      if (pending.resolvedId || pending.timedOut) continue;
+      if (pending.appeared && pending.prompt.trim().length === 0 && Date.now() - pending.startedAt >= START_TIMEOUT_MS) continue;
+      return true;
+    }
+    return false;
+  }
+
+  /** @returns {number} */
+  _listDelay() {
+    return this._hasPendingPoll() ? START_POLL_MS : LIST_POLL_MS;
+  }
+
+  _rescheduleList() {
+    this._clearListTimer();
+    this._scheduleList();
+  }
+
   _scheduleList() {
     this._clearListTimer();
     if (!this._connected || this._isPaused()) return;
@@ -262,7 +296,7 @@ class Sessions extends Controller {
       void this.refresh().finally(() => {
         if (this._listTimer === null && this._connected && !this._isPaused()) this._scheduleList();
       });
-    }, LIST_POLL_MS);
+    }, this._listDelay());
   }
 
   /** @returns {number | null} */
@@ -484,6 +518,9 @@ class Sessions extends Controller {
       this.generatedMs.value = numberOf(snapshot["generatedMs"]) || Date.now();
       this.status.value = "ready";
       this.errorText.value = "";
+      this.snapshotAt.value = Date.now();
+      this._resolveOpenRoute();
+      this._resolvePending();
     } catch (error) {
       this.status.value = "error";
       this.errorText.value = messageOf(error);
@@ -524,9 +561,15 @@ class Sessions extends Controller {
    * @param {string} key
    */
   showSession(computer, key) {
-    const id = computer + "\n" + key;
+    let targetKey = key;
+    const session = this.findSession(computer, key);
+    if (session !== null) {
+      const resolved = sessionRouteKey(session);
+      if (resolved !== key) targetKey = resolved;
+    }
+    const id = computer + "\n" + targetKey;
     if (this.transcriptKey.value === id) {
-      if (this.transcript.value === null) void this._loadTranscript(computer, key, "", true);
+      if (this.transcript.value === null) void this._loadTranscript(computer, targetKey, "", true);
       return;
     }
     this.transcriptKey.value = id;
@@ -539,16 +582,197 @@ class Sessions extends Controller {
     const cached = this._cache.get(id);
     this.transcript.value = cached === undefined ? null : cached;
     this.transcriptLoading.value = cached === undefined;
+    if (targetKey !== key) {
+      this._movePendingKey(computer, key, targetKey);
+      replaceRoute(sessionRoute(computer, targetKey));
+    }
     this._scheduleTranscript();
-    void this._loadTranscript(computer, key, "", true);
+    void this._loadTranscript(computer, targetKey, "", true);
   }
 
   leaveSession() {
+    const id = this.transcriptKey.value;
     this.transcriptKey.value = "";
     this.transcript.value = null;
     this.transcriptLoading.value = false;
     this.transcriptError.value = "";
     this._clearTranscriptTimer();
+    if (id.length > 0) this._removePending(id);
+  }
+
+  /** @param {string} computer @param {string} key @returns {PendingStart | null} */
+  pendingFor(computer, key) {
+    return this.pendingStarts.value.get(computer + "\n" + key) ?? null;
+  }
+
+  /** @param {string} computer @param {string} oldKey @param {string} newKey */
+  _movePendingKey(computer, oldKey, newKey) {
+    const oldId = computer + "\n" + oldKey;
+    const newId = computer + "\n" + newKey;
+    const pending = this.pendingStarts.value.get(oldId);
+    if (pending === undefined) return;
+    const next = new Map(this.pendingStarts.value);
+    next.delete(oldId);
+    next.set(newId, { ...pending, key: newKey });
+    this.pendingStarts.value = next;
+  }
+
+  /** @param {string} id */
+  _removePending(id) {
+    if (!this.pendingStarts.value.has(id)) return;
+    const next = new Map(this.pendingStarts.value);
+    next.delete(id);
+    this.pendingStarts.value = next;
+    this._rescheduleList();
+  }
+
+  /**
+   * Carry the open session's transcript and per-session state from a pid route to its real key.
+   * @param {string} computer
+   * @param {string} oldKey
+   * @param {string} newKey
+   */
+  _carryOpenSession(computer, oldKey, newKey) {
+    const oldId = computer + "\n" + oldKey;
+    const newId = computer + "\n" + newKey;
+    const cached = this._cache.get(oldId);
+    if (cached !== undefined) {
+      this._cache.set(newId, cached);
+      this._cache.delete(oldId);
+    }
+    if (this.transcriptKey.value === oldId) {
+      this.transcriptKey.value = newId;
+      if (this.approvalErrorKey.value === oldId) this.approvalErrorKey.value = newId;
+      if (this.confirmApprovalKey.value === oldId) this.confirmApprovalKey.value = newId;
+      this._scheduleTranscript();
+    }
+  }
+
+  _resolveOpenRoute() {
+    const id = this.transcriptKey.value;
+    if (id.length === 0) return;
+    const [computer, key] = id.split("\n");
+    if (computer === undefined || key === undefined || computer.length === 0 || key.length === 0) return;
+    const session = this.findSession(computer, key);
+    if (session === null) return;
+    const targetKey = sessionRouteKey(session);
+    if (targetKey === key) return;
+    this._carryOpenSession(computer, key, targetKey);
+    this._movePendingKey(computer, key, targetKey);
+    replaceRoute(sessionRoute(computer, targetKey));
+  }
+
+  /** @param {PendingStart} input */
+  _addPending(input) {
+    const next = new Map(this.pendingStarts.value);
+    next.set(input.computer + "\n" + input.key, input);
+    this.pendingStarts.value = next;
+    this._rescheduleList();
+  }
+
+  _prunePending() {
+    const map = this.pendingStarts.value;
+    if (map.size === 0) return;
+    let changed = false;
+    const next = new Map(map);
+    for (const [id, pending] of map) {
+      if (!pending.resolvedId) continue;
+      const [computer, key] = id.split("\n");
+      const openId = this.transcriptKey.value;
+      const win = openId === id ? this.transcript.value : this._cache.get(computer + "\n" + key) ?? null;
+      const advanced = pending.prompt.trim().length === 0 ? true : transcriptAdvanced(win, pending.baselineLastRowId);
+      if (advanced) {
+        next.delete(id);
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.pendingStarts.value = next;
+      this._rescheduleList();
+    }
+  }
+
+  _resolvePending() {
+    const map = this.pendingStarts.value;
+    if (map.size === 0) return;
+    const next = new Map(map);
+    let changed = false;
+    const now = Date.now();
+    for (const [originalId, original] of map) {
+      let id = originalId;
+      const pending = next.get(id) ?? original;
+      const found = matchStartedSession(this.sessions.value, pending.computer, {
+        pid: pending.pid,
+        assistant: pending.assistant,
+        folder: pending.folder,
+        agent: pending.agent,
+        resume: pending.resume,
+        key: pending.key,
+        existing: pending.existing,
+      });
+      if (found === null) {
+        if (pending.appeared) {
+          next.delete(id);
+          changed = true;
+        } else if (!pending.timedOut && now - pending.startedAt >= START_TIMEOUT_MS) {
+          next.set(id, { ...pending, timedOut: true });
+          changed = true;
+        }
+        continue;
+      }
+      let updated = pending;
+      if (!updated.appeared) updated = { ...updated, appeared: true, timedOut: false };
+      if (pending.resume.length === 0 && isEnded(found)) {
+        next.delete(id);
+        changed = true;
+        continue;
+      }
+      const settled = !isEnded(found) && found.session.trim().length > 0;
+      if (settled && !updated.resolvedId) updated = { ...updated, resolvedId: true };
+      const targetKey = pending.resume.length > 0 ? (settled ? found.key : pending.key) : sessionRouteKey(found);
+      if (targetKey !== updated.key) {
+        const oldId = updated.computer + "\n" + updated.key;
+        updated = { ...updated, key: targetKey };
+        next.delete(oldId);
+        id = updated.computer + "\n" + targetKey;
+        const wasOpen = this.transcriptKey.value === oldId;
+        this._carryOpenSession(updated.computer, pending.key, targetKey);
+        if (wasOpen) replaceRoute(sessionRoute(updated.computer, targetKey));
+        changed = true;
+      }
+      const openId = this.transcriptKey.value;
+      const isOpen = openId === id;
+      const win = isOpen ? this.transcript.value : this._cache.get(id) ?? null;
+      const advanced = updated.prompt.trim().length === 0 ? true : transcriptAdvanced(win, updated.baselineLastRowId);
+      if (updated.resolvedId && advanced) {
+        next.delete(id);
+        changed = true;
+      } else {
+        next.set(id, updated);
+        if (JSON.stringify(updated) !== JSON.stringify(pending)) changed = true;
+        if (isOpen && !advanced && this._connected) void this._loadTranscript(updated.computer, updated.key, "", true);
+      }
+    }
+    if (changed) {
+      this.pendingStarts.value = next;
+      this._rescheduleList();
+    }
+  }
+
+  retryPendingStart() {
+    const id = this.transcriptKey.value;
+    if (id.length === 0) return;
+    const pending = this.pendingStarts.value.get(id);
+    if (pending === undefined) return;
+    const next = new Map(this.pendingStarts.value);
+    next.set(id, { ...pending, timedOut: false, startedAt: Date.now() });
+    this.pendingStarts.value = next;
+    this._rescheduleList();
+    void this.refresh();
+  }
+
+  goToList() {
+    navigate("/");
   }
 
   /** @returns {Promise<void>} */
@@ -636,6 +860,7 @@ class Sessions extends Controller {
       }
       this.transcriptError.value = "";
       this.transcriptLoading.value = false;
+      this._prunePending();
     } finally {
       if (replace) this._transcriptBusy = false;
     }
@@ -719,6 +944,13 @@ class Sessions extends Controller {
       }
       this.composerText.value = "";
       if (answer.queued) this.sendNotice.value = "Message queued.";
+      const pending = this.pendingStarts.value.get(id);
+      if (pending !== undefined && pending.prompt.trim().length === 0) {
+        const next = new Map(this.pendingStarts.value);
+        next.set(id, { ...pending, prompt: text });
+        this.pendingStarts.value = next;
+        this._rescheduleList();
+      }
       await this._loadTranscript(computer, key, "", true);
       void this.refresh();
     } finally {
@@ -955,7 +1187,7 @@ class Sessions extends Controller {
       .map((session) => session.key);
     await this._performStart(
       startBody({ computer, folder, prompt, agent }),
-      { computer, folder, agent, existing },
+      { computer, folder, agent, prompt, existing },
       true,
     );
   }
@@ -967,15 +1199,15 @@ class Sessions extends Controller {
       (session) => session.computer === computer && isAssistantSession(session) && !isEnded(session),
     );
     if (live !== undefined) {
-      navigate(sessionRoute(computer, live.key));
+      navigate(sessionRoute(computer, sessionRouteKey(live)));
       return;
     }
-    await this._performStart(startBody({ computer, assistant: true }), { computer, assistant: true }, false);
+    await this._performStart(startBody({ computer, assistant: true }), { computer, assistant: true, agent: "claude", prompt: "" }, false);
   }
 
   /**
    * @param {Record<string, unknown>} body
-   * @param {{ computer: string, assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending
+   * @param {{ computer: string, assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[], prompt?: string, baselineLastRowId?: string }} pending
    * @param {boolean} closeSheet
    * @returns {Promise<void>}
    */
@@ -1005,8 +1237,37 @@ class Sessions extends Controller {
         this.startError.value = answer.why || "The session was not started.";
         return;
       }
-      if (closeSheet) this.startComputer.value = "";
-      await this._awaitStarted(pending);
+      if (closeSheet) {
+        this.startComputer.value = "";
+        this.startPrompt.value = "";
+      }
+      const pid = answer.pid;
+      const routeKey =
+        pending.resume !== undefined && pending.resume.length > 0 && pending.key !== undefined && pending.key.length > 0
+          ? pending.key
+          : pid > 0
+            ? String(pid)
+            : "starting-" + String(++this._startCounter);
+      this._addPending({
+        computer: pending.computer,
+        key: routeKey,
+        pid,
+        folder: pending.folder ?? "",
+        agent: pending.agent ?? "claude",
+        prompt: pending.prompt ?? "",
+        assistant: pending.assistant === true,
+        resume: pending.resume ?? "",
+        baselineLastRowId: pending.baselineLastRowId ?? "",
+        startedAt: Date.now(),
+        appeared: false,
+        resolvedId: false,
+        timedOut: false,
+        existing: pending.existing ?? [],
+      });
+      if (!(pending.resume !== undefined && pending.resume.length > 0))
+        navigate(sessionRoute(pending.computer, routeKey));
+      this._rescheduleList();
+      void this.refresh();
     } finally {
       this.starting.value = false;
     }
@@ -1032,26 +1293,18 @@ class Sessions extends Controller {
         resume: session.session,
         prompt,
       }),
-      { computer, folder: session.folder, agent: session.agent, resume: session.session, key },
+      {
+        computer,
+        folder: session.folder,
+        agent: session.agent,
+        resume: session.session,
+        key,
+        prompt,
+        baselineLastRowId: this.transcript.value?.lastRowId ?? "",
+      },
       false,
     );
     if (this.startError.value.length === 0) this.composerText.value = "";
-  }
-
-  /** @param {{ computer: string, assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending */
-  async _awaitStarted(pending) {
-    for (let attempt = 0; attempt < 24; attempt += 1) {
-      await this.refresh();
-      const found = matchStartedSession(this.sessions.value, pending.computer, pending);
-      if (found !== null) {
-        navigate(sessionRoute(pending.computer, found.key));
-        if (this.transcriptKey.value === pending.computer + "\n" + found.key)
-          await this._loadTranscript(pending.computer, found.key, "", true);
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-    this.startError.value = "The session started, but it has not appeared yet.";
   }
 
   /** Open Settings › AI to pair a computer or check the AI host. @returns {Promise<void>} */

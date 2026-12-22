@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import type { Cdp } from "../src/cdp.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
+import { ChromiumFrames } from "../engine/chromium/frames.ts";
 import { ChromiumApp } from "../src/app.ts";
 
 const pdfText = "%PDF-1.4\nfake\n";
@@ -43,7 +44,8 @@ const withApp = async (run: (app: ChromiumApp, cdp: FakeCdp, home: string) => Pr
     });
     const cdp = new FakeCdp();
     app.cdp = cdp as unknown as Cdp;
-    for (const id of ["s1", "s2"]) app.webviewSessions.add(id);
+    app.frames = new ChromiumFrames(cdp as unknown as Cdp, app.downloadsDir);
+    for (const id of ["s1", "s2"]) app.frames.addSession(id);
     await run(app, cdp, home);
   } finally {
     rmSync(root, { recursive: true, force: true });

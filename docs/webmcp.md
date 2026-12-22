@@ -145,16 +145,18 @@ feature built in, and it costs nothing measurable at rest (214.4 MiB off, 214.1 
 
 The map of today's code, for whoever builds it:
 
-- **Chromium's flags**: `ChromiumApp.launchIwa`, `system/backend/src/app.ts` (the features merged by
-  `mergeFeatures` with `IsolatedWebApps`, `IsolatedWebAppDevMode`).
-- **The frames' sessions**: `autoAttach` and `configureAttached`, `system/backend/src/app.ts` (around lines
-  1364-1435). Each controlled frame (`type` webview or other) is set up there already (permissions,
-  `Network.enable`, the notification and access shims) and its session kept in
-  `app.webviewSessions`. `WebMCP.enable` belongs beside them; `Target.detachedFromTarget` is where a
-  frame's tools go.
-- **Which app a frame is**: the page knows (each app or site is a `<controlledframe>` with
-  partition `persist:app-<id>`, the Browser's `persist:web`; `system/shell/src/views/carlos-app-site.js`,
-  `carlos-browser-frame.js`); the backend sees the target's URL and browser context.
+- **Chromium's flags**: `ChromiumEngine.launchIwa`, `system/backend/engine/chromium/engine.ts` (the
+  features merged by `mergeFeatures`, `engine/chromium/features.ts`, with `IsolatedWebApps`,
+  `IsolatedWebAppDevMode`).
+- **The frames' sessions**: `ChromiumFrames`, `system/backend/engine/chromium/frames.ts`, attaches
+  each controlled frame (`type` webview or other), prepares it and holds it paused while
+  `src/app.ts` sets it up (permissions, the page's layers, the scriptlets, the identity);
+  `WebMCP.enable` runs once it starts (`engine/chromium/webmcp.ts`), and a frame's tools go when its
+  session does.
+- **Which app a frame is**: the page knows (the views draw `<carlos-frame>`,
+  `system/shell/src/views/carlos-frame.js`, a `<controlledframe>` with partition `persist:app-<id>`
+  or the Browser's `persist:web`; `system/shell/src/lib/frame-kinds.js`); the backend sees the
+  target's URL and browser context.
 - **Carlos**: `packages/carlos-ai` holds the tool registry (`tools.ts`: name, description,
   `inputSchema`, `risk`, `personal`, `run`), the phone's rule (`policy.ts`: behind the lock a
   personal tool refuses; a confirm tool asks; the rest run), the loop (`loop.ts`) and the models
@@ -212,11 +214,12 @@ Then measure: the flag's cost in memory on the phone (`measurements.md`), and th
 
 Steps 1 and 2, on 2026-12-13.
 
-- **The backend** (`system/backend/src/webmcp.ts`, the only module that knows the wire): the `WebMCP`
-  feature in `launchIwa` (an option turns it off, for measuring); `WebMCP.enable` on each controlled
-  frame's session once it runs; the table of tools by frame, its owner from the frame's URL (an app
-  at `<id>.apps.localhost`, else a site by origin), cleared on the frame's navigation and on
-  `Target.detachedFromTarget`; `webmcpTools()` and `webmcpCall(frame, name, input, timeoutMs)` on the
+- **The backend**: the `WebMCP` feature in `ChromiumEngine.launchIwa` (an option turns it off, for
+  measuring); `WebMCP.enable` on each controlled frame's session once it runs, in the engine's wire
+  (`system/backend/engine/chromium/webmcp.ts`, the only module that knows it); in
+  `system/backend/src/webmcp.ts` the table of tools by frame, its owner from the frame's URL (an app
+  at `<id>.apps.localhost`, else a site by origin), cleared on the frame's navigation and when its
+  session goes; `webmcpTools()` and `webmcpCall(frame, name, input, timeoutMs)` on the
   contract beside `aiRequest` (`invokeTool`, the answer from `toolResponded`, a timeout of 1 to 120 s
   that sends `cancelInvocation`, `gone` for a frame or tool no longer there). The demo answers no
   tools. Chromium 158's `Tool` carries no title, so the title is the name. Tested by
@@ -314,7 +317,7 @@ Where the rest attaches:
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
   `frameTools`'s `trusted` hook asks whether the person installed it;
 - step 5: independent of the table;
-- step 6: only `system/backend/src/webmcp.ts` (the wire) and the pages' adapter know the API;
+- step 6: only `system/backend/engine/chromium/webmcp.ts` (the wire) and the pages' adapter know the API;
 - step 7: a Browser tab's tools already arrive as a site's and ask before anything but read-only.
 
 ## Open questions

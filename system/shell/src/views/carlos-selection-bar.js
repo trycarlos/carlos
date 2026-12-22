@@ -11,6 +11,7 @@ import { t } from "@lightstart/i18n";
 import selection from "../controllers/selection.js";
 import system from "../controllers/system.js";
 import { runInFrames } from "../attach/frame.js";
+import { frameHandle } from "../attach/frame-handle.js";
 import { barPlace } from "../lib/selection.js";
 
 /** @import { BarPlace, SelectionAction } from "../lib/selection.js" */
@@ -33,6 +34,8 @@ class SelectionBarView extends View {
   _measured = "";
   /** The frame watched for a new page, which takes its selection with it and says nothing. @type {EventTarget | null} */
   _watched = null;
+  /** Stops listening to the watched frame. @type {() => void} */
+  _unwatch = () => undefined;
   _reloaded = () => {
     if (selection.frame.peek() === this._watched) selection.hide();
   };
@@ -41,7 +44,7 @@ class SelectionBarView extends View {
     selection.useRunner((frame, code) => /** @type {Promise<unknown>} */ (runInFrames(frame, code)));
     this.$own(() => {
       selection.useRunner(null);
-      this._watched?.removeEventListener("loadstart", this._reloaded);
+      this._unwatch();
       this._watched = null;
     });
     return null;
@@ -51,9 +54,9 @@ class SelectionBarView extends View {
     const S = selection.selection.value;
     const frame = selection.frame.value;
     if (frame !== this._watched) {
-      this._watched?.removeEventListener("loadstart", this._reloaded);
+      this._unwatch();
       this._watched = frame;
-      frame?.addEventListener("loadstart", this._reloaded);
+      this._unwatch = frame === null ? () => undefined : frameHandle(frame).on("start", this._reloaded);
     }
     if (!selection.shown.value || S === null || frame === null) {
       this._measured = "";

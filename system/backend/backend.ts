@@ -35,7 +35,7 @@ import { Calls } from "./src/calls.ts";
 import { Tasks } from "./src/tasks.ts";
 import { Store } from "./src/store.ts";
 import { Passwords } from "./src/passwords.ts";
-import { setLightApps, setMediaLibrary, setPlayable } from "./src/iwa.ts";
+import { setLightApps, setMediaLibrary, setPlayable } from "./src/loopback.ts";
 import { watchScreen } from "./src/session.ts";
 import { Auth, EXIT_RESTART, watchNotices } from "./src/auth.ts";
 import { LockClient } from "./src/lock-client.ts";
@@ -323,6 +323,7 @@ const store = new Store({
   },
 });
 setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id) });
+app.pageOf = (id) => store.appPage(id);
 
 // carlOS's own logins for sites live in the state folder, on the phone only.
 const passwords = new Passwords({ dir: stateDir });
@@ -344,7 +345,7 @@ const ai = new AiRelay({ emit: (value) => route("ai", "ai", value) });
 const voice = new Voice({ home });
 // The machine's memory, watched so the page can put the least recently used hidden app to sleep;
 // Chromium's processes are mapped to their sites only when the switcher asks.
-const processMemory = new ProcessMemory({ cdp: () => app.cdp, shellOrigin: () => app.origin });
+const processMemory = new ProcessMemory({ engine: () => app.memoryEngine, shellOrigin: () => app.origin });
 const memory = new MemoryWatch({
   apps: () => processMemory.read(),
   emit: (value) => route("memory", "memory", value),

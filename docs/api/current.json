@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 9,
+  "API_LEVEL": 10,
   "capabilities": {
     "activity:read": {
       "kind": "asked",
@@ -130,6 +130,11 @@
     "notifications": {
       "kind": "install",
       "level": 1,
+      "privileged": false
+    },
+    "page": {
+      "kind": "install",
+      "level": 10,
       "privileged": false
     },
     "people:all": {
@@ -337,6 +342,12 @@
       ],
       "level": 4
     },
+    "page.message": {
+      "kinds": [
+        "light"
+      ],
+      "level": 10
+    },
     "stores.event": {
       "kinds": [
         "shell",
@@ -451,6 +462,7 @@
     "MAX_MEDIA_TRACKS": 1000,
     "MAX_MEDIA_TRACK_ID": 200,
     "MAX_MESSAGE": 4096,
+    "MAX_PAGE_MESSAGE": 1048576,
     "MAX_PATH": 4096,
     "MAX_PHOTO_NAME": 255,
     "MAX_PHOTO_NAMES": 60,
@@ -1502,7 +1514,28 @@
         "pwa",
         "light"
       ],
-      "level": 9
+      "level": 10
+    },
+    "page.close": {
+      "capability": "page",
+      "kinds": [
+        "light"
+      ],
+      "level": 10
+    },
+    "page.open": {
+      "capability": "page",
+      "kinds": [
+        "light"
+      ],
+      "level": 10
+    },
+    "page.send": {
+      "capability": "page",
+      "kinds": [
+        "light"
+      ],
+      "level": 10
     },
     "people.accounts": {
       "capability": "people:all",
@@ -2231,6 +2264,7 @@
     "microphone",
     "music:read",
     "notifications",
+    "page",
     "people:all",
     "people:provide",
     "people:read",

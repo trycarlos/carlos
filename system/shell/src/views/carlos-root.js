@@ -35,7 +35,7 @@ import { fieldAttrs, typeInto } from "../attach/type.js";
 import { watchPresses } from "../attach/press.js";
 import { attachAudio } from "../attach/audio.js";
 import { attachToolsEdge } from "../attach/tools-edge.js";
-import { hasControlledFrame } from "../attach/frame.js";
+import { frameCapabilities } from "../attach/frame.js";
 import player from "../controllers/player.js";
 import preferences from "../controllers/preferences.js";
 import siteNotifications from "../controllers/site-notifications.js";
@@ -130,7 +130,7 @@ class Root extends View {
     followMotion();
     motion.addEventListener("change", followMotion);
     this.$own(() => motion.removeEventListener("change", followMotion));
-    system.controlledFrames.value = hasControlledFrame();
+    system.controlledFrames.value = frameCapabilities().anySite;
     this.$own(attachAudio(player));
     keyboard.useStorage(localStorage);
     const unlocked = lock.finishStart();
@@ -233,6 +233,7 @@ class Root extends View {
       <div id="wallpaper" aria-hidden="true"></div>
       <carlos-desktop-icons id="desktop-icons" class="desk"></carlos-desktop-icons>
       <carlos-windows id="windows"></carlos-windows>
+      <carlos-companions inert aria-hidden="true"></carlos-companions>
       <carlos-selection-bar></carlos-selection-bar>
       <carlos-start id="start-menu"></carlos-start>
       <carlos-desktop-start id="desktop-start"></carlos-desktop-start>

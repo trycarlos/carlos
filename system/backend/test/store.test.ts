@@ -381,6 +381,109 @@ describe("store catalogue", () => {
     });
   });
 
+  it("carries a Light app's companion page and drops an invalid one or one on another kind", async () => {
+    await withStore(async (harness) => {
+      const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com", "*.cdn.example.com"] };
+      const bad: unknown[] = [
+        null,
+        "page",
+        {},
+        { entry: "http://example.com/", script: "page.js", hosts: ["example.com"] },
+        { entry: "https://example.com/" + "a".repeat(300), script: "page.js", hosts: ["example.com"] },
+        { entry: "https://example.com/", script: "../page.js", hosts: ["example.com"] },
+        { entry: "https://example.com/", script: "/page.js", hosts: ["example.com"] },
+        { entry: "https://example.com/", script: "dir\\page.js", hosts: ["example.com"] },
+        { entry: "https://example.com/", script: "page.txt", hosts: ["example.com"] },
+        { entry: "https://example.com/", script: "a//page.js", hosts: ["example.com"] },
+        { entry: "https://example.com/", script: "page.js", hosts: [] },
+        { entry: "https://example.com/", script: "page.js", hosts: Array.from({ length: 21 }, () => "example.com") },
+        { entry: "https://example.com/", script: "page.js", hosts: ["Example.com"] },
+        { entry: "https://example.com/", script: "page.js", hosts: ["bad_host.com"] },
+        { entry: "https://example.com/", script: "page.js", hosts: ["*.example.com"] },
+        { entry: "https://example.com/", script: "page.js", hosts: ["other.com"] },
+        { entry: "https://example.com/", script: "page.js", hosts: ["a".repeat(254)] },
+        { entry: "https://example.com/", script: "page.js", hosts: "example.com" },
+        { entry: "https://example.com/", script: "page.js", hosts: [7] },
+      ];
+      const records = [
+        lightRecord({ id: "good", page }),
+        validApp({ id: "site", page }),
+        ...bad.map((candidate, index) => lightRecord({ id: "bad-" + String(index), page: candidate })),
+      ];
+      harness.bodies.set(CATALOGUE_URL, catalogueBody(records));
+      const apps = (await (await harness.store()).catalogue(false)).apps;
+      assert.deepEqual(apps.find((app) => app.id === "good")?.page, page);
+      assert.equal(apps.find((app) => app.id === "site")?.page, undefined);
+      for (const app of apps) if (app.id.startsWith("bad-")) assert.equal(app.page, undefined, app.id);
+    });
+  });
+
+  it("keeps a Light app's companion page through install, save, reload, upgrade, developer install and a system app", async () => {
+    await withStore(async (harness) => {
+      const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com"] };
+      const hash = setBundle(harness, "notes", "1.0.0", [
+        { path: "index.html", body: "<h1>Notes</h1>" },
+        { path: "page.js", body: "page.send('hi');" },
+      ]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ filesHash: hash, page })]));
+      const first = await harness.store();
+      await first.catalogue(false);
+      await first.installApp(lightRecord({ page }), choiceOf());
+      assert.deepEqual(first.list()[0]?.page, page);
+      const second = await harness.store();
+      assert.deepEqual(second.list()[0]?.page, page, "the page survives a reload from the installed model");
+
+      const oldPage = { entry: "https://old.example.com/", script: "page.js", hosts: ["old.example.com"] };
+      const newPage = { entry: "https://new.example.com/", script: "page.js", hosts: ["*.new.example.com"] };
+      const oldHash = setBundle(harness, "notes", "1.0.0", [
+        { path: "index.html", body: "old" },
+        { path: "page.js", body: "old();" },
+      ]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.0.0", filesHash: oldHash, page: oldPage })]));
+      await second.catalogue(true);
+      await second.installApp(lightRecord({ version: "1.0.0", page: oldPage }), choiceOf());
+
+      const newHash = setBundle(harness, "notes", "1.1.0", [
+        { path: "index.html", body: "new" },
+        { path: "page.js", body: "new();" },
+      ]);
+      harness.bodies.set(
+        CATALOGUE_URL,
+        catalogueBody([lightRecord({ version: "1.1.0", filesHash: newHash, page: { ...newPage, entry: "https://www.new.example.com/start" } })]),
+      );
+      await second.catalogue(true);
+      const upgraded = await second.upgradeApp("notes");
+      assert.deepEqual(upgraded.find((app) => app.id === "notes")?.page, { ...newPage, entry: "https://www.new.example.com/start" });
+
+      const routes = new Map<string, string>();
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "dev-notes", name: "Dev Notes", version: "1.0.0", page })));
+      routes.set(
+        "/files.json",
+        JSON.stringify({
+          version: "1.0.0",
+          files: [
+            { path: "index.html", size: 1, sha256: createHash("sha256").update(Buffer.from("x")).digest("hex") },
+            { path: "page.js", size: 1, sha256: createHash("sha256").update(Buffer.from("y")).digest("hex") },
+          ],
+        }),
+      );
+      routes.set("/index.html", "x");
+      routes.set("/page.js", "y");
+      const server = await serveRoutes(routes);
+      try {
+        const developer = await second.installDeveloper(server.url);
+        assert.deepEqual(developer.find((app) => app.id === "dev-notes")?.page, page);
+      } finally {
+        await server.close();
+      }
+
+      const systemPage = { entry: "https://system.example.com/", script: "page.js", hosts: ["system.example.com"] };
+      writeSystem(harness.system, lightRecord({ id: "notes-app", name: "System Notes", page: systemPage, system: true }), "1.0.0", "system");
+      const withSystem = await harness.store({ systemDir: harness.system });
+      assert.deepEqual(withSystem.list().find((app) => app.id === "notes-app")?.page, systemPage);
+    });
+  });
+
   it("fetches, validates, drops bad rows and caches for an hour with its base", async () => {
     await withStore(async (harness) => {
       harness.bodies.set(
@@ -992,7 +1095,7 @@ describe("store Light apps", () => {
   it("refuses to install an app that needs a newer api than this carlOS serves", async () => {
     await withStore(async (harness) => {
       const store = await harness.store();
-      await assert.rejects(store.installApp(lightRecord({ api: 10 }), choiceOf()), /Notes needs api 10, but this carlOS serves api 9/);
+      await assert.rejects(store.installApp(lightRecord({ api: 11 }), choiceOf()), /Notes needs api 11, but this carlOS serves api 10/);
       assert.deepEqual(store.list(), []);
     });
   });
@@ -1215,10 +1318,10 @@ describe("store upgrades", () => {
     await withStore(async (harness) => {
       const store = await installOld(harness);
       const hash = setBundle(harness, "notes", "1.1.0", [{ path: "index.html", body: "two" }]);
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", api: 10, filesHash: hash })]));
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", api: 11, filesHash: hash })]));
       await store.catalogue(true);
 
-      await assert.rejects(store.upgradeApp("notes"), /Notes needs api 10, but this carlOS serves api 9/);
+      await assert.rejects(store.upgradeApp("notes"), /Notes needs api 11, but this carlOS serves api 10/);
       assert.equal(store.list()[0]?.version, "1.0.0");
       assert.equal(readFileSync(join(harness.share, "apps", "notes", "current"), "utf8"), "1.0.0");
     });
@@ -1312,6 +1415,24 @@ describe("store developer install", () => {
         const again = await store.installDeveloper(server.url);
         assert.equal(again[0]?.source, "developer");
         assert.equal(readFileSync(join(root, "1.0.0", "index.html"), "utf8"), "<h1>two</h1>");
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
+  it("lets a developer's app keep the companion page its record names", async () => {
+    await withStore(async (harness) => {
+      const files = [{ path: "index.html", body: "<h1>one</h1>" }, { path: "page.js", body: "1;" }];
+      const page = { entry: "https://chat.example/", script: "page.js", hosts: ["chat.example"] };
+      const routes = new Map<string, string>(files.map((file) => ["/" + file.path, file.body]));
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "dev-page", name: "Dev Page", version: "1.0.0", api: 10, uses: ["page", "library:all"], page })));
+      routes.set("/files.json", listing("1.0.0", files));
+      const server = await serveRoutes(routes);
+      try {
+        const answer = await (await harness.store()).installDeveloper(server.url);
+        assert.deepEqual(answer[0]?.page, page);
+        assert.deepEqual(answer[0]?.granted, ["page"]);
       } finally {
         await server.close();
       }

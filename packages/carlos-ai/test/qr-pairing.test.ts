@@ -21,6 +21,7 @@ import {
 } from "../../carlos-pair/index.ts";
 import type { Bytes, KeyPair, MessageChannel, Session } from "../../carlos-pair/index.ts";
 import { pairWithLink } from "../pairing.ts";
+import { PairedSession } from "../session.ts";
 import { pairedHostModel } from "../models.ts";
 import type { ModelEvent } from "../models.ts";
 
@@ -80,6 +81,7 @@ class HostChannel implements MessageChannel {
 interface FakeHostOptions {
   phoneId: string;
   hostName: string;
+  internet?: string;
 }
 
 interface FakeHost {
@@ -112,10 +114,10 @@ const startFakeHost = async (options: FakeHostOptions): Promise<FakeHost> => {
 
       if (request.url === "/v2/pair/qr") {
         const channel = new HostChannel();
-        const accept = async (candidate: Bytes, name: string): Promise<{ phone: string; host: string } | null> => {
+        const accept = async (candidate: Bytes, name: string): Promise<{ phone: string; host: string; internet: string } | null> => {
           if (!bytesEqual(candidate, secret)) return null;
           phoneName = name;
-          return { phone: options.phoneId, host: options.hostName };
+          return { phone: options.phoneId, host: options.hostName, internet: options.internet ?? "" };
         };
         const run = qrPairResponder(staticKey, accept, channel);
         channel.push(decodeBase64(stringOf(body["m"])));
@@ -179,6 +181,18 @@ const startFakeHost = async (options: FakeHostOptions): Promise<FakeHost> => {
         return;
       }
 
+      if (request.url === "/v2/endpoints") {
+        const session = sessions.get(stringOf(body["session"]));
+        if (session === undefined) {
+          sendJson(response, 404, { ok: false, message: "no such session" });
+          return;
+        }
+        await session.receive.open(decodeBase64(stringOf(body["m"])));
+        const sealed = await session.send.seal(encoder.encode(JSON.stringify({ internet: "http://pc.trycarlos.dev:8765" })));
+        sendJson(response, 200, { m: encodeBase64(sealed) });
+        return;
+      }
+
       sendJson(response, 404, { ok: false, message: "not found" });
     } catch (error) {
       if (!response.headersSent) {
@@ -226,7 +240,7 @@ const collect = async (events: AsyncIterable<ModelEvent>): Promise<ModelEvent[]>
 
 describe("pairWithLink", () => {
   it("pairs over one request and keeps the key, name, id and address", async () => {
-    const host = await startFakeHost({ phoneId: "phone-1", hostName: "test-mac" });
+    const host = await startFakeHost({ phoneId: "phone-1", hostName: "test-mac", internet: "http://pc.trycarlos.dev:8765" });
     try {
       const staticKey = await generateKeyPair();
       const result = await pairWithLink({ link: host.link(), name: "Pixel", staticKey, fetch: globalThis.fetch });
@@ -235,7 +249,11 @@ describe("pairWithLink", () => {
         hostName: "test-mac",
         phoneId: "phone-1",
         url: host.url,
+        internet: "http://pc.trycarlos.dev:8765",
       });
+      const sealed = new PairedSession({ url: result.url, phoneId: result.phoneId, staticKey, hostKey: result.hostKey, fetch: globalThis.fetch });
+      assert.deepEqual(await sealed.endpoints(), { internet: "http://pc.trycarlos.dev:8765" });
+      await sealed.close();
       assert.equal(host.phoneName, "Pixel", "the host read the phone's name");
 
       const model = pairedHostModel({

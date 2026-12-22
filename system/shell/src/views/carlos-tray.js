@@ -23,6 +23,7 @@ import { clockText, shortDate } from "../lib/locale.js";
 const TrayBase = View.createClass("carlos-tray", { mixins: [withClickOutside({ events: "pointerdown" }), withEscapeKey] });
 
 class TrayView extends TrayBase {
+  static $trackRender = true;
   static $methodHooks = true;
 
   /** @type {string} */

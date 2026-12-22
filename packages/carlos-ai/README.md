@@ -21,15 +21,18 @@ rule, the models and the loop.
   loop here, at most eight rounds. `SYSTEM_PROMPT` is Carlos's one prompt.
 - `pairing.ts`: `pairWithHost({ url, name, staticKey, fetch })` runs the phone's Noise XX side over
   the three `/v2/pair/*` requests, answers `{ code, waitUntilPaired(signal?) }`, and polls
-  `/v2/pair/status` until the host accepts, then resolves with `{ hostKey, hostName, phoneId, url }`
+  `/v2/pair/status` until the host accepts, then resolves with `{ hostKey, hostName, phoneId, url, internet }`
   (or rejects with a plain message when it refuses or expires). `pairWithLink({ link, name,
   staticKey, fetch })` reads a `carlos-pair:1` QR link and runs the phone's Noise IK side over one
-  `/v2/pair/qr` request, resolving with the same `{ hostKey, hostName, phoneId, url }` (or rejecting
-  with the link's or the host's message).
+  `/v2/pair/qr` request, resolving with the same `{ hostKey, hostName, phoneId, url, internet }` (or
+  rejecting with the link's or the host's message). `internet` is the host's internet address from
+  the pairing completion, `""` when it has none.
 - `session.ts`: `PairedSession({ url, phoneId, staticKey, hostKey, fetch })` keeps one Noise KK
   session with a paired AI host. `request(path, value, signal?)` opens the session lazily, seals a
   JSON request, posts it, opens and parses the sealed answer, and reopens a session the host forgot
   once after a 400, 403 or 404. A plain JSON error body becomes an Error with its message.
+  `endpoints(signal?)` sends the sealed `{ }` to `/v2/endpoints` and reads `{ internet }`;
+  `pairedEndpoints(options)` does one such query on a fresh session and closes it.
   `close()` sends the sealed "close" and forgets the session.
 - `host-tasks.ts`: `hostTasks(options)` answers a `HostTasks` over one `PairedSession`:
   `projects()`, `tasks(project?)`, `add(change)`, `update(change)` and `close()`. It speaks the

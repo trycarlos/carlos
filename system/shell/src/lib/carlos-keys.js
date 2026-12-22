@@ -12,7 +12,8 @@ import { generateKeyPair } from "@carlos/pair";
 /** @import { HostProject, HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostTask } from "@carlos/ai" */
 /** @import { HostLink } from "./links.js" */
 
-/** @typedef {{ id: string, url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string }} PairingRecord */
+/** @typedef {{ home: string, internet: string, lastHomeMs: number, lastInternetMs: number }} PairingEndpoints */
+/** @typedef {{ id: string, url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string, endpoints?: PairingEndpoints }} PairingRecord */
 /** @typedef {{ projects: HostProject[], tasks: HostTask[], syncedAt: number }} ComputerTasksCache */
 /** @typedef {{ links: HostLink[], syncedAt: number }} ComputerLinksCache */
 /** @typedef {Record<string, Blob>} ComputerCoversCache */
@@ -157,6 +158,21 @@ export const pairingIdOf = async (record) => {
   return hashId(text);
 };
 
+/** @param {unknown} value @param {string} home @returns {import("./carlos-keys.js").PairingEndpoints} */
+export const normalizeEndpoints = (value, home) => {
+  const record = typeof value === "object" && value !== null && !Array.isArray(value)
+    ? /** @type {Record<string, unknown>} */ (value)
+    : {};
+  const number = (/** @type {unknown} */ entry) =>
+    typeof entry === "number" && Number.isFinite(entry) && entry >= 0 ? entry : 0;
+  return {
+    home: typeof record["home"] === "string" && record["home"].length > 0 ? record["home"] : home,
+    internet: typeof record["internet"] === "string" ? record["internet"] : "",
+    lastHomeMs: number(record["lastHomeMs"]),
+    lastInternetMs: number(record["lastInternetMs"]),
+  };
+};
+
 /** @param {unknown} value @returns {Promise<PairingRecord | null>} */
 const normalizePairing = async (value) => {
   if (!isPairing(value)) return null;
@@ -167,13 +183,15 @@ const normalizePairing = async (value) => {
         hostKey: String(record["hostKey"]),
         hostName: typeof record["hostName"] === "string" ? record["hostName"] : "",
       });
+  const url = String(record["url"]);
   return {
     id,
-    url: String(record["url"]),
+    url,
     hostKey: String(record["hostKey"]),
     hostName: typeof record["hostName"] === "string" ? record["hostName"] : "",
     phoneId: typeof record["phoneId"] === "string" ? record["phoneId"] : "",
     pairedAt: typeof record["pairedAt"] === "string" ? record["pairedAt"] : "",
+    endpoints: normalizeEndpoints(record["endpoints"], url),
   };
 };
 
@@ -261,7 +279,7 @@ export const pairedComputer = async (storage = defaultStorage()) => {
 /**
  * Add or replace one pairing record, keeping every other computer's records, and clear only that
  * computer's cached sessions. Other computers' caches stay.
- * @param {PairingRecord | { url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string, id?: string }} record
+ * @param {Partial<PairingRecord> & { url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string, id?: string }} record
  * @param {KeyStorage} [storage]
  * @param {KeyStorage} [cacheStorage]
  * @returns {Promise<PairingRecord>}
@@ -279,10 +297,30 @@ export const savePairingRecord = async (record, storage = defaultStorage(), cach
 };
 
 /**
+ * Merge learned route fields into one stored pairing record without touching its caches.
+ * @param {string} id
+ * @param {Partial<import("./carlos-keys.js").PairingEndpoints>} patch
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<PairingRecord | null>}
+ */
+export const updatePairingEndpoints = async (id, patch, storage = defaultStorage()) => {
+  const list = await readPairings(storage);
+  const at = list.findIndex((entry) => entry.id === id);
+  if (at < 0) return null;
+  const current = list[at];
+  if (current === undefined) return null;
+  const endpoints = normalizeEndpoints({ ...current.endpoints, ...patch }, current.url);
+  const updated = { ...current, endpoints };
+  const next = list.map((entry, index) => (index === at ? updated : entry));
+  await writePairings(storage, next);
+  return { ...updated };
+};
+
+/**
  * Keep a pairing the host accepted: adds or replaces the matching computer, clears only that
  * computer's cached sessions and answers the stored record. Tasks and Links caches are cleared
  * only when the active (first) pairing changed, so pairing another computer leaves them alone.
- * @param {PairingRecord | { url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string, id?: string }} record
+ * @param {Partial<PairingRecord> & { url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string, id?: string }} record
  * @param {KeyStorage} [storage]
  * @param {KeyStorage} [cacheStorage]
  * @returns {Promise<PairingRecord>}

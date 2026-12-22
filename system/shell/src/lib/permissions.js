@@ -72,6 +72,7 @@ export const PERMISSIONS = Object.freeze({
   "library:write": Object.freeze({ id: "library:write", name: "Your media library", sentence: "change titles, tags and notes in your media library", kind: "asked", sign: false }),
   "library:all": Object.freeze({ id: "library:all", name: "All your media", sentence: "read and change every item in your media library", kind: "install", sign: false }),
   "tasks:contribute": Object.freeze({ id: "tasks:contribute", name: "Tasks", sentence: "add its tasks to your Tasks", kind: "install", sign: false }),
+  page: Object.freeze({ id: "page", name: "A page of its own", sentence: "keep a website open in the background", kind: "install", sign: false }),
   "computer:sessions": Object.freeze({
     id: "computer:sessions",
     name: "Your computers' sessions",

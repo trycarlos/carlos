@@ -26,6 +26,22 @@ export interface OpenedSession {
   session: Session;
 }
 
+/** The endpoints a paired host tells the phone inside the sealed channel. */
+export interface HostEndpoints {
+  /** The host's internet address, or "" when the computer has none. */
+  internet: string;
+}
+
+/** A one-shot endpoints query on a fresh sealed session, closed afterwards. */
+export const pairedEndpoints = async (options: PairedSessionOptions, signal?: AbortSignal): Promise<HostEndpoints> => {
+  const session = new PairedSession(options);
+  try {
+    return await session.endpoints(signal);
+  } finally {
+    await session.close().catch(() => undefined);
+  }
+};
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -190,6 +206,13 @@ export class PairedSession {
       }
       return await this.openAnswer(opened, answer);
     }
+  }
+
+  /** Ask the host for its endpoints inside the sealed session: `{ internet }`. */
+  async endpoints(signal?: AbortSignal): Promise<HostEndpoints> {
+    const answer = await this.request("/v2/endpoints", {}, signal);
+    const record = recordOf(answer);
+    return { internet: typeof record["internet"] === "string" ? record["internet"] : "" };
   }
 
   /** Send the sealed "close" for the kept session and forget it. */

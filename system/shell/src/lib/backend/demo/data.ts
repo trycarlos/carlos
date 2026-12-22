@@ -129,6 +129,7 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
   handlers.set("blocklist", () => Promise.resolve(""));
   handlers.set("filters", () => Promise.resolve(""));
   handlers.set("setPageScripts", () => Promise.resolve(true));
+  handlers.set("setFrameLayers", () => Promise.resolve(true));
   handlers.set("frameIdentities", () => Promise.resolve({ default: "desktop", desktop: { userAgent: "", metadata: {} }, mobile: { userAgent: "", metadata: {} } }));
   handlers.set("setFrameAgent", () => Promise.resolve(true));
   handlers.set("setNotifyHosts", () => Promise.resolve(true));

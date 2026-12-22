@@ -248,7 +248,7 @@ body.covered #wallpaper,
 body.covered #desktop-icons {
   display: none;
 }
-body.dragging controlledframe {
+body.dragging .carlos-frame {
   pointer-events: none;
 }
 
@@ -679,4 +679,22 @@ body.fullscreen :where(carlos-window).fwin .win-content {
   :where(carlos-windows).workspace-enter .fwin {
     animation: none;
   }
+}
+
+/* The companion pages (views/carlos-companions.js): a real size, so a site lays itself out, off the
+   screen, so nothing is drawn. */
+carlos-companions {
+  position: fixed;
+  top: 0;
+  left: -2000px;
+  width: 1024px;
+  height: 768px;
+  pointer-events: none;
+}
+
+carlos-companion,
+carlos-companion > carlos-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
 }

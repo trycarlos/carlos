@@ -863,3 +863,59 @@ The same work found the player freezing about one run in twenty on the Redmi (a 
 one, read with gdb: the main loop read the Wayland connection on GLib's stale readiness and waited
 for a GStreamer thread's next read). After the fix, none in 72 runs of pause, seek while paused,
 play and seek while playing, across the hardware decoder, `waylandsink` and `glimagesink`.
+
+## A Light app's first open through `<carlos-frame>` (2026-12-21)
+
+For [docs/engine.md](engine.md), step 4: whether moving the frames behind the frame's handle,
+`<carlos-frame>` and the layers' registry made a framed app slower to open. On the Redmi Note 9 Pro
+Max (5.6 GB), each build as a development build (`platforms/phone/dev`) in a fresh session, over
+Chromium's debugging port through ssh: each app opened once by the automation hook
+(`__shell.open`), timed in the page from the call to its controlled frame's `loadstop`. The build
+before is `main` with Lightcode's battery fix (17ec8f9a), whose frames sit in `<carlos-app-site>`;
+the build after is the branch `engine-boundary` (d4f7b071), whose frames sit in `<carlos-frame>`.
+
+| App, first open | Before | After |
+|---|---|---|
+| Lightcode | 560 ms | 683 ms |
+| Posts | 725 ms | 567 ms |
+| Deals | 705 ms | 650 ms |
+| Coach | 707 ms | 733 ms |
+| Mean | 674 ms | 658 ms |
+
+The difference is inside a run's spread: the boundary costs a framed app nothing measurable to
+open. The frame is made 154 to 206 ms after the call on both. Both builds give a site the same
+identity (`navigator.webdriver` false, no ControlledFrame brand, Android Chrome's user agent), and
+no frame started without the page's layers on the branch. A tab a second DevTools client attaches
+to while the backend still holds it paused for its setup never loads; attached once the journal
+says it loaded, a site's pop-up opens as a new tab and a location request brings up carlOS's own
+sheet ("example.net wants to know where you are"), on `main` at 2b3f9de0.
+
+## The newest messages of a long chat, from IndexedDB (2026-12-22)
+
+A chat of 5,000 messages among 20,000, its newest 60 read through Light's IndexedDB adapter, on the
+laptop in headless Chromium with nothing else running (median of 9; the phone is not measured):
+
+| How | Time |
+|---|---|
+| Every message of the chat read, sorted and cut | 211 ms |
+| The `["chat", "at"]` index walked from its end, stopping at 60 | 22 ms |
+
+`$indexes: [{ fields: ["chat", "at"] }]` on the model is what a `where` on the chat, an `order` on
+the time and a `limit` need (`apps/chats/src/models/message.js`). Of the 22 ms, about 5 count the
+rows, for the query's total and to be sure the index holds every row.
+
+## A companion page: WhatsApp Web kept for Chats (2026-12-22)
+
+On the Redmi Note 9 Pro Max (5.6 GB), a development build (612d0845), the screen on Start with Chats
+open behind it. PSS of every Chromium process and their processor time over 12 s, read over ssh,
+before the page is opened, 14 s after, and 5 s after it is closed. The account was not linked, so
+WhatsApp Web was on its QR code:
+
+| | Chromium | Processor, of one core |
+|---|---|---|
+| No page | 536 MB | 5 % |
+| The page open | 697 MB | 16 % |
+| Closed again | 536 MB | 2 % |
+
+One run. A linked account holds its chats and rests differently: its memory, its processor use at
+rest and the battery are not measured yet.

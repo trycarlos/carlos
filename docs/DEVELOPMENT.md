@@ -43,7 +43,7 @@ In a browser tab the page runs on its demo backend, which answers the same contr
 [`system/backend/`](../system/backend/) is the program that runs on carlOS: it starts Chromium, installs the page as an installed web app, and answers the page over Light's desktop bridge ([`system/backend/contract.ts`](../system/backend/contract.ts) is the contract). It is TypeScript, compiled to a static binary by scriptc.
 
 ```sh
-cd shell
+cd system/backend
 pnpm install
 pnpm typecheck
 pnpm test              # includes end-to-end tests in headless Chromium (~70 s)

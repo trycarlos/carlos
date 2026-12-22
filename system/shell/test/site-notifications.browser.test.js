@@ -4,8 +4,10 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
+import lock from "../src/controllers/lock.js";
 import notifications from "../src/controllers/notifications.js";
 import siteNotifications from "../src/controllers/site-notifications.js";
+import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
 import { backend } from "../src/lib/backend/index.js";
 
@@ -91,7 +93,7 @@ describe("site notifications through the broker, on the demo backend", () => {
 
   it("shows a caught notification for an allowed app and drops one for a refused app", async () => {
     await install("notify-refused", "https://refused.example/", false);
-    await emitSiteNotification({ origin: "https://notify.example", title: "A new message", body: "Hello", tag: "", at: Date.now() });
+    await emitSiteNotification({ origin: "https://notify.example", title: "A new message", body: "Hello", tag: "", at: Date.now(), app: "" });
     await until(() => notifications.items.value.some((item) => item.app === "notify-on" && item.title === "A new message"));
     const shown = notifications.items.value.find((item) => item.app === "notify-on");
     assert.equal(shown?.appName, "notify-on");
@@ -99,9 +101,23 @@ describe("site notifications through the broker, on the demo backend", () => {
     assert.equal(shown?.record?.id, "notify-on");
 
     const before = notifications.items.value.filter((item) => item.app === "notify-on").length;
-    await emitSiteNotification({ origin: "https://refused.example", title: "Should not show", body: "No", tag: "", at: Date.now() });
+    await emitSiteNotification({ origin: "https://refused.example", title: "Should not show", body: "No", tag: "", at: Date.now(), app: "" });
     await new Promise((resolve) => setTimeout(resolve, 100));
     assert.equal(notifications.items.value.some((item) => item.app === "notify-refused"), false);
     assert.equal(notifications.items.value.filter((item) => item.app === "notify-on").length, before);
+  });
+
+  it("gives a companion page's notification to its app, and none while the app is in front", async () => {
+    await install("notify-page", "https://elsewhere.example/", true);
+    const of = () => notifications.items.value.filter((item) => item.app === "notify-page").length;
+    const event = { origin: "https://notify.example", title: "From a page", body: "Hello", tag: "", at: Date.now(), app: "notify-page" };
+    await emitSiteNotification(event);
+    await until(() => of() === 1);
+    lock.unlock();
+    apps.launch("notify-page");
+    await until(() => windows.front.value === apps.windowId("notify-page"));
+    await emitSiteNotification(event);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(of(), 1);
   });
 });

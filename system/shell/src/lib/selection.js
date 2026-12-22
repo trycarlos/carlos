@@ -1,6 +1,6 @@
 /**
- * @file Where the phone's selection bar goes and what it offers, and how a frame's
- * `executeScript` answer is read as text. Everything here is pure: no DOM, no signals.
+ * @file Where the phone's selection bar goes and what it offers, and how the answer of a script
+ * run in a frame is read as text. Everything here is pure: no DOM, no signals.
  */
 
 /** @typedef {{ x: number, y: number, h: number }} SelectionPoint */
@@ -96,7 +96,7 @@ export const barActions = (selection) => {
 };
 
 /**
- * The text in a frame's `executeScript` answer, reading array answers and Electron's
+ * The text in the answer of a script run in a frame, reading array answers and Electron's
  * `{ result }` wrappers; "" when it held no text.
  * @param {unknown} answer
  * @returns {string}

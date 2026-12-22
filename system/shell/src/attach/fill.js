@@ -99,7 +99,7 @@ export function fillLogin(login, options) {
 }
 
 /**
- * `fillLogin` as code a frame runs (`executeScript`) in each of its frames.
+ * `fillLogin` as code a frame runs in each of its frames.
  * @param {Login} login
  * @param {FillOptions} options
  * @returns {string}
@@ -107,7 +107,7 @@ export function fillLogin(login, options) {
 export const fillCode = (login, options) => "(" + fillLogin.toString() + ")(" + JSON.stringify(login) + "," + JSON.stringify(options) + ")";
 
 /**
- * The filled frame's result among a frame's answers (`executeScript` with allFrames), or null when
+ * The filled frame's result among a frame's answers (every frame), or null when
  * no frame filled anything. A wrapped answer (an Electron `{ result }`) is read too.
  * @param {unknown} answer
  * @returns {FillResult | null}

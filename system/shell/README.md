@@ -44,7 +44,7 @@ The page carries copies of apps in a tab: `public/apps/<id>/`, `public/locks/<id
 | Path | What |
 |---|---|
 | `src/app.js` | The app: its stores, its root view and the address's arguments |
-| `src/lib/` | Pure logic, each module tested under node in `test/` |
+| `src/lib/` | Pure logic, each module tested under node in `test/`; `host-routes.js` chooses each paired computer's home or internet route (probe, connect-only failover, learned origins) |
 | `src/lib/backend/` | The backend: the phone's own over the bridge, or the demo in the tab |
 | `src/controllers/` | One area each: the system, the lock, Start, windows and navigation, search, each app |
 | `src/views/` | `carlos-root` and every screen, tile and app view |

@@ -225,3 +225,42 @@ describe("the AI relay's requests", () => {
     }
   });
 });
+
+describe("the AI relay's learned pairing endpoints", () => {
+  it("accepts a registered http or https public origin under /v2/ and still refuses others", () => {
+    const endpoints = [
+      "https://pc.trycarlos.dev:8766",
+      "http://203.0.113.7:8765",
+    ];
+    for (const url of endpoints) {
+      assert.equal(checkTarget(url, "/v2/turn", endpoints), "", url);
+    }
+    assert.match(checkTarget("https://pc.trycarlos.dev:8766", "/v1/turn", endpoints), /under \/v2\//);
+    assert.match(checkTarget("http://other.trycarlos.dev:8766", "/v2/turn", endpoints), /home network/);
+    assert.match(checkTarget("http://pc.trycarlos.dev:9999", "/v2/turn", endpoints), /home network/);
+    assert.match(checkTarget("http://8.8.8.8:8765", "/v2/turn", endpoints), /home network/);
+    assert.match(checkTarget("https://8.8.8.8:8765", "/v2/turn"), /must be http/);
+  });
+
+  it("relays a request to a registered public origin and refuses an unregistered one", async () => {
+    const calls: string[] = [];
+    const fakeFetch: typeof fetch = async (input) => {
+      calls.push(String(input));
+      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
+    };
+    const relay = new AiRelay({ emit: () => undefined, fetch: fakeFetch });
+    relay.registerEndpoints(["https://pc.trycarlos.dev:8766", "ftp://ignored.example", "https://mac.trycarlos.dev:8766"]);
+    const answer = await relay.request("https://pc.trycarlos.dev:8766", "/v2/endpoints", "{}");
+    assert.equal(answer.status, 200);
+    assert.equal(calls[0], "https://pc.trycarlos.dev:8766/v2/endpoints");
+    await assert.rejects(() => relay.request("https://elsewhere.example:8766", "/v2/turn", "{}"), /must be http/);
+    const events: AiEvent[] = [];
+    const streaming = new AiRelay({ emit: (value) => events.push(value), fetch: fakeFetch });
+    streaming.registerEndpoints(["https://pc.trycarlos.dev:8766"]);
+    streaming.open("https://pc.trycarlos.dev:8766", "/v2/turn", "{}");
+    await waitFor(() => events.some((event) => "end" in event));
+    const end = events.find((event) => "end" in event);
+    assert.equal(end?.end, true);
+    assert.equal(end?.error, undefined);
+  });
+});

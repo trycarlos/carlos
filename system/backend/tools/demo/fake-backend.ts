@@ -13,7 +13,7 @@ import type { ChromiumApp } from "../../src/app.ts";
 import type { PhotoEntry } from "../../contract.ts";
 import { createDemoHandlers, type DemoCatalogue, type DemoData, type DemoPhotoSet, type FakeBackend } from "../../../shell/src/lib/backend/demo/handlers.ts";
 import { serveDemoModels } from "./serve-models.ts";
-import { setLightApps } from "../../src/iwa.ts";
+import { setLightApps } from "../../src/loopback.ts";
 import { pageDir } from "../page.ts";
 
 export type { FakeBackend } from "../../../shell/src/lib/backend/demo/handlers.ts";

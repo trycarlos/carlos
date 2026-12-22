@@ -1047,6 +1047,20 @@ body {
   color: var(--text-secondary);
 }
 
+:where(lightcode-session, lightcode-session *).lc-starting {
+  padding: var(--spacing-2) 0;
+}
+
+:where(lightcode-session, lightcode-session *).lc-startretry {
+  padding: var(--spacing-2) 0 var(--spacing-4);
+}
+
+:where(lightcode-session, lightcode-session *) lc-button.lc-back,
+:where(lightcode-session, lightcode-session *) lc-button.lc-retrystart {
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+}
+
 :where(lightcode-session, lightcode-session *).lc-trhead {
   display: flex;
   justify-content: center;

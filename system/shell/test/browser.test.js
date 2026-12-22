@@ -142,6 +142,14 @@ describe("site notification hosts", () => {
     assert.deepEqual(notifyHostsOf(installed), ["news.example"]);
   });
 
+  it("has the companion page's host of a Light app that may notify and may keep its page", () => {
+    const page = { entry: "https://web.chat.example/", script: "page.js", hosts: ["web.chat.example"] };
+    const one = { id: "chats", kind: /** @type {const} */ ("light"), entry: "bundle/", page, uses: ["notifications", "page"] };
+    assert.deepEqual(notifyHostsOf([record({ ...one, granted: ["notifications", "page"] })]), ["web.chat.example"]);
+    assert.deepEqual(notifyHostsOf([record({ ...one, granted: ["page"] })]), []);
+    assert.deepEqual(notifyHostsOf([record({ ...one, granted: ["notifications"] })]), []);
+  });
+
   it("is empty without an entry host", () => {
     assert.deepEqual(notifyHostsOf([record({ id: "a", kind: "site", entry: "not a url", uses: ["notifications"], granted: ["notifications"] })]), []);
   });

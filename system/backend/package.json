@@ -18,10 +18,10 @@
     "@carlos/ai": "link:../../packages/carlos-ai"
   },
   "devDependencies": {
-    "@scriptc/runtime-linux-arm64-musl": "0.5.0",
-    "@scriptc/runtime-linux-x64-musl": "0.5.0",
+    "@scriptc/runtime-linux-arm64-musl": "0.6.0",
+    "@scriptc/runtime-linux-x64-musl": "0.6.0",
     "@types/node": "^26.6.5",
-    "scriptc": "0.5.0",
+    "scriptc": "0.6.0",
     "typescript": "^6.0.3"
   }
 }

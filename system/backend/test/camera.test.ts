@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { BOUNDARY, Camera, MultipartReader, cameraService, findCameras, stillCommand, viewfinderCommand } from "../src/camera.ts";
-import { createIwaServer, type IwaServer } from "../src/iwa.ts";
+import { createLoopbackServer, type LoopbackServer } from "../src/loopback.ts";
 import { Photos } from "../src/photos.ts";
 import { Args } from "../host/service.ts";
 
@@ -153,8 +153,8 @@ describe("camera", () => {
   it("serves the viewfinder only with the camera's key", async () => {
     const web = mkdtempSync(join(tmpdir(), "os-camera-web-"));
     const camera = new Camera({ viewfinder: fakeGst(), idleMs: 50 });
-    const server = await new Promise<IwaServer>((resolve) => {
-      createIwaServer(web, web, 0, resolve, camera);
+    const server = await new Promise<LoopbackServer>((resolve) => {
+      createLoopbackServer(web, web, 0, resolve, camera);
     });
     const get = (path: string, headers: Record<string, string>): Promise<{ status: number; type: string; body: Uint8Array }> =>
       new Promise((resolve, reject) => {

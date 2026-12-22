@@ -5,7 +5,7 @@
  */
 
 /**
- * JavaScript source for executeScript that asks the page how much it stores and answers a JSON
+ * JavaScript source, run in a frame, that asks the page how much it stores and answers a JSON
  * string of the usage and quota.
  * @returns {string}
  */
@@ -24,7 +24,7 @@ export function estimateCode() {
 }
 
 /**
- * JavaScript source for executeScript that clears the page's local and session storage, every
+ * JavaScript source, run in a frame, that clears the page's local and session storage, every
  * IndexedDB database, every Cache Storage cache, its service workers and its non-HttpOnly cookies.
  * @returns {string}
  */
@@ -75,7 +75,7 @@ export function clearCode() {
 }
 
 /**
- * The bytes used from what executeScript answers, or 0 when it answered nothing usable.
+ * The bytes used from what a frame answers, or 0 when it answered nothing usable.
  * @param {unknown} value
  * @returns {number}
  */

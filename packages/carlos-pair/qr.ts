@@ -28,6 +28,7 @@ export interface QrPairInitiatorResult {
   handshakeHash: Bytes;
   phone: string;
   host: string;
+  internet: string;
 }
 
 /** What the host learns from a successful QR pairing. */
@@ -41,7 +42,7 @@ export interface QrPairResponderResult {
 export type QrAccept = (
   secret: Bytes,
   phoneName: string,
-) => Promise<{ phone: string; host: string } | null>;
+) => Promise<{ phone: string; host: string; internet?: string } | null>;
 
 function encodeBase64Url(bytes: Bytes): string {
   return encodeBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -175,11 +176,12 @@ export async function qrPairInitiator(
   const second = await channel.receive();
   const result = await handshake.readMessage(second);
 
-  let parsed: { phone?: unknown; host?: unknown };
+  let parsed: { phone?: unknown; host?: unknown; internet?: unknown };
   try {
     parsed = JSON.parse(new TextDecoder().decode(result.payload)) as {
       phone?: unknown;
       host?: unknown;
+      internet?: unknown;
     };
   } catch {
     throw new Error("the host's reply is not JSON");
@@ -193,6 +195,7 @@ export async function qrPairInitiator(
     handshakeHash: handshake.getHandshakeHash(),
     phone: parsed.phone,
     host: parsed.host,
+    internet: typeof parsed.internet === "string" ? parsed.internet : "",
   };
 }
 
@@ -222,7 +225,9 @@ export async function qrPairResponder(
   const accepted = await accept(secret, phoneName);
   if (!accepted) throw new Error("the pairing was refused");
 
-  const reply = new TextEncoder().encode(JSON.stringify({ phone: accepted.phone, host: accepted.host }));
+  const reply = new TextEncoder().encode(
+    JSON.stringify({ phone: accepted.phone, host: accepted.host, internet: accepted.internet ?? "" }),
+  );
   const second = await handshake.writeMessage(reply);
   await channel.send(second.message);
 

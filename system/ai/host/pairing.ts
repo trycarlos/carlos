@@ -43,6 +43,8 @@ export interface PairingOptions {
   phones: PhoneStore;
   /** The host's name, told to the phone when the pairing succeeds. */
   hostName: string;
+  /** The host's internet address, told to the phone inside the pairing completion, or "". */
+  internet?: string;
   /** Asks the person for the code the phone shows; stdin in `main.ts`. */
   askCode: (phoneName: string) => Promise<string>;
   /** How long a pairing may wait for its code before it is refused (default three minutes). */
@@ -153,6 +155,7 @@ export class PairingWindow {
   private readonly hostKey: KeyPair;
   private readonly phones: PhoneStore;
   private readonly hostName: string;
+  private readonly internet: string;
   private readonly askCode: (phoneName: string) => Promise<string>;
   private readonly pairingTtlMs: number;
   private readonly windowMs: number;
@@ -167,6 +170,7 @@ export class PairingWindow {
     this.hostKey = options.hostKey;
     this.phones = options.phones;
     this.hostName = options.hostName;
+    this.internet = options.internet ?? "";
     this.askCode = options.askCode;
     this.pairingTtlMs = options.pairingTtlMs ?? PAIRING_TTL_MS;
     this.windowMs = options.windowMs ?? WINDOW_MS;
@@ -311,7 +315,7 @@ export class PairingWindow {
         const id = randomUUID();
         accepted.pending = { id, name: phoneName };
         this.secretBytes = null;
-        return { phone: id, host: this.hostName };
+        return { phone: id, host: this.hostName, internet: this.internet };
       },
       channel,
     );
@@ -349,7 +353,7 @@ export class PairingWindow {
     const pairing = this.pairings.get(field(body, "pairing"));
     if (pairing === undefined) return { status: 404, body: { ok: false, message: "no such pairing" } };
     if (pairing.state === "paired") {
-      return { status: 200, body: { state: "paired", phone: pairing.phoneId, host: this.hostName } };
+      return { status: 200, body: { state: "paired", phone: pairing.phoneId, host: this.hostName, internet: this.internet } };
     }
     if (pairing.state === "refused") return { status: 200, body: { state: "refused" } };
     return { status: 200, body: { state: "waiting" } };

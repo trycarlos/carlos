@@ -18,6 +18,8 @@ export interface PairedHost {
   phoneId: string;
   /** The host's address, as the person typed it. */
   url: string;
+  /** The host's internet address learned in the pairing, or "" when it has none. */
+  internet?: string;
 }
 
 /** What pairing needs. */
@@ -223,7 +225,8 @@ export const pairWithHost = async (options: PairWithHostOptions): Promise<Pairin
           if (typeof answer["phone"] !== "string" || typeof answer["host"] !== "string") {
             throw new Error("The computer's answer is malformed.");
           }
-          return { hostKey, hostName: answer["host"], phoneId: answer["phone"], url: options.url };
+          const internet = typeof answer["internet"] === "string" ? answer["internet"] : "";
+          return { hostKey, hostName: answer["host"], phoneId: answer["phone"], url: options.url, internet };
         }
         if (state === "refused") throw new Error("The computer refused the pairing. Try again.");
         if (state !== "waiting") throw new Error("The computer's answer is unexpected.");
@@ -291,5 +294,6 @@ export const pairWithLink = async (options: PairWithLinkOptions): Promise<Paired
     hostName: result.host,
     phoneId: result.phone,
     url: link.address,
+    internet: result.internet,
   };
 };

@@ -165,9 +165,8 @@ class Selection extends Controller {
    */
   async _run(frame, code) {
     try {
-      if (this._runner !== null) return await this._runner(frame, code);
-      const run = frame.executeScript;
-      return typeof run === "function" ? await run.call(frame, { code, allFrames: true }) : false;
+      // The selection bar, which carlos-root always draws, hands in how code reaches a frame.
+      return this._runner !== null ? await this._runner(frame, code) : false;
     } catch {
       return false;
     }

@@ -365,6 +365,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const title = str(args, 1).replace(/[\u0000-\u001f\u007f\/\\:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80).trim() || "page";
     return Promise.resolve("/home/demo/Documents/" + title + ".pdf");
   });
+  app.handle("openAppPage", () => Promise.resolve(false));
+  app.handle("sendAppPage", () => Promise.resolve(false));
   let locationEnabled = true;
   let locationUsers = 0;
   let locationPowered = false;
@@ -2195,6 +2197,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("aiSessionNotices", () => Promise.resolve({ status: 501, body: "" }));
   app.handle("aiOpen", () => Promise.resolve(""));
   app.handle("aiCancel", () => Promise.resolve(undefined));
+  app.handle("aiEndpoints", () => Promise.resolve(undefined));
   // The demo has no controlled frames, so no page registers WebMCP tools.
   app.handle("webmcpTools", () => Promise.resolve([]));
   app.handle("webmcpCall", () => Promise.resolve({ status: "gone", output: "", error: "the demo has no frames" }));

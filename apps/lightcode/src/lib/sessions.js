@@ -19,6 +19,7 @@
  * @typedef {{ oldStart: number, newStart: number, lines: string[] }} PatchHunk
  * @typedef {{ text: string, state: string }} Todo
  * @typedef {{ name: string, task: string, status: string, model: string, calls: number, durationMs: number, children: TranscriptRow[] }} SubagentInfo
+ * @typedef {{ computer: string, key: string, pid: number, folder: string, agent: string, prompt: string, assistant: boolean, resume: string, baselineLastRowId: string, startedAt: number, appeared: boolean, resolvedId: boolean, timedOut: boolean, existing: string[] }} PendingStart
  */
 
 /** @param {unknown} value @returns {string} */
@@ -463,6 +464,8 @@ export const isWaiting = (session, request = null) => !isEnded(session) && (requ
 
 /** How often the list refreshes and how often the open transcript polls, by the session's state. */
 export const LIST_POLL_MS = 15000;
+export const START_POLL_MS = 1000;
+export const START_TIMEOUT_MS = 30000;
 export const LIVE_TRANSCRIPT_POLL_MS = 2500;
 export const IDLE_TRANSCRIPT_POLL_MS = 10000;
 
@@ -785,9 +788,94 @@ export const safeDecode = (value) => {
   }
 };
 
-/** @param {SessionSummary[]} sessions @param {string} computer @param {string} key @returns {SessionSummary | null} */
-export const findSession = (sessions, computer, key) =>
-  sessions.find((session) => session.key === key && (session.computer.length === 0 || session.computer === computer)) ?? null;
+/**
+ * The session a route key names: by its key first, then by a pid written as text (a live session
+ * wins over an ended one, and pid 0 never matches).
+ * @param {SessionSummary[]} sessions
+ * @param {string} computer
+ * @param {string} key
+ * @returns {SessionSummary | null}
+ */
+export const findSession = (sessions, computer, key) => {
+  /** @param {SessionSummary} session @returns {boolean} */
+  const onComputer = (session) => session.computer.length === 0 || session.computer === computer;
+  const byKey = sessions.filter((session) => session.key === key && onComputer(session));
+  if (byKey.length > 0) return byKey.find((session) => !isEnded(session)) ?? byKey[0];
+  if (/^\d+$/.test(key)) {
+    const pid = Number(key);
+    if (pid > 0) {
+      const byPid = sessions.filter((session) => session.pid === pid && onComputer(session));
+      if (byPid.length > 0) return byPid.find((session) => !isEnded(session)) ?? byPid[0];
+    }
+  }
+  return null;
+};
+
+/**
+ * The key a session's route uses: its pid while it has no agent session id, else its own key.
+ * @param {SessionSummary} session
+ * @returns {string}
+ */
+export const sessionRouteKey = (session) => {
+  if (session.session.trim().length === 0 && session.pid > 0) return String(session.pid);
+  return session.key;
+};
+
+/**
+ * Whether a transcript window has moved past the row that was last when a start was made.
+ * @param {TranscriptWindow | null} window
+ * @param {string} baselineLastRowId
+ * @returns {boolean}
+ */
+export const transcriptAdvanced = (window, baselineLastRowId) => {
+  if (window === null) return false;
+  if (baselineLastRowId.length === 0) return window.rows.length > 0;
+  const index = window.rows.findIndex((row) => row.id === baselineLastRowId);
+  if (index < 0) return window.rows.length > 0;
+  return index < window.rows.length - 1;
+};
+
+/**
+ * A session summary for a start that has not appeared in a snapshot yet.
+ * @param {PendingStart} pending
+ * @returns {SessionSummary}
+ */
+export const pendingSessionSummary = (pending) => {
+  const folder = pending.folder.trim();
+  const name = pending.assistant ? "Assistant" : folderName(folder) || folder;
+  const line = pending.prompt.trim().split(/\r?\n/)[0]?.trim() ?? "";
+  return {
+    key: pending.key,
+    computer: pending.computer,
+    live: true,
+    pid: pending.pid,
+    folder,
+    project: name,
+    projectName: name,
+    agent: startAgentName(pending.agent),
+    harness: "",
+    session: "",
+    device: "",
+    state: "idle",
+    title: line.length > 0 ? line.slice(0, 80) : "",
+    task: "",
+    turns: 0,
+    outcome: "",
+    assistant: pending.assistant,
+    model: "",
+    costUsd: 0,
+    contextUsed: 0,
+    contextSize: 0,
+    activity: "",
+    activitySince: 0,
+    lastActivity: "",
+    startedMs: pending.startedAt,
+    updatedMs: pending.startedAt,
+    endedMs: 0,
+    ended: false,
+    approval: "",
+  };
+};
 
 /** @param {Computer[]} computers @param {string} id @returns {Computer | null} */
 export const findComputer = (computers, id) => computers.find((computer) => computer.id === id) ?? null;
@@ -985,10 +1073,15 @@ export const isAssistantSession = (session) => session.assistant === true;
  * Whether a session is the live session a start was waiting for.
  * @param {SessionSummary[]} sessions
  * @param {string} computer
- * @param {{ assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending
+ * @param {{ pid?: number, assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending
  * @returns {SessionSummary | null}
  */
 export const matchStartedSession = (sessions, computer, pending) => {
+  const pid = pending.pid ?? 0;
+  if (pid > 0) {
+    const byPid = sessions.filter((session) => session.computer === computer && session.pid === pid);
+    if (byPid.length > 0) return byPid.find((session) => !isEnded(session)) ?? byPid[0];
+  }
   const live = sessions.filter((session) => session.computer === computer && !isEnded(session));
   if (pending.assistant === true) return live.find((session) => session.assistant) ?? null;
   if (pending.resume !== undefined && pending.resume.length > 0)

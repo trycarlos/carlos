@@ -6,15 +6,15 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
 import { FRAME_READY, schemeLine } from "../lib/frame.js";
-import { frameGo, markFrame, runInFrames } from "../attach/frame.js";
+import { frameCapabilities, frameGo, markFrame, runInFrames } from "../attach/frame.js";
 import { typeCode } from "../attach/type.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
-import { hasControlledFrame } from "../attach/frame.js";
 import tools from "../controllers/tools.js";
 import { tagOf } from "../lib/frame-tag.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { hostOf, opensInFrame } from "../lib/browser.js";
 import { applyFrameIdentity } from "../attach/identity.js";
+import { frameHandle } from "../attach/frame-handle.js";
 import { META_CODE, hrefOf } from "./carlos-browser-frame.js";
 import { selectionMessage } from "../lib/selection-script.js";
 import selection from "../controllers/selection.js";
@@ -22,16 +22,7 @@ import selection from "../controllers/selection.js";
 /** @import { BrowserTab } from "../controllers/browser.js" */
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameEvent } from "./carlos-browser-frame.js" */
-/**
- * A frame element as the browser's APIs see it.
- * @typedef {Element & {
- *   setZoom?: (zoom: number) => unknown,
- *   reload?: () => void,
- *   addContentScripts?: (scripts: unknown[]) => unknown,
- *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
- *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
- * }} FrameElement
- */
+/** @import { FrameElement } from "../lib/frame.js" */
 
 /**
  * What the frames host tells the Browser: a frame's load, its page's words, a window it asked
@@ -76,7 +67,7 @@ class BrowserFrames extends View.props({
 
   /** @param {BrowserTab} tab @returns {boolean} */
   _outside(tab) {
-    return !hasControlledFrame() && tab.url.length > 0 && !opensInFrame(tab.url, FRAMEABLE_HOSTS);
+    return !frameCapabilities().anySite && tab.url.length > 0 && !opensInFrame(tab.url, FRAMEABLE_HOSTS);
   }
 
   /** @param {string} id @returns {FrameElement | null} */
@@ -132,14 +123,14 @@ class BrowserFrames extends View.props({
   /** @param {FrameEvent} detail */
   _onFrame(detail) {
     const id = detail.id;
-    if (detail.type === "loadstart") this.$emit("carlos-browser-frames", { type: "start", id });
+    if (detail.type === "start") this.$emit("carlos-browser-frames", { type: "start", id });
     else if (detail.type === "load") {
       this.$emit("carlos-browser-frames", { type: "load", id, href: hrefOf(/** @type {Event} */ (detail.event).target) });
       this._afterLoad(id);
-    } else if (detail.type === "loadabort" || detail.type === "error")
+    } else if (detail.type === "abort" || detail.type === "error")
       this.$emit("carlos-browser-frames", { type: "failed", id, event: detail.event });
     else if (detail.type === "console") this._onConsole(detail);
-    else if (detail.type === "newwindow") this.$emit("carlos-browser-frames", { type: "new-window", event: detail.event });
+    else if (detail.type === "newWindow") this.$emit("carlos-browser-frames", { type: "new-window", event: detail.event });
     else if (detail.type === "permission") this.$emit("carlos-browser-frames", { type: "permission", event: detail.event });
     else if (detail.type === "blocked") this.$emit("carlos-browser-frames", { type: "blocked", id, host: detail.host });
     else if (detail.type === "log") this.$emit("carlos-browser-frames", { type: "log", level: detail.level, text: detail.text });
@@ -172,12 +163,10 @@ class BrowserFrames extends View.props({
   /** @param {string} id */
   _afterLoad(id) {
     const frame = this.frameFor(id);
-    const run = frame?.executeScript;
     if (frame !== null) markFrame(frame);
-    if (frame !== null && typeof run === "function") {
-      /** @param {string} code @returns {unknown} */
-      const runCode = (code) => run.call(frame, { code });
-      this.$emit("carlos-browser-frames", { type: "identity", run: runCode });
+    if (frame !== null) {
+      const handle = frameHandle(frame);
+      if (handle.canRun()) this.$emit("carlos-browser-frames", { type: "identity", run: (/** @type {string} */ code) => handle.run(code) });
     }
     this._readMeta(id);
     this._applyZoom(id, true);
@@ -188,23 +177,23 @@ class BrowserFrames extends View.props({
     const tab = this.tabs.find((entry) => entry.id === id);
     const frame = this.frameFor(id);
     if (tab === undefined || frame === null || tab.url.length === 0) return;
-    if (typeof frame.executeScript === "function") {
+    const handle = frameHandle(frame);
+    if (handle.canRun()) {
       let out;
       try {
-        out = frame.executeScript({ code: META_CODE });
+        out = handle.run(META_CODE);
       } catch {
         return;
       }
       Promise.resolve(out).then((raw) => this._applyMeta(id, raw), () => undefined);
       return;
     }
-    if (frame instanceof HTMLIFrameElement)
-      try {
-        const doc = frame.contentDocument;
-        if (doc === null) return;
-        const link = doc.querySelector('link[rel~="icon"]');
-        this.$emit("carlos-browser-frames", { type: "meta", id, title: doc.title, icon: link?.getAttribute("href") ?? "" });
-      } catch {}
+    try {
+      const doc = handle.document();
+      if (doc === null) return;
+      const link = doc.querySelector('link[rel~="icon"]');
+      this.$emit("carlos-browser-frames", { type: "meta", id, title: doc.title, icon: link?.getAttribute("href") ?? "" });
+    } catch {}
   }
 
   /** @param {string} id @param {unknown} raw */
@@ -220,11 +209,13 @@ class BrowserFrames extends View.props({
   _applyZoom(id, force = false) {
     const tab = this.tabs.find((entry) => entry.id === id);
     const frame = this.frameFor(id);
-    if (tab === undefined || frame === null || typeof frame.setZoom !== "function") return;
+    if (tab === undefined || frame === null) return;
+    const handle = frameHandle(frame);
+    if (!handle.canZoom()) return;
     if (!force && this._appliedZoom.get(id) === tab.zoom) return;
     this._appliedZoom.set(id, tab.zoom);
     try {
-      const applied = frame.setZoom(tab.zoom);
+      const applied = handle.zoom(tab.zoom);
       Promise.resolve(applied).catch(() => undefined);
     } catch (error) {
       this.$emit("carlos-browser-frames", { type: "log", level: "warn", text: "zoom failed: " + String(error) });
@@ -238,10 +229,10 @@ class BrowserFrames extends View.props({
       const tab = this.tabs.find((entry) => entry.id === this.activeId);
       const frame = tab === undefined ? null : this.frameFor(tab.id);
       if (tab !== undefined && frame !== null) {
+        const handle = frameHandle(frame);
         const go = () => {
           try {
-            if (typeof frame.reload === "function") frame.reload();
-            else frame.setAttribute("src", tab.url);
+            if (!handle.reload()) frame.setAttribute("src", tab.url);
           } catch {}
         };
         if (tab.url.length > 0) void applyFrameIdentity(frame, hostOf(tab.url)).then(go);

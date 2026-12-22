@@ -13,8 +13,8 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { launchChromium } from "../src/chromium.ts";
-import { useSystemFrame } from "../src/app.ts";
+import { launchChromium } from "../engine/chromium/launch.ts";
+import { useSystemFrame } from "../engine/chromium/profile.ts";
 
 const chromium = "/usr/bin/chromium";
 const launcher = "/tmp/carlos-session-cookie-launch";

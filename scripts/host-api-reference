@@ -65,6 +65,7 @@ const KINDS = {
   messages: APP_KINDS,
   tasks: APP_KINDS,
   computer: APP_KINDS,
+  page: ["light"],
   workout: APP_KINDS,
   activity: APP_KINDS,
   heart: APP_KINDS,
@@ -88,6 +89,7 @@ const EVENTS = {
   "terminal.data": { kinds: APP_KINDS, level: 2, value: "`{ id, data }`: a session's output." },
   "terminal.exit": { kinds: APP_KINDS, level: 2, value: "`{ id, status }`: a session ended." },
   "calls.on": { kinds: APP_KINDS, level: 4, value: "`{ app, action, id, handle?, digits? }`: the broker asks the app providing the call to dial, answer, hang up, hold or send tones." },
+  "page.message": { kinds: ["light"], level: 10, value: "What the app's script in its companion page sent, as JSON carried it; to that app only, while it is open." },
   "messages.onSend": { kinds: APP_KINDS, level: 4, value: "`{ app, action, id, handle, text }`: the person sent in the app's conversation; the app sends it." },
   "workout.control": { kinds: APP_KINDS, level: 5, value: "`{ id, action, from }`: the person paused, resumed, lapped or ended the app's workout on the lock or the home." },
   "workout.sample": { kinds: APP_KINDS, level: 5, value: "`{ id, at, lat, lon, alt, accuracy, speed, heading, bpm? }`: one route sample as the system records it, to the workout's app only." },
@@ -189,6 +191,7 @@ const buildArguments = (api) => {
     MAX_SESSION_CHOICE,
     MAX_SESSION_QUESTION,
     MAX_SESSION_ANSWERS,
+    MAX_PAGE_MESSAGE,
     MAX_SESSION_LABELS,
     MAX_CONFIRM_ACTION,
     MEDIA_KINDS,
@@ -312,6 +315,9 @@ const buildArguments = (api) => {
     "library.transcribeState": "Takes no arguments.",
     "tasks.contribute": "One object, `{ tasks }`: at most " + MAX_CONTRIBUTED + " tasks, each `{ id, title, due?, note?, route?, done? }` with an id of 1 to " + MAX_CONTRIBUTED_ID + " characters, a title of 1 to " + MAX_CONTRIBUTED_TITLE + ", a due ISO date or date-time, a note of at most " + MAX_CONTRIBUTED_NOTE + ", a route of at most " + MAX_ROUTE + ", and whether it is done (`false` when omitted). An empty list clears the app's tasks.",
     "tasks.contributed": "Takes no arguments.",
+    "page.open": "Takes no arguments. The record names the page (`page`: `entry`, `script`, `hosts`).",
+    "page.send": "One value JSON can carry, at most " + MAX_PAGE_MESSAGE + " characters as JSON.",
+    "page.close": "Takes no arguments.",
     "computer.computers": "Takes no arguments.",
     "computer.sessions": "No arguments, or one object, `{ computer? }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters; every paired computer when omitted.",
     "computer.transcript": "One object, `{ computer, target, before?, limit? }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters, the session target key of 1 to " + MAX_SESSION_TARGET + " characters, an optional older-row cursor of 1 to " + MAX_SESSION_CURSOR + " characters, and an optional limit of 1 to " + MAX_SESSION_LIMIT + " rows.",
@@ -476,6 +482,9 @@ const ANSWERS = {
   "library.transcribeState": "`{ available, reason?, engine?, model?, jobs }`: whether a speech engine is there and what is missing when not, the engine and model in use, and each job `{ id, hash, state, pct, reason? }`.",
   "tasks.contribute": "`true`: the app's contributed tasks are replaced by this set; an empty list clears them.",
   "tasks.contributed": "`{ tasks }`: the app's own contributed tasks, each `{ id, title, due, note, route, done }`.",
+  "page.open": "`null`: carlOS keeps the page from now on, after a restart too, until `page.close`, or the app is removed or refused the permission.",
+  "page.send": "Whether the page took it; false while it is not there yet.",
+  "page.close": "`null`: the page is gone; what the site keeps in the app's partition stays.",
   "computer.computers": "An array of `{ id, name, online, lastSeenMs, error }`: every paired computer the shell knows, the id apps address it by, its name, whether it answered last, when it was last seen and its last error line.",
   "computer.sessions": "`{ computers: [{ id, name, online, lastSeenMs, error, sessions, requests, limits }], generatedMs }`: the cached sessions, open requests and each agent's last reported rate-limit windows for every paired computer or the one named; each session has the hub summary's fields plus `computer` and its `approval` mode (`ask`, `auto`, `plan`, `full` or empty when unknown), each request carries `computer` too, and each limit is `{ agent, fiveHour: { usedPercent, resetsAt }, sevenDay: { usedPercent, resetsAt }, updatedMs }` (`usedPercent` is -1 when unknown, `resetsAt` epoch seconds or 0 when unknown).",
   "computer.transcript": "`{ revision, seq, rows, hasMore, lastRowId }`: a bounded page of the session's normalized transcript rows, newest last, with the hub's revision and event sequence so the app knows when to repaint.",
@@ -603,6 +612,12 @@ const GROUPS = [
     kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).",
   },
   {
+    namespace: "page",
+    title: "page.*",
+    kinds:
+      "Light apps (`light`) whose record names a companion page: a site carlOS keeps in a hidden frame for the app, in the app's own partition, reaching only the hosts the record names, with the script of the app's bundle it names running in it. Behind the `page` permission.",
+  },
+  {
     namespace: "computer",
     title: "computer.*",
     kinds:
@@ -680,6 +695,7 @@ const LIMIT_NAMES = [
   "MAX_SESSION_CHOICE",
   "MAX_SESSION_QUESTION",
   "MAX_SESSION_ANSWERS",
+  "MAX_PAGE_MESSAGE",
   "MAX_SESSION_LABELS",
   "MAX_CONFIRM_ACTION",
 ];
@@ -712,6 +728,7 @@ const NEEDS = ["camera", "keyboard", "modem", "touch"];
 
 /** The level each limit was added at; a limit absent here was there at level 1. */
 const LIMIT_LEVELS = {
+  MAX_PAGE_MESSAGE: 10,
   MAX_MEDIA_TRACKS: 2,
   MAX_MEDIA_TRACK_ID: 2,
   MAX_ALBUM_IDS: 2,
@@ -757,7 +774,7 @@ const LIMIT_LEVELS = {
   MAX_SESSION_QUESTION: 9,
   MAX_SESSION_ANSWERS: 9,
   MAX_SESSION_LABELS: 9,
-  MAX_CONFIRM_ACTION: 9,
+  MAX_CONFIRM_ACTION: 10,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */

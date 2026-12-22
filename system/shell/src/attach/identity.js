@@ -8,7 +8,10 @@
  */
 import identity from "../controllers/identity.js";
 import { backend } from "../lib/backend/index.js";
-import { TAG_CODE, tagOf } from "../lib/frame-tag.js";
+import { tagOf } from "../lib/frame-tag.js";
+import { settleBlank } from "./blank.js";
+import { frameHandle } from "./frame-handle.js";
+import { writeFrameTag } from "./frame-tag.js";
 
 /** @import { FrameElement } from "../lib/frame.js" */
 
@@ -23,31 +26,14 @@ const given = new WeakMap();
 export const applyFrameIdentity = async (frame, host) => {
   const all = identity.identities.peek() ?? (await identity.load());
   const mode = identity.modeFor(host);
-  if (frame === null || typeof frame.executeScript !== "function" || all === null) return mode;
+  if (frame === null || all === null) return mode;
+  const handle = frameHandle(frame);
+  if (!handle.canRun()) return mode;
   if ((given.get(frame) ?? all.default) === mode) return mode;
-  const hasSrc = typeof frame.getAttribute === "function" && (frame.getAttribute("src") ?? "").length > 0;
-  if (!hasSrc && typeof frame.setAttribute === "function") {
-    await new Promise((resolve) => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(undefined);
-      };
-      const timer = setTimeout(finish, 1500);
-      try {
-        frame.addEventListener("loadstop", finish, { once: true });
-        frame.addEventListener("loadabort", finish, { once: true });
-        frame.setAttribute("src", "about:blank");
-      } catch {
-        finish();
-      }
-    });
-  }
+  await settleBlank(frame);
   const tag = tagOf(frame);
   try {
-    await Promise.resolve(frame.executeScript({ code: TAG_CODE(tag) }));
+    await Promise.resolve(writeFrameTag(frame));
     if (await Promise.resolve(backend().call.setFrameAgent(tag, mode))) given.set(frame, mode);
   } catch {
     // A frame that refuses the marker keeps the machine's default identity; the page still loads.

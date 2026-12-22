@@ -29,9 +29,10 @@ replaced by the system row when the system app appears. It talks to carlOS throu
 `apps.open` opens Settings › AI from the Pair a computer and Settings buttons. It needs carlOS API
 level 9.
 
-The list refreshes every 15 seconds (and when carlOS mirrors a `computer.sessions` change), and
-the open session's transcript every 2.5 seconds while it works or waits, every 10 seconds while
-idle, and not once it has ended. Polling pauses on `app.paused` or when the document is hidden,
+The list refreshes every 15 seconds (and when carlOS mirrors a `computer.sessions` change), or
+about every second while a just-started session is pending, until it has its real agent session id,
+has been up for 30 seconds with no message to answer, or the view is left, and the open session's transcript every 2.5 seconds while it works or waits,
+every 10 seconds while idle, and not once it has ended. Polling pauses on `app.paused` or when the document is hidden,
 and refreshes at once on `app.resumed` or when visible; `computer.computers` is read at start
 and after a pairing change, not on every cycle. Under each
 computer an Assistant row opens the live assistant or starts it (`computer.start` with
@@ -40,7 +41,13 @@ pick a saved or recent folder or type a path, pick the agent (claude, codex, ope
 the last used is the default) and write the first message. A folder can be saved from that sheet or
 a session's header ("Save this folder"); saved folders are kept per computer in the app's own
 storage and removed in the sheet's edit mode. An ended session's composer continues it by resuming
-its agent session with `computer.start`. A computer that is out of reach keeps its last known
+its agent session with `computer.start`. A start opens the new session at once, before the next
+snapshot: its pid is the route key while the agent has no session id, and the header, first
+message and a quiet starting line show until its rows arrive; the route is then replaced by the
+real key without adding a Back step, keeping the transcript, composer text, sending state and
+scroll. A start that has not appeared after 30 seconds says the agent is taking longer and offers
+Try again without starting another session, and a refused start keeps the sheet or ended session
+with its reason and text. A computer that is out of reach keeps its last known
 sessions and shows why. On a narrow window (under 600 px) the two panes become one screen with a Back button; on a
 wider window the list stays beside the selected session. The look follows carlOS's system theme:
 the person's chosen palette and scheme arrive as `system.theme`, and `@carlos/ui`'s
@@ -81,9 +88,11 @@ none, and opencode at 85% on the other computer). `?state=<name>` picks a state:
 `computer.send` adds a user message to the fixture transcript and `computer.answer` removes the
 request, moves the session to working and adds a notice. `computer.approval` sets a live fixture
 session's approval mode (`ask`, `auto`, `plan` or `full`; the old `rev` and `ssh` fixtures keep an
-empty mode so the disabled control can be tried). `computer.start` starts the fixture
-assistant, adds a new session in the chosen folder with its first message, or makes an ended
-session live again with the continuation prompt, so the screens can be tried end to end in a tab.
+empty mode so the disabled control can be tried). `computer.start` answers the new session's pid and follows the real sequence: the assistant or a
+new session in the chosen folder first appears with `session: ""` and key `claude-`, then its key
+becomes `claude-<uuid>` and its first message row arrives; a start with no first message keeps
+that key until its first message is sent; resuming an ended session makes it live again with the
+continuation prompt, so the screens can be tried end to end in a tab.
 
 ## Structure
 

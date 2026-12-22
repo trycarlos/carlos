@@ -19,6 +19,7 @@ import {
   recordOf,
   rowStateLabel,
   sessionRoute,
+  sessionRouteKey,
   sessionTitle,
   startAgentName,
   stateKey,
@@ -105,12 +106,13 @@ class LightcodeSessions extends View.props({
     const request = sessions.requestFor(session);
     const key = stateKey(session, request);
     const offline = computer !== null && !computer.online;
-    const selected = this.selected === session.computer + "/" + session.key;
+    const routeKey = sessionRouteKey(session);
+    const selected = this.selected === session.computer + "/" + routeKey;
     const age = formatAge(session.updatedMs || session.endedMs || session.startedMs);
     const meta = [projectOf(session), agentName(session.agent)].filter((part) => part.length > 0).join(" · ");
     const title = isAssistantSession(session) ? "Assistant" : sessionTitle(session);
     return html`<div class=${"lc-srow" + (key === "waiting" ? " waiting" : "") + (selected ? " sel" : "") + (offline ? " off" : "")}>
-      <lc-list-row class="lc-listrow" href=${sessionRoute(session.computer, session.key)} flat ?selected=${selected} data-key=${session.key}>
+      <lc-list-row class="lc-listrow" href=${sessionRoute(session.computer, routeKey)} flat ?selected=${selected} data-key=${session.key}>
         <span slot="label" class="lc-rbody">
           <span class="lc-rtop">
             <span class="lc-rtitle">${title}</span>

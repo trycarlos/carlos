@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { useSystemFrame } from "../src/app.ts";
+import { useSystemFrame } from "../engine/chromium/profile.ts";
 
 describe("the system frame", () => {
   it("turns Chromium's own title bar off in a new profile", () => {

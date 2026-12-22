@@ -7,7 +7,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { canonicalShellOrigin, chooseShellOrigin, ChromiumApp, readShellOrigin, useSystemFrame, writeShellOrigin } from "../src/app.ts";
+import { canonicalShellOrigin, chooseShellOrigin, readShellOrigin, writeShellOrigin } from "../engine/chromium/shell-origin.ts";
+import { useSystemFrame } from "../engine/chromium/profile.ts";
+import { ChromiumEngine } from "../engine/chromium/engine.ts";
 
 const A = "isolated-app://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/";
 const B = "isolated-app://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/";
@@ -32,19 +34,13 @@ const writeProfile = (userDataDir: string, prefs: unknown): void => {
   writeFileSync(join(userDataDir, "Default", "Preferences"), JSON.stringify(prefs));
 };
 
-class FakeApp extends ChromiumApp {
+class FakeEngine extends ChromiumEngine {
   launched: string[] = [];
   stopped = 0;
   settle: (attempt: number, reuse: string) => Promise<string>;
 
-  constructor(userDataDir: string, stateDir: string, settle: (attempt: number, reuse: string) => Promise<string>) {
-    super({
-      launcher: "/bin/false",
-      chromium: "/bin/false",
-      userDataDir,
-      stateDir,
-      iwa: true,
-    });
+  constructor(settle: (attempt: number, reuse: string) => Promise<string>) {
+    super();
     this.settle = settle;
   }
 
@@ -62,6 +58,16 @@ class FakeApp extends ChromiumApp {
     this.stopped += 1;
   }
 }
+
+const startEngine = (engine: FakeEngine, userDataDir: string, stateDir: string): Promise<unknown> =>
+  engine.start({
+    installUrl: "http://127.0.0.1:8471/",
+    userDataDir,
+    stateDir,
+    downloadsDir: join(userDataDir, "downloads"),
+    launcher: "/bin/false",
+    chromium: "/bin/false",
+  });
 
 describe("choosing the shell origin", () => {
   it("normalises and records the origin in the state folder", () => {
@@ -99,11 +105,11 @@ describe("starting the shell with an origin", () => {
       writeProfile(userDataDir, prefsWithTimes([[A, "100"]]));
       const state = join(root, "state");
       writeShellOrigin(state, A);
-      const app = new FakeApp(userDataDir, state, async (attempt) => {
+      const app = new FakeEngine(async (attempt) => {
         if (attempt < 3) throw new Error("slow start");
         return A;
       });
-      await app.openIwa("http://127.0.0.1:8471/");
+      await startEngine(app, userDataDir, state);
       assert.deepEqual(app.launched, [A, A, A]);
       assert.equal(app.stopped, 2);
       assert.equal(readShellOrigin(state), A);
@@ -120,7 +126,7 @@ describe("starting the shell with an origin", () => {
     try {
       writeProfile(userDataDir, prefsWithTimes([[A, "100"]]));
       writeShellOrigin(state, A);
-      const app = new FakeApp(userDataDir, state, async (_attempt, reuse) => {
+      const app = new FakeEngine(async (_attempt, reuse) => {
         if (reuse === A) throw new Error("slow start");
         if (app.launched.filter((entry) => entry === "").length === 1) {
           writeFileSync(join(userDataDir, "Default", "Preferences"), JSON.stringify(prefsWithTimes([[A, "100"], [B, "200"]])));
@@ -129,7 +135,7 @@ describe("starting the shell with an origin", () => {
         writeFileSync(join(userDataDir, "Default", "Preferences"), JSON.stringify(prefsWithTimes([[A, "100"], [C, "300"]])));
         return C;
       });
-      await app.openIwa("http://127.0.0.1:8471/");
+      await startEngine(app, userDataDir, state);
       assert.deepEqual(app.launched, [A, A, A, "", ""]);
       const prefs = readFileSync(join(userDataDir, "Default", "Preferences"), "utf8");
       assert.match(prefs, /isolated-app:\/\/aaaaaaaa/, "the old origin stays in Preferences");

@@ -90,7 +90,7 @@ The host's static key is the responder pre-message the phone already has from th
 sends its ephemeral key, mixes `es`, then encrypts its own static key and mixes `ss`; its payload is
 the 16-byte secret followed by its name as UTF-8, at most 60 bytes. The host reads that, calls
 `accept(secret, phoneName)` once, and only if the secret matches the one it showed does it reply.
-Its reply carries UTF-8 JSON `{ "phone": <id the host gave>, "host": <host name> }`. A null answer
+Its reply carries UTF-8 JSON `{ "phone": <id the host gave>, "host": <host name>, "internet": <internet address or ""> }`. A null answer
 throws before the host writes anything, so a phone with the wrong secret waits for a reply that
 never comes. `qrPairInitiator` and `qrPairResponder` run the two roles over the usual
 `MessageChannel`.

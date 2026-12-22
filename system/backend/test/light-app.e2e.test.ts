@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import { ChromiumApp } from "../src/app.ts";
-import { setLightApps } from "../src/iwa.ts";
+import { setLightApps } from "../src/loopback.ts";
 import { CATALOGUE_URL, Store, storeService } from "../src/store.ts";
 import type { FetchBytes, FetchText } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";

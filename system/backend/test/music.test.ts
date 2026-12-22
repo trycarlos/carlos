@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { Music, musicService, parseDiscoverer, parseEmbeddedArt } from "../src/music.ts";
-import { createIwaServer, type IwaServer } from "../src/iwa.ts";
+import { createLoopbackServer, type LoopbackServer } from "../src/loopback.ts";
 import { RunResult, type Runner } from "../host/run.ts";
 import { Args } from "../host/service.ts";
 
@@ -417,8 +417,8 @@ describe("music", () => {
       assert.ok(album !== undefined);
       const id = album.tracks[0]?.id ?? "";
       const web = mkdtempSync(join(tmpdir(), "os-music-web-"));
-      const server = await new Promise<IwaServer>((resolve) => {
-        createIwaServer(web, web, 0, resolve, undefined, music);
+      const server = await new Promise<LoopbackServer>((resolve) => {
+        createLoopbackServer(web, web, 0, resolve, undefined, music);
       });
       const get = (path: string, headers: Record<string, string>): Promise<{ status: number; body: string; headers: Record<string, string> }> =>
         new Promise((resolve, reject) => {

@@ -17,7 +17,7 @@ import {
   type KeyPair,
   type Session,
 } from "@carlos/pair";
-import { createHost, isLoopback, type Host } from "../server.ts";
+import { createHost, isHomeAddress, isLoopback, type Host } from "../server.ts";
 import { PairingWindow, PhoneStore } from "../pairing.ts";
 import { loadOrCreateHostKey } from "../keys.ts";
 import { FakeAgents } from "./fake.ts";
@@ -235,4 +235,52 @@ test("the address check accepts only loopback", () => {
   assert.equal(isLoopback("192.168.1.20"), false);
   assert.equal(isLoopback("::ffff:192.168.1.20"), false);
   assert.equal(isLoopback(undefined), false);
+});
+
+test("pairing accepts loopback, private and IPv4-mapped home addresses only", () => {
+  for (const address of [
+    "127.0.0.1",
+    "127.1.2.3",
+    "::1",
+    "10.0.0.1",
+    "10.255.255.255",
+    "172.16.0.1",
+    "172.31.255.255",
+    "192.168.1.20",
+    "169.254.1.1",
+    "fc00::1",
+    "fd12:3456::1",
+    "fe80::1",
+    "febf::1",
+    "fe80::1%eth0",
+    "::ffff:127.0.0.1",
+    "::ffff:10.1.2.3",
+    "::ffff:172.16.0.1",
+    "::ffff:192.168.1.20",
+    "::ffff:169.254.1.1",
+    "::ffff:0a00:0001",
+    "::ffff:c0a8:0101",
+  ]) {
+    assert.equal(isHomeAddress(address), true, address);
+  }
+  for (const address of [
+    undefined,
+    "",
+    "not-an-address",
+    "8.8.8.8",
+    "203.0.113.5",
+    "11.0.0.1",
+    "172.15.255.255",
+    "172.32.0.1",
+    "192.167.1.1",
+    "169.253.1.1",
+    "2001:db8::1",
+    "fbff::1",
+    "fec0::1",
+    "::ffff:8.8.8.8",
+    "::ffff:172.32.0.1",
+    "::ffff:0808:0808",
+  ]) {
+    assert.equal(isHomeAddress(address), false, String(address));
+  }
 });

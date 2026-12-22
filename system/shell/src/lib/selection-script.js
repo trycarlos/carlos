@@ -696,7 +696,7 @@ export const selectionScript = (token, look) => `(() => {
   window.addEventListener("resize", onResize, true);
 })();`;
 
-/** The `executeScript` code whose completion value is the current selection's text. @type {string} */
+/** The code, run in the frame, whose completion value is the current selection's text. @type {string} */
 export const SELECTION_TEXT_CODE = `(() => {
   const active = document.activeElement;
   if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
@@ -709,7 +709,7 @@ export const SELECTION_TEXT_CODE = `(() => {
   return selection ? selection.toString() : "";
 })();`;
 
-/** The `executeScript` code that selects all text and hands it to carlOS's selection. @type {string} */
+/** The code, run in the frame, that selects all text and hands it to carlOS's selection. @type {string} */
 export const SELECT_ALL_CODE = `(() => {
   const html = document.documentElement;
   const mark = (value) => { if (html) html.setAttribute("data-carlos-selection", value); };
@@ -745,7 +745,7 @@ export const SELECT_ALL_CODE = `(() => {
   return true;
 })();`;
 
-/** The `executeScript` code whose completion value is the selected text, deleting it as Cut does. @type {string} */
+/** The code, run in the frame, whose completion value is the selected text, deleting it as Cut does. @type {string} */
 export const CUT_CODE = `(() => {
   const active = document.activeElement;
   if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
@@ -776,7 +776,7 @@ export const CUT_CODE = `(() => {
 })();`;
 
 /**
- * The `executeScript` code that inserts text at the focused field's caret or selection.
+ * The code, run in the frame, that inserts text at the focused field's caret or selection.
  * @param {string} text
  * @returns {string}
  */
@@ -799,7 +799,7 @@ export const pasteCode = (text) => `(() => {
   document.dispatchEvent(new Event("carlos-selection-sync"));
 })();`;
 
-/** The `executeScript` code that collapses carlOS's selection to its end, removes the handles and reports it gone. @type {string} */
+/** The code, run in the frame, that collapses carlOS's selection to its end, removes the handles and reports it gone. @type {string} */
 export const CLEAR_SELECTION_CODE = `(() => {
   const html = document.documentElement;
   if (html) html.setAttribute("data-carlos-selection", "clear");

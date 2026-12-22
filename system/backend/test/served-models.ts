@@ -3,6 +3,8 @@
  * port as backend.ts serves them, since the page opens its stores there before it says it is ready,
  * with the device's state (fixed readings unless the test gives its own) mirrored beside them and the
  * methods the test handled on the app (`app.handle`) answered on the same channel; serve after them.
+ * The shell's own service (`shellService`) is served too unless the test registered it, as backend.ts
+ * does: the page sends its frame layers through it, and a frame waits for them.
  */
 import { defineApp } from "@lightstart/app";
 import { defineWorker, openServedStore, serveModels, type WorkerDefinition } from "@lightstart/app/serve";
@@ -10,7 +12,8 @@ import type { Store } from "@lightstart/light/model/types.ts";
 import type { Port } from "@lightstart/rpc";
 import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
-import type { ChromiumApp } from "../src/app.ts";
+import { shellService, type ChromiumApp } from "../src/app.ts";
+import { ServiceHost } from "../host/host.ts";
 import { READING_NAMES } from "@carlos/models/device.ts";
 import { DeviceState, type DeviceParts } from "../src/device.ts";
 
@@ -49,6 +52,12 @@ export const serveModelsOn = async (app: ChromiumApp, serve: NonNullable<WorkerD
   const store = await openServedStore({ app: modelApp, models, memoryOnly: true });
   const device = new DeviceState(parts);
   await device.refresh(READING_NAMES);
+  if (!app.routes.has("setFrameLayers")) {
+    // The test's own handlers (`app.handle`, made before this) win over the service's.
+    const own = new Map(app.routes);
+    new ServiceHost([shellService(app)]).register(app);
+    for (const [name, route] of own) app.routes.set(name, route);
+  }
   const table: Record<string, (payload: unknown) => unknown> = { ...app.callTable() };
   for (const name of Object.keys(serve)) {
     const handler = serve[name];

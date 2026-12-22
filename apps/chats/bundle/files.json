@@ -1,0 +1,80 @@
+{
+  "version": "0.1.2",
+  "files": [
+    {
+      "path": "404.html",
+      "size": 393,
+      "sha256": "8e06bf1fb8125c4176726e12e056eb0ce211e292e644fb15e48cdc1deb298d8e"
+    },
+    {
+      "path": "_headers",
+      "size": 874,
+      "sha256": "54413d5a40ae2fd4aa184411bf40e1cfe906f61ba05929990f8201ae69993921"
+    },
+    {
+      "path": "chunk-RPSY7SB7.js",
+      "size": 7590,
+      "sha256": "8fb76f59070fe4f442da87f922c18b3c4612a575e6ee9cbf0e36c5e4df437093"
+    },
+    {
+      "path": "daisy-TXHTI5SQ.js",
+      "size": 2931,
+      "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
+    },
+    {
+      "path": "default-LDBT72XO.js",
+      "size": 2866,
+      "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
+    },
+    {
+      "path": "demo-engine-BYOQDFZE.js",
+      "size": 1968,
+      "sha256": "481519fc08472754b324b5e969e6ba3ffd2c7992a9084c684a3e618f14a64794"
+    },
+    {
+      "path": "gruvbox-dark-KQETGJI4.js",
+      "size": 4996,
+      "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
+    },
+    {
+      "path": "gruvbox-light-PZQFSRQ3.js",
+      "size": 2203,
+      "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
+    },
+    {
+      "path": "index.html",
+      "size": 393,
+      "sha256": "8e06bf1fb8125c4176726e12e056eb0ce211e292e644fb15e48cdc1deb298d8e"
+    },
+    {
+      "path": "indexeddb-VWTNCUVJ.js",
+      "size": 8545,
+      "sha256": "6e9cafa3e027e62ef028f0818bc541ed259fb17203b6bdfd02d5d67a50447288"
+    },
+    {
+      "path": "module-0-A7QPCHH2.js",
+      "size": 241039,
+      "sha256": "fb7074d94dc182fdd445c4e4d3b07abd700d288f89148f3a907cd8c0652f25bf"
+    },
+    {
+      "path": "neobrutalist-NH7X4JL6.js",
+      "size": 2708,
+      "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
+    },
+    {
+      "path": "page.js",
+      "size": 610984,
+      "sha256": "c5d87852b0003dca63d57bc2b15cc738b8223d84a3d22c93a9cf680060330cbc"
+    },
+    {
+      "path": "robots.txt",
+      "size": 23,
+      "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
+    },
+    {
+      "path": "style-0-GXJJOXF5.css",
+      "size": 39631,
+      "sha256": "a7b2e1a1782f4c5f5248241656650a468bc828739f2030796d100e8673dd8a98"
+    }
+  ]
+}

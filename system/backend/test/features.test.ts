@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mergeFeatures } from "../src/app.ts";
+import { mergeFeatures } from "../engine/chromium/features.ts";
 
 test("the session's features join the shell's instead of replacing them", () => {
   const merged = mergeFeatures(["IsolatedWebApps", "IsolatedWebAppDevMode"], ["--ozone-platform=wayland", "--enable-features=OverlayScrollbar,IsolatedWebApps"]);

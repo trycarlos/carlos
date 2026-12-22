@@ -24,10 +24,19 @@ export interface Api {
   filters(from: number): string;
   /** The page's scriptlets for controlled frames' main world, by page host. */
   setPageScripts(scripts: PageScript[]): boolean;
+  /**
+   * The page's main-world layers, installed in every controlled frame before its first document;
+   * the page sends them at start and whenever they change.
+   */
+  setFrameLayers(layers: FrameLayer[]): boolean;
   /** The Chrome identities frames may present: the machine's default and both phone/desktop variants. */
   frameIdentities(): FrameIdentities;
   /** Set a controlled frame's identity (by its shell frame marker) before the shell navigates it. */
   setFrameAgent(tag: string, mode: "mobile" | "desktop"): boolean;
+  /** Install a Light app's companion page script into the tagged frame while it is still on about:blank; false when anything is missing. */
+  openAppPage(tag: string, app: string): boolean;
+  /** Deliver a message to an app's companion page frame; false when there is none, the text is over 1 MiB, or it throws. */
+  sendAppPage(app: string, text: string): boolean;
   /** The hosts of the sites the person pinned on Start, whose notifications the shell catches. */
   setNotifyHosts(hosts: string[]): boolean;
   /**
@@ -414,9 +423,10 @@ export interface Api {
   terminalWrite(id: string, data: string): void;
   terminalResize(id: string, cols: number, rows: number): void;
   terminalClose(id: string): void;
-  // The AI relay: the page's bytes to the paired AI host on the home network, which an Isolated
-  // Web App cannot reach itself. Only http: addresses on a private host, paths under /v2/; a
-  // streamed turn's lines and its end arrive as "ai" events.
+  // The AI relay: the page's bytes to the paired AI host on the home network or at the internet
+  // origin the shell learned through the sealed channel, which an Isolated Web App cannot reach
+  // itself. Private http: addresses and registered pairing origins, paths under /v2/; a streamed
+  // turn's lines and its end arrive as "ai" events.
   /** A POST whose answer is its status and text. */
   aiRequest(url: string, path: string, body: string): AiAnswer;
   /** Check for notices on a paired session the backend used while unlocked. */
@@ -425,6 +435,8 @@ export interface Api {
   aiOpen(url: string, path: string, body: string): string;
   /** Stop a streamed turn; its events end and no end is sent. */
   aiCancel(id: string): void;
+  /** Replace the learned internet endpoints (http or https origins) the relay may reach. */
+  aiEndpoints(urls: string[]): void;
   // WebMCP: the tools the apps' and sites' controlled frames register with their pages, gathered
   // by the backend over Chromium's DevTools Protocol (docs/webmcp.md).
   /** The tools the apps' and sites' frames registered with WebMCP, as they stand now. */
@@ -805,6 +817,16 @@ export interface AppAction {
   description: string;
 }
 
+/** A Light app's companion page: a site kept in a hidden frame for it, with a script of its bundle; absent for none. */
+export interface AppPage {
+  /** An https URL, at most 300 characters. */
+  entry: string;
+  /** A path inside the bundle, e.g. "page.js"; relative, no "..", no leading "/", no backslash, ending in ".js", at most 200 characters. */
+  script: string;
+  /** 1 to 20 lowercase host names the page may reach, each "example.com" or "*.example.com"; the entry's host must match one. */
+  hosts: string[];
+}
+
 /** Every app carlOS knows, whatever its kind: the shell's own, a site, a PWA, a Light app. */
 export interface App {
   /** [a-z0-9-]{1,40} */
@@ -822,6 +844,8 @@ export interface App {
   game?: Game;
   /** The actions its page registers as WebMCP tools, when its record declares them; absent otherwise. */
   actions?: AppAction[];
+  /** A Light app's companion page: a site kept in a hidden frame for it, with a script of its bundle; absent for none. */
+  page?: AppPage;
   /** The screens it suits. */
   layouts: ("phone" | "desktop")[];
   /** site, pwa: its https URL. light: its bundle's index, an https URL or a path relative to the catalogue's base. shell: "". */
@@ -990,6 +1014,12 @@ export interface AdapterCode {
 /** One main-world page script (a filtered scriptlet) that runs on `domains` (or all pages when "*"). */
 export interface PageScript {
   domains: string[];
+  code: string;
+}
+
+/** One main-world layer the page gives the backend's frames, in delivery order. */
+export interface FrameLayer {
+  name: string;
   code: string;
 }
 
@@ -1609,6 +1639,8 @@ export interface SiteNotificationEvent {
   tag: string;
   /** Milliseconds since the epoch. */
   at: number;
+  /** The app whose companion page the frame is, or empty for a site's own frame. */
+  app: string;
 }
 
 /** A workout's kind. */
@@ -1869,6 +1901,8 @@ export interface Events {
   memory: MemoryEvent;
   /** The installed apps after an install, an update or an uninstall. */
   installed: Installed[];
+  /** A message from an app's companion page script, only from the app's frame on its entry's origin. */
+  appPage: { app: string; text: string };
   /** A duty or timed task whose time has come, once a day or again after a snooze. */
   reminder: ReminderEvent;
   /** The current call whenever it changes, null when there is none. */

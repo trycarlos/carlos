@@ -210,6 +210,38 @@ whole Chromium profile, so it removes the cached links, covers and pairing keys 
 the computer in Settings › AI, or pairing another one, removes the cached links and covers with
 the pairing record.
 
+### The paired computer over the internet
+
+When a computer's AI host has `~/.config/carlos-ai-host/internet.json` (it holds `zone` and
+`port`), it opens a port to the internet (the router forwards an external port to it) and keeps a
+DNS-only `A` record under `trycarlos.dev` pointed at the home's public IPv4 through Cloudflare's
+API v4; the token is in `cloudflare-token` (0600) on the computer, never on the phone and never in
+a log line. The name is random: eight lowercase letters and digits from the cryptographic source,
+picked once on the computer and written back to `internet.json` (0600) as `<random>.<zone>` when
+the owner has not configured one. It is not guessable, and the record is DNS-only, so no
+certificate or certificate-transparency entry names it. The host's updater asks two HTTPS echo
+services for the home's public IPv4 at start and every five minutes; those requests carry the
+home's IP address, as any HTTPS request does.
+
+Pairing paths (`/v2/pair/*`) refuse any request that does not come from a loopback or private
+address (`10/8`, `172.16/12`, `192.168/16`, `169.254/16`, `fc00::/7`, `fe80::/10`, and IPv4-mapped
+forms) with 403 before doing any pairing work, so the open port cannot be used to pair a phone from
+outside the home network. The sealed session routes keep answering from anywhere for paired
+phones.
+
+The phone learns the computer's internet address only inside the pairing's sealed channel (in
+the pairing completion, or through the sealed `POST /v2/endpoints` op on a successful home
+request, retrying on the next success until it is known and then at most once an hour per
+computer) and keeps it beside the home address in the pairing
+record in the page's IndexedDB (`carlos-ai`). It registers that origin with the phone's backend
+AI relay so the relay may carry sealed `/v2/` requests to it; a public address the shell did not
+register stays refused. When the phone is out of the home network it talks to the computer
+directly at that address instead of the LAN address; the bodies are the same sealed Noise
+messages. What an observer on the path sees: that the phone talks to the computer, when, and the
+sizes of the requests and answers, not their content. The home and internet routes and the last
+one that answered are shown in Settings › AI. Forgetting the computer removes the learned
+address and its cache with the pairing record.
+
 ### The weather
 
 carlOS asks Open-Meteo for the current temperature and weather code about every 30 minutes while it
@@ -341,7 +373,7 @@ about 150 KiB per boot:
 | Extension and crash-report endpoints | clients2.google.com | the resolver |
 
 The resolver rule covers only hosts that serve Chromium itself, never a page. With all of it
-(`system/backend/src/app.ts`), the same capture shows no request to Google, and none to anyone but the
+(`system/backend/engine/chromium/engine.ts`), the same capture shows no request to Google, and none to anyone but the
 time servers. Chromium's crash handler stays: a Chromium-branded build like Alpine's keeps crash
 dumps on the device and has no address to upload them to, and on Linux the same process handles
 WebAssembly's memory traps. The on-device AI model is never downloaded; Chromium still starts its

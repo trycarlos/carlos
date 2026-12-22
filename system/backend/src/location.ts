@@ -13,6 +13,7 @@
 import { run as hostRun } from "../host/run.ts";
 import type { Runner as Run } from "../host/run.ts";
 import type { LocationPlace, LocationSource, LocationSourceChoice, LocationStatus } from "../contract.ts";
+import type { Frame } from "../engine/engine.ts";
 
 /** What a reading from the GPS gives, before the clock stamps it. */
 export interface ParsedPosition {
@@ -142,10 +143,10 @@ export interface Timers {
   clearTimeout: (id: unknown) => void;
 }
 
-/** The controlled frames the source feeds: their CDP sessions, and a way to send one a command. */
+/** The controlled frames the source feeds. */
 export interface LocationFrames {
-  sessions: () => Iterable<string>;
-  send: (sessionId: string, method: string, params?: Record<string, unknown>) => void;
+  /** The frames to give a position, as a plain list. */
+  all: () => Frame[];
 }
 
 export interface LocationOptions {
@@ -177,7 +178,7 @@ const defaultTimers: Timers = {
  * The GPS while frames use it. `start` and `stop` are counted (each true adds one, each false
  * removes one, never below zero): the GPS is enabled once on the first start, read every `pollMs`,
  * and disabled `offMs` after the last stop. While a position is known and the GPS is in use,
- * every controlled frame's session gets `Emulation.setGeolocationOverride`; on the last stop the
+ * every controlled frame's session gets the engine's geolocation override; on the last stop the
  * overrides are cleared at once (a frame then gets "position unavailable", which is honest).
  */
 export class Location {
@@ -379,7 +380,7 @@ export class Location {
     this.current = position;
     const frames = this.frames;
     if (frames === null) return;
-    for (const sessionId of frames.sessions()) this.override(sessionId, position);
+    for (const frame of frames.all()) this.override(frame, position);
   }
 
   /** Power the source on for counted users and take the first reading. */
@@ -499,13 +500,13 @@ export class Location {
   }
 
   /**
-   * A controlled frame's session just attached: while a position is known and location is in use,
-   * it gets the override too.
-   * @param sessionId
+   * A controlled frame just attached: while a position is known and location is in use, it gets
+   * the override too.
+   * @param frame
    */
-  attach(sessionId: string): void {
+  attach(frame: Frame): void {
     if (this.users === 0 || this.current === null) return;
-    this.override(sessionId, this.current);
+    this.override(frame, this.current);
   }
 
   /** Log once that there is no GPS source, with the reason. */
@@ -568,30 +569,24 @@ export class Location {
     for (const listener of [...this.listeners]) listener(position);
     const frames = this.frames;
     if (frames === null) return;
-    for (const sessionId of frames.sessions()) this.override(sessionId, position);
+    for (const frame of frames.all()) this.override(frame, position);
   }
 
-  private override(sessionId: string, position: Position): void {
-    const params: Record<string, unknown> = {
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracy: position.accuracy,
-    };
-    if (position.altitude !== undefined) params["altitude"] = position.altitude;
-    this.send(sessionId, "Emulation.setGeolocationOverride", params);
+  private override(frame: Frame, position: Position): void {
+    this.setPosition(frame, position);
   }
 
   private clearOverrides(): void {
     const frames = this.frames;
     if (frames === null) return;
-    for (const sessionId of frames.sessions()) this.send(sessionId, "Emulation.clearGeolocationOverride", {});
+    for (const frame of frames.all()) this.setPosition(frame, null);
   }
 
-  private send(sessionId: string, method: string, params: Record<string, unknown>): void {
-    const frames = this.frames;
-    if (frames === null) return;
+  private setPosition(frame: Frame, position: Position | null): void {
     try {
-      frames.send(sessionId, method, params);
+      frame.setPosition(position).catch((error: unknown) => {
+        this.log("a frame's position could not be set: " + (error instanceof Error ? error.message : String(error)));
+      });
     } catch (error) {
       this.log("could not give a frame the position: " + (error instanceof Error ? error.message : String(error)));
     }

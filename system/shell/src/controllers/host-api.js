@@ -19,7 +19,6 @@ import {
   apiOf,
   argumentError,
   capabilityOf,
-  messageCode,
   newToken,
   pickRows,
   readCallPlace,
@@ -46,6 +45,7 @@ import {
   readMessagesRemove,
   readMessagesSend,
   readNotify,
+  readPageSend,
   readActivityDays,
   readHeartConnect,
   readHeartDisconnect,
@@ -111,6 +111,7 @@ import personModel from "../models/person.js";
 import contributedModel from "../models/contributed.js";
 import recordModel from "../models/record.js";
 import appearance from "./appearance.js";
+import companions from "./companions.js";
 import computerSessions from "./computer-sessions.js";
 import approval from "./approval.js";
 import { compose, confirmDial, pickPeople } from "./people-sheets.js";
@@ -159,7 +160,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown> } | null,
+ *   events: { paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown>, page?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -168,7 +169,7 @@ const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
 const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music"];
 const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 /** High-frequency polled calls and a keyboard's keys go unlogged on success: a poll is noise, and typing is private. */
-const UNLOGGED = new Set(["keyboard.type", "keyboard.key", "computer.computers", "computer.sessions", "computer.transcript"]);
+const UNLOGGED = new Set(["keyboard.type", "keyboard.key", "computer.computers", "computer.sessions", "computer.transcript", "page.send"]);
 /** The methods a preview frame may not call, even when it holds the permission. */
 const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify", "owner.confirm"]);
 
@@ -352,6 +353,7 @@ class HostApi extends Controller {
     this.$own(callRequests);
     this.$own(messageRequests);
 
+    this.$own(backend().on("appPage", (message) => this._pageMessage(message)));
     const activityEvent = backend().on("activity", (value) => {
       const target = this._values["activity.today"];
       if (target !== undefined) target.value = value;
@@ -486,32 +488,26 @@ class HostApi extends Controller {
   }
 
   /**
-   * Starts a frame's channel: a new token, its content script, and a Port over its transport. A
-   * controlled frame answers through `executeScript`; a browser tab's iframe gives its own send,
-   * which dispatches the frame in the page directly.
+   * Starts a frame's channel: a new token, its content script, and a Port over the transport the
+   * caller gives: a controlled frame's runs a script in it (`frameSender`), a browser tab's iframe
+   * dispatches the frame in the page directly.
    * @param {Installed} record
    * @param {FrameElement} frame
    * @param {string} origin
-   * @param {(frame: unknown) => void} [send]
+   * @param {(frame: unknown) => void} send
    * @param {boolean} [resumed] the frame started by waking an asleep window
    * @param {boolean} [preview] the frame plays a game's preview: it changes nothing
    * @returns {{ token: string, scripts: unknown[] }}
    */
   open(record, frame, origin, send, resumed = false, preview = false) {
     const token = newToken();
-    const post = send ?? ((message) => {
-      if (typeof frame.executeScript !== "function") return;
-      try {
-        Promise.resolve(frame.executeScript({ code: messageCode(message) })).catch(() => {});
-      } catch {}
-    });
     /** @type {Set<(event: { data: unknown }) => void>} */
     const listeners = new Set();
     /** @type {Port} */
     const port = {
       postMessage: (message) => {
         try {
-          post(message);
+          send(message);
         } catch {}
       },
       addEventListener: (type, listener) => {
@@ -625,6 +621,11 @@ class HostApi extends Controller {
       });
       session.stops.push({ dispose: () => visibility.dispose() });
     }
+    if (record.kind === "light" && apiOf(record) >= 10 && record.uses.includes("page")) {
+      const page = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), page };
+      session.stops.push(relay(port, { "page.message": page }));
+    }
     if (record.system === true && record.uses.includes("terminal")) {
       const events = hostTerminal.eventsOf(record.id);
       session.stops.push(relay(port, { "terminal.data": events.data, "terminal.exit": events.exit }));
@@ -664,6 +665,19 @@ class HostApi extends Controller {
         for (const device of devices) if (device.connected) backend().call.bluetoothAppDisconnect(id, device.id).catch(() => {});
       }).catch(() => {});
     }
+  }
+
+  /**
+   * Passes a companion page's message to its own app, when that is open. Never logged: it is what
+   * the person reads and writes.
+   * @param {{ app: string, text: string }} message
+   */
+  _pageMessage({ app, text }) {
+    const emitter = this._sessions.get(app)?.events?.page;
+    if (emitter === undefined) return;
+    try {
+      emitter.emit(JSON.parse(text));
+    } catch {}
   }
 
   /**
@@ -1884,6 +1898,21 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await computerSessions.startOn(read.value);
+    } else if (method === "page.open") {
+      if (session.record.page === undefined) {
+        const reason = session.record.name + " names no page in its record";
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      await companions.keep(session.record.id);
+      value = null;
+    } else if (method === "page.send") {
+      const read = readPageSend(args);
+      if ("error" in read) throw new Error(read.error);
+      value = await companions.send(session.record.id, read.value);
+    } else if (method === "page.close") {
+      await companions.drop(session.record.id);
+      value = null;
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     else if (method === "window.setTitle") {

@@ -1,20 +1,20 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "files": [
     {
       "path": "404.html",
       "size": 350,
-      "sha256": "d010ab2aade653b8e5fdc3201d95418b6080d7a8043ff17427e79f810aa4d5c6"
+      "sha256": "f53814d65d49d1d947f512474739b3eb4d2537311e33d63dc82ead0b56120c7b"
     },
     {
       "path": "_headers",
       "size": 795,
-      "sha256": "5ef525e2a8ed5e8b416abb854c40274def357ac8ff8ccef47d5890ded0200214"
+      "sha256": "e8fa74804e1883d63450b4fb14d3eba874e87c087948f5962c96f43cd58456f0"
     },
     {
-      "path": "chunk-ASRH4ISF.js",
-      "size": 4455,
-      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
+      "path": "chunk-JJX5EKPT.js",
+      "size": 4469,
+      "sha256": "c21274ac0151f6dcab13058c4b1e80af34150c570a61562237171fccc1c3fbed"
     },
     {
       "path": "daisy-TXHTI5SQ.js",
@@ -39,17 +39,17 @@
     {
       "path": "index.html",
       "size": 350,
-      "sha256": "d010ab2aade653b8e5fdc3201d95418b6080d7a8043ff17427e79f810aa4d5c6"
+      "sha256": "f53814d65d49d1d947f512474739b3eb4d2537311e33d63dc82ead0b56120c7b"
     },
     {
-      "path": "indexeddb-6FDXDM3I.js",
-      "size": 5770,
-      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
+      "path": "indexeddb-RFHEO3PE.js",
+      "size": 8520,
+      "sha256": "a936e8c972d3f27c3b9edddae3de07a109797d1f59869882c4efb3037e87ccec"
     },
     {
-      "path": "module-0-ISZOKYVU.js",
-      "size": 244235,
-      "sha256": "e98c3e8f43d1bde3a3801e2cd6edfe238baacb16434ac0c6a31381229784b49c"
+      "path": "module-0-MS63OWK7.js",
+      "size": 245958,
+      "sha256": "43c8239e4e86d337bf474a791478a3bfce40d62c75afb3a581707307ed0831c9"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -68,8 +68,8 @@
     },
     {
       "path": "worker.js",
-      "size": 84376,
-      "sha256": "8bf72db29bc94992064f57f91b07717470bf86dd3ebcd3a837192c10adc313d4"
+      "size": 85051,
+      "sha256": "78c0a601a42f4d118cd596de209ec46f9099af89b7fb117f1cb83d1031d7c05e"
     }
   ]
 }

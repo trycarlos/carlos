@@ -81,7 +81,7 @@ tag `nixos-final`.
   storage) lives under that origin: the backend records it in `shell-origin` in the state folder
   once the page connects, reuses it at every start, retries it when a start fails, and installs a
   fresh copy only when the profile holds no origin or every retry failed, leaving the old origin
-  and its data in place (`openIwa`, `system/backend/src/app.ts`). The profile restores the last
+  and its data in place (`openIwa`, `system/backend/engine/chromium/engine.ts`). The profile restores the last
   session (`session.restore_on_startup`), so cookies without an expiry outlive a restart; with
   `--no-startup-window` no old window or tab is reopened.
 - **Init**: OpenRC on Alpine, systemd on postmarketOS. The session finds which (systemd's user
@@ -124,6 +124,12 @@ over the DevTools protocol, serves the page, and answers the page on one rpc cha
 device's readings and actions, the contract's methods and its events all travel on it. Web content
 never reaches it: only the page's own context at the page's origin may post on it.
 
+- **The engine** ([docs/engine.md](engine.md)): what the backend asks of the browser is the
+  interface of `system/backend/engine/engine.ts` (the launch and the shell's trusted channel, the
+  frames as they attach, permissions, site data, input, downloads, WebMCP's tools, the GPU and
+  memory readings), in carlOS's terms. Chromium's implementation is `engine/chromium/`, the only
+  place the DevTools protocol is spoken; `src/app.ts` (`ChromiumApp`) keeps the policy, and
+  `test/engine-boundary.test.ts` fails on a CDP method or a Chromium import anywhere else.
 - **Services on one host.** Each module in `system/backend/src/` exports a service (`defineService`): the
   methods the page may call, each with the kinds of its arguments, and the events it may push.
   `system/backend/services.ts` lists them, and `ServiceHost` (`system/backend/host/host.ts`) registers them on the
@@ -150,7 +156,7 @@ never reaches it: only the page's own context at the page's origin may post on i
   Settings › Network shows why data is down and the access point in use, and takes one from the
   carrier's list or typed (the password goes to nmcli on stdin). The connection retries twice, as
   each failure lengthens the modem's back-off.
-- **The loopback server** (`system/backend/src/iwa.ts`, port 8471) serves the page for the IWA install on
+- **The loopback server** (`system/backend/src/loopback.ts`, port 8471) serves the page for the IWA install on
   Host `127.0.0.1`, the camera's and music's streams behind a per-run key, and each installed Light
   app's current bundle on Host `<id>.apps.localhost` (a route without an extension is
   `index.html`; every path is held inside the bundle's folder). Every app origin also gets the
@@ -214,14 +220,15 @@ never reaches it: only the page's own context at the page's origin may post on i
   and its questions become `bluetoothAsk` events for the page. It is the shell page's alone; apps
   reach Bluetooth through the backend's core (`system/backend/src/bluetooth-gatt.ts`) via the host API and a
   `navigator.bluetooth` layer in their frames (docs/bluetooth.md, "Apps: one core, two APIs").
-- **WebMCP** ([docs/webmcp.md](webmcp.md)): Chromium runs with the `WebMCP` feature, and
-  `system/backend/src/webmcp.ts` enables its DevTools domain on each controlled frame's session as the frame
-  starts. It keeps the tools each frame's page registers (an app's when the frame is
+- **WebMCP** ([docs/webmcp.md](webmcp.md)): Chromium runs with the `WebMCP` feature, and the
+  engine enables its DevTools domain on each controlled frame's session as the frame starts (a
+  frame's `tools`, `system/backend/engine/chromium/webmcp.ts`, the only module that knows WebMCP's
+  wire). `system/backend/src/webmcp.ts` keeps the tools each frame's page registers (an app's when the frame is
   `<id>.apps.localhost`, a site's otherwise), drops a frame's tools when it navigates or goes, since
   Chromium announces neither, and gives them to the page as `webmcpTools` and `webmcpCall` (a
   timeout cancels the call). Carlos (`packages/carlos-ai`) offers them beside his own tools under
   the phone's rule, every one refused behind the lock and checked against its schema first, since
-  Chromium checks nothing. It is the only module that knows WebMCP's wire.
+  Chromium checks nothing.
 - **Privilege**: the backend runs as the person. Power and brightness go through logind. Updates
   go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
   and Go back to the carlos version kept before the last install); the disk's encryption expected
@@ -267,6 +274,17 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   title, icon and history after about a second), and reads the rows at start before the first tab
   is drawn, rebuilding each with a fresh runtime id and token in `persist:web`; private tabs stay
   in memory and are never written.
+- **The paired computer's routes.** Each pairing record keeps `endpoints: { home, internet,
+  lastHomeMs, lastInternetMs }` (old records migrate to `home = url`, `internet = ""`).
+  `src/lib/host-routes.js` learns each computer's internet address from the sealed
+  `POST /v2/endpoints` op on a successful home request (retrying on the next success until it is
+  known, then at most once an hour), persists it to the pairing and registers it with the
+  backend's AI relay (`aiEndpoints`), chooses home when its last success is recent or a
+  one-second connect probe answers and else internet, probes home again after a network change or when the app returns,
+  and fails a request over to the other route only when it failed to connect, never after bytes
+  may have reached the host (a Noise counter would replay). The backend relay
+  (`system/backend/src/ai-relay.ts`) accepts private home addresses and those registered pairing
+  origins (http or https), still under `/v2/`, size-capped and following no redirects.
 - **Tasks and the paired computer.** Tasks shows carlOS's own projects from the device store and,
   when the phone is paired with a computer (`src/lib/carlos-keys.js` keeps the list of pairings,
   migrating the old single `pairing` record), the first paired computer's lightcode projects and
@@ -371,9 +389,10 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   its band in that ground rather than black, and its bars and scrim follow it as a shell app's do.
   Settings › Display's Text size sets the phone's zoom
   (`src/lib/size.js`); every frame is held at zoom 1. On a phone a long press opens no desktop menu
-  in the page, and in every controlled frame it selects text carlOS's way, unless Settings ›
-  About's developer switch keeps Chromium's menu, with Inspect. A frame's content script
-  (`src/lib/selection-script.js`) takes the word Chromium selected and selects it again from
+  in the page, and in a tab, a site or a Light app it selects text carlOS's way (the lock, the
+  home, the keyboard and a game's preview only hold the menu back), unless Settings › About's
+  developer switch keeps Chromium's menu, with Inspect. The frame's `selection` layer
+  (`src/lib/layers/selection.js`, over `src/lib/selection-script.js`) takes the word Chromium selected and selects it again from
   script, so Chromium's bubble and handles never show. It draws its own handles and reports the
   selection's box on the console with the frame's token. The shell (`controllers/selection.js`,
   `<carlos-selection-bar>`) draws a bar beside it: Copy, Select all, Share (the message compose
@@ -421,13 +440,20 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   Settings › Look holds the package's options and the tile style (Solid, Glass, Tinted, Dark glass or Themed).
 - **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
   Start fill in order.
-- **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): web
-  permissions through the broker (below), new windows opened in the Browser, trackers blocked in
+- **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): the page
+  reaches the element only through its handle (`src/attach/frame-handle.js`: scripts, the request
+  interceptor, history, zoom and the frame's events in carlOS's names, the `<iframe>` of a tab
+  beside it; `test/frame-boundary.test.js` holds every other file to it, [docs/engine.md](engine.md)),
+  and every script it puts into one is a layer of `src/lib/layers/` (`index.js` lists them, each
+  saying what it replaces, wraps or only listens to; `src/lib/frame-kinds.js` says which kinds of
+  frame get which, in order; `src/attach/frame-layers.js` alone knows Chromium's content-script
+  shape; `test/layers.test.js` fails on a global overloaded anywhere else);
+  web permissions through the broker (below), new windows opened in the Browser, trackers blocked in
   installed sites as in Browser tabs (`src/attach/frame-blocking.js`, the same list and switch;
   the hosts list and the filter list of `src/lib/filters.js`: network rules in the request
   interceptor, cosmetic CSS as content scripts, and scriptlets installed in the frame's main world
   by the backend before its first document); uninstalling an app clears its own partition
-  (`persist:app-<id>`, through a frame briefly made in it, `clearPartition` in `src/app.ts`). The
+  (`persist:app-<id>`, through a frame briefly made in it, `clearPartition`, the engine's, in `engine/chromium/engine.ts`). The
   backend pauses every controlled frame as it starts and gives it Chrome's identity (user agent
   and client hints) before its first request; on a phone the frames present Android Chrome's
   mobile identity, so sites such as YouTube serve their phone layout instead of a desktop one
@@ -452,10 +478,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   `refused`) or, for a Browser site, on the `setting` row (`sitePermissions`); anything else is
   asked in a prompt over the app (While using the app, Only this time, Don't allow), never for an
   app not in front or behind the lock. Camera, microphone, location and the rest of the asked
-  kind are never granted at install. A frame's request reaches it through the backend's access
-  shim (`system/backend/src/access.ts`, in every frame's main world: it asks before `getUserMedia`,
-  geolocation and clipboard reads) and the frame's content script, which relays the ask with the
-  frame's real origin (`src/attach/frame-access.js`); Chromium still enforces: the shell holds the
+  kind are never granted at install. A frame's request reaches it through the access shim (a layer
+  of the page, `src/lib/layers/access.js`, that the backend installs in every frame's main world,
+  `setFrameLayers`: it asks before `getUserMedia`, geolocation and clipboard reads) and the access relay (the
+  `access-relay` layer, a content script in the frame's isolated world that relays the ask with the
+  frame's real origin, which `src/attach/frame-access.js` reads); Chromium still enforces: the shell holds the
   camera and microphone and allows a frame's media request only right after an allowed ask, and
   the backend's `framePermission` turns an origin's location or clipboard on only while allowed.
   The status bar shows a dot while the camera, microphone or location is in use; Settings ›
@@ -556,8 +583,8 @@ content wider than the window.
 ### Pull to refresh
 
 Pull to refresh is one gesture and one look for the Browser and every app that wants it. The
-Browser injects a small script at document start (`lib/pull-script.js`, the arithmetic in
-`lib/pull.js`) that arms on a single touch that starts at the top of an unzoomed page, on nothing
+Browser puts a layer into its tabs at document start (`src/lib/layers/pull.js`, the arithmetic in
+`src/lib/pull.js`) that arms on a single touch that starts at the top of an unzoomed page, on nothing
 that pans on its own (a canvas, a map, an input, a nested scroller not at its top), in the top
 frame only; while armed it reports the pull's distance through the tab's token and holds the page's
 own scrolling. A page that asks for none (`overscroll-behavior-y: contain` or `none` on its root,
@@ -667,6 +694,23 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `apps/<id>/<version>/` in the state folder and points `apps/<id>/current` at it, keeping the
   previous version; the backend serves it at `http://<id>.apps.localhost:8471/`, and the page opens
   it in its own window and partition like a site. `apps/README.md` has how to make one.
+- **A Light app's companion page.** A record may name one site (`page`: its `entry`, a `script` of the
+  bundle and the `hosts` it may reach) that carlOS keeps out of sight for the app, so an app can draw
+  a site's data its own way (Chats over WhatsApp Web). It needs the `page` permission, asked at the
+  install. `page.open` starts it and the shell keeps the app's id in the `setting` row's `pages`, so
+  it is back after a restart and stays while the app is closed; `page.close`, an uninstall or a
+  refused permission ends it (`controllers/companions.js`, `views/carlos-companions.js`). The frame
+  is a controlled frame off the screen in the app's own partition; requests to other hosts are
+  refused (`confineToHosts`); one that fails to load or whose process ends is made again after a
+  growing wait. The backend (`system/backend/src/app-page.ts`, `openAppPage`) installs the script in the
+  page's main world before its first document, only on the entry's origin, and carries JSON both ways,
+  at most 1 MiB a message: `page.send` in, the relayed `page.message` out, to that app's frames only.
+  Chromium holds a hidden page's timers to one a second, then one a minute, and never runs its idle
+  work, so the backend runs this one as if it were in front (`Frame.keepAwake`), and its source keeps
+  telling the site it is hidden: a site that thinks it is watched shows the person online and holds
+  its notifications back.
+  What the script says is the site's word, so an app treats it as untrusted. The page's notifications
+  are its app's (`siteNotification`'s `app`), and none shows while that app is in front.
 - **Building an app outside this repository.** The app template (`carlos-app-template-<VERSION>.tar.gz`)
   and the packages an app builds with (`@carlos/host`, `@carlos/ui`, `@carlos/build`) are attached as
   tarballs to every GitHub release `vVERSION`, so no npm publish is needed. Each package carries

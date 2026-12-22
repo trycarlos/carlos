@@ -13,12 +13,25 @@ import settings from "../controllers/settings.js";
 import carlosSpeech from "../lib/carlos-speech.js";
 import { LANGUAGE_CHOICES, choiceLabel } from "../lib/settings.js";
 import { actionItem, button, choices, group, item, toggle, valueText } from "./carlos-settings-parts.js";
+import { publicRoutes } from "../lib/host-routes.js";
 
 class SettingsAi extends View {
   connected() {
     void carlosSpeech.refresh();
     void carlosAi.refreshComputers();
     return null;
+  }
+
+  /** @param {import("../lib/carlos-keys.js").PairingRecord} record @returns {string} */
+  routesCaption(record) {
+    const routes = publicRoutes(record);
+    const parts = [];
+    if (routes.home.length > 0) parts.push(t("settings.ai.routeHome", { url: routes.home }));
+    if (routes.internet.length > 0) parts.push(t("settings.ai.routeInternet", { url: routes.internet }));
+    else parts.push(t("settings.ai.routeInternetUnknown"));
+    if (routes.last === "home") parts.push(t("settings.ai.answeredHome"));
+    if (routes.last === "internet") parts.push(t("settings.ai.answeredInternet"));
+    return parts.length > 0 ? parts.join(" · ") : t("settings.ai.pairedCaption");
   }
 
   computers() {
@@ -36,7 +49,7 @@ class SettingsAi extends View {
       ...list.map((record) =>
         item(
           record.hostName,
-          t("settings.ai.pairedCaption"),
+          this.routesCaption(record),
           html`${valueText(t("settings.ai.yourComputer"))}${button(t("settings.ai.forget"), () => void carlosAi.forgetComputer(record.id))}`,
         ),
       ),
