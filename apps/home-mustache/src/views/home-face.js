@@ -116,7 +116,7 @@ class HomeFace extends View {
   liveLine(line) {
     const action = line.action;
     return html`<dt>${line.label}</dt><dd class="mh-live">
-      <button type="button" class="mh-line mh-live-open" @click=${() => home.open(line.app)}>${line.text}</button>
+      <button type="button" class="mh-line mh-live-open" @click=${() => (line.notice === true ? home.openLine(line.app) : home.open(line.app))}>${line.text}</button>
       ${action === undefined ? nothing : html`<button type="button" class="mh-live-action" aria-label=${line.appName + ": " + action.label}
         @click=${() => void home.liveAction(line.app, action.id)}>${action.label}</button>`}
     </dd>`;

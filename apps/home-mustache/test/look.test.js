@@ -69,6 +69,7 @@ describe("the lines as doors", () => {
 describe("the record", () => {
   it("is a home that suggests Cobalt and brings no colours of its own", () => {
     assert.equal(record.kind, "home");
+    assert.equal(record.api, 10);
     assert.equal(record.home.theme, "cobalt");
     assert.equal(record.home.themes, undefined);
     assert.ok(contrast("#f3ead8", "#2457c5") >= 4.5);

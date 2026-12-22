@@ -51,6 +51,7 @@ const dev = typeof window === "undefined" ? null : installDevCarlos({
     "home.music.next": () => Object.assign(music, { title: "Garota de Ipanema", artist: "Stan Getz & João Gilberto", position: 0, duration: 324, at: Date.now() }) && { ...music },
     "home.music.previous": () => Object.assign(music, { position: 0, at: Date.now() }) && { ...music },
     "home.open": () => null,
+    "home.live.open": () => null,
     "home.search": () => null,
     "home.shown": () => null,
   },

@@ -46,13 +46,16 @@ const topLevelUrl = (event) => {
 export const wakeAddress = (entry, route) => (route === null || route === undefined || route.length === 0 ? entry : addressOf(originOfUrl(entry), route));
 
 /**
- * Follows a window's route in a mounted frame, unless it is already there.
+ * Follows a window's route in a mounted frame, unless it is already there; a forced follow sends it
+ * again even when it is the route last sent.
  * @param {object} view
  * @param {FrameElement} frame
  * @param {string} origin
  * @param {string | null} route
+ * @param {boolean} [force]
  */
-export const followRoute = (view, frame, origin, route) => {
+export const followRoute = (view, frame, origin, route, force = false) => {
+  if (force) sent.delete(view);
   sent.set(view, frameRoute(frame, origin, route, lastOf(view)));
 };
 

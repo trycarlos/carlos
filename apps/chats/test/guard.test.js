@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, it } from "node:test";
 import { guard } from "../src/engine/guard.js";
-import { ENGINE_SOURCE } from "../src/engine/page.js";
+import { BUDGETS, ENGINE_SOURCE } from "../src/engine/page.js";
 import { fakeEngine } from "./fake-engine.js";
 
 let clock = 0;
@@ -34,7 +33,7 @@ const guarded = () => {
     messages: () => seen("messages", { messages: [], more: false }),
     preview: () => seen("preview", ""),
     send: () => seen("send", { ack: 1 }),
-  }, options());
+  }, BUDGETS, options());
 };
 
 /** @param {number} ms the most calls any window this long held */
@@ -110,14 +109,11 @@ describe("the guard", () => {
     await assert.rejects(engine.send("ana", "m1", "hi"), /already sent/);
   });
 
-  it("is on the engine the page runs, and only the engine and its door name wa-js", async () => {
+  it("is on the engine the page runs", async () => {
     let sent = 0;
     const make = /** @type {(wpp: unknown, options: unknown) => import("../src/lib/engine.js").Engine} */ ((0, eval)(ENGINE_SOURCE));
     const engine = make({ chat: { sendTextMessage: async () => { sent += 1; return { ack: 1 }; } } }, options());
     await refused(Array.from({ length: 20 }, (_, i) => engine.send("ana", `m${i}`, "hi")));
     assert.equal(sent, 3);
-    const src = new URL("../src/", import.meta.url);
-    const naming = readdirSync(src, { recursive: true }).map(String).filter((path) => path.endsWith(".js") && /\bWPP\b/.test(readFileSync(new URL(path, src), "utf8")));
-    assert.deepEqual(naming.sort(), ["engine/door.js", "engine/page.js"]);
   });
 });

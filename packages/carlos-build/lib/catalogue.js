@@ -25,6 +25,8 @@ const PAGE_ENTRY_MAX = 300;
 const PAGE_HOST_MAX = 253;
 const PAGE_HOSTS_MAX = 20;
 const PAGE_HOST = /^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+const PAGE_OPENS_MAX = 200;
+const PAGE_OPENS_CHARS = /^[A-Za-z0-9/_.~-]*$/;
 
 export class CatalogueError extends Error {}
 
@@ -277,6 +279,15 @@ const pageHostAllowed = (hosts, hostname) => {
   return false;
 };
 
+const pageOpensValid = (opens) => {
+  if (typeof opens !== "string" || pyLen(opens) < 1 || pyLen(opens) > PAGE_OPENS_MAX) return false;
+  if (!opens.startsWith("/") || opens.startsWith("//")) return false;
+  const at = opens.indexOf("{tag}");
+  if (at < 0 || opens.indexOf("{tag}", at + 5) >= 0) return false;
+  if (opens.includes("..")) return false;
+  return PAGE_OPENS_CHARS.test(opens.slice(0, at) + opens.slice(at + 5));
+};
+
 const pageOf = (value) => {
   if (!isPlainObject(value)) return null;
   const entry = textOf(value.entry);
@@ -298,7 +309,9 @@ const pageOf = (value) => {
     hosts.push(item);
   }
   if (!pageHostAllowed(hosts, hostname)) return null;
-  return { entry, script, hosts };
+  if (value.opens === undefined) return { entry, script, hosts };
+  if (!pageOpensValid(value.opens)) return null;
+  return { entry, script, hosts, opens: value.opens };
 };
 
 const testedOf = (value) => {

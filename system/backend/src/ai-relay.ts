@@ -8,6 +8,7 @@
  */
 import { whileLocked } from "@carlos/models/while-locked.ts";
 import { recordOf } from "../host/check.ts";
+import { fetchNamed, type Fetch } from "../host/fetch.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { AiAnswer, AiEvent } from "../contract.ts";
 
@@ -112,8 +113,8 @@ interface OpenStream {
 export interface AiRelayOptions {
   /** Where an `ai` event goes: the page, through the backend's emitter. */
   emit: (value: AiEvent) => void;
-  /** The fetch to use (default the global one; tests inject a fake). */
-  fetch?: typeof fetch;
+  /** The fetch to use (default `fetchNamed`; tests inject a fake). */
+  fetch?: Fetch;
 }
 
 const envelope = (body: string): Record<string, unknown> | null => {
@@ -130,12 +131,12 @@ export class AiRelay {
   private next = 1;
   // Only an unlocked sessions request can bind a host to a notice check.
   private noticeSessions = new Map<string, string>();
-  private fetchImpl: typeof fetch;
+  private fetchImpl: Fetch;
   private endpoints = new Set<string>();
 
   constructor(options: AiRelayOptions) {
     this.emit = options.emit;
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    this.fetchImpl = options.fetch ?? fetchNamed;
   }
 
   /** Replace the learned internet origins the shell has registered for its pairings. */

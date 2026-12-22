@@ -5,21 +5,27 @@ import { openApp } from "@lightstart/app/test";
 import chat from "../src/models/chat.js";
 import contact from "../src/models/contact.js";
 import message from "../src/models/message.js";
+import file from "../src/models/file.js";
 import chats from "../src/controllers/chats.js";
+import media from "../src/controllers/media.js";
+import messages from "../src/controllers/messages.js";
+import people from "../src/controllers/people.js";
 import sync from "../src/controllers/sync.js";
+import whatsapp from "../src/controllers/whatsapp.js";
+import { lastOf } from "../src/lib/words.js";
 import { difference, further, hasGap, inOrder } from "../src/lib/rows.js";
 import { aChat, aMessage, fakeEngine } from "./fake-engine.js";
 
 /** @type {import("@lightstart/app/manifest").AppManifest} */
 const manifest = {
   app: defineApp({ name: "chats-test", host: "web" }),
-  models: [{ name: "chat", model: chat }, { name: "contact", model: contact }, { name: "message", model: message }],
-  controllers: [{ name: "chats", controller: chats }, { name: "sync", controller: sync }],
+  models: [{ name: "chat", model: chat }, { name: "contact", model: contact }, { name: "message", model: message }, { name: "file", model: file }],
+  controllers: [{ name: "chats", controller: chats }, { name: "media", controller: media }, { name: "messages", controller: messages }, { name: "people", controller: people }, { name: "sync", controller: sync }, { name: "whatsapp", controller: whatsapp }],
   routes: null,
   views: [],
 };
 
-const settled = () => sync._queue(async () => {});
+const settled = () => whatsapp.queue(async () => {});
 /** @param {string} id */
 const textsOf = async (id) => (await message.getAll({ where: { chat: id }, order: "at" })).map((row) => row.text);
 
@@ -82,7 +88,7 @@ describe("the store beside the engine", () => {
     await connected;
     await chats.rows.refresh();
     assert.deepEqual(chats.rows.value.map((row) => row.name), ["top", "Ana Lima", "bia"]);
-    assert.equal(sync.status.value, "ready");
+    assert.equal(whatsapp.status.value, "ready");
   });
 
   it("keeps a last line the engine has not loaded yet, and finds the ones it lacks", async () => {
@@ -91,6 +97,45 @@ describe("the store beside the engine", () => {
     fake.state.messages = [aMessage("bia", 1, { kind: "image", text: "" })];
     await start();
     assert.deepEqual([(await chat.get("ana"))?.last, (await chat.get("ana"))?.at, (await chat.get("bia"))?.lastKind], ["see you", 4, "image"]);
+  });
+
+  it("knows who said a group's last line, from the list and as messages arrive", async () => {
+    fake.state.contacts = [{ id: "ana", name: "Ana Lima", short: "Ana" }, { id: "bia", name: "Bia" }];
+    fake.state.chats = [aChat({ id: "trip", group: true, last: "hello", lastKind: "text", lastAuthor: "ana" })];
+    await start();
+    const line = async () => {
+      await people.rows.refresh();
+      const row = await chat.get("trip");
+      return row && lastOf(row, (id) => people.shortOf(id));
+    };
+    assert.equal(await line(), "Ana: hello");
+    fake.state.tell({ kind: "message", message: aMessage("trip", 10, { author: "bia" }) });
+    await settled();
+    assert.equal(await line(), "Bia: message 10");
+    fake.state.tell({ kind: "message", message: aMessage("trip", 11, { mine: true }) });
+    await settled();
+    assert.match(await line() ?? "", /: message 11$/);
+    assert.equal((await chat.get("trip"))?.lastMine, true);
+  });
+
+  it("keeps the address book, and opens a chat with someone in it", async () => {
+    fake.state.people = [{ id: "ana", name: "Ana", number: "55" }, { id: "bia", name: "Bia", number: "56" }];
+    fake.state.chats = [aChat({ id: "ana" })];
+    await start();
+    await people.refresh();
+    fake.state.people = [{ id: "ana", name: "Ana Lima", number: "55" }];
+    await people.refresh();
+    await people.rows.refresh();
+    assert.deepEqual([people.saved.value.map((one) => one.name), people.nameOf("bia")], [["Ana Lima"], "Bia"]);
+    assert.equal(await chats.talkTo("ana"), "ana");
+    assert.deepEqual(fake.state.found, [], "the chat there is asks nothing");
+    assert.equal(await chats.talkTo("bia"), "bia@chat");
+    await chats.rows.refresh();
+    assert.deepEqual(chats.rows.value.map((row) => row.id), ["ana"], "an empty chat is not in the list");
+    fake.state.tell({ kind: "message", message: aMessage("bia@chat", 20, { mine: true }) });
+    await settled();
+    await chats.rows.refresh();
+    assert.deepEqual(chats.rows.value.map((row) => row.id), ["bia@chat", "ana"]);
   });
 
   it("applies a new message, an edit, a reaction, an ack and a deletion to one row", async () => {
@@ -131,7 +176,7 @@ describe("the store beside the engine", () => {
     await message.add(aMessage("ana", 1));
     fake.state.messages = [aMessage("ana", 1, { text: "edited elsewhere", edited: true }), aMessage("ana", 2)];
     await start();
-    await sync.open("ana");
+    await messages.open("ana");
     assert.deepEqual(await textsOf("ana"), ["edited elsewhere", "message 2"]);
   });
 
@@ -139,21 +184,21 @@ describe("the store beside the engine", () => {
     await message.addMany([1, 2, 3].map((n) => aMessage("ana", n)));
     fake.state.messages = Array.from({ length: 120 }, (_, i) => aMessage("ana", i + 1));
     await start();
-    await sync.open("ana");
+    await messages.open("ana");
     assert.equal((await textsOf("ana"))[0], "message 71");
-    assert.equal(await sync.older("ana"), true);
-    assert.equal(await sync.older("ana"), false);
+    assert.equal(await messages.older("ana"), true);
+    assert.equal(await messages.older("ana"), false);
     assert.deepEqual(await textsOf("ana"), Array.from({ length: 120 }, (_, i) => `message ${i + 1}`));
   });
 
   it("shows a message at once, sends it once the engine is ready, and keeps one row", async () => {
     const connected = sync.connect(fake.engine);
-    const sending = sync.send("ana", "hello");
+    const going = messages.send("ana", "hello");
     await settled();
     assert.deepEqual((await message.getAll()).map((row) => row.state), ["sending"]);
     assert.equal(fake.state.sent.length, 0);
     fake.state.start();
-    await Promise.all([connected, sending]);
+    await Promise.all([connected, going]);
     await settled();
     const rows = await message.getAll();
     assert.deepEqual(rows.map((row) => [row.id, row.text, row.state]), [["ana-new-1", "hello", "sent"]]);
@@ -165,35 +210,61 @@ describe("the store beside the engine", () => {
     await start();
     assert.equal((await message.get("ana-1"))?.state, "failed");
     assert.equal((await message.get("bia-1"))?.state, "sending", "another device's message is left alone");
-    await sync.retry("bia-1");
-    await sync.send("ana", "second");
+    await messages.retry("bia-1");
+    await messages.send("ana", "second");
     assert.deepEqual((await message.getAll({ where: { chat: "ana" }, order: "at" })).map((row) => row.state), ["failed", "failed"]);
     assert.equal(fake.state.sent.length, 0);
     fake.state.fail = false;
-    await sync.retry("ana-1");
+    await messages.retry("ana-1");
     assert.deepEqual(fake.state.sent.map((one) => one.text), ["message 1"]);
   });
 
   it("keeps a photo's small copy, but not one of a photo deleted meanwhile", async () => {
     await message.addMany([aMessage("ana", 1, { kind: "image" }), aMessage("ana", 2, { kind: "image" })]);
     await start();
-    await sync.preview("ana-1");
-    const late = sync.preview("ana-2");
+    await media.preview("ana-1");
+    const late = media.preview("ana-2");
     fake.state.tell({ kind: "revoke", id: "ana-2" });
     await late;
     assert.deepEqual((await message.getAll({ order: "at" })).map((row) => row.preview), ["data:,ana-1", ""]);
   });
 
+  it("asks for a chat's picture once, and again a week later", async () => {
+    fake.state.chats = [aChat({ id: "ana" })];
+    await start();
+    await Promise.all([media.picture("ana"), media.picture("ana")]);
+    await media.picture("ana");
+    assert.deepEqual(fake.state.pictures, ["ana"]);
+    assert.equal((await chat.get("ana"))?.picture, "data:,ana");
+    await sync.reconcile();
+    assert.equal((await chat.get("ana"))?.picture, "data:,ana", "the list of chats does not take it away");
+    await chat.edit("ana", { pictureAt: Date.now() - 8 * 24 * 3600_000 });
+    media.again();
+    await media.picture("ana");
+    assert.equal(fake.state.pictures.length, 2);
+  });
+
+  it("fetches a recording in its parts once, and lets it go when it is deleted", async () => {
+    await message.add(aMessage("ana", 1, { kind: "voice", seconds: 4, levels: [1, 2] }));
+    await start();
+    assert.equal(await media.file("ana-1"), "data:audio/ogg;base64,QUJDREVG");
+    assert.equal(await media.file("ana-1"), "data:audio/ogg;base64,QUJDREVG");
+    assert.deepEqual(fake.state.files, ["ana-1:0", "ana-1:1"]);
+    fake.state.tell({ kind: "revoke", id: "ana-1" });
+    await settled();
+    assert.equal(await file.count(), 0);
+  });
+
   it("marks a chat read once, and only while the person can see it", async () => {
     fake.state.chats = [aChat({ id: "ana", unread: 2 }), aChat({ id: "bia" })];
     await start();
-    sync.visible.value = false;
-    await sync.seen("ana");
-    sync.visible.value = true;
-    await sync.seen("bia");
+    whatsapp.visible.value = false;
+    await chats.seen("ana");
+    whatsapp.visible.value = true;
+    await chats.seen("bia");
     assert.deepEqual(fake.state.seen, []);
-    await sync.seen("ana");
-    await sync.seen("ana");
+    await chats.seen("ana");
+    await chats.seen("ana");
     assert.deepEqual(fake.state.seen, ["ana"]);
     assert.equal((await chat.get("ana"))?.unread, 0);
   });
@@ -203,11 +274,11 @@ describe("the store beside the engine", () => {
     await start();
     fake.state.tell({ kind: "state", state: "loading", code: "" });
     await settled();
-    assert.deepEqual([sync.status.value, await chat.count()], ["loading", 1]);
+    assert.deepEqual([whatsapp.status.value, await chat.count()], ["loading", 1]);
     fake.state.chats = [aChat({ id: "ana" }), aChat({ id: "bia" })];
     fake.state.tell({ kind: "state", state: "ready", code: "" });
-    for (let i = 0; i < 50 && sync.status.value !== "ready"; i += 1) await new Promise((next) => setTimeout(next, 5));
-    assert.deepEqual([sync.status.value, await chat.count()], ["ready", 2]);
+    for (let i = 0; i < 50 && whatsapp.status.value !== "ready"; i += 1) await new Promise((next) => setTimeout(next, 5));
+    assert.deepEqual([whatsapp.status.value, await chat.count()], ["ready", 2]);
   });
 
   it("holds its chats when WhatsApp answers with none yet, and forgets them when it asks to be linked", async () => {
@@ -216,7 +287,7 @@ describe("the store beside the engine", () => {
     assert.equal(await chat.count(), 1);
     fake.state.tell({ kind: "state", state: "link", code: "abc" });
     await settled();
-    assert.deepEqual([sync.status.value, sync.code.value, await chat.count()], ["link", "abc", 0]);
+    assert.deepEqual([whatsapp.status.value, whatsapp.code.value, await chat.count()], ["link", "abc", 0]);
   });
 
   it("forgets everything when the account is unlinked", async () => {

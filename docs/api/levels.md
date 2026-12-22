@@ -8,11 +8,11 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 10 — not released yet
 
-A foreground app can ask the owner to confirm one action. A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two.
+A foreground app can ask the owner to confirm one action. A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app.
 
 Added:
 
-- Methods: `owner.confirm`, `page.close`, `page.open`, `page.send`.
+- Methods: `home.live.open`, `owner.confirm`, `page.close`, `page.open`, `page.send`.
 - Events: `page.message`.
 - Mirrored values: none.
 - Models: none.

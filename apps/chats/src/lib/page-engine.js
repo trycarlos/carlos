@@ -3,6 +3,8 @@
  * (`page` in app.json), and each call goes to the script there and comes back as a message. When
  * the page starts over, the calls it had not answered fail and `ready` waits again.
  */
+import { CALLS } from "./engine.js";
+
 /** @import { Engine, EngineEvent } from "./engine.js" */
 
 /** @typedef {{ request: (method: string, args?: unknown[]) => Promise<unknown>, on: (name: string, fn: (value: unknown) => void) => () => void }} Host */
@@ -87,7 +89,10 @@ export const pageEngine = (host, options = {}) => {
     }, refuse);
   });
 
+  const calls = /** @type {Omit<Engine, "ready" | "listen">} */ (Object.fromEntries(CALLS.map((name) => [name, (/** @type {unknown[]} */ ...args) => call(name, args)])));
+
   return {
+    ...calls,
     get ready() {
       return ready;
     },
@@ -95,13 +100,6 @@ export const pageEngine = (host, options = {}) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    chats: () => call("chats", []),
-    contacts: (ids) => call("contacts", [ids]),
-    messages: (chat, asking) => call("messages", [chat, asking]),
-    preview: (id) => call("preview", [id]),
-    newId: (chat) => call("newId", [chat]),
-    send: (chat, id, text) => call("send", [chat, id, text]),
-    seen: (chat) => call("seen", [chat]),
     close: async () => {
       off();
       heard = true;

@@ -44,6 +44,8 @@ class AppSite extends View {
   _accessed = /** The frames wired to the broker. @type {WeakSet<Element>} */ (new WeakSet());
   /** The token each frame's field script signs its lines with. @type {WeakMap<Element, string>} */
   _fieldTokens = new WeakMap();
+  /** How many times the window was opened at a route, as of the last look. */
+  _routed = 0;
 
   connected() {
     const frame = this.closest(".fwin");
@@ -60,7 +62,10 @@ class AppSite extends View {
       const win = windows.list.value.find((entry) => entry.id === id);
       const host = this._host();
       const frame = host !== null && host.capabilities.history ? host.frame : null;
-      if (this._origin !== null && frame !== null && this._mounted.has(frame)) followRoute(this, frame, this._origin, win?.route ?? null);
+      const routed = win?.routed ?? 0;
+      const again = routed !== this._routed;
+      this._routed = routed;
+      if (this._origin !== null && frame !== null && this._mounted.has(frame)) followRoute(this, frame, this._origin, win?.route ?? null, again);
     });
     this.$own(() => route.dispose());
     const record = this.record();

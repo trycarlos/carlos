@@ -1023,6 +1023,13 @@
       ],
       "level": 5
     },
+    "home.live.open": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 10
+    },
     "home.music": {
       "capability": null,
       "kinds": [

@@ -181,7 +181,7 @@ export default {
     typefaceGroup: "Tipo de letra",
     onLockGroup: "Na tela de bloqueio",
     messages: "Mensagens",
-    messagesCaption: "Quem escreveu, ou só quantas",
+    messagesCaption: "Quem escreveu, ou só quantas; também nas notificações dos apps",
     names: "Nomes",
     howMany: "Quantas",
     nextTask: "Próxima tarefa",

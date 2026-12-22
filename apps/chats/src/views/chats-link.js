@@ -3,11 +3,11 @@ import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import "@lightstart/qr/views/code.js";
-import sync from "../controllers/sync.js";
+import whatsapp from "../controllers/whatsapp.js";
 
 class ChatsLink extends View {
   render() {
-    const code = sync.code.value;
+    const code = whatsapp.code.value;
     return html`<main class="chats-screen chats-link">
       <h1>${t("chats.link.title")}</h1>
       <div class="chats-code">

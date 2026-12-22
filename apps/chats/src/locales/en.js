@@ -7,6 +7,16 @@ export default {
     deleted: "This message was deleted",
     edited: "edited",
     draft: "Draft:",
+    you: "You",
+    new: {
+      title: "New chat",
+      search: "Name or number",
+      recent: "Recent",
+      saved: "Contacts",
+      nobody: "Nobody by that name.",
+      opening: "Opening…",
+      failed: "The chat could not be opened. Try again.",
+    },
     status: {
       offline: "",
       loading: "Opening WhatsApp…",

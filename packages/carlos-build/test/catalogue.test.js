@@ -81,9 +81,13 @@ test("a Light app's companion page is validated and its script must be in the bu
     const manifest = join(app, "app.json");
     const light = (overrides = {}) =>
       site({ id: "notes", kind: "light", name: "Notes", entry: "bundle/", version: "1.0.0", ...overrides });
-    const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com", "*.cdn.example.com"] };
+    const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com", "*.cdn.example.com"], opens: "/chat/{tag}" };
     const record = appOf(light({ page }), manifest, true, data);
     assert.deepEqual(record.page, page);
+    const noOpens = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com"] };
+    const withoutOpens = appOf(light({ page: noOpens }), manifest, true, data);
+    assert.deepEqual(withoutOpens.page, noOpens);
+    assert.equal("opens" in (withoutOpens.page ?? {}), false);
 
     const badPages = [
       null,
@@ -104,6 +108,17 @@ test("a Light app's companion page is validated and its script must be in the bu
       { entry: "https://example.com/", script: "page.js", hosts: ["other.com"] },
       { entry: "https://example.com/", script: "page.js", hosts: ["a".repeat(254)] },
       { entry: "https://example.com/", script: "page.js", hosts: "example.com" },
+      { ...page, opens: "" },
+      { ...page, opens: "/chat/" + "a".repeat(200) + "{tag}" },
+      { ...page, opens: "chat/{tag}" },
+      { ...page, opens: "//chat/{tag}" },
+      { ...page, opens: "/chat" },
+      { ...page, opens: "/{tag}/{tag}" },
+      { ...page, opens: "/chat/{tag}/../x" },
+      { ...page, opens: "/chat/{tag}?x=1" },
+      { ...page, opens: "/chat/ {tag}" },
+      { ...page, opens: null },
+      { ...page, opens: 7 },
     ];
     for (const candidate of badPages) {
       assert.throws(

@@ -49,6 +49,24 @@ describe("desktop windows", () => {
     assert.deepEqual(windows.mru.value.slice(0, 2), ["tasks", "settings"]);
   });
 
+  it("raises a window's route counter on each explicit open with a route", async () => {
+    windows.close("tasks");
+    windows.open("tasks");
+    const entry = { name: "Tasks", width: 800, height: 600, route: "/today" };
+    const win = () => windows.list.value.find((item) => item.id === "tasks");
+    assert.equal(win()?.routed, 0);
+    windows.open("tasks", entry);
+    assert.equal(win()?.route, "/today");
+    assert.equal(win()?.routed, 1);
+    windows.focus("tasks");
+    windows.minimize("tasks");
+    windows.unminimize("tasks");
+    assert.equal(win()?.routed, 1);
+    windows.open("tasks", entry);
+    assert.equal(win()?.routed, 2);
+    windows.close("tasks");
+  });
+
   it("snaps a window to a half and restores the rectangle it had", async () => {
     windows.area.value = { width: 1440, height: 800 };
     const before = windows.list.value.find((win) => win.id === "settings");

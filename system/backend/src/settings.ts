@@ -22,6 +22,7 @@ import { onChange } from "@lightstart/light/model";
 import settingModel from "@carlos/models/setting.ts";
 import { whileLocked } from "@carlos/models/while-locked.ts";
 import { recordOf } from "../host/check.ts";
+import { fetchNamed } from "../host/fetch.ts";
 import { readJson } from "../host/json-file.ts";
 import { asyncMethod, defineService, method, type Service } from "../host/service.ts";
 import { run, runSync, type RunResult, type Runner } from "../host/run.ts";
@@ -817,7 +818,7 @@ export class Settings {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), 5000);
     try {
-      const response = await fetch(url, { signal: stop.signal, headers: { "user-agent": "carlos-shell" } });
+      const response = await fetchNamed(url, { signal: stop.signal, headers: { "user-agent": "carlos-shell" } });
       if (!response.ok) return "";
       const length = Number(response.headers.get("content-length") ?? "");
       if (Number.isFinite(length) && length > UPDATE_NOTES_LIMIT) return "";

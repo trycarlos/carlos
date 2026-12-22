@@ -31,7 +31,7 @@ import { client, mirror, relay } from "@lightstart/rpc";
 /** @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme */
 /** @typedef {{ title: string, artist: string, playing: boolean, position: number, duration: number, at: number }} Music */
 /** @typedef {{ app: string, appName: string, kind: string, state: "recording" | "paused", title: string, figures: Array<{ label: string, value: string }> }} Workout */
-/** @typedef {{ app: string, appName: string, label: string, text: string, action?: { id: string, label: string } }} LiveLine */
+/** @typedef {{ app: string, appName: string, label: string, text: string, action?: { id: string, label: string }, notice?: boolean }} LiveLine */
 
 /**
  * The occurrences carlOS reports to an app, relayed rather than mirrored: every event of every level

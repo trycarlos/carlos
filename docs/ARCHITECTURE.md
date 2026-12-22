@@ -139,7 +139,9 @@ never reaches it: only the page's own context at the page's origin may post on i
   out as relayed frames on it.
 - **What services share**, in `system/backend/host/`: `run` and `runSync` for a command (a timeout that
   kills, a secret on stdin, never a rejection), the validation helpers, `readJson` and `writeJson`
-  for state files, and `platform.ts`: what the system is (init, logind, network, audio, modem, root
+  for state files, `fetchNamed` for every request (scriptc looks a name up on the main thread, so
+  the name is asked of `node:dns`'s resolver first, or the backend stands still for as long as no
+  name server answers), and `platform.ts`: what the system is (init, logind, network, audio, modem, root
   runner), read once at start and written to the journal.
 - **The contract** is `system/backend/contract.ts`, the types the page and the backend both read. A parity
   test (`system/backend/test/parity.test.ts`) holds the services, the contract and the page's demo backend
@@ -710,7 +712,11 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   telling the site it is hidden: a site that thinks it is watched shows the person online and holds
   its notifications back.
   What the script says is the site's word, so an app treats it as untrusted. The page's notifications
-  are its app's (`siteNotification`'s `app`), and none shows while that app is in front.
+  are its app's (`siteNotification`'s `app`), and none shows while that app is in front. `page.opens`
+  is a path with `{tag}` in it (e.g. `/chat/{tag}`): a tap opens the app at that route with the
+  notification's tag filled in, or at its first page when the record names none. Every route given
+  to an open window is sent to its frame again, even when it is the route last sent, so an app that
+  went back to its own list goes to the place the notification names.
 - **Building an app outside this repository.** The app template (`carlos-app-template-<VERSION>.tar.gz`)
   and the packages an app builds with (`@carlos/host`, `@carlos/ui`, `@carlos/build`) are attached as
   tarballs to every GitHub release `vVERSION`, so no npm publish is needed. Each package carries
@@ -741,12 +747,31 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   and `photos:write`), answers writes only with the write capability, and relays `stores.event` for
   the models it may read (`src/lib/host-rows.js`). Anything else is refused
   with a plain reason. `system/backend/test/light-app.e2e.test.ts` runs the whole chain in Chromium.
-- **The lock API.** Only a `lockscreen` package can call [`lock.*`](api/reference.md#lock).
-  Its other permitted call is `app.info`. The host still defines the package's theme, privacy,
-  notification, music, workout and live activity interfaces.
-  On a device with the native lock, `lock.unlock`, `lock.opened` and `lock.shown` reject the call.
-  The host sends no `lock.pin` or `lock.wake` events to packages.
-  [Identity](../system/services/identity/) owns the lock state. Only `carlos-lock` can draw or release the lock surface.
+- **The lock API.** A `lockscreen` package may call only `app.info` and `lock.*`, and no other kind
+  may call `lock.*`: `lock.info` (the system theme, its few colours and app palette, with the
+  looks' typeface; the privacy choices; whether a PIN is wanted; the mode, phone or desktop, so a
+  package draws the face for it, and a package whose `layouts` lacks `desktop` gives way to the
+  shell's own lock on a desktop), `lock.lines` and `lock.glance` (what waits, filtered by Settings' privacy choices in
+  `src/lib/lock-lines.js` and `lock-glance.js`, pushed again when they change), `lock.music`
+  (the song while one is loaded, with its position and the moment it was read, so a lock counts
+  the time left by its own clock; sent again only on another song, play or pause, or a seek;
+  nothing when Settings keeps music off the lock) with `lock.music.toggle`, `.next` and
+  `.previous`, which act without unlocking, `lock.workout` (the running workout as the app set it,
+  or `null`) with `lock.workout.control` for pause, resume and lap, and `lock.live` (each app's live
+  line with at most one action, only while Settings allows live lines on the lock, then for each of
+  up to three apps how many notifications wait, with the newest's title when Settings lets the lock
+  name who wrote, and never its text) with
+  `lock.live.action`, which act without unlocking, `lock.unlock`
+  (the shell decides: `"open"`, or `"pin"` and its own keypad), `lock.opened` and `lock.shown`.
+  `lock.lines`, `lock.glance`, `lock.music`, `lock.workout`, `lock.live` and `lock.theme` are
+  mirrored, `lock.wake` and `lock.pin` relayed. The shell owns locking: a package never sees a
+  digit, and `lock.opened` finishes only an opening the shell granted. A lock picked apart from the
+  layout, the typeface and privacy are the `setting` row's `lock*` fields (the `lock-look`
+  controller); the address bar's `lock` and `lockFont` try them without saving.
+  On a device with the native lock, `lock.unlock`, `lock.opened` and `lock.shown` reject the call
+  and the host sends no `lock.pin` or `lock.wake` events to packages:
+  [Identity](../system/services/identity/) owns the lock state, and only `carlos-lock` can draw or
+  release the lock surface.
 - **The home API.** A `home` package may call only `app.info` and `home.*`, and no other kind may
   call `home.*`: `home.info` (the system theme with the looks' typeface, its settings as chosen, the heights
   the bars take, the person's name; pushed again when any changes), `home.lines` (the lock's lines,
@@ -754,7 +779,10 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   the apps on Start; every other app by name; the dock's four; each with its mark as a URL and what
   it has to say, and whether the mark rule draws it in the ink, `src/lib/home-apps.js`),
   `home.music` with its controls, `home.workout` and `home.workout.control` (the running workout),
-  `home.live` and `home.live.action` (each app's live line), `home.open(id)`, `home.search` and
+  `home.live` and `home.live.action` (each app's live line, then a line for each of up to three apps
+  with notifications waiting, marked `notice: true`, Do not disturb or not) with `home.live.open(id)`
+  (a notice line opens that app's newest waiting notice, at the place its tag names when it has one,
+  and clears it, or opens the app when none waits), `home.open(id)`, `home.search` and
   `home.shown`. A home picked
   apart from the layout and its settings are the `setting` row's `home*` fields (the `home-look`
   controller); `home` and `homeOptions` (`layout:words,marks:glyph`) in the address bar try them

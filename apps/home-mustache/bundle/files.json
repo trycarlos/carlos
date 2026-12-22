@@ -1,20 +1,20 @@
 {
-  "version": "1.1.2",
+  "version": "1.1.3",
   "files": [
     {
       "path": "404.html",
       "size": 399,
-      "sha256": "5d55f8992e4186b1291a4da649025309e2ca4a9d8139f1ebc3d06cc5eb5c8313"
+      "sha256": "75727e9dd7a0ce5dd63ddd1aae713d7c6522ed1248f59eda5daaff3c98d73c4a"
     },
     {
       "path": "_headers",
       "size": 795,
-      "sha256": "253775936d5ec8e1d6ca0d525b0ca2a0f79ea532ad9ec923ec849f74784bb6d7"
+      "sha256": "c324f79024d1da950138e5834c570ce8b5f6099979a8781debe8066a539720ef"
     },
     {
-      "path": "chunk-ASRH4ISF.js",
-      "size": 4455,
-      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
+      "path": "chunk-SIK7BK7H.js",
+      "size": 7577,
+      "sha256": "431b92ed82b1cb732e4ff1e5e27b2d1b084e4ec0ecbcc81d4c09b59a136d0845"
     },
     {
       "path": "daisy-TXHTI5SQ.js",
@@ -39,17 +39,17 @@
     {
       "path": "index.html",
       "size": 402,
-      "sha256": "7c565aba79e834214bd3f832f73639da05489d8d3b05ac4e37a8eb14a85c61b5"
+      "sha256": "3ece4157089a4a75e9e7069e781a683cc7353f2b2263bd508539e0b4a40ee0b1"
     },
     {
-      "path": "indexeddb-6FDXDM3I.js",
-      "size": 5770,
-      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
+      "path": "indexeddb-3MOPLEBM.js",
+      "size": 8545,
+      "sha256": "b66c7261caab37affbd506e85f60554515ee86035c70e57f67319c90ad8bdeb7"
     },
     {
-      "path": "module-0-T4JUQTKC.js",
-      "size": 181354,
-      "sha256": "7903303f56b7782ef1546255c7aa639597f654995475ea058dc0bcfe15fc4977"
+      "path": "module-0-PKDP47RH.js",
+      "size": 178572,
+      "sha256": "4c86f0296388cc2c2794c3eecf2d2d04da5ca0124da7292145b17b0ae340a25c"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -58,8 +58,8 @@
     },
     {
       "path": "preview.png",
-      "size": 14801,
-      "sha256": "d4e85745d5413c729bf4c74f9290e8e867b1ec87c916304860bef4866d73ba04"
+      "size": 14667,
+      "sha256": "77faf5ac39deec04df4555107c903a5facc26d0f17b3d39c885ab8eb694d7897"
     },
     {
       "path": "robots.txt",

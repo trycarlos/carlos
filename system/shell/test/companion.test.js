@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pageOf, reaches } from "../src/lib/companion.js";
-import { MAX_PAGE_MESSAGE, argumentError, readPageSend } from "../src/lib/host-api.js";
+import { noticeRoute, pageOf, reaches } from "../src/lib/companion.js";
+import { MAX_PAGE_MESSAGE, MAX_ROUTE, argumentError, readPageSend } from "../src/lib/host-api.js";
 
 const page = { entry: "https://web.example.com/", script: "page.js", hosts: ["*.example.com"] };
 /** @param {Record<string, unknown>} changes */
@@ -14,6 +14,17 @@ describe("a companion page", () => {
     assert.equal(pageOf(record({ kind: "site" })), null);
     assert.equal(pageOf(record({ page: undefined })), null);
     assert.equal(pageOf(record({ page: { ...page, hosts: [] } })), null);
+  });
+
+  it("opens a notification's tag at the place the record names", () => {
+    const routing = record({ page: { ...page, opens: "/chat/{tag}" } });
+    assert.equal(noticeRoute(routing, "a/b c"), "/chat/a%2Fb%20c");
+    assert.equal(noticeRoute(routing, "x$&y"), "/chat/x%24%26y");
+    assert.equal(noticeRoute(routing, ""), undefined);
+    assert.equal(noticeRoute(record({}), "abc"), undefined);
+    assert.equal(noticeRoute(record({ page: { ...page, opens: undefined } }), "abc"), undefined);
+    assert.equal(noticeRoute(routing, "a".repeat(MAX_ROUTE)), undefined);
+    assert.equal(noticeRoute(record({ page: { ...page, opens: "/chat/" + "{tag}" } }), "a".repeat(MAX_ROUTE - 6)), "/chat/" + "a".repeat(MAX_ROUTE - 6));
   });
 
   it("reaches the hosts named and nothing that only looks like them", () => {

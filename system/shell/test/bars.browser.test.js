@@ -256,4 +256,17 @@ describe("the phone's bars and the notification banner, on the demo backend", ()
     await until(() => openedNotice && notifications.banner.value === null);
     assert.equal(notifications.items.value.some((notice) => notice.id === tapped), false);
   });
+
+  it("keeps a notification nobody touched in the list once its banner has gone, but not one that answered the person", async () => {
+    const missed = notifications.notify({ app: "files", appName: "Files", title: "Missed", text: "later" });
+    await until(() => notifications.banner.value?.id === missed);
+    await until(() => notifications.banner.value === null, 8000);
+    assert.equal(notifications.items.value.some((notice) => notice.id === missed), true);
+    notifications.dismiss(missed);
+
+    const answered = notifications.notify({ app: "files", appName: "Files", title: "Done", text: "", answer: true });
+    await until(() => notifications.banner.value?.id === answered);
+    await until(() => notifications.banner.value === null, 8000);
+    assert.equal(notifications.items.value.some((notice) => notice.id === answered), false);
+  });
 });

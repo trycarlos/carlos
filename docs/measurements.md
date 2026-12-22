@@ -919,3 +919,27 @@ WhatsApp Web was on its QR code:
 
 One run. A linked account holds its chats and rests differently: its memory, its processor use at
 rest and the battery are not measured yet.
+
+## The lock screen after a wake (2026-12-22)
+
+On the Redmi Note 9 Pro Max, asleep (s2idle) and woken with the power button, times taken in the
+shell's page: the first moment it ran again, the backend's answer to a call every 0.4 s, and the
+lock on screen. One wake each:
+
+| | Before (1e02accc) | After (4e476809, Light 3e34903f) |
+|---|---|---|
+| The backend's longest answer after the wake | 4,743 ms | 18 ms |
+| The lock drawn | 5 to 6 s | 0.26 s |
+
+In the wake before, the lock was made as the screen went off and finished only after the wake; in
+the one after, the phone was already locked when its screen went off, so the first frame is all it
+had to draw. A lock made as the screen goes off is not measured with the fix.
+
+The backend stood still in a name lookup: scriptc's `fetch` calls the C library's on the main
+thread. A compiled program with a name server that never answers, on the laptop, and the longest
+time its 20 ms timer did not run:
+
+| | Longest pause |
+|---|---|
+| `fetch` (scriptc 0.6.0) | 15,038 ms |
+| `fetchNamed` (`system/backend/host/fetch.ts`) | 24 ms |

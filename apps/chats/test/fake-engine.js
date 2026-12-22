@@ -18,6 +18,10 @@ export const fakeEngine = () => {
     messages: /** @type {ToldMessage[]} */ ([]),
     sent: /** @type {{ chat: string, id: string, text: string }[]} */ ([]),
     seen: /** @type {string[]} */ ([]),
+    pictures: /** @type {string[]} */ ([]),
+    files: /** @type {string[]} */ ([]),
+    people: /** @type {import("../src/lib/engine.js").ToldPerson[]} */ ([]),
+    found: /** @type {string[]} */ ([]),
     fail: false,
     start: () => start(),
     /** @param {EngineEvent} event */
@@ -33,6 +37,20 @@ export const fakeEngine = () => {
     chats: async () => state.chats,
     contacts: async (ids) => state.contacts.filter((one) => ids.includes(one.id)),
     preview: async (id) => `data:,${id}`,
+    picture: async (chat) => {
+      state.pictures.push(chat);
+      return `data:,${chat}`;
+    },
+    find: async (person) => {
+      state.found.push(person);
+      return aChat({ id: `${person}@chat`, name: state.people.find((one) => one.id === person)?.name ?? "", at: 0 });
+    },
+    people: async () => state.people,
+    file: async (id, part) => {
+      state.files.push(`${id}:${part}`);
+      if (state.fail) throw new Error("no connection");
+      return { type: "audio/ogg", parts: 2, data: ["QUJD", "REVG"][part] ?? "" };
+    },
     seen: async (chat) => { state.seen.push(chat); },
     messages: async (chat, { count, before }) => {
       const all = state.messages.filter((row) => row.chat === chat).sort((a, b) => a.at - b.at);

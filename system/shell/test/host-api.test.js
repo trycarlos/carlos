@@ -430,7 +430,7 @@ describe("the host API's methods and capabilities", () => {
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
     const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start"]);
-    const level10 = new Set(["page.open", "page.send", "page.close", "owner.confirm"]);
+    const level10 = new Set(["home.live.open", "page.open", "page.send", "page.close", "owner.confirm"]);
     assert.equal(API_LEVEL, 10);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -522,11 +522,12 @@ describe("the host API's methods and capabilities", () => {
   });
 
   it("keeps the home's methods for a home, and a home out of everything else", () => {
-    const home = { name: "Mustache", granted: [], kind: "home", api: 2 };
+    const home = { name: "Mustache", granted: [], kind: "home", api: 10 };
     const notes = { name: "Notes", granted: ["notifications"], kind: "light" };
     const lock = { name: "Glance", granted: [], kind: "lockscreen" };
     assert.equal(refusal(home, "home.apps"), null);
     assert.equal(refusal(home, "home.open"), null);
+    assert.equal(refusal(home, "home.live.open"), null);
     assert.equal(refusal(home, "app.info"), null);
     assert.equal(refusal(home, "lock.lines"), "Mustache may only use the home's methods");
     assert.equal(refusal(home, "notify"), "Mustache may only use the home's methods");
@@ -574,11 +575,13 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("keyboard.shown", []), null);
   });
 
-  it("lets home.open take one app id and nothing else", () => {
-    assert.equal(argumentError("home.open", ["music"]), null);
-    assert.equal(argumentError("home.open", []), "home.open takes an app's id");
-    assert.equal(argumentError("home.open", ["../x"]), "home.open takes an app's id");
-    assert.equal(argumentError("home.open", ["music", "files"]), "home.open takes an app's id");
+  it("lets home.open and home.live.open take one app id and nothing else", () => {
+    for (const method of ["home.open", "home.live.open"]) {
+      assert.equal(argumentError(method, ["music"]), null, method);
+      assert.equal(argumentError(method, []), method + " takes an app's id", method);
+      assert.equal(argumentError(method, ["../x"]), method + " takes an app's id", method);
+      assert.equal(argumentError(method, ["music", "files"]), method + " takes an app's id", method);
+    }
     assert.equal(argumentError("home.apps", []), null);
   });
 

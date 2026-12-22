@@ -70,7 +70,7 @@ Only a `lockscreen` package. On devices with the [native lock](../../system/serv
 | `lock.glance` | 1 | None | Takes no arguments. | `{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored. |
 | `lock.info` | 1 | None | Takes no arguments. | `{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time. |
 | `lock.lines` | 1 | None | Takes no arguments. | The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored. |
-| `lock.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }`, once the lock's settings allow them; also mirrored. |
+| `lock.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }`, once the lock's settings allow them, then a line for each app with notifications waiting; also mirrored. |
 | `lock.live.action` | 5 | None | Two strings: an app's id, and the id of its live action, 1 to 24 characters. | `null`: the app hears `live.action` and wakes. |
 | `lock.music` | 1 | None | Takes no arguments. | The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored. |
 | `lock.music.next` | 1 | None | Takes no arguments. | The next song, or `null`. |
@@ -91,8 +91,9 @@ Only a `home` package.
 | `home.apps` | 1 | None | Takes no arguments. | `{ pinned, others, dock }`: each app with its mark; also mirrored. |
 | `home.info` | 1 | None | Takes no arguments. | `{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time. |
 | `home.lines` | 1 | None | Takes no arguments. | The lock's lines, unfiltered: a home is behind the lock. |
-| `home.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }`; also mirrored. |
+| `home.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }` (a notice line with `notice: true`); also mirrored. |
 | `home.live.action` | 5 | None | Two strings: an app's id, and the id of its live action, 1 to 24 characters. | `null`: the app hears `live.action` and wakes. |
+| `home.live.open` | 10 | None | One string: an app's `id` (`[a-z0-9-]{1,40}`). | `null`: the app's newest waiting notice opens, or the app when none waits. |
 | `home.music` | 1 | None | Takes no arguments. | The song, or `null`; also mirrored. |
 | `home.music.next` | 1 | None | Takes no arguments. | The next song, or `null`. |
 | `home.music.previous` | 1 | None | Takes no arguments. | The previous song, or `null`. |
@@ -542,7 +543,7 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 | `home.apps` | 1 | `home` | Each app with its mark. |
 | `home.info` | 1 | `home` | The theme, the chosen settings, the bars' heights, the person and the time. |
 | `home.lines` | 1 | `home` | The lock's lines, unfiltered. |
-| `home.live` | 5 | `home` | Each app's live line `{ app, appName, label, text, action? }`, one per app that set one. |
+| `home.live` | 5 | `home` | Each app's live line `{ app, appName, label, text, action? }`, one per app that set one, then a line for each of up to three apps with notifications waiting, with `notice: true`. |
 | `home.music` | 1 | `home` | The song, or `null`. |
 | `home.workout` | 5 | `home` | The running workout `{ app, appName, kind, state, title, figures }`, or `null`. |
 
@@ -559,7 +560,7 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 |---|---|---|---|
 | `lock.glance` | 1 | `lockscreen` | The glance, filtered by the privacy choices. |
 | `lock.lines` | 1 | `lockscreen` | The lines carlOS lets the lock show. |
-| `lock.live` | 5 | `lockscreen` | Each app's live line `{ app, appName, label, text, action? }`, only while the lock's settings allow them. |
+| `lock.live` | 5 | `lockscreen` | Each app's live line `{ app, appName, label, text, action? }`, only while the lock's settings allow them, then a line for each of up to three apps with notifications waiting: how many, and the newest's title when the settings let the lock name who wrote. |
 | `lock.music` | 1 | `lockscreen` | The song, or `null`. |
 | `lock.theme` | 1 | `lockscreen` | The theme to draw with. |
 | `lock.workout` | 5 | `lockscreen` | The running workout `{ app, appName, kind, state, title, figures }`, or `null`. |

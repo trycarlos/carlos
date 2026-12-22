@@ -474,6 +474,7 @@ export interface LiveLine {
   label: string;
   text: string;
   action?: { id: string; label: string };
+  notice?: boolean;
 }
 
 export interface StoreAnswer {
@@ -627,6 +628,7 @@ export interface CarlosRequest {
   "home.workout.control": { args: [action: "pause" | "resume" | "lap"]; answer: boolean };
   "home.live": { args: []; answer: LiveLine[] };
   "home.live.action": { args: [app: string, actionId: string]; answer: null };
+  "home.live.open": { args: [app: string]; answer: null };
   "home.open": { args: [id: string]; answer: null };
   "home.search": { args: []; answer: null };
   "home.shown": { args: []; answer: null };

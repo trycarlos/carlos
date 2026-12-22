@@ -7,7 +7,9 @@ import IndexedDBAdapter from "@lightstart/light/model/indexeddb";
 import chat from "../src/models/chat.js";
 import contact from "../src/models/contact.js";
 import message from "../src/models/message.js";
+import messages from "../src/controllers/messages.js";
 import { Sync } from "../src/controllers/sync.js";
+import whatsapp from "../src/controllers/whatsapp.js";
 import { aChat, aMessage, fakeEngine } from "./fake-engine.js";
 
 const name = `chats-test-${Date.now()}`;
@@ -53,11 +55,11 @@ describe("the store on IndexedDB", () => {
     state.start();
     await time("connect, 100 chats", () => sync.connect(engine));
     await time("connect again", () => sync.reconcile());
-    await time("open busy", () => sync.open("busy"));
+    await time("open busy", () => messages.open("busy"));
     assert.equal(await message.count({ where: { chat: "busy" } }), 5010);
     await time("one event", async () => {
       state.tell({ kind: "message", message: aMessage("busy", 6000) });
-      await sync._queue(async () => {});
+      await whatsapp.queue(async () => {});
     });
     await time("read 60 newest", () => message.getAll({ where: { chat: "busy" }, order: "-at", limit: 60 }));
     await time("read chats", () => chat.getAll({ order: "-pinned,-at" }));

@@ -105,6 +105,7 @@ import { homeApps, homeLive } from "../lib/home-apps.js";
 import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
 import { lockLines } from "../lib/lock-lines.js";
+import { lockNoticeLines, noticeLines } from "../lib/notice-lines.js";
 import { lockMusic, musicChanged, expectedPosition, SEEK_SLACK } from "../lib/lock-music.js";
 import { act } from "../lib/actions.js";
 import personModel from "../models/person.js";
@@ -165,8 +166,8 @@ import windows from "./windows.js";
  * }} HostSession
  */
 
-const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
-const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music"];
+const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme", "lock.workout", "lock.live"];
+const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music", "home.workout", "home.live"];
 const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 /** High-frequency polled calls and a keyboard's keys go unlogged on success: a poll is noise, and typing is private. */
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key", "computer.computers", "computer.sessions", "computer.transcript", "page.send"]);
@@ -330,7 +331,7 @@ class HostApi extends Controller {
     watch("lock.lines", () => this._linesValue());
     watch("lock.music", () => this._musicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
     watch("lock.workout", () => this._workoutValue());
-    watch("lock.live", () => this._liveValue(lockLook.privacy.value.live));
+    watch("lock.live", () => this._lockLiveValue());
     watch("lock.glance", () => this._glanceValue());
     watch("lock.theme", () => look.packageTheme.value);
     watch("home.info", () => ({ ...this._homeInfoValue(), now: 0 }));
@@ -338,7 +339,7 @@ class HostApi extends Controller {
     watch("home.apps", () => this._homeAppsValue());
     watch("home.music", () => this._homeMusicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
     watch("home.workout", () => this._workoutValue());
-    watch("home.live", () => this._liveValue(true));
+    watch("home.live", () => this._homeLiveValue());
     watch("keyboard.info", () => this._keyboardInfoValue());
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
@@ -827,6 +828,25 @@ class HostApi extends Controller {
     return this.liveLines().map((line) => (line.action === null ? { app: line.app, appName: line.appName, label: line.label, text: line.text } : { ...line, action: { ...line.action } }));
   }
 
+  /**
+   * @param {string} app
+   * @returns {boolean} whether a notification of that app has one to open
+   */
+  _opens(app) {
+    return apps.byId(app) !== null || appById(app) !== null;
+  }
+
+  /** The lock's live lines when the person allows them, then how many notifications wait for each app. */
+  _lockLiveValue() {
+    const privacy = lockLook.privacy.value;
+    return [...this._liveValue(privacy.live), ...lockNoticeLines(notifications.items.value, (app) => this._opens(app), privacy.messages === "names")];
+  }
+
+  /** The home's live lines, then the notifications that wait, so a silent one is seen and a tap opens its app. */
+  _homeLiveValue() {
+    return [...this._liveValue(true), ...noticeLines(notifications.items.value, (app) => this._opens(app))];
+  }
+
   /** The running workout as the lock and the home draw it, or null. @returns {{ app: string, appName: string, kind: string, state: "recording" | "paused", title: string, figures: Array<{ label: string, value: string }> } | null} */
   _workoutValue() {
     const workout = this._workout.value;
@@ -840,6 +860,31 @@ class HostApi extends Controller {
       title: announcedTitle(workout.title, this._announced.value, Date.now()),
       figures: workout.figures.map((figure) => ({ label: figure.label, value: figure.value })),
     };
+  }
+
+  /**
+   * Opens an app from a home as `home.open` does; throws when there is no such app or it needs a
+   * newer API.
+   * @param {HostSession} session
+   * @param {string} method
+   * @param {string} id
+   */
+  _homeOpen(session, method, id) {
+    const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
+    if (appById(id) !== null) start.launch(id);
+    else if (record !== undefined) {
+      if (!servesApi(record)) {
+        const reason = record.name + " needs api " + String(apiOf(record)) + ", but this carlOS serves api " + String(API_LEVEL);
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      // A home's music block shows the song that plays, so its tap opens Music at Now playing.
+      if (id === "music") void apps.open(id, "/now");
+      else void apps.launch(id);
+    } else {
+      this._log(session, method, "no app " + id);
+      throw new Error("carlOS has no app " + id);
+    }
   }
 
   /**
@@ -1144,6 +1189,7 @@ class HostApi extends Controller {
         appName: session.record.name,
         title: read.value.title,
         text: read.value.body,
+        onOpen: () => void apps.open(session.record.id),
         record: session.record,
       });
       this._log(session, method, "");
@@ -1179,7 +1225,7 @@ class HostApi extends Controller {
     else if (method === "lock.workout.control") {
       const workout = this._workout.value;
       value = workout === null ? false : await backend().call.workoutControl(workout.app, workout.id, /** @type {"pause" | "resume" | "lap"} */ (args[0]), "lock");
-    } else if (method === "lock.live") value = this._liveValue(lockLook.privacy.value.live);
+    } else if (method === "lock.live") value = this._lockLiveValue();
     else if (method === "lock.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
       value = null;
@@ -1197,27 +1243,18 @@ class HostApi extends Controller {
     else if (method === "home.workout.control") {
       const workout = this._workout.value;
       value = workout === null ? false : await backend().call.workoutControl(workout.app, workout.id, /** @type {"pause" | "resume" | "lap"} */ (args[0]), "home");
-    } else if (method === "home.live") value = this._liveValue(true);
+    } else if (method === "home.live") value = this._homeLiveValue();
     else if (method === "home.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
       value = null;
-    } else if (method === "home.open") {
+    } else if (method === "home.live.open") {
       const id = /** @type {string} */ (args[0]);
-      const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
-      if (appById(id) !== null) start.launch(id);
-      else if (record !== undefined) {
-        if (!servesApi(record)) {
-          const reason = record.name + " needs api " + String(apiOf(record)) + ", but this carlOS serves api " + String(API_LEVEL);
-          this._log(session, method, reason);
-          throw new Error(reason);
-        }
-        // A home's music block shows the song that plays, so its tap opens Music at Now playing.
-        if (id === "music") void apps.open(id, "/now");
-        else void apps.launch(id);
-      } else {
-        this._log(session, method, "no app " + id);
-        throw new Error("carlOS has no app " + id);
-      }
+      const notice = notifications.items.value.find((item) => item.app === id && !item.answer);
+      if (notice !== undefined && notice.onOpen !== null) notifications.open(notice);
+      else this._homeOpen(session, method, id);
+      value = null;
+    } else if (method === "home.open") {
+      this._homeOpen(session, method, /** @type {string} */ (args[0]));
       value = null;
     } else if (method === "apps.open") {
       const id = /** @type {string} */ (args[0]);

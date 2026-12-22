@@ -663,7 +663,7 @@ export class Browser extends Controller {
 
   /** @param {SiteNotificationEvent} value */
   _noteSiteNotification(value) {
-    if (typeof value !== "object" || value === null) return;
+    if (typeof value !== "object" || value === null || (value.app ?? "").length > 0) return;
     const site = siteForHost(hostOf(value.origin), apps.installed.value);
     if (site === null) return;
     const title = typeof value.title === "string" ? value.title : "";

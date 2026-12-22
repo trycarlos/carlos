@@ -383,7 +383,8 @@ describe("store catalogue", () => {
 
   it("carries a Light app's companion page and drops an invalid one or one on another kind", async () => {
     await withStore(async (harness) => {
-      const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com", "*.cdn.example.com"] };
+      const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com", "*.cdn.example.com"], opens: "/chat/{tag}" };
+      const noOpens = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com"] };
       const bad: unknown[] = [
         null,
         "page",
@@ -404,15 +405,29 @@ describe("store catalogue", () => {
         { entry: "https://example.com/", script: "page.js", hosts: ["a".repeat(254)] },
         { entry: "https://example.com/", script: "page.js", hosts: "example.com" },
         { entry: "https://example.com/", script: "page.js", hosts: [7] },
+        { ...page, opens: "" },
+        { ...page, opens: "/chat/" + "a".repeat(200) + "{tag}" },
+        { ...page, opens: "chat/{tag}" },
+        { ...page, opens: "//chat/{tag}" },
+        { ...page, opens: "/chat" },
+        { ...page, opens: "/{tag}/{tag}" },
+        { ...page, opens: "/chat/{tag}/../x" },
+        { ...page, opens: "/chat/{tag}?x=1" },
+        { ...page, opens: "/chat/ {tag}" },
+        { ...page, opens: null },
+        { ...page, opens: 7 },
       ];
       const records = [
         lightRecord({ id: "good", page }),
+        lightRecord({ id: "no-opens", page: noOpens }),
         validApp({ id: "site", page }),
         ...bad.map((candidate, index) => lightRecord({ id: "bad-" + String(index), page: candidate })),
       ];
       harness.bodies.set(CATALOGUE_URL, catalogueBody(records));
       const apps = (await (await harness.store()).catalogue(false)).apps;
       assert.deepEqual(apps.find((app) => app.id === "good")?.page, page);
+      assert.deepEqual(apps.find((app) => app.id === "no-opens")?.page, noOpens);
+      assert.equal(Object.hasOwn(apps.find((app) => app.id === "no-opens")?.page ?? {}, "opens"), false);
       assert.equal(apps.find((app) => app.id === "site")?.page, undefined);
       for (const app of apps) if (app.id.startsWith("bad-")) assert.equal(app.page, undefined, app.id);
     });
@@ -420,7 +435,7 @@ describe("store catalogue", () => {
 
   it("keeps a Light app's companion page through install, save, reload, upgrade, developer install and a system app", async () => {
     await withStore(async (harness) => {
-      const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com"] };
+      const page = { entry: "https://example.com/start", script: "page.js", hosts: ["example.com"], opens: "/chat/{tag}" };
       const hash = setBundle(harness, "notes", "1.0.0", [
         { path: "index.html", body: "<h1>Notes</h1>" },
         { path: "page.js", body: "page.send('hi');" },
@@ -433,8 +448,8 @@ describe("store catalogue", () => {
       const second = await harness.store();
       assert.deepEqual(second.list()[0]?.page, page, "the page survives a reload from the installed model");
 
-      const oldPage = { entry: "https://old.example.com/", script: "page.js", hosts: ["old.example.com"] };
-      const newPage = { entry: "https://new.example.com/", script: "page.js", hosts: ["*.new.example.com"] };
+      const oldPage = { entry: "https://old.example.com/", script: "page.js", hosts: ["old.example.com"], opens: "/old/{tag}" };
+      const newPage = { entry: "https://new.example.com/", script: "page.js", hosts: ["*.new.example.com"], opens: "/new/{tag}" };
       const oldHash = setBundle(harness, "notes", "1.0.0", [
         { path: "index.html", body: "old" },
         { path: "page.js", body: "old();" },
@@ -477,7 +492,7 @@ describe("store catalogue", () => {
         await server.close();
       }
 
-      const systemPage = { entry: "https://system.example.com/", script: "page.js", hosts: ["system.example.com"] };
+      const systemPage = { entry: "https://system.example.com/", script: "page.js", hosts: ["system.example.com"], opens: "/system/{tag}" };
       writeSystem(harness.system, lightRecord({ id: "notes-app", name: "System Notes", page: systemPage, system: true }), "1.0.0", "system");
       const withSystem = await harness.store({ systemDir: harness.system });
       assert.deepEqual(withSystem.list().find((app) => app.id === "notes-app")?.page, systemPage);

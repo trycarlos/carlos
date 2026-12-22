@@ -113,14 +113,14 @@ const MIRRORS = {
   "home.lines": { kinds: ["home"], level: 1, value: "The lock's lines, unfiltered." },
   "home.music": { kinds: ["home"], level: 1, value: "The song, or `null`." },
   "home.workout": { kinds: ["home"], level: 5, value: "The running workout `{ app, appName, kind, state, title, figures }`, or `null`." },
-  "home.live": { kinds: ["home"], level: 5, value: "Each app's live line `{ app, appName, label, text, action? }`, one per app that set one." },
+  "home.live": { kinds: ["home"], level: 5, value: "Each app's live line `{ app, appName, label, text, action? }`, one per app that set one, then a line for each of up to three apps with notifications waiting, with `notice: true`." },
   "keyboard.field": { kinds: ["keyboard"], level: 1, value: "The focused field, described, or `null`." },
   "keyboard.info": { kinds: ["keyboard"], level: 1, value: "The theme to draw with and the screen's size class." },
   "lock.glance": { kinds: ["lockscreen"], level: 1, value: "The glance, filtered by the privacy choices." },
   "lock.lines": { kinds: ["lockscreen"], level: 1, value: "The lines carlOS lets the lock show." },
   "lock.music": { kinds: ["lockscreen"], level: 1, value: "The song, or `null`." },
   "lock.workout": { kinds: ["lockscreen"], level: 5, value: "The running workout `{ app, appName, kind, state, title, figures }`, or `null`." },
-  "lock.live": { kinds: ["lockscreen"], level: 5, value: "Each app's live line `{ app, appName, label, text, action? }`, only while the lock's settings allow them." },
+  "lock.live": { kinds: ["lockscreen"], level: 5, value: "Each app's live line `{ app, appName, label, text, action? }`, only while the lock's settings allow them, then a line for each of up to three apps with notifications waiting: how many, and the newest's title when the settings let the lock name who wrote." },
   "lock.theme": { kinds: ["lockscreen"], level: 1, value: "The theme to draw with." },
   "system.battery": { kinds: APP_KINDS, level: 1, value: "`{ present, level, charging }`: the battery." },
   "system.theme": {
@@ -207,6 +207,7 @@ const buildArguments = (api) => {
       MAX_BODY +
       " characters; optional).",
     "home.open": "One string: an app's `id` (`[a-z0-9-]{1,40}`).",
+    "home.live.open": "One string: an app's `id` (`[a-z0-9-]{1,40}`).",
     "apps.open":
       "One string: an app's `id` (`[a-z0-9-]{1,40}`), and an optional second string: a route inside it, a path of at most " +
       MAX_ROUTE +
@@ -345,7 +346,7 @@ const ANSWERS = {
   "lock.music.previous": "The previous song, or `null`.",
   "lock.workout": "The running workout `{ app, appName, kind, state, title, figures }`, or `null`; also mirrored.",
   "lock.workout.control": "`true` when the workout took the control; the app hears `workout.control`.",
-  "lock.live": "Each app's live line `{ app, appName, label, text, action? }`, once the lock's settings allow them; also mirrored.",
+  "lock.live": "Each app's live line `{ app, appName, label, text, action? }`, once the lock's settings allow them, then a line for each app with notifications waiting; also mirrored.",
   "lock.live.action": "`null`: the app hears `live.action` and wakes.",
   "home.info": "`{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time.",
   "home.lines": "The lock's lines, unfiltered: a home is behind the lock.",
@@ -356,8 +357,9 @@ const ANSWERS = {
   "home.music.previous": "The previous song, or `null`.",
   "home.workout": "The running workout `{ app, appName, kind, state, title, figures }`, or `null`; also mirrored.",
   "home.workout.control": "`true` when the workout took the control; the app hears `workout.control`.",
-  "home.live": "Each app's live line `{ app, appName, label, text, action? }`; also mirrored.",
+  "home.live": "Each app's live line `{ app, appName, label, text, action? }` (a notice line with `notice: true`); also mirrored.",
   "home.live.action": "`null`: the app hears `live.action` and wakes.",
+  "home.live.open": "`null`: the app's newest waiting notice opens, or the app when none waits.",
   "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
   "apps.open":
     "`null`: the app opens, or comes to the front, at its route when it is a framed bundle, and Settings at the page its route names (`/privacy`). Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",

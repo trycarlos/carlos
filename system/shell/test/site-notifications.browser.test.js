@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
+import hub from "../src/controllers/hub.js";
 import lock from "../src/controllers/lock.js";
 import notifications from "../src/controllers/notifications.js";
 import siteNotifications from "../src/controllers/site-notifications.js";
@@ -118,6 +119,55 @@ describe("site notifications through the broker, on the demo backend", () => {
     await until(() => windows.front.value === apps.windowId("notify-page"));
     await emitSiteNotification(event);
     await new Promise((resolve) => setTimeout(resolve, 100));
-    assert.equal(of(), 1);
+    assert.equal(of(), 0);
+  });
+
+  it("opens the app from its notification, and clears what waited once the app is in front", async () => {
+    const id = "notify-page";
+    const of = () => notifications.items.value.filter((item) => item.app === id);
+    const send = (/** @type {string} */ title) => emitSiteNotification({ origin: "https://notify.example", title, body: "Hello", tag: "", at: Date.now(), app: id });
+    windows.close(apps.windowId(id));
+    notifications.clear();
+    await send("One");
+    await send("Two");
+    await until(() => of().length === 2);
+    notifications.open(of()[0]);
+    await until(() => windows.front.value === apps.windowId(id));
+    await until(() => of().length === 0);
+  });
+
+  it("opens a companion page's notice at the place its tag names", async () => {
+    const id = "notify-companion";
+    const page = { entry: "https://chat.example/", script: "page.js", hosts: ["chat.example"], opens: "/chat/{tag}" };
+    await act("apps.install", {
+      app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ ({
+        ...base,
+        id,
+        kind: "light",
+        name: id,
+        entry: "https://chat.example/app/",
+        version: "1.0.0",
+        api: 10,
+        uses: ["notifications", "page"],
+        page,
+      })),
+      choice: { granted: ["notifications", "page"], refused: [], start: false, notifications: true },
+    });
+    await until(() => apps.byId(id) !== null);
+    windows.close(apps.windowId(id));
+    await emitSiteNotification({ origin: "https://chat.example", title: "Ana", body: "Hello", tag: "a/b c", at: Date.now(), app: id });
+    await until(() => notifications.items.value.some((item) => item.app === id));
+    const notice = notifications.items.value.find((item) => item.app === id);
+    assert.ok(notice !== undefined);
+    notifications.open(notice);
+    await until(() => windows.list.value.some((win) => win.id === apps.windowId(id) && win.route === "/chat/a%2Fb%20c"));
+    windows.close(apps.windowId(id));
+  });
+
+  it("does not count a companion page's message as the site's own", async () => {
+    const before = hub.summary.value.latest;
+    await emitSiteNotification({ origin: "https://notify.example", title: "Ana", body: "For Chats", tag: "", at: Date.now(), app: "notify-page" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.deepEqual(hub.summary.value.latest, before);
   });
 });

@@ -181,7 +181,7 @@ export default {
     typefaceGroup: "Typeface",
     onLockGroup: "On the lock screen",
     messages: "Messages",
-    messagesCaption: "Who wrote, or only how many",
+    messagesCaption: "Who wrote, or only how many; apps' notifications too",
     names: "Names",
     howMany: "How many",
     nextTask: "Next task",

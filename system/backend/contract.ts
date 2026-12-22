@@ -825,6 +825,8 @@ export interface AppPage {
   script: string;
   /** 1 to 20 lowercase host names the page may reach, each "example.com" or "*.example.com"; the entry's host must match one. */
   hosts: string[];
+  /** A path in the app with `{tag}` in it, e.g. "/chat/{tag}", at most 200 characters; absent for none. */
+  opens?: string;
 }
 
 /** Every app carlOS knows, whatever its kind: the shell's own, a site, a PWA, a Light app. */

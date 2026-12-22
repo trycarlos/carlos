@@ -16,7 +16,7 @@
  * @returns {Promise<void>}
  */
 export const door = async (page, WPP, engine, options = {}) => {
-  const CALLS = new Set(["chats", "contacts", "messages", "preview", "newId", "send", "seen"]);
+  const calls = new Set(Object.keys(engine).filter((name) => name !== "listen" && typeof engine[name] === "function"));
   const sleep = options.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   const ROUNDS = 4;
   let state = "loading";
@@ -44,7 +44,7 @@ export const door = async (page, WPP, engine, options = {}) => {
     if (message?.kind !== "call") return;
     const { id, name, args } = message;
     try {
-      if (!CALLS.has(name) || !Array.isArray(args)) throw new Error("the engine has no such call");
+      if (!calls.has(name) || !Array.isArray(args)) throw new Error("the engine has no such call");
       if (state !== "ready") throw new Error("WhatsApp is not ready");
       page.send({ kind: "answer", id, value: await engine[name](...args) });
     } catch (error) {

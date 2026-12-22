@@ -124,6 +124,12 @@ class Home extends Controller {
     void this._carlos?.request("home.open", [id]).catch(() => null);
   }
 
+  /** Open the newest waiting notice of an app, or the app when none waits. @param {string} app */
+  openLine(app) {
+    if (app.length === 0) return;
+    void this._carlos?.request("home.live.open", [app]).catch(() => null);
+  }
+
   closeFolder() {
     this.folder.value = "";
   }

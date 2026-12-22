@@ -32,10 +32,11 @@
       "web.whatsapp.com",
       "*.whatsapp.com",
       "*.whatsapp.net"
-    ]
+    ],
+    "opens": "/chat/{tag}"
   },
   "api": 10,
-  "version": "0.1.2",
+  "version": "0.3.0",
   "listed": false,
   "tested": []
 }

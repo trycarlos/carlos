@@ -7,6 +7,16 @@ export default {
     deleted: "Esta mensagem foi apagada",
     edited: "editada",
     draft: "Rascunho:",
+    you: "Você",
+    new: {
+      title: "Nova conversa",
+      search: "Nome ou número",
+      recent: "Recentes",
+      saved: "Contatos",
+      nobody: "Ninguém com esse nome.",
+      opening: "Abrindo…",
+      failed: "Não deu para abrir a conversa. Tente de novo.",
+    },
     status: {
       offline: "",
       loading: "Abrindo o WhatsApp…",

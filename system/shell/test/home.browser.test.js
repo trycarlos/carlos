@@ -3,8 +3,10 @@ import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
+import apps from "../src/controllers/apps.js";
 import homeLook from "../src/controllers/home-look.js";
 import lock from "../src/controllers/lock.js";
+import notifications from "../src/controllers/notifications.js";
 import power from "../src/controllers/power.js";
 import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
@@ -78,6 +80,49 @@ describe("a home package on Start, on the demo backend", () => {
     assert.ok(files !== undefined, "Files is listed");
     /** @type {HTMLElement} */ (files).click();
     await until(() => windows.list.value.some((win) => win.id === "app:files"));
+    windows.home();
+  });
+
+  it("keeps an app opened while Home still takes the last one away", async () => {
+    await until(() => windows.front.value === null);
+    windows.open("tasks");
+    await until(() => document.querySelector('.fwin[data-app="tasks"]') !== null);
+    assert.equal(windows.front.value, "tasks");
+    windows.home();
+    windows.open("settings");
+    await until(() => windows.list.value.find((win) => win.id === "tasks")?.minimized === true);
+    assert.equal(windows.front.value, "settings");
+    assert.equal(windows.focused.value, "settings");
+    windows.home();
+    await until(() => windows.front.value === null);
+    windows.close("tasks");
+    windows.close("settings");
+  });
+
+  it("draws a line for a notification that waits, silent or not, which opens its app", async () => {
+    const doc = /** @type {Document} */ (homeDocument());
+    const line = () => /** @type {HTMLElement | undefined} */ ([...doc.querySelectorAll(".mh-live-open")].find((button) => button.textContent?.includes("Copied")));
+    notifications.clear();
+    windows.close("app:files");
+    await notifications.setQuiet(true);
+    notifications.notify({ app: "files", appName: "Files", title: "Copied", text: "3 files", record: apps.byId("files") });
+    await until(() => line() !== undefined);
+    assert.equal(line()?.textContent?.trim(), "Copied: 3 files");
+    line()?.click();
+    await until(() => windows.front.value === "app:files");
+    await until(() => line() === undefined);
+    await notifications.setQuiet(false);
+    windows.home();
+  });
+
+  it("draws what is ready as one line with no button, which opens Today", async () => {
+    const doc = /** @type {Document} */ (homeDocument());
+    await until(() => windows.front.value === null);
+    const line = () => /** @type {HTMLElement | undefined} */ ([...doc.querySelectorAll(".mh-live")].find((entry) => entry.previousElementSibling?.textContent === "Ready"));
+    await until(() => line() !== undefined);
+    assert.equal(line()?.querySelectorAll("button").length, 1);
+    line()?.querySelector("button")?.click();
+    await until(() => windows.front.value === "today");
     windows.home();
   });
 

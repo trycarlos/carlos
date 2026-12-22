@@ -59,7 +59,6 @@ export default {
   },
   live: {
     label: "Ready",
-    open: "Open",
     count: {
       one: "1 thing",
       other: "{count} things",

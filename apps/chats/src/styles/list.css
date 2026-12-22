@@ -1,0 +1,24 @@
+.chats-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chats-rows h2 {
+  margin: 0;
+  padding: 16px 12px 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.chats-search {
+  padding: 0 12px 8px;
+}
+
+.chats-failed {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--color-danger, #ff8a80);
+  font-size: 13px;
+}

@@ -421,9 +421,10 @@ export const finishedTitle = (card, actionId, name = "") => {
 export const finishedUndo = (card) => (card.source === "tasks" ? "tasks.toggle" : "");
 
 /**
- * The Ready line the lock and the home show: how many things wait, and of what kinds.
+ * The Ready line the lock and the home show: how many things wait, and of what kinds. It has no
+ * action of its own: on the home a tap on the line opens Today.
  * @param {readonly TodayCard[]} cards
- * @returns {{ label: string, text: string, action: { id: string, label: string } } | null}
+ * @returns {{ label: string, text: string, action: null } | null}
  */
 export const readyLine = (cards) => {
   if (cards.length === 0) return null;
@@ -438,6 +439,6 @@ export const readyLine = (cards) => {
   return {
     label: word("today.live.label", "Ready"),
     text: things + " \u00b7 " + kinds.join(", "),
-    action: { id: "open", label: word("today.live.open", "Open") },
+    action: null,
   };
 };

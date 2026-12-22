@@ -59,7 +59,6 @@ export default {
   },
   live: {
     label: "Pronto",
-    open: "Abrir",
     count: {
       one: "1 coisa",
       other: "{count} coisas",

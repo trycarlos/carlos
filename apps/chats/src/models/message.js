@@ -1,7 +1,8 @@
 /**
  * @file A message as the app keeps it. `chat` and `at` are one index: a conversation reads its newest rows and no more. `own`
  * is a message written in this app, the only kind it may call failed and send again. Media
- * is described here (kind, size, a small preview) and its file is fetched when the person opens it.
+ * is described here (kind, size, a small preview; a recording's length and shape) and its file is
+ * fetched when the person opens it; a recording's is then a `sound`.
  */
 import T from "@lightstart/light/types";
 import { defineModel } from "@lightstart/light/model";
@@ -19,6 +20,8 @@ const message = defineModel("message", {
   revoked: T.boolean({ defaultValue: false }),
   quote: T.string({ defaultValue: "" }),
   ratio: T.number({ defaultValue: 1 }),
+  seconds: T.number({ defaultValue: 0 }),
+  levels: T.array({ defaultValue: [] }),
   preview: T.string({ defaultValue: "" }),
   reactions: T.object({ defaultValue: {} }),
   $indexes: [{ fields: ["chat", "at"] }],

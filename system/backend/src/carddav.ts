@@ -7,6 +7,7 @@
  * 20 MB and a book over 5,000 cards are refused.
  */
 import { randomUUID } from "node:crypto";
+import { fetchNamed } from "../host/fetch.ts";
 
 /** The largest body this will read from the server, in bytes. */
 const MAX_RESPONSE = 20 * 1024 * 1024;
@@ -345,7 +346,7 @@ const send = async (
     if (!isWeb(target)) throw new Error("the server address must be http:// or https://");
     let response: Response;
     try {
-      response = await fetch(target, {
+      response = await fetchNamed(target, {
         method,
         body,
         redirect: "manual",

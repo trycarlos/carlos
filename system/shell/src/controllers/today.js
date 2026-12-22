@@ -64,10 +64,7 @@ class Today extends Controller {
   connected() {
     void this._prune();
     const live = effect(() => {
-      const line = readyLine(this.cards.value);
-      hostApi.setShellLive("today", line, (actionId) => {
-        if (actionId === "open") this.open();
-      });
+      hostApi.setShellLive("today", readyLine(this.cards.value));
     });
     this.$own(() => live.dispose());
     return null;

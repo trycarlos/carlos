@@ -1,6 +1,7 @@
 /**
- * @file The guard on the one door to WhatsApp: every call has a budget over a sliding window, so
- * neither a mistake nor a loop can send WhatsApp a burst. A read over its budget waits its turn; a
+ * @file The guard on the one door to WhatsApp: every call has a budget over a sliding window
+ * (`budgets` in each file of `calls/`; a call without one is refused at the start), so neither a
+ * mistake nor a loop can send WhatsApp a burst. A read over its budget waits its turn; a
  * send over its budget is refused, so nothing is left dripping out later, and the person sees it
  * failed. It runs in WhatsApp Web's page and keeps its sends in that page's storage, so restarting
  * the app or the page does not refill a budget. Handed over as source text: it uses nothing from
@@ -12,22 +13,13 @@
 /**
  * @template {Omit<import("../lib/engine.js").Engine, "ready">} E
  * @param {E} engine
+ * @param {Record<string, import("./kit.js").Budget>} budgets
  * @param {GuardOptions} [options]
  * @returns {E}
  */
-export const guard = (engine, options = {}) => {
+export const guard = (engine, budgets, options = {}) => {
   const MINUTE = 60_000;
   const HOUR = 60 * MINUTE;
-  /** @type {Record<string, [max: number, ms: number][]>} */
-  const READS = {
-    chats: [[2, 5000], [10, MINUTE]],
-    contacts: [[10, 5000], [40, MINUTE]],
-    messages: [[8, 5000], [40, MINUTE]],
-    quiet: [[1, 2000], [20, MINUTE]],
-    preview: [[4, 5000], [30, MINUTE], [300, HOUR]],
-    newId: [[5, 5000], [20, MINUTE]],
-    seen: [[3, 5000], [20, MINUTE]],
-  };
   /** @type {[max: number, ms: number][]} */
   const SENDS = [[3, 3000], [15, MINUTE], [120, HOUR]];
   const CHATS_A_MINUTE = 5;
@@ -55,17 +47,20 @@ export const guard = (engine, options = {}) => {
   let made = 0;
 
   /**
-   * @template R
-   * @param {string} kind
-   * @param {unknown[]} args
-   * @param {() => Promise<R>} run
-   * @returns {Promise<R>}
+   * @param {string} name
+   * @param {import("./kit.js").Budget} budget
+   * @param {any[]} args
+   * @param {() => Promise<unknown>} run
+   * @returns {Promise<unknown>}
    */
-  const read = (kind, args, run) => {
-    const key = kind + JSON.stringify(args);
+  const read = (name, budget, args, run) => {
+    if (budget.each === true) made += 1;
+    const key = name + JSON.stringify(args) + (budget.each === true ? made : "");
     const same = asked.get(key);
-    if (same !== undefined) return /** @type {Promise<R>} */ (same);
-    const limits = READS[kind] ?? [[1, 1000]];
+    if (same !== undefined) return same;
+    const quiet = budget.quiet !== undefined && args.some((one) => one?.quiet === true);
+    const kind = quiet ? "quiet " + name : name;
+    const limits = quiet && budget.quiet !== undefined ? budget.quiet : budget.within;
     const line = lines[kind] ??= { times: [], turn: Promise.resolve(), waiting: 0 };
     if (line.waiting >= WAITING) return Promise.reject(new Error(`too many ${kind} calls are waiting`));
     line.waiting += 1;
@@ -91,17 +86,19 @@ export const guard = (engine, options = {}) => {
     }
   };
 
+  const calls = /** @type {Record<string, (...args: any[]) => Promise<unknown>>} */ (/** @type {unknown} */ (engine));
+  /** @type {Record<string, (...args: any[]) => Promise<unknown>>} */
+  const reads = {};
+  for (const [name, call] of Object.entries(calls)) {
+    if (name === "send" || name === "listen" || typeof call !== "function") continue;
+    const budget = budgets[name];
+    if (budget === undefined) throw new Error(`${name} has no budget`);
+    reads[name] = (...args) => read(name, budget, args, () => call(...args));
+  }
+
   return {
     ...engine,
-    chats: () => read("chats", [], () => engine.chats()),
-    contacts: (ids) => read("contacts", ids, () => engine.contacts(ids)),
-    messages: (chat, asking) => read(asking.quiet === true ? "quiet" : "messages", [chat, asking], () => engine.messages(chat, asking)),
-    preview: (id) => read("preview", [id], () => engine.preview(id)),
-    newId: (chat) => {
-      made += 1;
-      return read("newId", [chat, made], () => engine.newId(chat));
-    },
-    seen: (chat) => read("seen", [chat], () => engine.seen(chat)),
+    ...reads,
     send: async (chat, id, text) => {
       const past = sends();
       if (past.some((one) => one.id === id)) throw new Error("this message was already sent once");

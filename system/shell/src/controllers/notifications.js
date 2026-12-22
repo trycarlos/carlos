@@ -6,8 +6,8 @@ import system from "./system.js";
 /**
  * A notice: from an app, with a title, a first line of text, what a tap opens, and up to two
  * actions. One banner shows at a time on a phone, for five seconds (ten with actions); a desktop
- * shows up to three toasts from the tray for the same times. The list keeps the last fifty for
- * quick settings and the tray. Do not disturb keeps them in the list without a banner or a toast,
+ * shows up to three toasts from the tray for the same times. The list keeps the last fifty, seen or
+ * not, for quick settings and the tray, until they are opened or dismissed. Do not disturb keeps them in the list without a banner or a toast,
  * except a notice that answers what the person just did (`answer`: a screenshot taken).
  * @typedef {{ label: string, run: () => void, primary: boolean }} NoticeAction
  * @typedef {{ id: string, app: string, appName: string, title: string, text: string, onOpen: (() => void) | null, actions: NoticeAction[], record: import("../../../backend/contract.ts").App | null, answer: boolean }} Notice
@@ -101,7 +101,7 @@ class Notifications extends Controller {
   /** @param {Notice} notice */
   _armToast(notice) {
     this._clearToastTimer(notice.id);
-    this._toastTimers.set(notice.id, setTimeout(() => this.dismiss(notice.id), notice.actions.length > 0 ? SHOW_ACTIONS_MS : SHOW_MS));
+    this._toastTimers.set(notice.id, setTimeout(() => this._timedOut(notice), notice.actions.length > 0 ? SHOW_ACTIONS_MS : SHOW_MS));
   }
 
   /** @param {string} id */
@@ -142,9 +142,23 @@ class Notifications extends Controller {
       const notice = this.items.value.find((item) => item.id === id);
       if (notice === undefined || system.size.value !== "compact" || (this.quiet.value && !notice.answer)) continue;
       this.banner.value = notice;
-      this._timer = setTimeout(() => this.dismiss(notice.id), notice.actions.length > 0 ? SHOW_ACTIONS_MS : SHOW_MS);
+      this._timer = setTimeout(() => this._timedOut(notice), notice.actions.length > 0 ? SHOW_ACTIONS_MS : SHOW_MS);
       return;
     }
+  }
+
+  /**
+   * Its time on the screen is over: it stays in the list, for it may not have been seen, unless it
+   * answered what the person had just done.
+   * @param {Notice} notice
+   */
+  _timedOut(notice) {
+    if (notice.answer) {
+      this.dismiss(notice.id);
+      return;
+    }
+    this._removeToast(notice.id);
+    if (this.banner.value?.id === notice.id) this._hideBanner();
   }
 
   /** @param {string} id */

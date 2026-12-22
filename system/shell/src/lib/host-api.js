@@ -165,7 +165,7 @@ export const LEVELS = Object.freeze({
   }),
   10: Object.freeze({
     released: null,
-    summary: "A foreground app can ask the owner to confirm one action. A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two.",
+    summary: "A foreground app can ask the owner to confirm one action. A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app.",
   }),
 });
 
@@ -209,6 +209,7 @@ export const CAPABILITIES = Object.freeze({
   "home.workout.control": null,
   "home.live": null,
   "home.live.action": null,
+  "home.live.open": null,
   "home.open": null,
   "home.search": null,
   "home.shown": null,
@@ -351,7 +352,7 @@ export const CAPABILITIES = Object.freeze({
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
  * workout, activity, heart, bluetooth and live methods at level 5, the media and library methods
  * at level 6, `window.fullscreen` and `window.keepAwake` at level 8, the paired computers' at level
- * 9, and `owner.confirm` and the companion page's at level 10.
+ * 9, and the companion page's methods, `home.live.open` and `owner.confirm` at level 10.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -485,6 +486,7 @@ export const METHOD_LEVELS = Object.freeze({
   "computer.answer": 9,
   "computer.approval": 9,
   "computer.start": 9,
+  "home.live.open": 10,
   "page.open": 10,
   "page.send": 10,
   "page.close": 10,
@@ -2454,8 +2456,8 @@ export const argumentError = (method, args) => {
   }
   if (method === "system.vibrate")
     return args.length === 1 && typeof args[0] === "string" && VIBRATE_EFFECTS.includes(args[0]) ? null : "system.vibrate takes one of " + VIBRATE_EFFECTS.join(", ");
-  if (method === "home.open")
-    return args.length === 1 && typeof args[0] === "string" && APP_ID.test(args[0]) ? null : "home.open takes an app's id";
+  if (method === "home.open" || method === "home.live.open")
+    return args.length === 1 && typeof args[0] === "string" && APP_ID.test(args[0]) ? null : method + " takes an app's id";
   if (method === "apps.open") {
     if ((args.length !== 1 && args.length !== 2) || typeof args[0] !== "string" || !APP_ID.test(args[0])) return "apps.open takes an app's id and an optional route";
     if (args.length === 1) return null;

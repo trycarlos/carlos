@@ -201,7 +201,7 @@ describe("today's cards", () => {
       tasks: [task({ id: "t1", title: "Task", due: dayOf(now) })],
       now,
     });
-    assert.deepEqual(readyLine(cards), { label: "Ready", text: "3 things \u00b7 messages, a call, a task", action: { id: "open", label: "Open" } });
+    assert.deepEqual(readyLine(cards), { label: "Ready", text: "3 things \u00b7 messages, a call, a task", action: null });
     assert.equal(readyLine([]), null);
   });
 });
