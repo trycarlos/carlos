@@ -2,6 +2,9 @@
 
 rc-service carlos-identity stop >/dev/null 2>&1
 # Older releases check the PIN against the account password.
-/usr/libexec/carlos/identity-adopt release >/dev/null
+if ! /usr/libexec/carlos/identity-adopt release >&2; then
+	rc-service carlos-identity start >/dev/null 2>&1
+	exit 1
+fi
 rc-update del carlos-identity default >/dev/null 2>&1
 exit 0
