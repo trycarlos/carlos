@@ -41,33 +41,40 @@ static void failed(j_common_ptr jpeg) {
 
 static bool decode(struct jpeg_decompress_struct *jpeg, struct failure *failure, FILE *file,
                    cairo_surface_t **image) {
-  if (setjmp(failure->jump)) return false;
+  bool decoded = false;
+  if (setjmp(failure->jump)) {
+    jpeg_destroy_decompress(jpeg);
+    return false;
+  }
   jpeg_create_decompress(jpeg);
   jpeg_stdio_src(jpeg, file);
-  if (jpeg_read_header(jpeg, TRUE) != JPEG_HEADER_OK) return false;
+  if (jpeg_read_header(jpeg, TRUE) != JPEG_HEADER_OK) goto done;
   if (jpeg->image_width > SIDE_MOST || jpeg->image_height > SIDE_MOST) {
     fprintf(stderr, "carlos-lock: the wallpaper is %u by %u; %d a side is the most\n",
             jpeg->image_width, jpeg->image_height, SIDE_MOST);
-    return false;
+    goto done;
   }
   /* Cairo stores RGB24 as native-endian 0x00RRGGBB with an unused high byte (cairo.h). */
   jpeg->out_color_space =
       __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__ ? JCS_EXT_BGRX : JCS_EXT_XRGB;
-  if (!jpeg_start_decompress(jpeg)) return false;
+  if (!jpeg_start_decompress(jpeg)) goto done;
   int stride = cairo_format_stride_for_width(CAIRO_FORMAT_RGB24, (int)jpeg->output_width);
-  if (stride <= 0 || jpeg->output_height > (unsigned)(INT32_MAX / stride)) return false;
+  if (stride <= 0 || jpeg->output_height > (unsigned)(INT32_MAX / stride)) goto done;
   *image = cairo_image_surface_create(CAIRO_FORMAT_RGB24, (int)jpeg->output_width,
                                       (int)jpeg->output_height);
-  if (cairo_surface_status(*image) != CAIRO_STATUS_SUCCESS) return false;
+  if (cairo_surface_status(*image) != CAIRO_STATUS_SUCCESS) goto done;
   unsigned char *pixels = cairo_image_surface_get_data(*image);
   stride = cairo_image_surface_get_stride(*image);
   cairo_surface_flush(*image);
   while (jpeg->output_scanline < jpeg->output_height) {
     JSAMPROW row = pixels + (size_t)jpeg->output_scanline * (size_t)stride;
-    if (jpeg_read_scanlines(jpeg, &row, 1) != 1) return false;
+    if (jpeg_read_scanlines(jpeg, &row, 1) != 1) goto done;
   }
   cairo_surface_mark_dirty(*image);
-  return jpeg_finish_decompress(jpeg);
+  decoded = jpeg_finish_decompress(jpeg);
+done:
+  jpeg_destroy_decompress(jpeg);
+  return decoded;
 }
 
 static cairo_surface_t *load(const char *path) {
@@ -98,7 +105,6 @@ static cairo_surface_t *load(const char *path) {
     cairo_surface_destroy(image);
     image = NULL;
   }
-  jpeg_destroy_decompress(&jpeg);
   fclose(file);
   return image;
 }
