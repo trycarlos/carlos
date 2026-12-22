@@ -18,7 +18,7 @@ never changes is in [README.md](README.md).
 
 `@carlos/host` is the client an app imports: `whenCarlos()` waits for `window.carlos`,
 `carlos.ready` is `app.info`, `carlos.can(name)` reads its capabilities,
-`carlos.request(method, args)` makes a request, and `carlos.on(name, fn)` hears the occurrences
+`carlos.request(method, args, options?)` makes a request, and `carlos.on(name, fn)` hears the occurrences
 carlOS relays. See [making.md](../apps/making.md).
 
 The Since column is the level a method was added at. An app's record names the lowest level it
@@ -63,7 +63,7 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 ## lock.*
 
-Only a `lockscreen` package.
+Only a `lockscreen` package. On devices with the [native lock](../../system/services/identity/README.md), calls to `lock.unlock`, `lock.opened` and `lock.shown` fail with `<method> is unavailable with the native lock`.
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
@@ -76,9 +76,9 @@ Only a `lockscreen` package.
 | `lock.music.next` | 1 | None | Takes no arguments. | The next song, or `null`. |
 | `lock.music.previous` | 1 | None | Takes no arguments. | The previous song, or `null`. |
 | `lock.music.toggle` | 1 | None | Takes no arguments. | The song after toggling, or `null`. |
-| `lock.opened` | 1 | None | Takes no arguments. | `null`: the leaving animation is done. |
-| `lock.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn; carlOS answers after boot. |
-| `lock.unlock` | 1 | None | Takes no arguments. | `"open"` when the shell opens, or `"pin"` when it shows its own keypad. |
+| `lock.opened` | 1 | None | Takes no arguments. | Refused. A package cannot complete an unlock. |
+| `lock.shown` | 1 | None | Takes no arguments. | Refused. A package cannot signal that the native lock is ready. |
+| `lock.unlock` | 1 | None | Takes no arguments. | Refused. Only the native lock client can release the screen. |
 | `lock.workout` | 5 | None | Takes no arguments. | The running workout `{ app, appName, kind, state, title, figures }`, or `null`; also mirrored. |
 | `lock.workout.control` | 5 | None | One string: one of `pause`, `resume`, `lap`. Ending is the app's own. | `true` when the workout took the control; the app hears `workout.control`. |
 
@@ -386,6 +386,14 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `computer.start` | 9 | `computer:start` — Start agent sessions (asked; prompted the first time it is needed) | One object, `{ computer, folder?, prompt?, agent?, resume?, assistant? }`: a paired computer's id of 1 to 100 characters; `assistant: true` starts the assistant and takes no folder; otherwise an absolute `folder` of 1 to 4096 characters inside that computer's home, an optional first `prompt` of at most 16000 characters, an optional `agent` (`claude`, `codex`, `opencode`, `light-agent` or empty), and an optional `resume` session id of at most 300 characters. | `{ started, pid, why }`: whether lightcode started the session or the assistant, its pid when it did, and why not when it did not; it refreshes that computer's snapshot. |
 | `computer.transcript` | 9 | `computer:sessions` — Your computers' sessions (asked; prompted the first time it is needed) | One object, `{ computer, target, before?, limit? }`: a paired computer's id of 1 to 100 characters, the session target key of 1 to 300 characters, an optional older-row cursor of 1 to 300 characters, and an optional limit of 1 to 200 rows. | `{ revision, seq, rows, hasMore, lastRowId }`: a bounded page of the session's normalized transcript rows, newest last, with the hub's revision and event sequence so the app knows when to repaint. |
 
+## owner
+
+Only a foreground app (`shell`, `site`, `pwa` or `light`) on an unlocked device can ask. The owner must have a PIN or password. Only one app or root request can be pending. Allow 60 seconds for the owner to answer. See the [example and timeout setting](../apps/making.md#asking-the-owner-to-confirm).
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `owner.confirm` | 10 | None | One action string of 1 to 160 UTF-8 bytes. See the [text rules](../../system/services/identity/docs/interface.md#request). | `{ confirmed: true }` for this action only. Denial, expiry or a session lock returns `{ confirmed: false }`. A refused request rejects the promise. |
+
 ## terminal.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
@@ -464,8 +472,8 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 
 | Event | Since | Kinds | Values |
 |---|---|---|---|
-| `lock.pin` | 1 | `lockscreen` | The PIN as it is entered. |
-| `lock.wake` | 1 | `lockscreen` | `null`: the screen woke. |
+| `lock.pin` | 1 | `lockscreen` | The native lock sends no PIN input to packages. |
+| `lock.wake` | 1 | `lockscreen` | The native lock sends no wake event to packages. |
 
 ### media
 

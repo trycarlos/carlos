@@ -1,6 +1,7 @@
 /**
  * @file The messages between the shell page and the backend. Both sides import this for its
- * types only. The device's readings and actions are `@carlos/models/device.ts`'s, re-exported here.
+ * types; its one value is the list of events sent while locked. The device's readings and actions
+ * are `@carlos/models/device.ts`'s, re-exported here.
  */
 import type { MobileCarrier, Volume } from "@carlos/models/device.ts";
 
@@ -315,17 +316,24 @@ export interface Api {
   restart(): boolean;
   /** Power the machine off through logind; false when it refused. */
   powerOff(): boolean;
-  /** Whether the lock asks for a PIN: the user has a password and unix_chkpwd is installed. */
-  pinRequired(): boolean;
-  /** Check a PIN against the user's password, with the backend's rate limit. */
+  /** The current secret type and the byte limits in effect when it was set. */
+  secretKind(): SecretKind;
+  /** Byte limits for new PINs and passwords. */
+  secretRules(): SecretRules;
+  /** An empty PIN unlocks only a device with no secret. */
   unlock(pin: string): Unlock;
-  /** What the root helper last reported about the account's PIN (the lock's); idle until it has. */
-  pinState(): PinState;
-  /**
-   * Set the account's PIN, the lock's, checking `current` first; `next` "" removes it and the lock
-   * is a swipe. Answers "working" at once, and the page polls pinState() until done or error.
-   */
-  setAccountPin(current: string, next: string): PinState;
+  /** Lock the current session through Identity. */
+  lock(): void;
+  /** Verify the current secret before changing it. Use kind "none" to remove it. */
+  changeSecret(kind: SecretKind["kind"], current: string, next: string): Change;
+  /** The pending operation, or null if none is available. */
+  pending(): Approval;
+  /** Ask the owner to approve an app's operation; answers at once with the approval Identity made. */
+  request(operation: string): Approval;
+  /** Verify the secret only if the operation number still matches. */
+  approve(number: number, secret: string): Unlock;
+  /** Ignore a denial for an operation that has already ended. */
+  deny(number: number): void;
 
   // Quick settings. The device's readings and their changes are @carlos/models/device.ts's.
   /** A short vibration for a touch on the shell's own buttons (feedbackd's carlos-tap, which the phone's theme defines); false when none went. */
@@ -365,7 +373,7 @@ export interface Api {
   setScale(output: string, scale: number): Display;
   /** Set an output's mode to one of its modes; answers the new state. */
   setMode(output: string, width: number, height: number): Display;
-  /** Screen off after (a choice or the machine's own) and Lock, as kept across restarts. */
+  /** Screen off after (a choice or the machine's own), as kept across restarts. */
   screenSettings(): ScreenSettings;
   /** Screen off after this many seconds untouched (0, 30, 60, 120, 300 or 600); answers the new state. */
   setScreenOffSeconds(seconds: number): ScreenSettings;
@@ -373,8 +381,6 @@ export interface Api {
   setSleepAfterSeconds(seconds: number): ScreenSettings;
   /** Follow the machine's own timeout (a phone's minute, a desktop's never while plugged in and ten minutes on battery). */
   setScreenOffAuto(automatic: boolean): ScreenSettings;
-  /** Lock when the screen turns off ("screen-off") or only with the power key ("power-key"); answers the new state. */
-  setLockOn(lockOn: string): ScreenSettings;
   /** The machine's mode ("auto", "phone" or "desktop"), which a page pins for the interface; answers the new state. */
   setDeviceMode(mode: string): ScreenSettings;
   /** The system's version and its updates (systemd-sysupdate, A/B). */
@@ -423,6 +429,8 @@ export interface Api {
   // turn's lines and its end arrive as "ai" events.
   /** A POST whose answer is its status and text. */
   aiRequest(url: string, path: string, body: string): AiAnswer;
+  /** Check for notices on a paired session the backend used while unlocked. */
+  aiSessionNotices(body: string): AiAnswer;
   /** A POST whose answer is streamed as "ai" events; answers the stream's id. */
   aiOpen(url: string, path: string, body: string): string;
   /** Stop a streamed turn; its events end and no end is sent. */
@@ -480,8 +488,6 @@ export interface ScreenSettings {
   sleepBlocked: string;
   /** Whether `screenOffSeconds` is the machine's own: a phone's minute, a desktop's by power source. */
   screenOffAuto: boolean;
-  /** "screen-off" locks whenever the screen goes off; "power-key" only with the power key. */
-  lockOn: "screen-off" | "power-key";
   /** What the interface is for: the device's own form ("auto"), a phone or a desktop. */
   mode: "auto" | "phone" | "desktop";
 }
@@ -517,6 +523,8 @@ export interface About {
   uptime: number;
   memory: { total: number; available: number };
   storage: Storage;
+  /** The policy in /etc/carlos/root-policy, or null if missing, unreadable or invalid. */
+  rootPolicy: "none" | "approved" | "development" | null;
 }
 
 /**
@@ -1405,12 +1413,25 @@ export interface Unlock {
   wait: number;
 }
 
-/** The account's PIN (the lock's password): the last change's state, and no digits. */
-export interface PinState {
-  state: "idle" | "working" | "done" | "error";
-  message: string;
-  /** Milliseconds since the epoch when the helper answered; 0 when it has not. */
-  at: number;
+/** The stored length limits are in bytes. Both are zero when no secret is set. */
+export interface SecretKind {
+  kind: "none" | "pin" | "password";
+  min: number;
+  max: number;
+}
+
+/** Byte limits for new secrets. */
+export interface SecretRules {
+  pin: [min: number, max: number];
+  password: [min: number, max: number];
+}
+
+/** Result of a request to change the device secret. */
+export interface Change {
+  /** An unconfirmed change takes effect immediately but may not survive a power loss. */
+  result: "changed" | "wrong" | "wait" | "unfit" | "failed" | "unconfirmed";
+  /** Seconds until the next attempt is allowed. */
+  wait: number;
 }
 
 /** Where the device's position comes from: the modem's GPS or a fixed place the person set. */
@@ -1439,6 +1460,9 @@ export interface LocationStatus {
   /** Where position comes from: "gps" or "place". */
   mode: LocationSource;
 }
+
+/** The operation shown to the owner, who asked for it, and the number that binds the answer to it. */
+export type Approval = { number: number; requester: "root" | "app"; operation: string } | null;
 
 export interface SystemInfo {
   hostname: string;
@@ -1850,6 +1874,8 @@ export interface Events {
   webmcp: { frame: string; tag: string | null; owner: WebMcpOwner; count: number };
   /** The screen went off (false) or on (true): the power key or idle. */
   screen: boolean;
+  /** Current approval on each notice from Identity, or null when none is available. */
+  approval: Approval;
   /** Automatic sleep was turned off because the last sleep did not wake the device. */
   sleepNotice: string;
   /** The power key was held: the session's power-key script sends it. */
@@ -1932,6 +1958,9 @@ export interface Events {
   runs: HomeRuns | null;
   workshop: boolean;
 }
+
+/** The backend drops all other events while locked. */
+export const WHILE_LOCKED_EVENTS: (keyof Events)[] = ["screen"];
 
 /** An offer an app makes on the home: what, from which app, and why now. */
 export interface HomeSuggestion {

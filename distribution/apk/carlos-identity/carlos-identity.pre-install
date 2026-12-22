@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+refuse() {
+	echo "carlos-identity: $1; the install stops" >&2
+	exit 1
+}
+
+name=carlos-identity
+for group in "$name" carlos-gateway; do
+	if ! grep -q "^$group:" /etc/group; then
+		addgroup -S "$group"
+	fi
+done
+if ! id -u "$name" >/dev/null 2>&1; then
+	adduser -S -D -H -h /dev/null -s /sbin/nologin -G "$name" "$name"
+fi
+[ "$(id -u "$name")" != 0 ] || refuse "the account $name is root"
+[ "$(id -gn "$name")" = "$name" ] || refuse "the account $name has another primary group"
+
+# Reject shared IDs and login accounts that could read the secret record.
+uid=$(id -u "$name")
+gid=$(id -g "$name")
+awk -F: -v uid="$uid" -v gid="$gid" -v name="$name" '
+	$3 == uid || $4 == gid {
+		if ($1 != name || $6 != "/dev/null" || $7 != "/sbin/nologin") exit 1
+	}
+' /etc/passwd || refuse "the account $name shares its ids or has a home or a login shell"
+awk -F: -v gid="$gid" -v name="$name" '
+	$3 == gid && ($1 != name || ($4 != "" && $4 != name)) { exit 1 }
+' /etc/group || refuse "the group $name shares its id or has other members"
+
+# Membership in this group permits gateway registration.
+gateway=$(awk -F: '$1 == "carlos-gateway" { print $3; exit }' /etc/group)
+[ "$gateway" != 0 ] || refuse "the group carlos-gateway is root's group"
+awk -F: -v gid="$gateway" '$4 == gid { exit 1 }' /etc/passwd ||
+	refuse "an account has carlos-gateway as its primary group"
+awk -F: -v gid="$gateway" '
+	$3 == gid && ($1 != "carlos-gateway" || $4 != "") { exit 1 }
+' /etc/group || refuse "the group carlos-gateway shares its id or has members"

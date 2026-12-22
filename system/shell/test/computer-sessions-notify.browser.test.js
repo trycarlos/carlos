@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
-import { demoStores } from "./fixtures/demo-worker.js";
+import { demoLocked, demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import carlosAi from "../src/controllers/carlos-ai.js";
 import notifications from "../src/controllers/notifications.js";
@@ -139,7 +139,7 @@ const emptyStores = () => ({
 describe("background sessions polling and shell notices", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
-    lock.locked.value = false;
+    await until(() => !lock.locked.peek());
     power.screenOn.value = true;
   });
 
@@ -455,10 +455,15 @@ describe("background sessions polling and shell notices", () => {
     const notified = memoryNotified();
     let now = 1000;
     let snapshotCalls = 0;
+    let noticeCalls = 0;
     const snapshotCount = () => snapshotCalls;
     let pairings = [pairing];
     /** @type {HostSessions} */
     const client = {
+      async notices() {
+        noticeCalls += 1;
+        return { sessions: [], requests: [] };
+      },
       async snapshot() {
         snapshotCalls += 1;
         return { computer: { name: "Studio" }, sessions: [summary({ state: "idle" })], requests: [], limits: [], generatedMs: now };
@@ -482,7 +487,7 @@ describe("background sessions polling and shell notices", () => {
     };
     computerSessions.deactivate();
     power.screenOn.value = true;
-    lock.locked.value = false;
+    await until(() => !lock.locked.peek());
     computerSessions.use({
       app: () => appRecord,
       finished: () => false,
@@ -507,27 +512,31 @@ describe("background sessions polling and shell notices", () => {
       carlosAi.pairingsVersion.value += 1;
       await until(() => snapshotCalls === 1 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
 
-      lock.locked.value = true;
+      await demoLocked(true);
+      await until(() => lock.locked.peek());
       await until(() => [...timers.timers.values()].some((entry) => entry.ms === 120000) && ![...timers.timers.values()].some((entry) => entry.ms === 30000));
       assert.equal(snapshotCount(), 1, "locking only changes the cadence");
       now += 120000;
       fireTimer(timers.timers, 120000);
-      await until(() => snapshotCalls === 2 && [...timers.timers.values()].some((entry) => entry.ms === 120000));
+      await until(() => noticeCalls === 1 && [...timers.timers.values()].some((entry) => entry.ms === 120000));
+      assert.equal(snapshotCount(), 1, "the locked poll reads only notices");
 
-      lock.locked.value = false;
-      await until(() => snapshotCalls === 3 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
-      assert.equal(snapshotCount(), 3, "unlocking makes one pass at once");
+      await demoLocked(false);
+      await until(() => !lock.locked.peek());
+      await until(() => snapshotCalls === 2 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
+      assert.equal(snapshotCount(), 2, "unlocking makes one pass at once");
 
       power.screenOn.value = false;
       await until(() => [...timers.timers.values()].some((entry) => entry.ms === 120000) && ![...timers.timers.values()].some((entry) => entry.ms === 30000));
-      assert.equal(snapshotCount(), 3, "screen off only changes the cadence");
+      assert.equal(snapshotCount(), 2, "screen off only changes the cadence");
       power.screenOn.value = true;
-      await until(() => snapshotCalls === 4 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
-      assert.equal(snapshotCount(), 4, "screen on makes one pass at once");
+      await until(() => snapshotCalls === 3 && [...timers.timers.values()].some((entry) => entry.ms === 30000));
+      assert.equal(snapshotCount(), 3, "screen on makes one pass at once");
     } finally {
       pairings = [];
       power.screenOn.value = true;
-      lock.locked.value = false;
+      await demoLocked(false);
+      await until(() => !lock.locked.peek());
       carlosAi.pairingsVersion.value += 1;
       await until(() => ![...timers.timers.values()].some((entry) => entry.ms === 30000 || entry.ms === 120000));
       computerSessions.deactivate();

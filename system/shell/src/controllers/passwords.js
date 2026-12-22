@@ -12,14 +12,14 @@ import { backend } from "../lib/backend/index.js";
 import { hostOfOrigin, loginLabel, savableOrigin, strongPassword } from "../lib/passwords.js";
 import keyboard from "./keyboard.js";
 import navigation, { LAYER } from "./navigation.js";
-import pin from "./pin.js";
+import { pinWords } from "../lib/pin.js";
 
 /** @import { LoginOffer, LoginOfferEntry, LoginRole, SavedLogin } from "../lib/passwords.js" */
 
 /** Where a fill runs, answering what it filled and the username the form holds. @typedef {{ fill: (login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<FillResult | null> }} LoginTarget */
 /** @typedef {{ filled: boolean, username: string }} FillResult */
 /** @typedef {{ origin: string, username: string, password: string, ask: "save" | "update" }} SavePrompt */
-/** @typedef {{ error: string, busy: boolean }} UnlockSheet */
+/** @typedef {{ error: string, busy: boolean, kind: "pin" | "password" | null }} UnlockSheet */
 /** @typedef {{ origin: string, host: string, logins: SavedLogin[] }} LoginGroup */
 
 const PROMPT_MS = 2 * 60 * 1000;
@@ -233,7 +233,6 @@ class Passwords extends Controller {
     this.removeConfirm.value = false;
     this.pinSheet.value = null;
     this.loaded.value = false;
-    void pin.refresh();
     void this.load();
   }
 
@@ -329,7 +328,7 @@ class Passwords extends Controller {
     const sheet = this.pinSheet.value;
     if (sheet === null) return;
     this.pinSheet.value = { ...sheet, error: "" };
-    this._pin = value.replace(/[^0-9]/g, "");
+    this._pin = sheet.kind === "pin" ? value.replace(/[^0-9]/g, "") : value.normalize("NFC");
   }
 
   /** @type {string} */
@@ -348,9 +347,9 @@ class Passwords extends Controller {
         this._pin = "";
         this.pinSheet.value = null;
         this._releaseGate(true);
-      } else this.pinSheet.value = { ...sheet, busy: false, error: t("passwords.settings.wrongPin") };
+      } else this.pinSheet.value = { ...sheet, busy: false, error: t(pinWords("passwords.settings.wrongPin", sheet.kind)) };
     } catch {
-      this.pinSheet.value = { ...sheet, busy: false, error: t("passwords.settings.wrongPin") };
+      this.pinSheet.value = { ...sheet, busy: false, error: t(pinWords("passwords.settings.wrongPin", sheet.kind)) };
     }
   }
 
@@ -361,17 +360,16 @@ class Passwords extends Controller {
   }
 
   /**
-   * Whether the PIN has been passed this visit; asks for it and waits when it is needed.
+   * Whether the lock secret has been passed this visit; asks for it and waits when one is set, or
+   * when identity cannot say whether one is.
    * @returns {Promise<boolean>}
    */
   async _gate() {
     if (this.unlocked.value) return true;
-    let required = pin.required.value;
-    try {
-      required = (await backend().call.pinRequired()) === true;
-    } catch {}
-    if (!required) return true;
-    if (this.pinSheet.value === null) this.pinSheet.value = { error: "", busy: false };
+    const secret = await backend().call.secretKind().catch(() => null);
+    const kind = secret === null ? null : secret.kind;
+    if (kind === "none") return true;
+    if (this.pinSheet.value === null) this.pinSheet.value = { error: kind === null ? t("passwords.settings.noAnswer") : "", busy: false, kind };
     return new Promise((resolve) => this._gateWaiters.push(resolve));
   }
 

@@ -101,6 +101,7 @@ export interface Parts {
   passwords: Passwords;
   memory: MemoryWatch;
   session: SessionOptions;
+  timeZones?: TimeZones;
 }
 
 export const composeServices = (parts: Parts): Service[] => {
@@ -144,7 +145,7 @@ export const composeServices = (parts: Parts): Service[] => {
     networkService(parts.network, hotspot),
     sessionService(parts.session),
     settingsService(parts.settings),
-    timeZoneService(new TimeZones()),
+    timeZoneService(parts.timeZones ?? new TimeZones()),
     securityService(parts.security),
     storeService(parts.store),
     terminalService(parts.terminals),

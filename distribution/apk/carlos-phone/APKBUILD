@@ -50,7 +50,7 @@ provider_priority=100
 # backend, which owns /etc/conf.d/wpa_supplicant that starts wpa_supplicant the way NetworkManager
 # needs) would be left an orphan; the postmarketos-base-ui-wifi virtual, provided by that backend or
 # by -iwd, keeps one installed so the setup never breaks.
-# linux-pam and not openssh's PAM: the lock's PIN is checked by unix_chkpwd. pipewire-spa-libcamera
+# linux-pam and not openssh's PAM: greetd's logins and sessions go through it. pipewire-spa-libcamera
 # stays for the Browser's camera until it is tested without it (pmaports' v26.06 dummy subpackage
 # provides it). postmarketos-bootsplash brings kill-plymouth, the init script that stops plymouthd
 # before the session and keeps a known OpenRC/Plymouth hang from happening. dnsmasq is for the

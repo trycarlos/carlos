@@ -1,0 +1,66 @@
+/* Preserve whitespace so the owner sees the operation as Identity received it. */
+
+/* One size for every operation, clipping what overflows, so its text cannot reshape the sheet or move its buttons. */
+:where(carlos-approval, carlos-approval *) .approval-operation {
+  box-sizing: content-box;
+  height: 7.5em;
+  margin: 0 0 12px;
+  padding: 12px;
+  overflow: hidden;
+  background: var(--color-field);
+  color: var(--text-color);
+  font: 400 15px/1.5 var(--font-family-base);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+:where(carlos-approval, carlos-approval *) .approval-command {
+  font-family: var(--font-mono);
+}
+
+:where(carlos-approval, carlos-approval *) .approval-app {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+:where(carlos-approval, carlos-approval *) .approval-app carlos-app-mark {
+  --carlos-app-mark-size: 40px;
+  --carlos-app-mark-glyph-size: 50%;
+  flex: none;
+}
+
+:where(carlos-approval, carlos-approval *) .approval-ask {
+  margin: 0 0 12px;
+  color: var(--text-color);
+  font: var(--font-body);
+}
+
+:where(carlos-approval, carlos-approval *) .approval-app .approval-ask {
+  margin: 0;
+}
+
+:where(carlos-approval, carlos-approval *) .approval-secret {
+  display: block;
+  width: 100%;
+}
+
+:where(carlos-approval, carlos-approval *) .approval-note {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+
+:where(carlos-approval, carlos-approval *) .approval-error {
+  margin: 8px 0 0;
+  color: var(--color-danger);
+  font: var(--font-caption);
+}
+
+:where(carlos-approval, carlos-approval *) .approval-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

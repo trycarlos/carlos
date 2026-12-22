@@ -2,14 +2,13 @@
  * @file The native player in the shell: one foreground video played by carlos-player over the
  * screen, its state from the backend's `nativePlayer` event and `nativePlayerState`, and its
  * commands through `nativePlayerControl`. While it is open the screen stays on under its own
- * hold, locking closes it, the screen going off pauses it, and Back closes it before any other
- * layer.
+ * hold, the screen going off pauses it, and Back closes it before any other layer; the compositor's
+ * lock hides it.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect, signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { closedNativePlayer } from "../lib/native-player.js";
-import lock from "./lock.js";
 import navigation, { LAYER } from "./navigation.js";
 import power from "./power.js";
 
@@ -56,10 +55,6 @@ class NativePlayer extends Controller {
         return true;
       },
     }));
-    const onLock = effect(() => {
-      if (lock.locked.value && this.opened.value) void this.close();
-    });
-    this.$own(() => onLock.dispose());
     const onScreen = effect(() => {
       if (power.screenOn.value || !this.opened.value) return;
       const phase = this.state.value.state;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
-import { demoStores } from "./fixtures/demo-worker.js";
+import { demoLocked, demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
 import lock from "../src/controllers/lock.js";
@@ -137,7 +137,7 @@ describe("the permission broker", () => {
     await installAndOpen("perm-lock", ["camera"]);
     const answer = permissions.request({ app: "perm-lock", permission: "camera" });
     await until(() => permissions.prompt.value !== null);
-    lock.lock();
+    await demoLocked(true);
     await until(() => permissions.prompt.value === null);
     assert.equal(await answer, false);
     lock.unlock();

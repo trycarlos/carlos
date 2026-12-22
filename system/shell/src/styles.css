@@ -15,14 +15,13 @@
 @import "./styles/desktop-switcher.css";
 @import "./styles/settings.css";
 @import "./styles/bluetooth.css";
+@import "./styles/approval.css";
 @import "./styles/hotspot.css";
 @import "./styles/media-picker.css";
 @import "./styles/carlos-settings-ai.css";
 @import "./styles/preview.css";
 @import "./styles/keyboard.css";
 @import "./styles/quicksettings.css";
-@import "./styles/lock.css";
-@import "./styles/lock-pin.css";
 @import "./styles/pin.css";
 @import "./styles/powersheet.css";
 @import "./styles/volume-hud.css";

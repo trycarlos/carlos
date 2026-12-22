@@ -1,0 +1,71 @@
+--- a/sway/meson.build
++++ b/sway/meson.build
+@@ -12,0 +13 @@
++	'session.c',
+--- a/sway/server.c
++++ b/sway/server.c
+@@ -63,0 +64 @@
++#include "session.h"
+@@ -134,0 +136,3 @@
++	if (server.session_lock.manager && global == server.session_lock.manager->global) {
++		return carlos_locker(client);
++	}
+@@ -800,0 +805,4 @@
++	if (!carlos_start(server)) {
++		sway_terminate(EXIT_FAILURE);
++		return;
++	}
+--- a/sway/lock.c
++++ b/sway/lock.c
+@@ -262,6 +262,14 @@
+-	if (server.session_lock.lock) {
+-		if (server.session_lock.lock->abandoned) {
+-			sway_log(SWAY_INFO, "Replacing abandoned lock");
+-			sway_session_lock_destroy(server.session_lock.lock);
+-		} else {
+-			sway_log(SWAY_ERROR, "Cannot lock an already locked session");
++	struct sway_session_lock *sway_lock = server.session_lock.lock;
++	if (sway_lock && !sway_lock->abandoned) {
++		sway_log(SWAY_ERROR, "Cannot lock an already locked session");
++		wlr_session_lock_v1_destroy(lock);
++		return;
++	}
++
++	if (sway_lock) {
++		/* Retain the cover and output trees until the new client supplies surfaces. */
++		sway_lock->abandoned = false;
++	} else {
++		sway_lock = calloc(1, sizeof(*sway_lock));
++		if (!sway_lock) {
++			sway_log(SWAY_ERROR, "failed to allocate a session lock object");
+@@ -271,10 +279,6 @@
+-	}
+-
+-	struct sway_session_lock *sway_lock = calloc(1, sizeof(*sway_lock));
+-	if (!sway_lock) {
+-		sway_log(SWAY_ERROR, "failed to allocate a session lock object");
+-		wlr_session_lock_v1_destroy(lock);
+-		return;
+-	}
+-
+-	wl_list_init(&sway_lock->outputs);
++		wl_list_init(&sway_lock->outputs);
++		struct sway_output *output;
++		wl_list_for_each(output, &root->all_outputs, link) {
++			sway_session_lock_add_output(sway_lock, output);
++		}
++	}
+@@ -287,5 +290,0 @@
+-	}
+-
+-	struct sway_output *output;
+-	wl_list_for_each(output, &root->all_outputs, link) {
+-		sway_session_lock_add_output(sway_lock, output);
+--- a/sway/input/cursor.c
++++ b/sway/input/cursor.c
+@@ -118,0 +119,5 @@
++	// A click on the lock surface must not focus the workspace behind it.
++	if (server.session_lock.lock) {
++		return NULL;
++	}
++

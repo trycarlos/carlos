@@ -40,7 +40,7 @@ import {
 import journal from "./journal.js";
 import { endpointsOf, localLinkUp, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
 
-/** @import { HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostSessions } from "@carlos/ai" */
+/** @import { HostNotices, HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostSessions } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
 /** @import { PairedSessionOptions } from "@carlos/ai" */
 /** @import { ComputerRowsCache, ComputerRowsWindow, ComputerSessionsCache, PairingRecord } from "../lib/carlos-keys.js" */
@@ -56,6 +56,7 @@ import { endpointsOf, localLinkUp, noteAppReturned, noteNetworkChanged, register
  *   id: string,
  *   pairing: PairingRecord,
  *   client: HostSessions | null,
+ *   noticeSessions?: HostNotices["sessions"],
  *   timer: unknown | null,
  *   inFlight: Promise<boolean> | null,
  *   online: boolean,
@@ -290,7 +291,7 @@ class ComputerSessions extends Controller {
     this._backgroundTimer = null;
   }
 
-  /** Start or stop the 30 s background snapshot poll from the pairings and the app's grant. @returns {Promise<void>} */
+  /** Poll only while an app has access to a paired computer. @returns {Promise<void>} */
   async _updateBackground() {
     const listed = await this._readPairings();
     if (!this._granted() || listed.length === 0) {
@@ -344,29 +345,48 @@ class ComputerSessions extends Controller {
     if (!this._backgroundBusy) void this._backgroundTick();
   }
 
-  /** One background pass: refresh every paired computer's snapshot, never transcript rows. @returns {Promise<void>} */
+  /** Read only notices while locked. @returns {Promise<void>} */
   async _backgroundTick() {
     if (!this._background || this._backgroundBusy) return;
     if (!this._granted()) {
       this._stopBackground();
       return;
     }
+    const locked = lock.locked.peek();
     this._backgroundBusy = true;
     try {
-      const listed = await this._readPairings();
-      if (listed.length === 0) {
+      if (!locked) await this._sync();
+      if (this._states.size === 0) {
         this._stopBackground();
         return;
       }
-      await this._sync();
       for (const state of this._states.values()) {
+        if (!this._granted() || lock.locked.peek() !== locked) break;
         if (state.closed) continue;
-        await this._refreshSnapshot(state, false);
+        if (locked) await this._checkNotices(state);
+        else await this._refreshSnapshot(state, false);
       }
     } finally {
       this._backgroundBusy = false;
     }
-    if (this._background) this._scheduleBackground();
+    if (locked && !lock.locked.peek()) this._backgroundNow();
+    else this._scheduleBackground();
+  }
+
+  /** @param {ComputerState} state */
+  async _checkNotices(state) {
+    const client = state.client;
+    if (client?.notices === undefined || state.inFlight !== null) return;
+    let notices;
+    try {
+      notices = await client.notices();
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      return;
+    }
+    if (notices === null || state.closed || !lock.locked.peek()) return;
+    this._announce(state, state.noticeSessions ?? state.sessions, notices.sessions, notices.requests);
+    state.noticeSessions = notices.sessions;
   }
 
   /** Start foreground polling for an app frame that declares `computer:sessions`. @param {boolean} [visible] @returns {void} */
@@ -704,9 +724,9 @@ class ComputerSessions extends Controller {
    * finished turns when the person turned that on. Never on an out-of-reach computer (its
    * refresh throws before this) and never twice for the same request id or turn.
    * @param {ComputerState} state
-   * @param {(HostSessionSummary & { computer?: string })[]} previousSessions
-   * @param {(HostSessionSummary & { computer?: string })[]} sessions
-   * @param {(HostRequest & { computer?: string })[]} requests
+   * @param {HostNotices["sessions"]} previousSessions
+   * @param {Array<HostSessionSummary | HostNotices["sessions"][number]>} sessions
+   * @param {Array<HostRequest | HostNotices["requests"][number]>} requests
    * @returns {void}
    */
   _announce(state, previousSessions, sessions, requests) {
@@ -720,7 +740,9 @@ class ComputerSessions extends Controller {
       const session = sessions.find((entry) => entry.key === request.session);
       if (session === undefined) continue;
       this._markNotified(key);
-      const content = waitingNotice(session, request);
+      const content = "agent" in session && "summary" in request
+        ? waitingNotice(session, request)
+        : { title: record.name, text: "Needs your answer" };
       this._raise(record, state, session.key, content);
     }
     for (const session of sessions) {
@@ -729,7 +751,8 @@ class ComputerSessions extends Controller {
         const key = failedNoticeKey(state.id, session);
         if (this._isNotified(key)) continue;
         this._markNotified(key);
-        this._raise(record, state, session.key, failedNotice(session));
+        const content = "agent" in session ? failedNotice(session) : { title: record.name, text: "The turn failed." };
+        this._raise(record, state, session.key, content);
         continue;
       }
       if (!this._finishedOn()) continue;
@@ -738,7 +761,8 @@ class ComputerSessions extends Controller {
       const key = finishedNoticeKey(state.id, session);
       if (this._isNotified(key)) continue;
       this._markNotified(key);
-      this._raise(record, state, session.key, finishedNotice(session));
+      const content = "agent" in session ? finishedNotice(session) : { title: record.name, text: "The turn finished." };
+      this._raise(record, state, session.key, content);
     }
   }
 
@@ -966,9 +990,10 @@ class ComputerSessions extends Controller {
         const client = await this._clientFor(state);
         if (state.closed) return false;
         const snapshot = await client.snapshot();
-        if (state.closed) return false;
+        if (state.closed || lock.locked.peek()) return false;
         const now = this._timers.now();
-        const previousSessions = state.sessions;
+        const previousSessions = state.noticeSessions ?? state.sessions;
+        delete state.noticeSessions;
         const previousContent = JSON.stringify({ sessions: state.sessions, requests: state.requests, limits: state.limits });
         const sessions = snapshot.sessions.map((session) => ({ ...session, computer: state.id }));
         const requests = snapshot.requests.map((request) => ({ ...request, computer: state.id }));
@@ -1009,7 +1034,7 @@ class ComputerSessions extends Controller {
         this._resumeRows(state);
         return true;
       } catch (error) {
-        if (state.closed) return false;
+        if (state.closed || lock.locked.peek()) return false;
         const message = messageOf(error);
         state.online = false;
         state.error = message;

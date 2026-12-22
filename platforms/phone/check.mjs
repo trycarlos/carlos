@@ -158,18 +158,7 @@ const main = async () => {
     restartSession();
   };
 
-  const pinRequired = () => {
-    const output = onPhone([
-      "helper=''",
-      "for h in /usr/sbin/unix_chkpwd /sbin/unix_chkpwd; do",
-      "  if [ -x \"$h\" ]; then helper=\"$h\"; break; fi",
-      "done",
-      "if [ -z \"$helper\" ]; then echo no; exit 0; fi",
-      "printf '\\000' | \"$helper\" \"$(id -un)\" nullok >/dev/null 2>&1",
-      "if [ $? -eq 0 ]; then echo no; else echo yes; fi",
-    ].join("\n"));
-    return output.trim() === "yes";
-  };
+  const pinRequired = () => page.evaluate("window.__shell.secretRequired()");
 
   let page = null;
   let relay = null;
@@ -287,7 +276,7 @@ const main = async () => {
     await run("Lock", async () => {
       if (page === null) throw new Error("there is no shell page to drive");
       const locked = () => page.evaluate("document.body.classList.contains('locked')");
-      const pin = pinRequired();
+      const pin = await pinRequired();
       if (pin) {
         throw new Skip("a PIN is set; the lock was not driven and no PIN was typed" + (await locked() ? " (it was already up)" : ""));
       }
@@ -383,7 +372,7 @@ const main = async () => {
       if (screen !== "on") throw new Error("the screen did not come back on (" + screen + ")");
       await until(async () => (await page.evaluate("1 + 1")) === 2, 15000, "the shell after wake");
       const locked = await page.evaluate("document.body.classList.contains('locked')");
-      if (locked && !pinRequired()) {
+      if (locked && !(await pinRequired())) {
         await page.evaluate("window.__shell.unlock()");
         await until(async () => (await page.evaluate("document.body.classList.contains('locked')")) === false, 5000, "the shell to open after waking");
       }

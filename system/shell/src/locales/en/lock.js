@@ -1,19 +1,4 @@
 export default {
-  pin: {
-    enter: "Enter PIN",
-    backspace: "Backspace",
-    cancel: "Cancel",
-    wrong: "Wrong PIN",
-    wait: "Try again in {seconds} s",
-  },
-  signIn: {
-    button: "Sign in",
-    field: "PIN",
-    you: "You",
-  },
-  fallback: {
-    unlock: "Unlock",
-  },
   lines: {
     messages: "Messages",
     new: { one: "{count} new", other: "{count} new" },

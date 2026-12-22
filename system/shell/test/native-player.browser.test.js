@@ -101,14 +101,7 @@ describe("the native player's controller, on the demo backend", () => {
     assert.equal(power._held, false);
   });
 
-  it("closes when the phone locks and when Back is pressed before anything else", async () => {
-    await openPlayer({ state: "playing", title: "Clip" });
-    lock.lock();
-    await until(() => !nativePlayer.opened.value);
-    assert.equal(nativePlayer.state.value.state, "closed");
-    lock.unlock();
-    await until(() => !lock.locked.value);
-
+  it("closes when Back is pressed before anything else", async () => {
     windows.open("settings");
     await until(() => windows.front.value === "settings");
     await openPlayer({ state: "playing", title: "Clip" });

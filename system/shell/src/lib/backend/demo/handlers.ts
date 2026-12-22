@@ -8,6 +8,7 @@ import type {
   About,
   ActivityDay,
   App,
+  Approval,
   BluetoothAppConnectResult,
   BluetoothAppDevice,
   BluetoothAppFound,
@@ -26,6 +27,7 @@ import type {
   CaptureState,
   Catalogue,
   CatalogueDefault,
+  Change,
   Contact,
   Conversation,
   Display,
@@ -53,10 +55,11 @@ import type {
   MusicCover,
   PhotoEntry,
   PhotoThumb,
-  PinState,
   Place,
   Project,
   SavedLogin,
+  SecretKind,
+  SecretRules,
   SecurityState,
   Storage,
   SpeechModelState,
@@ -1024,26 +1027,38 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     person = { name, picture };
     return Promise.resolve({ ...person });
   });
-  // The lock's PIN with made-up values: a PIN is needed, and 2468 opens it. Setting one changes
-  // the demo's own answer, so the sheet's flow can be tried without a phone.
-  let demoPin = "2468";
-  let demoPinState: PinState = { state: "idle", message: "", at: 0 };
-  app.handle("pinRequired", () => Promise.resolve(demoPin !== ""));
-  app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === demoPin, wait: 0 }));
-  app.handle("pinState", () => Promise.resolve({ ...demoPinState }));
-  app.handle("setAccountPin", (args: unknown[]) => {
-    const current = str(args, 0);
-    const next = str(args, 1);
-    if (demoPin !== "" && current !== demoPin) {
-      demoPinState = { state: "error", message: "The current PIN is wrong.", at: now() };
-    } else if (next !== "" && !/^[0-9]{4,12}$/.test(next)) {
-      demoPinState = { state: "error", message: "A PIN is 4 to 12 digits.", at: now() };
-    } else {
-      demoPin = next;
-      demoPinState = { state: "done", message: next === "" ? "PIN removed." : "PIN changed.", at: now() };
-    }
-    return Promise.resolve({ ...demoPinState, state: "working" as const });
+  // The owner's secret with made-up values, kept in memory as identity keeps its record: a PIN set
+  // under the earlier rule of 4 to 12 digits, which 2468 opens. A change is checked as identity
+  // checks it, the new secret's fit before the current one, so the sheet can be tried without a phone.
+  const demoRules: SecretRules = { pin: [6, 12], password: [8, 128] };
+  let demoSecret: SecretKind = { kind: "pin", min: 4, max: 12 };
+  let demoSecretText = "2468";
+  app.handle("secretKind", () => Promise.resolve({ ...demoSecret }));
+  app.handle("secretRules", () => Promise.resolve({ pin: [...demoRules.pin], password: [...demoRules.password] }));
+  app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === demoSecretText, wait: 0 }));
+  app.handle("lock", () => Promise.resolve(undefined));
+  app.handle("changeSecret", (args: unknown[]) => {
+    const kind = args[0];
+    const next = str(args, 2);
+    const answer = (result: Change["result"]): Promise<Change> => Promise.resolve({ result, wait: 0 });
+    let secret: SecretKind = { kind: "none", min: 0, max: 0 };
+    if (kind === "pin" || kind === "password") {
+      const [min, max] = demoRules[kind];
+      const size = new TextEncoder().encode(next).length;
+      const fits = kind === "pin" ? /^[0-9]*$/.test(next) : [...next].every((char) => char >= " " && char !== "\x7f");
+      if (!fits || size < min || size > max) return answer("unfit");
+      secret = { kind, min, max };
+    } else if (kind !== "none" || next !== "") return answer("unfit");
+    if (str(args, 1) !== demoSecretText) return answer("wrong");
+    demoSecret = secret;
+    demoSecretText = next;
+    return answer("changed");
   });
+  // The demo has no pending requests to approve.
+  app.handle("pending", () => Promise.resolve(null));
+  app.handle("request", (args: unknown[]) => Promise.resolve({ number: 1, requester: "app", operation: str(args, 0) } satisfies Approval));
+  app.handle("approve", () => Promise.resolve({ ok: false, wait: 0 }));
+  app.handle("deny", () => Promise.resolve(undefined));
 
   // Tasks: `tasks.json`'s projects, tasks and duties, as the stores are seeded with them.
   const tasksFile = env.data.tasks;
@@ -1885,7 +1900,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
-  let screenSettings: { screenOffSeconds: number, sleepAfterSeconds: number, sleepBlocked: string, screenOffAuto: boolean, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "power-key", mode: "auto" };
+  let screenSettings: { screenOffSeconds: number, sleepAfterSeconds: number, sleepBlocked: string, screenOffAuto: boolean, mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, mode: "auto" };
   app.handle("screenSettings", () => Promise.resolve({ ...screenSettings }));
   app.handle("setScreenOffSeconds", (args: unknown[]) => {
     const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);
@@ -1901,12 +1916,6 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   });
   app.handle("setScreenOffAuto", (args: unknown[]) => {
     screenSettings = { ...screenSettings, screenOffAuto: args[0] === true };
-    return Promise.resolve({ ...screenSettings });
-  });
-  app.handle("setLockOn", (args: unknown[]) => {
-    const lockOn = str(args, 0);
-    if (lockOn !== "screen-off" && lockOn !== "power-key") return Promise.reject(new Error('lock must be "screen-off" or "power-key"'));
-    screenSettings = { ...screenSettings, lockOn };
     return Promise.resolve({ ...screenSettings });
   });
   app.handle("setDeviceMode", (args: unknown[]) => {
@@ -1994,6 +2003,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     uptime: env.system.uptime,
     memory: { total: 4 * 1024 * 1024 * 1024, available: 2.5 * 1024 * 1024 * 1024 },
     storage: { ...filesFile.storage },
+    rootPolicy: "none",
   };
 
   app.handle("display", () => Promise.resolve(display));
@@ -2184,6 +2194,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   // The demo has no terminal, security or session controls, and nothing to snooze: answer "not
   // here" in the contract's shape. Its page fetches the AI host itself, so the relay is unused.
   app.handle("aiRequest", () => Promise.resolve({ status: 501, body: "" }));
+  app.handle("aiSessionNotices", () => Promise.resolve({ status: 501, body: "" }));
   app.handle("aiOpen", () => Promise.resolve(""));
   app.handle("aiCancel", () => Promise.resolve(undefined));
   app.handle("aiEndpoints", () => Promise.resolve(undefined));

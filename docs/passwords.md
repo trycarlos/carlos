@@ -25,8 +25,9 @@ the sites carlOS never saves for and lets each be offered again.
 The phone's backend keeps the logins in `passwords.json` in carlOS's state folder, written with mode
 `0600`. They are protected by the disk encryption and the lock like the rest of the person's data.
 The demo backend in a browser tab answers with two made-up GitHub logins, held in memory only. The
-shell asks for a password when it fills one, and Settings asks for the PIN (the account's password)
-before showing or copying one, once per visit to the page.
+shell asks for a password when it fills one, and Settings asks for the PIN (the lock's secret, which
+the identity service checks against its own record) before showing or copying one, once per visit
+to the page.
 
 ## Who sees a password
 

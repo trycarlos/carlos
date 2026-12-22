@@ -4,7 +4,8 @@
  * each app's `/.carlos/` assets. Its manifest route (`/.well-known/manifest.webmanifest`) stays in
  * the server: Chromium's developer-mode installer looks there for the shell's Isolated Web App.
  * Only Gallery may POST a request to open a granted original; otherwise only GET and HEAD are
- * answered.
+ * answered. With the lock's check given, a request is answered only when what answers it is marked
+ * for the lock or identity says unlocked, on arrival and again before the reply.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -12,8 +13,10 @@ import { App, bytes, json, stream, text, type Context, type Reply } from "@light
 import { mimeOf, extensionOf } from "@lightstart/server/mime";
 import { serve, type NodeServer } from "@lightstart/server/node";
 import { Static } from "@lightstart/server/static";
+import { whileLocked } from "@carlos/models/while-locked.ts";
 import { BOUNDARY, type Camera } from "./camera.ts";
 import type { Library } from "./library.ts";
+import type { LockGate } from "./lock-gate.ts";
 import { openOriginal } from "./native-player.ts";
 import type { Music } from "./music.ts";
 import { conversionFor, playableFor, setPlayable, type Playable, type PlayableStatus } from "./playable.ts";
@@ -230,6 +233,9 @@ const readSlice = (path: string, start: number, length: number): Uint8Array => {
 };
 
 const MEDIA_PATH = "/.carlos/media/";
+const MANIFEST_PATH = "/.well-known/manifest.webmanifest";
+const CAMERA_PATH = "/camera/stream";
+const MUSIC_PATH = "/music/";
 /**
  * A reply carries at most this many bytes, so a long video never sits whole in the backend's
  * memory: a media element asks for the next span itself, as a reply may cover less than its range.
@@ -537,12 +543,23 @@ const track = async (c: Context, music: Music): Promise<Reply> => {
     .header("cache-control", "no-store");
 };
 
-export const createLoopbackServer = (webDir: string, lightDir: string, port: number, listening: (server: LoopbackServer) => void, camera?: Camera, music?: Music, apps?: LightApps): LoopbackServer => {
-  const manifest = (): Reply => {
+export const createLoopbackServer = (webDir: string, lightDir: string, port: number, listening: (server: LoopbackServer) => void, camera?: Camera, music?: Music, apps?: LightApps, gate: LockGate | null = null): LoopbackServer => {
+  // The locked page needs the shell manifest and bundled assets.
+  const manifest = whileLocked((): Reply => {
     const file = join(webDir, "manifest.webmanifest");
     if (!existsSync(file)) return text("not found", 404);
     const body = new Uint8Array(readFileSync(file));
     return bytes(body, "application/manifest+json; charset=utf-8").header("cache-control", "no-store");
+  });
+  const lightPrefix = "/light";
+  const lightFiles = whileLocked(new Static({ root: lightDir, prefix: lightPrefix, cacheControl: "no-store" }));
+  const webFiles = whileLocked(new Static({ root: webDir, prefix: "", cacheControl: "no-store" }));
+  // Routes without a declaration require an unlocked session.
+  const answeredBy = (c: Context): object | undefined => {
+    if (!(c.header("host") ?? "").startsWith("127.0.0.1:")) return undefined;
+    if (c.path === MANIFEST_PATH) return manifest;
+    if (c.path === CAMERA_PATH || c.path.startsWith(MUSIC_PATH) || c.path.startsWith(MEDIA_PATH)) return undefined;
+    return c.path.startsWith(lightPrefix + "/") ? lightFiles : webFiles;
   };
   const handle = new LoopbackServer();
   const media = (c: Context): Promise<Reply> => {
@@ -553,6 +570,7 @@ export const createLoopbackServer = (webDir: string, lightDir: string, port: num
   };
   const app = new App()
     .onRequest((c) => {
+      if (gate !== null && !gate.admits(answeredBy(c))) return text("locked", 403);
       const host = c.header("host") ?? "";
       if (c.method === "POST" && c.path.startsWith(MEDIA_PATH)) {
         const served = apps !== undefined ? apps : lightApps;
@@ -577,13 +595,18 @@ export const createLoopbackServer = (webDir: string, lightDir: string, port: num
       }
       return text("not found", 404);
     })
+    // The session can lock while the handler awaits a result.
+    .use(async (c, next) => {
+      const reply = await next();
+      return gate === null || gate.admits(answeredBy(c)) ? reply : text("locked", 403);
+    })
     .on("GET", MEDIA_PATH + ":hash", media)
     .on("HEAD", MEDIA_PATH + ":hash", media)
-    .get("/.well-known/manifest.webmanifest", manifest)
-    .get("/camera/stream", (c) => (camera !== undefined ? viewfinder(c, camera) : text("not found", 404)))
-    .get("/music/:id", (c) => (music !== undefined ? track(c, music) : text("not found", 404)))
-    .plugin(new Static({ root: lightDir, prefix: "/light", cacheControl: "no-store" }))
-    .plugin(new Static({ root: webDir, prefix: "", cacheControl: "no-store" }));
+    .get(MANIFEST_PATH, manifest)
+    .get(CAMERA_PATH, (c) => (camera !== undefined ? viewfinder(c, camera) : text("not found", 404)))
+    .get(MUSIC_PATH + ":id", (c) => (music !== undefined ? track(c, music) : text("not found", 404)))
+    .plugin(lightFiles)
+    .plugin(webFiles);
   // The developer-mode install remembers the origin it came from: a port that changed between
   // boots would leave the installed app pointing at nothing, so it is fixed (0 picks one).
   serve(app, { port, host: "127.0.0.1" }).then(

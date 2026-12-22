@@ -41,7 +41,8 @@ describe("the shell's icons at a phone's size, on the demo backend", () => {
       document.head.append(link);
     });
     system.width.value = 390;
-    lock.unlock();
+    await lock.unlock();
+    assert.equal(lock.locked.value, false);
     await until(() => document.documentElement.dataset.size === "compact" && navbar() !== null);
   });
 

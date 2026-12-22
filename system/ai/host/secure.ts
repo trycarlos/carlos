@@ -347,7 +347,21 @@ export class SecureSessions {
     const answer = await answerSessionRequest(this.hub, record, this.hostName);
     this.touch(active);
     if (answer.status !== 200) return { status: answer.status, body: answer.body };
+    if (record["op"] === "snapshot") return this.sealedReply(active, { ...recordOf(answer.body), notices: true });
     return this.sealedReply(active, answer.body);
+  }
+
+  /** The locked phone can check for new notices without reading messages or sending commands. */
+  async sessionNotices(body: Record<string, unknown>): Promise<SecureReply> {
+    const active = this.active.get(str(body["session"]));
+    if (active === undefined) return { status: 404, body: { ok: false } };
+    const message = await this.openMessage(active, body);
+    if (typeof message === "string" || new TextDecoder().decode(message) !== "notices")
+      return { status: 400, body: { ok: false } };
+    this.touch(active);
+    const notices = await this.hub.sessionNotices();
+    if (notices === null) return { status: 503, body: { ok: false } };
+    return this.sealedReply(active, { ok: true, ...notices });
   }
 
   /** Answer `/v2/endpoints`: open `{}` and answer the host's internet address sealed. */

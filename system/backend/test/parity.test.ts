@@ -85,7 +85,7 @@ describe("backend parity", () => {
       const music = new Music(home);
       const camera = new Camera({ sysfs: join(root, "sys") });
       const me = new Me({ home, user: "parity", stateDir: state, passwd: () => "" });
-      const auth = new Auth({ user: "parity", check: () => false, paths: [] });
+      const auth = new Auth({ identityFd: null });
       const messages = new Messages({ dir: state, run: runner, clock: () => 0 });
       const calls = new Calls({ dir: state, run: runner, watch: () => {}, ring: () => {}, clock: () => 0 });
       const tasks = new Tasks({ dir: state, clock: () => 0 });

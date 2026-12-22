@@ -71,7 +71,7 @@ describe("Settings › About › carlOS API, on the demo backend", () => {
     assert.ok(labels.includes("Level 1"), "the page names level 1");
     assert.ok(labels.indexOf("Level 10") < labels.indexOf("Level 9"), "the newest level comes first");
     assert.ok(labels.indexOf("Level 9") < labels.indexOf("Level 8"), "the newest level comes first");
-    assert.ok(labels.indexOf("Level 8") < labels.indexOf("Level 7"), "the newest level comes first");
+    assert.ok(labels.indexOf("Level 8") < labels.indexOf("Level 7"), "level 8 comes before level 7");
     assert.ok(labels.indexOf("Level 7") < labels.indexOf("Level 6"), "the newest level comes first");
     assert.ok(labels.indexOf("Level 6") < labels.indexOf("Level 1"), "the newest level comes first");
     const installed = apps.installed.value;

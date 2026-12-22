@@ -15,6 +15,7 @@ export const BACKEND_EVENTS = [
   "appPage",
   "webmcp",
   "screen",
+  "approval",
   "sleepNotice",
   "powerHold",
   "volumeKey",

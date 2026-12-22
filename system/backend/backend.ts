@@ -22,7 +22,7 @@ import { Transcode } from "./src/transcode.ts";
 import { Playable } from "./src/playable.ts";
 import { NativePlayer, setNativePlayer } from "./src/native-player.ts";
 import { Transcribe } from "./src/transcribe.ts";
-import { Settings } from "./src/settings.ts";
+import { Settings, readRootPolicy } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
 import { AiRelay } from "./src/ai-relay.ts";
 import { Voice } from "./src/voice.ts";
@@ -37,7 +37,11 @@ import { Store } from "./src/store.ts";
 import { Passwords } from "./src/passwords.ts";
 import { setLightApps, setMediaLibrary, setPlayable } from "./src/loopback.ts";
 import { watchScreen } from "./src/session.ts";
-import { Auth } from "./src/auth.ts";
+import { Auth, EXIT_RESTART, watchNotices } from "./src/auth.ts";
+import { LockClient } from "./src/lock-client.ts";
+import { LockGate } from "./src/lock-gate.ts";
+import { whileLocked } from "@carlos/models/while-locked.ts";
+import { TimeZones } from "./src/timezone.ts";
 import { Me } from "./src/me.ts";
 import { Devices } from "./src/devices.ts";
 import { Network } from "./src/network.ts";
@@ -100,6 +104,27 @@ const web = webArg.length > 0 ? webArg : join(dirname(process.execPath), "web");
 // which session.sh starts for the person.
 const terminalSocketArg = valueAfter(args, "--terminal-socket");
 const systemAppsArg = valueAfter(args, "--system-apps");
+// Only the launcher supplies the connection to Identity.
+const identityFdArg = valueAfter(args, "--identity-fd");
+// --prepare: install the shell into the profile and stop, so an image is built with it in place
+// (distribution/scripts/phone-image) and its first boot opens it as any later boot does. The page's first
+// connection says the install is whole; Chromium is then closed cleanly, which writes it to disk.
+const prepare = args.includes("--prepare");
+const auth = new Auth({ identityFd: /^[0-9]+$/.test(identityFdArg) ? Number(identityFdArg) : null, preparing: prepare });
+// Image preparation has no graphical session to lock.
+const timeZones = new TimeZones();
+const lockClient = prepare
+  ? null
+  : new LockClient(auth, () => timeZones.currentZone(), () => {
+      void device.refresh(["session"]);
+      if (lockClient?.locked === false) for (const frame of gate.replay(readingMirrors)) app.port.postMessage(frame);
+    });
+// Refresh the lock clock when the backend reads the new time zone.
+if (lockClient !== null) timeZones.zoneRead = (zone) => lockClient.tellZone(zone);
+const lockHeld = new Promise<void>((held) => {
+  if (lockClient === null) held();
+  else lockClient.start(held);
+});
 const systemAppsDir = systemAppsArg.length > 0 ? systemAppsArg : join(dirname(web), "apps");
 // What this machine is (init, logind, network, audio, modem, root runner): the phone's services
 // are started only where the hardware and its tools are, not on a desktop.
@@ -173,7 +198,6 @@ app.blocking = () => settings.blocking();
 const devices = new Devices();
 const network = new Network({ stateFile: join(stateDir, "mobile-apn.json") });
 const hotspot = new Hotspot({ network, configFile: join(stateDir, "hotspot.json") });
-const auth = new Auth();
 const me = new Me({ home, stateDir });
 
 // The one workout and the step counter: the workout keeps the route under the state folder and
@@ -361,6 +385,7 @@ host = new ServiceHost(
     passwords,
     memory,
     session: {},
+    timeZones,
   }),
 );
 host.register(app);
@@ -382,6 +407,7 @@ const device = new DeviceState({
   brightness: () => devices.brightness(),
   privacy: () => Promise.resolve(settings.privacy()),
   form: () => devices.form(),
+  session: () => Promise.resolve({ locked: lockClient === null ? true : lockClient.locked }),
   setBrightness: async (level) => {
     const changed = await devices.setBrightness(level);
     if (changed.present) settings.saveBrightness(changed.level);
@@ -430,10 +456,6 @@ app.on("shown", (value) => {
   if (typeof value === "string") process.stderr.write("carlos-shell: shown " + value + "\n");
 });
 
-// --prepare: install the shell into the profile and stop, so an image is built with it in place
-// (distribution/scripts/phone-image) and its first boot opens it as any later boot does. The page's first
-// connection says the install is whole; Chromium is then closed cleanly, which writes it to disk.
-const prepare = args.includes("--prepare");
 if (prepare) {
   setTimeout(() => {
     process.stderr.write("carlos-shell: the shell was not installed within 4 minutes\n");
@@ -470,10 +492,11 @@ app.onConnect = () => {
 // scope that outlives the service, so a Chromium left running would answer the next start's launch
 // ("Opening in existing browser session") and keep the shell's port.
 let stopping = false;
-const shutdown = (signal: string): void => {
+const shutdown = (reason: string, code = 0): void => {
   if (stopping) return;
   stopping = true;
-  process.stderr.write("carlos-shell: " + signal + ", closing Chromium\n");
+  process.stderr.write("carlos-shell: " + reason + ", stopping the backend\n");
+  lockClient?.stop();
   nativePlayer.stop();
   bluetooth.stop();
   gatt.stop();
@@ -481,16 +504,18 @@ const shutdown = (signal: string): void => {
   const child = app.child;
   const deadline = Date.now() + 5000;
   const wait = (): void => {
-    const gone = child === null || child.exitCode !== null;
+    const gone = child === null || child.exitCode !== null || child.signalCode !== null;
     if (gone || Date.now() > deadline) {
       if (!gone && child !== null) child.kill("SIGKILL");
-      process.exit(0);
+      process.exit(code);
       return;
     }
     setTimeout(wait, 100);
   };
   wait();
 };
+// A gateway without its shell must give up the session.
+if (!prepare) app.onClose = () => shutdown("Chromium closed", EXIT_RESTART);
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 // The power key's hold, sent by the session's power-key script; the page opens the power sheet.
@@ -538,19 +563,35 @@ process.on("SIGUSR2", () => {
   }
 });
 
-watchScreen((on) => {
-  emitShell("screen", on);
-  if (on) activity.resume();
-});
+// Lock if the output monitor exits. A replacement reports only subsequent changes.
+watchScreen(
+  (on) => {
+    if (!on) auth.lock();
+    emitShell("screen", on);
+    if (on) activity.resume();
+  },
+  () => auth.lock(),
+);
+if (!prepare) watchNotices(() => route("auth", "approval", auth.pending()));
 
 
-// One journal line says how the system around the shell looks.
-process.stderr.write("carlos-shell: " + platform.describe() + "\n");
+// One journal line says how the system around the shell looks, and the root policy its image was built with.
+process.stderr.write("carlos-shell: " + platform.describe() + ", root policy " + (readRootPolicy() ?? "not set") + "\n");
+
+// Wait for the compositor lock before showing the page.
+const startPage = (): void => {
+  void lockHeld.then(() => app.start());
+};
 
 // carlOS's models: their rows in JSON Lines files under the state folder, opened before the page so
 // the backend's own work can write them, and served to the page over the bridge's port. A store
 // that cannot open leaves the shell on the services alone.
 const modelApp = defineApp({ name: "carlos-os", host: "web", stores });
+// Opening the channel grants no access to the models it serves.
+const readingMirrors = device.mirrors();
+const modelWorker = whileLocked(defineWorker({ serve: servedActions(), mirror: readingMirrors }));
+const gate = new LockGate({ unlocked: () => auth.unlocked(), declarationOf: (name) => app.declarationOf(name), worker: modelWorker });
+app.port.gate = gate;
 openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(stateDir, "db")), new MemoryAdapterType()] }).then(
   (modelStore) => {
     serveModels({
@@ -558,7 +599,7 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
       models,
       port: app.port as unknown as Port,
       store: modelStore,
-      worker: defineWorker({ serve: servedActions(), mirror: device.mirrors() }),
+      worker: modelWorker,
     });
     process.stderr.write("carlos-shell: models served from " + join(stateDir, "db") + "\n");
     onChange("setting", undefined, () => void reloadMediaSettings());
@@ -580,13 +621,14 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
       await settings.restoreLevels(devices);
       await device.refresh(["brightness", "volume"]);
     }));
+    if (lockClient !== null) void opened("lock's wallpaper and hour format", lockClient.open());
     void opened("installed apps", store.open()).then(() =>
       store.installDefaults().catch((error: Error) => process.stderr.write("carlos-shell: the default apps could not be installed: " + error.message + "\n")),
     );
-    app.start();
+    startPage();
   },
   (error: Error) => {
     process.stderr.write("carlos-shell: the models' store did not open: " + error.message + "\n");
-    app.start();
+    startPage();
   },
 );

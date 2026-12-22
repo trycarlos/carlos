@@ -228,7 +228,8 @@ export class PairedSession {
     }
   }
 
-  private async openAnswer(opened: OpenedSession, answer: Record<string, unknown>): Promise<unknown> {
+  /** Read a reply on the session that sent the request. */
+  async openAnswer(opened: OpenedSession, answer: Record<string, unknown>): Promise<unknown> {
     if (typeof answer["m"] !== "string") throw new Error("The AI host sent no answer.");
     const plain = await opened.session.receive.open(decodeBase64(answer["m"]));
     return JSON.parse(decoder.decode(plain));

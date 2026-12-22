@@ -36,17 +36,20 @@ license="AGPL-3.0-or-later"
 # pipewire-tools for pw-play (Carlos's voice), glib for gdbus (it watches BlueZ, the modem and
 # power), gst-plugins-base for gst-discoverer (the library's durations).
 # What every carlOS needs, a phone or a PC, on postmarketOS or on Alpine alone (carlos-phone had
-# these, and a phone on Alpine with carlos-desktop went without): linux-pam, as the lock's PIN is
-# checked by unix_chkpwd; pipewire-alsa for ALSA's programs; wireless-regdb for Wi-Fi's channels
+# these, and a phone on Alpine with carlos-desktop went without): linux-pam, as greetd's logins and
+# sessions go through it; pipewire-alsa for ALSA's programs; wireless-regdb for Wi-Fi's channels
 # and power where it is (the Browser's camera through PipeWire needs no package of its own: Alpine
 # keeps the plugin in pipewire-libs, and postmarketOS's pipewire-spa-libcamera is not in Alpine, so
 # naming it left carlos uninstallable on a PC). The same goes for two files: SSH keys only
-# (60-carlos-ssh.conf: the password is the PIN) and Wi-Fi's random addresses
-# (50-carlos-random-mac.conf).
+# (60-carlos-ssh.conf: identity holds the owner's secret, and no password is tried over SSH) and
+# Wi-Fi's random addresses (50-carlos-random-mac.conf).
 depends="
 	alsa-utils
 	alsa-utils-udev
 	capitaine-cursors
+	carlos-identity>=0.1.0-r1
+	carlos-lock>=0.1.0-r1
+	carlos-sway
 	chromium>=158.0.8127.107
 	chromium-lang
 	dbus
@@ -139,6 +142,8 @@ builddir="$srcdir/phone-exp"
 package() {
 	mkdir -p "$pkgdir"/usr/lib/carlos
 	cp -R "$builddir"/bin "$builddir"/share "$builddir"/commit "$pkgdir"/usr/lib/carlos/
+	# Keep the gateway execute-only to restrict tracing by other processes with the same UID.
+	chmod 0711 "$pkgdir"/usr/lib/carlos/bin/carlos-shell
 	install -Dm755 "$srcdir"/session.sh "$pkgdir"/usr/lib/carlos/session.sh
 	install -Dm644 "$srcdir"/carlos-blocklist-$_blocklist.hosts "$pkgdir"/usr/share/carlos/blocklist.hosts
 	install -Dm644 "$srcdir"/filters.txt "$pkgdir"/usr/share/carlos/filters.txt

@@ -29,10 +29,15 @@ class SettingsAbout extends View {
     const memory = about !== null ? t("settings.about.of", { used: gigabytes(about.memory.available), total: gigabytes(about.memory.total) }) : "…";
     const storage = about !== null ? t("settings.about.of", { used: gigabytes(about.storage.free), total: gigabytes(about.storage.total) }) : "…";
     const badge = sealed ? html`<div class="settings-row-end settings-badge">${t("settings.about.verified")}</div>` : null;
+    const policy = about === null ? null : about.rootPolicy;
+    const policyRow = policy === null ? nothing : item(t("settings.about.root"), t("settings.about.rootCaption." + policy), policy === "development"
+      ? html`<div class="settings-row-end settings-badge settings-badge-development">${t("settings.about.development")}</div>`
+      : valueText(t("settings.about.rootValue." + policy)));
     return html`
       ${settings.aboutError.value.length > 0 ? html`<p class="settings-error">${settings.aboutError.value}</p>` : nothing}
       ${group(null, [
         item(t("settings.about.name", { version }), caption, badge),
+        policyRow,
         item(t("settings.about.hostname"), t("settings.about.hostnameCaption"), valueText(hostname)),
         item(t("settings.about.kernel"), t("settings.about.kernelCaption"), valueText(kernel)),
         item(t("settings.about.uptime"), t("settings.about.uptimeCaption"), valueText(settings.uptimeText.value)),

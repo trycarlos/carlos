@@ -3,7 +3,7 @@
  * may ask for, the system's update state and what About shows. Every outside reach is a field
  * (a command runner, a path or a clock), so tests run it against fakes.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { hostname as osHostname, release as osKernel, uptime as osUptime } from "node:os";
 import { join } from "node:path";
 import type {
@@ -20,6 +20,7 @@ import type {
 } from "../contract.ts";
 import { onChange } from "@lightstart/light/model";
 import settingModel from "@carlos/models/setting.ts";
+import { whileLocked } from "@carlos/models/while-locked.ts";
 import { recordOf } from "../host/check.ts";
 import { fetchNamed } from "../host/fetch.ts";
 import { readJson } from "../host/json-file.ts";
@@ -98,6 +99,32 @@ const readText = (path: string): string => {
   } catch {
     return "";
   }
+};
+
+const ROOT_POLICY = "/etc/carlos/root-policy";
+const ROOT_POLICIES = ["none", "approved", "development"] as const;
+// Read one byte beyond the longest valid line to detect trailing data.
+const ROOT_POLICY_READ = Math.max(...ROOT_POLICIES.map((word) => word.length)) + 2;
+
+/** Return null unless the file contains exactly one recognized policy and a newline. */
+export const readRootPolicy = (): About["rootPolicy"] => {
+  let fd: number;
+  try {
+    fd = openSync(ROOT_POLICY, "r");
+  } catch {
+    return null;
+  }
+  const buffer = Buffer.alloc(ROOT_POLICY_READ);
+  let length: number;
+  try {
+    length = readSync(fd, buffer, 0, buffer.length, 0);
+  } catch {
+    return null;
+  } finally {
+    closeSync(fd);
+  }
+  const text = buffer.subarray(0, length).toString("utf8");
+  return ROOT_POLICIES.find((word) => text === word + "\n") ?? null;
 };
 
 const defaultRun: Run = (command, args) => runSync(command, args);
@@ -250,19 +277,15 @@ export const isScreenOffAuto = (row: Record<string, unknown>): boolean => {
 };
 
 /** The person's one `setting` row (the page's preferences keep the same). */
-const SETTINGS_ID = "device";
-
-/** Locking is the power key's unless the settings file says otherwise. */
-const DEFAULT_LOCK_ON: ScreenSettings["lockOn"] = "power-key";
+export const SETTINGS_ID = "device";
 
 /** The interface follows the machine's form unless the person pins one. */
 const DEFAULT_MODE: ScreenSettings["mode"] = "auto";
 
-/** Screen off after and Lock; a missing or broken file leaves the defaults. */
+/** Screen off after and the interface's mode; a missing or broken file leaves the defaults. */
 export const readScreenSettings = (path: string): ScreenSettings => {
   const record = readSettings(path);
   const seconds = record["screenOffSeconds"];
-  const lockOn = record["lockOn"];
   const mode = record["mode"];
   return {
     screenOffSeconds:
@@ -270,7 +293,6 @@ export const readScreenSettings = (path: string): ScreenSettings => {
     sleepAfterSeconds: DEFAULT_SLEEP_AFTER_SECONDS,
     sleepBlocked: "",
     screenOffAuto: isScreenOffAuto(record),
-    lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
     mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
   };
 };
@@ -525,7 +547,7 @@ export class Settings {
   }
 
   /**
-   * Bring the old `settings.json` (blocking, the screen's timeout, when to lock) into the person's
+   * Bring the old `settings.json` (blocking, the screen's timeout, the interface's mode) into the person's
    * `setting` row once, kept as `settings.json.bak`; read the row, and read it again when it changes.
    */
   async open(): Promise<void> {
@@ -536,7 +558,6 @@ export class Settings {
       const screen = readScreenSettings(this.settingsFile);
       changes["screenOffSeconds"] = screen.screenOffSeconds;
       changes["screenOffAuto"] = screen.screenOffAuto;
-      changes["lockOn"] = screen.lockOn;
       changes["mode"] = screen.mode;
       await this.write(changes);
       try {
@@ -700,17 +721,15 @@ export class Settings {
     }
   }
 
-  /** Screen off after and Lock, from the person's row; a value it does not know leaves the default. */
+  /** Screen off after and the interface's mode, from the person's row; a value it does not know leaves the default. */
   screenSettings(): ScreenSettings {
     const seconds = this.row["screenOffSeconds"];
-    const lockOn = this.row["lockOn"];
     const mode = this.row["mode"];
     return {
       screenOffSeconds: typeof seconds === "number" && SCREEN_OFF_SECONDS.includes(seconds) ? seconds : DEFAULT_SCREEN_OFF_SECONDS,
       sleepAfterSeconds: this.sleepAfterValue(),
       sleepBlocked: this.sleepBlockedReason(),
       screenOffAuto: isScreenOffAuto(this.row),
-      lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
       mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
     };
   }
@@ -734,14 +753,6 @@ export class Settings {
   /** Follow the machine's own timeout again, or keep the person's value. */
   async setScreenOffAuto(automatic: boolean): Promise<ScreenSettings> {
     await this.write({ screenOffAuto: automatic });
-    return this.screenSettings();
-  }
-
-  async setLockOn(lockOn: string): Promise<ScreenSettings> {
-    if (lockOn !== "screen-off" && lockOn !== "power-key") {
-      throw new Error('lock must be "screen-off" or "power-key"');
-    }
-    await this.write({ lockOn });
     return this.screenSettings();
   }
 
@@ -875,6 +886,7 @@ export class Settings {
       uptime: this.uptimeFn(),
       memory: this.memory(),
       storage: this.storageFn(),
+      rootPolicy: readRootPolicy(),
     };
   }
 
@@ -1202,11 +1214,10 @@ export const settingsService = (settings: Settings): Service =>
       method("display", [], () => settings.display()),
       method("setScale", ["string", "number"], (args) => settings.setScale(args.str(0), args.num(1))),
       method("setMode", ["string", "number", "number"], (args) => settings.setMode(args.str(0), args.num(1), args.num(2))),
-      method("screenSettings", [], () => settings.screenSettings()),
+      whileLocked(method("screenSettings", [], () => settings.screenSettings())),
       asyncMethod("setScreenOffSeconds", ["number"], (args) => settings.setScreenOffSeconds(args.num(0))),
       asyncMethod("setSleepAfterSeconds", ["number"], (args) => settings.setSleepAfterSeconds(args.num(0))),
       asyncMethod("setScreenOffAuto", ["boolean"], (args) => settings.setScreenOffAuto(args.bool(0))),
-      asyncMethod("setLockOn", ["string"], (args) => settings.setLockOn(args.str(0))),
       asyncMethod("setDeviceMode", ["string"], (args) => settings.setDeviceMode(args.str(0))),
       method("updates", [], () => settings.updates()),
       asyncMethod("updateNotes", ["string"], (args) => settings.updateNotes(args.str(0))),

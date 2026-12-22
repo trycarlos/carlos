@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
-import { demoStores } from "./fixtures/demo-worker.js";
+import { demoLocked, demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import lock from "../src/controllers/lock.js";
 import windows from "../src/controllers/windows.js";
@@ -35,8 +35,7 @@ import windows from "../src/controllers/windows.js";
  *   siteTitle: (url: string, title: string) => void,
  *   back: () => void,
  *   lock: () => void,
- *   askPin: () => void,
- *   unlock: () => void,
+ *   unlock: () => Promise<void>,
  *   power: () => void,
  * }} ShellHooks
  * @typedef {{ show: (page?: string) => void, page: () => string }} SettingsHooks
@@ -52,6 +51,15 @@ const opened = () => {
 };
 
 const automated = () => /** @type {AutomatedWindow} */ (window);
+
+/** @param {() => boolean} done @param {number} [timeout] @returns {Promise<void>} */
+const until = async (done, timeout = 4000) => {
+  const end = Date.now() + timeout;
+  while (!done()) {
+    if (Date.now() >= end) throw new Error("the page did not get there in time");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+};
 
 /** @param {object} value */
 const serialize = (value) =>
@@ -86,7 +94,6 @@ describe("the automation hooks", () => {
     ]);
     assert.deepEqual(serialize(settings), ["page:function", "show:function"]);
     assert.deepEqual(serialize(shell), [
-      "askPin:function",
       "back:function",
       "clearNotifications:function",
       "focus:function",
@@ -101,6 +108,7 @@ describe("the automation hooks", () => {
       "quick:function",
       "screenshot:function",
       "search:function",
+      "secretRequired:function",
       "setWeather:function",
       "siteNotification:function",
       "siteTitle:function",
@@ -135,12 +143,12 @@ describe("the automation hooks", () => {
     assert.ok(browser.count() > before);
   });
 
-  it("locks and unlocks through __shell", () => {
+  it("unlocks through __shell", async () => {
     const shell = automated().__shell;
     assert.ok(shell);
-    shell.lock();
-    assert.equal(lock.locked.value, true);
-    shell.unlock();
+    await demoLocked(true);
+    await until(() => lock.locked.value);
+    await shell.unlock();
     assert.equal(lock.locked.value, false);
   });
 });

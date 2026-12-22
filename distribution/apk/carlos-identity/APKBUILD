@@ -1,0 +1,64 @@
+pkgname=carlos-identity
+maintainer="carlOS <packages@trycarlos.dev>"
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Session and lock state for carlOS's native services"
+url="https://trycarlos.dev"
+arch="aarch64 x86_64"
+license="AGPL-3.0-or-later"
+pkgusers="carlos-identity"
+pkggroups="carlos-identity carlos-gateway"
+install="$pkgname.pre-install $pkgname.post-install $pkgname.pre-deinstall"
+subpackages="$pkgname-root:as_root"
+source="
+	identity.c
+	session.c
+	session.h
+	secret.c
+	secret.h
+	launch.c
+	runner.c
+	runner.h
+	channel.h
+	client.c
+	client.h
+	wire.h
+	notices.c
+	as-root.c
+	$pkgname.initd
+	identity-adopt
+	"
+builddir="$srcdir"
+# Allow the setgid launcher and skip stripping because the sandbox lacks the target tool.
+options="!check suid !strip"
+
+# Use fakeroot for ownership changes that the build namespace cannot make.
+FAKEROOT=${FAKEROOT:-fakeroot}
+export FAKEROOTDONTTRYCHOWN=1
+
+build() {
+	local flags="$CFLAGS -std=c11 -O2 -Wall -Wextra -Werror"
+	${CC:-cc} $flags identity.c session.c secret.c $LDFLAGS -o identity
+	${CC:-cc} $flags launch.c runner.c client.c $LDFLAGS -o gateway-launch
+	${CC:-cc} $flags notices.c client.c $LDFLAGS -o identity-notices
+	${CC:-cc} $flags as-root.c client.c $LDFLAGS -o as-root
+}
+
+package() {
+	install -Dm755 identity "$pkgdir"/usr/libexec/carlos/identity
+	install -Dm755 identity-adopt "$pkgdir"/usr/libexec/carlos/identity-adopt
+	install -Dm755 identity-notices "$pkgdir"/usr/libexec/carlos/identity-notices
+	install -Dm2755 -g carlos-gateway gateway-launch "$pkgdir"/usr/libexec/carlos/gateway-launch
+	install -Dm755 $pkgname.initd "$pkgdir"/etc/init.d/$pkgname
+	install -d -m700 -o carlos-identity -g carlos-identity "$pkgdir"/var/lib/carlos-identity
+}
+
+as_root() {
+	pkgdesc="Runs one command as root once the device's owner approves it on the screen"
+	# Pin as-root to the daemon version that implements its protocol.
+	depends="$pkgname=$pkgver-r$pkgrel"
+	install -Dm755 "$builddir"/as-root "$subpkgdir"/usr/bin/as-root
+}
+
+sha512sums="
+"

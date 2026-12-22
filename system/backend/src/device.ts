@@ -2,10 +2,11 @@
  * @file The device's state the backend owns (`@carlos/models/device.ts`): each reading is a value the
  * page mirrors, read at the start, again every 30 seconds for the battery, the modem and the
  * network, when the page asks (`device.refresh`) and after each of the device's actions, which are
- * served beside carlOS's actions. A failed read keeps the last value with the read's error.
+ * served beside carlOS's actions, and the lock's session each time its client says it changed. A
+ * failed read keeps the last value with the read's error.
  */
 import type { MirrorSignal } from "@lightstart/rpc";
-import type { Airplane, Battery, Brightness, Form, Hotspot, MobileData, Modem, Network, Privacy, Reading, ReadingName, Volume, Wifi } from "@carlos/models/device.ts";
+import type { Airplane, Battery, Brightness, Form, Hotspot, MobileData, Modem, Network, Privacy, Reading, ReadingName, Session, Volume, Wifi } from "@carlos/models/device.ts";
 import { POLLED_READINGS, READING_NAMES, readingSignal, readingsOf } from "@carlos/models/device.ts";
 
 const POLL = 30000;
@@ -24,6 +25,8 @@ export interface DeviceParts {
   privacy(): Promise<Privacy>;
   /** The machine's form; a backend that has not wired a reader yet answers null. */
   form?(): Promise<Form>;
+  /** Display state reported by the lock client. */
+  session(): Promise<Session>;
   setBrightness(level: number): Promise<Brightness>;
   setVolume(level: number): Promise<Volume>;
   setMuted(muted: boolean): Promise<Volume>;
@@ -209,18 +212,34 @@ export class DeviceState {
     }
   }
 
+  // Omit the default so TypeScript flags any new reading without a handler.
   private readOne(name: ReadingName): Promise<unknown> {
     const parts = this.parts;
-    if (name === "battery") return parts.battery();
-    if (name === "modem") return parts.modem();
-    if (name === "network") return parts.network();
-    if (name === "wifi") return parts.wifi();
-    if (name === "hotspot") return parts.hotspot();
-    if (name === "mobileData") return parts.mobileData();
-    if (name === "airplane") return parts.airplane();
-    if (name === "volume") return parts.volume();
-    if (name === "brightness") return parts.brightness();
-    if (name === "privacy") return parts.privacy();
-    return parts.form === undefined ? Promise.reject(new Error("no form reader")) : parts.form();
+    switch (name) {
+      case "battery":
+        return parts.battery();
+      case "modem":
+        return parts.modem();
+      case "network":
+        return parts.network();
+      case "wifi":
+        return parts.wifi();
+      case "hotspot":
+        return parts.hotspot();
+      case "mobileData":
+        return parts.mobileData();
+      case "airplane":
+        return parts.airplane();
+      case "volume":
+        return parts.volume();
+      case "brightness":
+        return parts.brightness();
+      case "privacy":
+        return parts.privacy();
+      case "form":
+        return parts.form === undefined ? Promise.reject(new Error("no form reader")) : parts.form();
+      case "session":
+        return parts.session();
+    }
   }
 }

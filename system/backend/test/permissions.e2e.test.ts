@@ -29,7 +29,7 @@ import { CATALOGUE_URL, Store, storeService } from "../src/store.ts";
 import type { FetchBytes, FetchText } from "../src/store.ts";
 import { ServiceHost } from "../host/host.ts";
 import { pageDir } from "../tools/page.ts";
-import { serveModelsOn } from "./served-models.ts";
+import { serveSessionOn } from "./served-models.ts";
 import { filesJsonOf, recordWithFilesHash, signedCatalogue, type SignedCatalogue } from "./signed-catalogue.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -236,8 +236,8 @@ const startApp = async (options: StartOptions): Promise<Started> => {
   // The page's changes go through its actions (`apps.update`), which the real backend serves
   // beside the models; without them the broker's kept answer would never reach the Store.
   const actions = carlosActions({ store } as unknown as Keepers);
-  const served = await serveModelsOn(app, actions);
-  await served.store.add("setting", { id: "device", onboarded: true, booted: true });
+  const served = await serveSessionOn(app, actions);
+  await served.store.add("setting", { id: "device", onboarded: true, booted: true, weather: { mode: "off", name: "", latitude: 0, longitude: 0 } });
   await store.open();
   setLightApps({ dir: state, installed: (id) => store.isLightApp(id) });
 
@@ -314,6 +314,8 @@ describe("the permission broker end to end", () => {
       const compact = await waitFor(async () => (await app.evaluate("window.__shell.size() === 'compact'")) === true, 10000);
       assert.equal(compact, true, "the shell is at a phone's width");
       await app.evaluate("window.__shell.unlock()");
+      const unlocked = await waitFor(async () => (await app.evaluate("document.body.classList.contains('locked')")) === false, 5000);
+      assert.equal(unlocked, true, "the lock opened");
       await delay(500);
 
       /** Open an installed app from the compact search page, as a person would. */

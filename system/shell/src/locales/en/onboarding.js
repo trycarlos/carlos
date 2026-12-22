@@ -25,11 +25,11 @@ export default {
   },
   pin: {
     title: "Protect your phone with a PIN",
-    lead: "Your PIN unlocks the phone and is the password for your account.",
+    lead: "Your PIN unlocks the phone.",
     set: "Set a PIN",
     later: "Not now",
     titleDesktop: "Protect your computer with a PIN",
-    leadDesktop: "Your PIN unlocks the computer and is the password for your account.",
+    leadDesktop: "Your PIN unlocks the computer.",
   },
   ready: {
     title: "You're ready",

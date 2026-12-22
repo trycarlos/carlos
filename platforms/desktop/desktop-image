@@ -1,5 +1,6 @@
 #!/bin/sh
-# platforms/desktop/desktop-image amd64|aarch64 [--channel stable|testing] [--ssh KEYS.pub] [--usb] [--keep]:
+# platforms/desktop/desktop-image amd64|aarch64 [--channel stable|testing] [--ssh KEYS.pub] [--usb] [--keep]
+# [--root approved|development]:
 # carlOS's desktop image, an Alpine
 # Linux virtual machine with carlOS's `carlos-desktop` package. It boots Alpine's cloud image in
 # QEMU, installs from carlOS's signed repository, creates the image's user, installs carlOS's page
@@ -11,10 +12,13 @@
 # an x86_64 PC, aarch64 on an Apple Silicon Mac. The postmarketOS phone system in a VM is
 # distribution/scripts/phone-vm-image.
 #
-# The image's user is `user`, without a password, with passwordless doas (Alpine's sudo) as a live
-# system's; carlOS's lock is a swipe until a PIN is set in Settings. --ssh installs openssh-server
-# with those public keys and keeps it in the image (a test image); without it nothing listens on the
-# network and the build key is gone.
+# The image's user is `user`, without a password; carlOS's lock is a swipe until a PIN is set in
+# Settings. --root sets the image's root policy, written to /etc/carlos/root-policy: approved, the
+# default, lets doas (Alpine's sudo) run only /usr/bin/as-root, which runs a command once the owner
+# approves it on the screen; development keeps passwordless doas for every command, as a live
+# system's. The build itself uses passwordless doas and sets the policy's rule in its last root
+# session. --ssh installs openssh-server with those public keys and keeps it in the image (a test
+# image); without it nothing listens on the network and the build key is gone.
 #
 # --usb makes the image for a PC's own disk or a USB stick rather than a VM: it adds the firmware a
 # PC's Wi-Fi, graphics and sound ask for (Intel, AMD, Realtek, SOF), and writes a raw
@@ -31,7 +35,7 @@ set -eu
 here=$(cd "$(dirname "$0")/../.." && pwd)
 
 usage() {
-  sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 arch=""
@@ -39,6 +43,7 @@ keys=""
 channel=${CARLOS_CHANNEL:-stable}
 keep=0
 usb=0
+root_policy=approved
 while [ $# -gt 0 ]; do
   case $1 in
     --ssh)
@@ -51,6 +56,9 @@ while [ $# -gt 0 ]; do
       channel=$2; shift 2 ;;
     --keep) keep=1; shift ;;
     --usb) usb=1; shift ;;
+    --root)
+      [ $# -ge 2 ] || { echo "--root needs approved or development" >&2; exit 2; }
+      root_policy=$2; shift 2 ;;
     -*) usage >&2; exit 2 ;;
     *)
       [ -z "$arch" ] || { usage >&2; exit 2; }
@@ -65,6 +73,10 @@ case $arch in
   amd64) image_arch=x86_64; qemu_arch=x86_64 ;;
   aarch64) image_arch=aarch64; qemu_arch=aarch64 ;;
   *) usage >&2; exit 2 ;;
+esac
+case $root_policy in
+  approved | development) ;;
+  *) echo "--root must be approved or development" >&2; exit 2 ;;
 esac
 
 alpine_version=${ALPINE_VERSION:-3.24.4}
@@ -224,14 +236,14 @@ vm_in user 'doas mkdir -p /etc/carlos && doas touch /etc/carlos/image-build'
 installed=0
 pin=""
 [ -n "$package_version" ] && pin=" carlos=$package_version carlos-autologin=$package_version"
-if vm_in user "doas apk add --no-progress carlos-desktop$pin"; then
+if vm_in user "doas apk add --no-progress carlos-desktop carlos-identity-root$pin"; then
   installed=1
 fi
 if [ "$installed" = 1 ]; then
   echo "installed carlos-desktop"
 else
   echo "carlos-desktop is not published yet; installing the same parts and applying its setup"
-  vm_in user "doas apk add --no-progress carlos$pin carlos-autologin$pin networkmanager networkmanager-openrc networkmanager-wifi wpa_supplicant wpa_supplicant-openrc bluez bluez-openrc upower chrony chrony-openrc"
+  vm_in user "doas apk add --no-progress carlos$pin carlos-autologin$pin carlos-identity-root networkmanager networkmanager-openrc networkmanager-wifi wpa_supplicant wpa_supplicant-openrc bluez bluez-openrc upower chrony chrony-openrc"
   vm_in user 'doas sh -c "cat > /usr/lib/carlos/carlos-desktop-setup && chmod 755 /usr/lib/carlos/carlos-desktop-setup && sh /usr/lib/carlos/carlos-desktop-setup"' < "$here/distribution/apk/carlos-desktop/carlos-desktop-setup"
 fi
 if [ "$usb" = 1 ]; then
@@ -305,26 +317,49 @@ vm_in user 'doas rm -f /etc/ssh/ssh_host_*'
 vm_in user 'doas rm -f /etc/machine-id /var/lib/dbus/machine-id'
 vm_in user 'rm -rf /home/user/.cache/chromium /home/user/.cache/mesa_shader_cache; rm -rf /tmp/* 2>/dev/null || true'
 
+keep_ssh=no
 if [ -n "$keys" ]; then
-  vm_in user 'doas mkdir -p /home/user/.ssh && doas chmod 700 /home/user/.ssh'
-  vm_in user 'doas tee /home/user/.ssh/authorized_keys >/dev/null && doas chmod 600 /home/user/.ssh/authorized_keys' < "$keys"
-  vm_in user 'doas chown -R user:user /home/user/.ssh'
-  echo "openssh-server stays, with the keys in $keys"
-  vm_in user 'doas poweroff' >/dev/null 2>&1 || true
+  vm_in user 'doas sh -c "umask 077 && cat > /etc/carlos/image-keys"' < "$keys"
+  keep_ssh=yes
+fi
+
+# Install the root policy and remove the build key in the last privileged session.
+status=0
+vm_in user "doas sh -seu -- $keep_ssh $root_policy" > "$work/final.log" <<'FINAL' || status=$?
+rm -rf /root/.ssh /home/user/.ssh
+if [ "$1" = yes ]; then
+  mkdir -m 700 /home/user/.ssh
+  mv /etc/carlos/image-keys /home/user/.ssh/authorized_keys
+  chmod 600 /home/user/.ssh/authorized_keys
+  chown -R user:user /home/user/.ssh
+  [ -e /etc/runlevels/default/sshd ] || rc-update add sshd default
 else
-  # sshd leaves every runlevel and the build key goes; the package stays (removing it stops this
-  # session before the poweroff), but with no runlevel and no host keys it never listens.
-  vm_in user 'doas rm -f /etc/runlevels/*/sshd /etc/ssh/ssh_host_*'
-  vm_in user 'doas rm -rf /home/user/.ssh /root/.ssh'
-  echo "sshd is not started in the image"
-  vm_in user 'doas poweroff' >/dev/null 2>&1 || true
+  rm -f /etc/runlevels/*/sshd
+fi
+case $2 in
+  approved) rule='permit nopass :wheel cmd /usr/bin/as-root' ;;
+  development) rule='permit nopass :wheel' ;;
+esac
+printf '%s\n' "$rule" > /etc/doas.d/10-carlos.conf
+printf '%s\n' "$2" > /etc/carlos/root-policy
+sync
+echo 'image ready for shutdown'
+exec poweroff
+FINAL
+# SSH can disconnect during shutdown. Require the guest to confirm the policy first.
+if { [ "$status" != 0 ] && [ "$status" != 255 ]; } || ! grep -qx 'image ready for shutdown' "$work/final.log"; then
+  echo "guest finalization failed (ssh status $status)" >&2
+  exit 1
 fi
 
 i=0
 while pid=$(cat "$work/qemu.pid" 2>/dev/null || true); [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [ $i -lt 60 ]; do
   sleep 2; i=$((i+1))
 done
-stop_vm
+if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+  echo "guest did not shut down" >&2
+  exit 1
+fi
 trap - EXIT INT TERM
 
 mkdir -p "$out"
@@ -335,5 +370,5 @@ else
   outfile=$out/carlos-$version-$image_arch.qcow2
   qemu-img convert -c -p -O qcow2 "$work/disk.qcow2" "$outfile"
 fi
-echo "made $outfile (user: user, no password, passwordless doas)"
+echo "made $outfile (user: user, no password, root policy: $root_policy)"
 [ "$keep" = 1 ] || rm -rf "$work"

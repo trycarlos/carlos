@@ -15,7 +15,7 @@ const storageOf = (entries = {}) => {
 };
 
 test("the old row's choices are carried, the backend's own fields stay the backend's", () => {
-  const fields = carriedFields({ id: "device", tiles: "glass", onboarded: true, homeOptions: { clock: "big" }, blocking: false, screenOffSeconds: 30, screenOffAuto: false, lockOn: "screen-off" }, null);
+  const fields = carriedFields({ id: "device", tiles: "glass", onboarded: true, homeOptions: { clock: "big" }, blocking: false, screenOffSeconds: 30, screenOffAuto: false }, null);
   assert.deepEqual(fields, { tiles: "glass", onboarded: true, homeOptions: { clock: "big" } });
 });
 

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+state=/var/lib/carlos-identity
+[ -d "$state" ] && [ ! -L "$state" ] || {
+	echo "carlos-identity: $state is not a directory" >&2
+	exit 1
+}
+[ "$(stat -c '%U:%G:%a' "$state")" = carlos-identity:carlos-identity:700 ] || {
+	echo "carlos-identity: $state is not carlos-identity:carlos-identity mode 0700" >&2
+	exit 1
+}
+rc-update add carlos-identity default >/dev/null
+# Start the service on a running system, but skip it when building an image.
+if [ -e /run/openrc/softlevel ]; then
+	rc-service carlos-identity start >/dev/null
+fi

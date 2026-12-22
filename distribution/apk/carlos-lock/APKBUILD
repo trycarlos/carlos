@@ -1,0 +1,25 @@
+# Contributor: carlOS <packages@trycarlos.dev>
+# Maintainer: carlOS <packages@trycarlos.dev>
+pkgname=carlos-lock
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="carlOS's lock client: the compositor's session lock, held until identity unlocks"
+url="https://trycarlos.dev"
+arch="aarch64 x86_64"
+license="AGPL-3.0-or-later"
+makedepends="wayland-dev wayland-protocols cairo-dev libxkbcommon-dev libjpeg-turbo-dev"
+source="Makefile channel.h main.c lock.c lock.h lock-private.h seat.c face.c face.h wallpaper.c wallpaper.h client.c client.h wire.h"
+builddir="$srcdir"
+# The build sandbox has neither a running compositor nor the target strip tool.
+options="!check !strip"
+
+build() {
+	make CC="${CC:-cc}"
+}
+
+package() {
+	install -Dm755 carlos-lock "$pkgdir"/usr/lib/carlos/bin/carlos-lock
+}
+
+sha512sums="
+"

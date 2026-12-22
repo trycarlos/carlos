@@ -239,27 +239,6 @@ const stayAwake = (page) => page.evaluate(() => {
 });
 
 /**
- * Runs the paused clock three seconds for the lock to choose and frame its package, waits, a few
- * seconds at most, until the package has drawn into its frame, then runs the clock three more for
- * the frame's reveal (its timers), so the lock is never caught on its bare ground.
- * @param {import("playwright").Page} page
- * @returns {Promise<void>}
- */
-const lockDrawn = async (page) => {
-  await stayAwake(page);
-  await advance(page, 3000);
-  await page.waitForFunction(() => {
-    const frame = document.querySelector("carlos-lock iframe.lock-frame");
-    if (!(frame instanceof HTMLIFrameElement)) return document.querySelector("carlos-lock-fallback") !== null;
-    const doc = frame.contentDocument;
-    return doc !== null && doc.readyState === "complete" && doc.body !== null && doc.body.innerText.trim().length > 0;
-  }, undefined, { timeout: 6000 }).catch(() => undefined);
-  await stayAwake(page);
-  await advance(page, 3000);
-  await page.waitForTimeout(400);
-};
-
-/**
  * Lets a surface finish: real time for async work, then a fixed amount of fake time for its timers,
  * so both runs advance the same clock the same way.
  * @param {import("playwright").Page} page
@@ -343,11 +322,6 @@ const captureVariant = async (browser, url, outDir, size, theme, apps, wanted, c
   const page = await context.newPage();
   await openPage(page, url, theme);
 
-  await surface(page, outDir, size, theme, "lock", async () => {
-    await page.evaluate(() => window.__shell.lock());
-    await lockDrawn(page);
-  }, wanted, captured, skipped);
-
   await surface(page, outDir, size, theme, "home", async () => {
     await page.evaluate(() => window.__shell.unlock());
     await goHome(page);
@@ -401,12 +375,6 @@ const captureVariant = async (browser, url, outDir, size, theme, apps, wanted, c
     }, wanted, captured, skipped);
     await page.evaluate(() => window.__shell.keyboard());
 
-    await surface(page, outDir, size, theme, "pin", async () => {
-      await page.evaluate(() => window.__shell.lock());
-      await page.evaluate(() => window.__shell.askPin());
-    }, wanted, captured, skipped);
-    await page.evaluate(() => window.__shell.unlock());
-
     await surface(page, outDir, size, theme, "notification", async () => {
       await page.evaluate(() => window.__shell.clearNotifications());
       await page.evaluate(() => window.__shell.notify({
@@ -447,10 +415,6 @@ const captureMetro = async (browser, url, outDir, size, theme, wanted, captured,
   });
   const page = await context.newPage();
   await openPage(page, url, theme, "metro");
-  await surface(page, outDir, size, theme, "metro-lock", async () => {
-    await page.evaluate(() => window.__shell.lock());
-    await lockDrawn(page);
-  }, wanted, captured, skipped);
   await surface(page, outDir, size, theme, "metro", async () => {
     await page.evaluate(() => window.__shell.unlock());
     await goHome(page);

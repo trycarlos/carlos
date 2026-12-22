@@ -2,11 +2,11 @@
  * @file The shell's root: every layer of the page, and what the controllers' state says about the
  * document as a whole, bound here so no controller touches the page (CONVENTIONS.md): the size class
  * and the zoom, the theme's properties and scheme, the appearance (tiles, wallpaper, typeface,
- * navigation buttons, the developer menu), the body's classes (`locked`, `unlocking`, `covered`,
- * `home`). It also holds back a phone's long-press menu outside fields (Chromium's Back, Reload and
- * Inspect, which a phone's shell never shows; the developer menu lets it through), hands the
- * website's messages to the look, locks a phone once at the start, and takes the focus off whatever
- * had it when the phone locks. The person's activity, the power key and the page's visibility go to
+ * navigation buttons, the developer menu), the body's classes (`locked`, `covered`, `home`). It
+ * also holds back a phone's long-press menu outside fields (Chromium's Back, Reload and Inspect,
+ * which a phone's shell never shows; the developer menu lets it through), hands the website's
+ * messages to the look, and takes the focus off whatever had it when the phone locks.
+ * The person's activity, the power key and the page's visibility go to
  * the power and weather controllers; the bars' heights to the host API, for homes; the person's reduced-motion choice to the system's; the
  * keys to the browser's shortcuts; the system's player's audio element (attach/audio.js); the fields' focus, typing and caret to the keyboard, which it lets go of the focus when asked.
  */
@@ -16,6 +16,7 @@ import { effect } from "@lightstart/light/signals";
 import { applyTheme } from "@lightstart/light/theme";
 import { applyScheme } from "@lightstart/light/theme/color-scheme.js";
 import appearance from "../controllers/appearance.js";
+import approval from "../controllers/approval.js";
 import browser from "../controllers/browser.js";
 import call from "../controllers/call.js";
 import hostApi from "../controllers/host-api.js";
@@ -100,10 +101,8 @@ class Root extends View {
       effect(() => {
         const locked = lock.locked.value;
         body.classList.toggle("locked", locked);
-        body.classList.toggle("unlocking", lock.leaving.value);
         if (locked && document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }),
-      effect(() => lock.lockAtStart()),
       effect(() => body.classList.toggle("in-call", call.call.value !== null)),
       effect(() => body.classList.toggle("keyboard-open", keyboard.shown.value)),
       effect(() => {
@@ -134,7 +133,9 @@ class Root extends View {
     system.controlledFrames.value = frameCapabilities().anySite;
     this.$own(attachAudio(player));
     keyboard.useStorage(localStorage);
-    preferences.carryFrom(localStorage, indexedDB);
+    const unlocked = lock.finishStart();
+    preferences.carryFrom(localStorage, indexedDB, unlocked);
+    if (unlocked) void approval.ask();
     this.$own(keyboard.blurField.on(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }));
@@ -251,7 +252,6 @@ class Root extends View {
       <carlos-switcher></carlos-switcher>
       <carlos-desktop-switcher></carlos-desktop-switcher>
       <carlos-prompts></carlos-prompts>
-      <carlos-lock id="lock"></carlos-lock>
       <carlos-powersheet></carlos-powersheet>
       <carlos-volume-hud></carlos-volume-hud>
       <carlos-screen-flash></carlos-screen-flash>

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import { worker } from "@lightstart/app/web/worker";
-import { demoStores } from "./fixtures/demo-worker.js";
+import { demoLocked, demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import lock from "../src/controllers/lock.js";
 import permissions from "../src/controllers/permissions.js";
@@ -74,7 +74,8 @@ describe("Weather asks for the location by itself when the home shows", () => {
   });
 
   it("waits for the unlocked home, then asks once, and Allow reads without asking again", async () => {
-    lock.lock();
+    await demoLocked(true);
+    await until(() => lock.locked.value);
     windows.minimizeAll();
     await new Promise((resolve) => setTimeout(resolve, 100));
     assert.equal(permissions.prompt.value, null);

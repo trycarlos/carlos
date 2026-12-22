@@ -119,10 +119,12 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
       now: options.now,
     },
   );
-  // The demo has no PIN, camera, blocklist or keyboard injection; the shell only needs answers.
-  handlers.set("pinRequired", () => Promise.resolve(false));
-  handlers.set("pinState", () => Promise.resolve({ state: "done", message: "PIN changed.", at: Date.now() }));
-  handlers.set("setAccountPin", () => Promise.resolve({ state: "working", message: "", at: Date.now() }));
+  // The demo asks for no PIN and has no camera, blocklist or keyboard injection; an empty PIN unlocks, a typed one goes to the demo handlers' check, and a change of the secret answers changed and keeps none.
+  const pinUnlock = handlers.get("unlock");
+  if (pinUnlock === undefined) throw new Error("the demo handlers register no unlock");
+  handlers.set("secretKind", () => Promise.resolve({ kind: "none", min: 0, max: 0 }));
+  handlers.set("unlock", (args) => (args[0] === "" ? Promise.resolve({ ok: true, wait: 0 }) : pinUnlock(args)));
+  handlers.set("changeSecret", () => Promise.resolve({ result: "changed", wait: 0 }));
   handlers.set("cameraUrl", () => Promise.resolve(""));
   handlers.set("blocklist", () => Promise.resolve(""));
   handlers.set("filters", () => Promise.resolve(""));

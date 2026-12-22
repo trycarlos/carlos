@@ -19,8 +19,9 @@ metadata such as the partition layout, and it does not stop someone from erasing
 The boot passphrase and the lock's PIN are **two secrets for now**:
 
 - at boot, unl0kr asks for the **disk passphrase**, which unlocks the LUKS container;
-- after the system starts, carlOS's lock asks for the account's **PIN** (the same secret as the
-  account's password), which unlocks the session.
+- after the system starts, carlOS's lock asks for the **PIN**, which the identity service checks
+  against its own record (`/var/lib/carlos-identity/secret`, not the account's password), and
+  which unlocks the session.
 
 Making them one would mean the PIN is
 the LUKS passphrase. A change of PIN would then also re-key the disk: `cryptsetup luksChangeKey`

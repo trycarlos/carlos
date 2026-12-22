@@ -209,6 +209,7 @@ export class Browser extends Controller {
       if (this._blockedMidnightTimer !== null) clearTimeout(this._blockedMidnightTimer);
       if (this._tabSaveTimer !== null) clearTimeout(this._tabSaveTimer);
     });
+    this._blocking = null;
     // The Privacy switch applies to the next request, without a session restart
     // (trycarlos/carlos#14): off drops the list, on reads it again.
     const following = effect(() => {

@@ -184,8 +184,7 @@ const main = async (): Promise<void> => {
     };
 
     if (phone) {
-      // The Compact layout: an app full screen, home (Start), then each app from home. A phone
-      // starts locked; the lock's own shots come later.
+      // The Compact layout: an app full screen, home (Start), then each app from home.
       await app.evaluate("window.__shell.unlock()");
       await delay(300);
       await capture("1-browser.png");
@@ -254,13 +253,6 @@ const main = async (): Promise<void> => {
       await app.evaluate("window.__shell.switcher()");
       await delay(500);
       await capture("2-switcher.png");
-      await app.evaluate("window.__shell.lock()");
-      await delay(400);
-      await capture("2-lock.png");
-      await app.evaluate("window.__shell.askPin()");
-      await delay(300);
-      await capture("2-lock-pin.png");
-      await app.evaluate("window.__shell.unlock()");
       await app.evaluate("window.__shell.home()");
       // The keyboard: the search page's field takes focus and it comes up; its keys type for real.
       await app.evaluate("window.__shell.search()");

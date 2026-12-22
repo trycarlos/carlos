@@ -6,7 +6,7 @@
   "description": "The os shell backend: light's desktop bridge over Chromium's DevTools protocol.",
   "scripts": {
     "test": "sh scripts/test.sh",
-    "build": "scriptc build backend.ts -o dist/carlos-shell --optimization dev",
+    "build": "sh build.sh ${CARLOS_ARCH:-$(uname -m)} dist/carlos-shell",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

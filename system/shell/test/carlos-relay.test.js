@@ -5,7 +5,7 @@ import { relayFetch, useRelayBackend } from "../src/lib/carlos-relay.js";
 /** @import { AiEvent } from "../../backend/contract.ts" */
 
 /**
- * A fake backend with the relay's three calls and its `ai` event.
+ * A fake backend with the relay's calls and its `ai` event.
  * @param {{ request?: (url: string, path: string, body: string) => Promise<{ status: number, body: string }>, open?: (url: string, path: string, body: string) => Promise<string> }} [options]
  */
 const fake = (options = {}) => {
@@ -15,6 +15,11 @@ const fake = (options = {}) => {
   const listeners = new Set();
   const backend = {
     call: {
+      /** @param {string} body */
+      async aiSessionNotices(body) {
+        calls.push({ name: "aiSessionNotices", args: [body] });
+        return { status: 200, body: "" };
+      },
       /** @param {string} url @param {string} path @param {string} body */
       async aiRequest(url, path, body) {
         calls.push({ name: "aiRequest", args: [url, path, body] });

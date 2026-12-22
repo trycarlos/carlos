@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
-import { demoStores } from "./fixtures/demo-worker.js";
+import { demoLocked, demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import browser from "../src/controllers/browser.js";
 import carlos from "../src/controllers/carlos.js";
@@ -207,7 +207,7 @@ describe("the tools pane, on the demo backend", () => {
   it("lays the shell's own strip over the right edge on a phone, and a swipe from it opens the pane", async () => {
     tools.closePane();
     const wasLocked = lock.locked.value;
-    lock.locked.value = false;
+    await lock.unlock();
     try {
       windows.open("browser");
       await opened().find("carlos-app-browser");
@@ -223,12 +223,14 @@ describe("the tools pane, on the demo backend", () => {
       assert.equal(document.querySelector("carlos-tools-handle .tools-edge"), null, "the strip steps aside while the pane is open");
       tools.closePane();
       await opened().find("carlos-tools-handle .tools-edge");
-      lock.locked.value = true;
+      await demoLocked(true);
+      await until(() => lock.locked.value);
       await opened().settle();
       assert.equal(document.querySelector("carlos-tools-handle .tools-edge"), null, "and while the phone is locked");
     } finally {
       tools.closePane();
-      lock.locked.value = wasLocked;
+      if (wasLocked) await demoLocked(true);
+      else await lock.unlock();
     }
   });
 });

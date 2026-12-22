@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  LOCK_CHOICES,
   SCREEN_OFF_CHOICES,
   SLEEP_AFTER_CHOICES,
   carlosPackage,
@@ -59,8 +58,7 @@ test("relative times are measured from the given now", () => {
 
 test("choice labels fall back for a value the list does not know", () => {
   assert.equal(choiceLabel(SCREEN_OFF_CHOICES, 60, "never"), "1 minute");
-  assert.equal(choiceLabel(LOCK_CHOICES, "power-key", "never"), "Only with the power key");
-  assert.equal(choiceLabel(LOCK_CHOICES, "nope", "fallback"), "fallback");
+  assert.equal(choiceLabel(SCREEN_OFF_CHOICES, "nope", "fallback"), "fallback");
 });
 
 test("sleep after offers 30 seconds, a minute, five, fifteen, or never", () => {
@@ -224,7 +222,7 @@ test("a list summary is built from what the page knows", () => {
     privacy: { blocking: true, hosts: 10 },
     security: { encrypted: true, unlock: "tpm" },
     updates: { current: "1", available: "", state: "idle", message: "", checked: 0, server: "", channel: "stable", changes: [], previous: "" },
-    about: { name: "carlOS", version: "1", sealed: true, hostname: "", kernel: "", uptime: 0, memory: { total: 0, available: 0 }, storage: { total: 0, free: 0 } },
+    about: { name: "carlOS", version: "1", sealed: true, hostname: "", kernel: "", uptime: 0, memory: { total: 0, available: 0 }, storage: { total: 0, free: 0 }, rootPolicy: null },
   };
   assert.equal(summaryFor("network", state), "Wired · connected");
   assert.equal(summaryFor("display", state), "brightness 60% · 1920×1200 · 100%");

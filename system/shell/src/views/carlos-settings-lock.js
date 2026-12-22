@@ -3,11 +3,12 @@
  * may show. Which lock screen, and its colours, are Settings › Look's (the layout and the theme).
  */
 import View from "@lightstart/light";
-import { html, key } from "@lightstart/light/html";
+import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import lockLook from "../controllers/lock-look.js";
 import pin from "../controllers/pin.js";
 import { FONTS, fontOf } from "../lib/appearance.js";
+import { pinShort, pinWords } from "../lib/pin.js";
 import { button, endBox, group, item, toggle } from "./carlos-settings-parts.js";
 
 /** @import { Template } from "./carlos-settings-parts.js" */
@@ -18,15 +19,19 @@ class SettingsLock extends View {
     return null;
   }
 
-  /** The PIN row: set one when the lock is a swipe, else change or remove it. @returns {Template} */
+  /**
+   * The lock secret's row: set one when the lock is a swipe, else change or remove the PIN or
+   * password; no action until identity has said which is set.
+   * @returns {Template}
+   */
   pinRow() {
-    const required = pin.required.value;
-    return item(t("settings.lock.pin"), required
-      ? t("settings.lock.pinCaptionSet")
-      : t("settings.lock.pinCaptionNone"),
-    endBox(required
-      ? html`${button(t("settings.lock.changePin"), () => pin.open("change"))} ${button(t("settings.lock.removePin"), () => pin.open("remove"))}`
-      : button(t("settings.lock.setPin"), () => pin.open("set"))));
+    const said = pin.secret.value;
+    if (said === null) return item(t("settings.lock.pin"), "", undefined, pin.secretError.value);
+    const secret = said.owner;
+    if (secret.kind === "none") return item(t("settings.lock.pin"), t("settings.lock.pinCaptionNone"), endBox(button(t("settings.lock.setPin"), () => void pin.open("set"))));
+    /** @param {string} key */
+    const words = (key) => t(pinWords(key, secret.kind));
+    return item(words("settings.lock.pin"), words("settings.lock.pinCaptionSet"), endBox(html`${button(words("settings.lock.changePin"), () => void pin.open("change"))} ${button(words("settings.lock.removePin"), () => void pin.open("remove"))}`));
   }
 
   /** @param {string} title @param {ReadonlyArray<unknown>} nodes @returns {Template} */
@@ -68,6 +73,7 @@ class SettingsLock extends View {
 
   render() {
     const currentFont = fontOf(lockLook.font.value);
+    const said = pin.secret.value;
     const privacy = lockLook.privacy.value;
     const rows = [
       item(t("settings.lock.messages"), t("settings.lock.messagesCaption"), endBox(this.choice(t("settings.lock.messages"), privacy.messages,
@@ -80,6 +86,9 @@ class SettingsLock extends View {
     ];
     return html`
       ${group(t("settings.lock.securityGroup"), [this.pinRow()])}
+      ${said !== null && pinShort(said.owner, said.rules)
+        ? html`<p class="settings-note">${t("settings.lock.shortPin", { min: said.rules.pin[0], max: said.rules.pin[1] })}</p>`
+        : nothing}
       ${this.section(t("settings.lock.typefaceGroup"), [
         html`
           <div class="lock-fonts">

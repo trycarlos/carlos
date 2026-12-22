@@ -111,6 +111,8 @@ describe("the AI relay's requests", () => {
       assert.equal(answer.status, 200);
       assert.deepEqual(JSON.parse(answer.body), { ok: true });
       assert.deepEqual(seen, [{ url: "/v2/pair/1", method: "POST", body: '{"m":"x"}' }]);
+      await assert.rejects(relay.notices('{"op":"snapshot"}'), /invalid notice request/);
+      assert.equal(seen.length, 1);
     } finally {
       await server.close();
     }

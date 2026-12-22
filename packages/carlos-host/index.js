@@ -45,6 +45,7 @@ export const RELAYED = Object.freeze([
   "bluetooth.value",
   "calls.on",
   "capture.state",
+  "computer.sessions",
   "heart.rate",
   "library.changed",
   "library.transcribe",

@@ -1,5 +1,6 @@
-/* The PIN sheet: a panel from the bottom, one line of dots for the digits typed and a hidden field
-   the keyboard targets. The dots are the display; the input never shows a digit. */
+/* The lock secret sheet: a panel from the bottom, one line of dots for the digits typed and a hidden
+   field the keyboard targets. The dots are the display; the input never shows a digit. A password
+   is typed into the masked field itself. */
 :where(carlos-settings-pin, carlos-settings-pin *) carlos-sheet {
   --carlos-sheet-z-index: 70;
   --carlos-sheet-align: flex-end;
@@ -37,6 +38,12 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
+}
+:where(carlos-settings-pin, carlos-settings-pin *).pin-input.pin-text {
+  position: static;
+  width: 100%;
+  opacity: 1;
+  pointer-events: auto;
 }
 :where(carlos-settings-pin, carlos-settings-pin *).pin-note {
   margin: 0;

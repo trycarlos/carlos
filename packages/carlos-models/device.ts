@@ -164,6 +164,11 @@ export interface Privacy {
   hosts: number;
 }
 
+/** Display state only. Ask Identity before authorizing a request. */
+export interface Session {
+  locked: boolean;
+}
+
 /** Each reading the backend owns, by name. */
 export interface DeviceReadings {
   battery: Battery;
@@ -177,15 +182,19 @@ export interface DeviceReadings {
   brightness: Brightness;
   privacy: Privacy;
   form: Form;
+  session: Session;
 }
 
 export type ReadingName = keyof DeviceReadings;
 
 /** Every reading's name. */
-export const READING_NAMES: ReadingName[] = ["battery", "modem", "network", "wifi", "hotspot", "mobileData", "airplane", "volume", "brightness", "privacy", "form"];
+export const READING_NAMES: ReadingName[] = ["battery", "modem", "network", "wifi", "hotspot", "mobileData", "airplane", "volume", "brightness", "privacy", "form", "session"];
 
 /** The readings the backend reads again on its own, every 30 seconds; the rest when asked and after a change. */
 export const POLLED_READINGS: ReadingName[] = ["battery", "modem", "network", "hotspot", "form"];
+
+/** The backend withholds all other readings until unlock. */
+export const WHILE_LOCKED_READINGS: ReadingName[] = ["session", "battery", "form"];
 
 /** A reading as the channel carries it: its last value (null until the first read) and the last read's error ("" when it went). */
 export interface Reading<T> {

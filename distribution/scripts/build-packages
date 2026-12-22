@@ -43,6 +43,23 @@ cp -R distribution/apk/* "$stage/carlos/"
 # carlos-player builds from its source in system/native, which abuild takes from beside its APKBUILD.
 cp system/native/carlos-player/Makefile system/native/carlos-player/*.c system/native/carlos-player/*.h "$stage/carlos/carlos-player/"
 rm -f "$stage/carlos/carlos-player/controls-test.c"
+# The Identity package expects all sources in one directory.
+identity=system/services/identity
+cp "$identity"/wire.h "$identity"/daemon/*.c "$identity"/daemon/*.h "$identity"/gateway/*.c "$identity"/gateway/*.h "$identity"/client/*.c "$identity"/client/*.h "$identity"/notices/*.c "$identity"/root/*.c "$stage/carlos/carlos-identity/"
+cp "$identity"/gateway/channel.h system/native/carlos-lock/Makefile system/native/carlos-lock/*.c system/native/carlos-lock/*.h "$identity"/wire.h "$identity"/client/client.c "$identity"/client/client.h "$stage/carlos/carlos-lock/"
+# Pin the Alpine 3.24 Sway source before abuild computes checksums for staged files.
+case " $only " in
+  "  "|*" carlos-sway "*)
+    (
+      cd "$stage/carlos/carlos-sway"
+      archive=sway-1.12-rc3.tar.gz
+      curl -fsSL --retry 2 https://codeload.github.com/swaywm/sway/tar.gz/refs/tags/1.12-rc3 -o "$archive"
+      digest=246a3f518829a7b76a3a61158e35355b17641b957feb47d1a23f245148861ea8828871dfcdc98d2ad71eef3caed954ecf96ffc702ae001c1fa7a0b33d40dbb0f
+      printf '%s  %s\n' "$digest" "$archive" | shasum -a 512 -c -
+    )
+    cp "$identity"/gateway/channel.h "$stage/carlos/carlos-sway/"
+    ;;
+esac
 cp platforms/phone/session.sh "$stage/carlos/carlos/session.sh"
 if [ -n "$only" ]; then
   [ -d "$out/carlos" ] || { echo "no repository in $out to build into" >&2; exit 1; }

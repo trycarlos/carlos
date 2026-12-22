@@ -1,0 +1,34 @@
+# carlos-sway: builds the carlOS session compositor from Alpine's pinned Sway source.
+# Other desktops and swaymsg continue to use the distribution package.
+pkgname=carlos-sway
+pkgver=1.12_rc3
+pkgrel=0
+pkgdesc="Sway with private lock admission for the carlOS session"
+url="https://swaywm.org/"
+arch="aarch64 x86_64"
+license="MIT"
+makedepends="basu-dev cairo-dev eudev-dev gdk-pixbuf-dev json-c-dev libevdev-dev
+    libinput-dev libxkbcommon-dev meson ninja pango-dev pcre2-dev wayland-dev
+    wayland-protocols wlroots0.20-dev"
+source="sway-1.12-rc3.tar.gz session.patch session.c session.h channel.h"
+builddir="$srcdir/sway-1.12-rc3"
+options="!check !strip"
+
+prepare() {
+    default_prepare
+    cp "$srcdir"/session.c "$srcdir"/session.h "$srcdir"/channel.h sway/
+}
+
+build() {
+    meson setup build -Dman-pages=disabled -Dswaybar=false -Dswaynag=false \
+        -Dtray=disabled -Ddefault-wallpaper=false -Dsd-bus-provider=basu -Dbuildtype=release
+    ninja -C build sway/sway
+}
+
+package() {
+    install -Dm755 build/sway/sway "$pkgdir"/usr/libexec/carlos/sway
+    install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/carlos-sway/LICENSE
+}
+
+sha512sums="
+"

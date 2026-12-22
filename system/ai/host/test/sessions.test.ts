@@ -5,12 +5,11 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  decodeBase64,
   encodeBase64,
   exportPublicKey,
   generateKeyPair,
@@ -772,11 +771,14 @@ test("a hub starts on demand when lightcode is on PATH", async () => {
     void hub.start(root);
   };
   const fake = new FakeAgents();
+  const lightcodeHub = new LightcodeHub({ root, spawnHub, waitMs: 2000 });
+  assert.equal(await lightcodeHub.sessionNotices(), null);
+  assert.equal(spawned.length, 0);
   const host = await createHost({
     token: TOKEN,
     start: fake.start,
     port: 0,
-    lightcodeHub: new LightcodeHub({ root, spawnHub, waitMs: 2000 }),
+    lightcodeHub,
   });
   try {
     const response = await post(host, "/v1/sessions", { op: "snapshot" });
@@ -851,6 +853,26 @@ test("a paired phone's snapshot and rows are sealed, and an unknown session is r
     assert.deepEqual(snapshot.answer?.["requests"], REQUESTS);
     assert.deepEqual(snapshot.answer?.["limits"], EXPECTED_LIMITS);
     assert.ok(!JSON.stringify(snapshot.answer).includes(HUB_TOKEN));
+
+    assert.equal(snapshot.answer?.["notices"], true);
+    const sendNotice = (m: string) => post(host, "/v2/session-notices", { session: channel.sessionId, m });
+    const calls = hub.received.length;
+    const command = await sendNotice(await sealJson(session, { op: "send", target: "claude-s1", text: "hello" }));
+    assert.equal(command.status, 400);
+    assert.equal(hub.received.length, calls);
+    const check = await sendNotice(encodeBase64(await session.send.seal(new TextEncoder().encode("notices"))));
+    assert.equal(check.status, 200);
+    assert.deepEqual(hub.received.slice(calls).map(({ method, path }) => method + " " + path).sort(), [
+      "GET /api/requests",
+      "GET /api/sessions",
+    ]);
+    const reply = await check.json();
+    assert.ok(typeof reply === "object" && reply !== null && "m" in reply && typeof reply.m === "string");
+    assert.deepEqual(await openJson(session, reply.m), {
+      ok: true,
+      sessions: SESSIONS.map(({ key, state, turns }) => ({ key, state, turns })),
+      requests: REQUESTS.map(({ session, id }) => ({ session, id })),
+    });
 
     const rows = await sealedCall(host, channel, session, { op: "rows", target: "claude-s1", limit: 2 });
     assert.equal(rows.status, 200);

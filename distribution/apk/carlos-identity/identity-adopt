@@ -1,0 +1,192 @@
+#!/bin/sh
+# Move the owner's credential between the login account and Identity during upgrades and rollback.
+set -u
+
+record=/var/lib/carlos-identity/secret
+marker=/etc/carlos/identity-adopted
+shadow=/etc/shadow
+autologin=/etc/init.d/carlos-autologin
+# Keep these limits in sync with wire.h.
+secret_max=128
+adopted_pin_min=4
+pin_max=12
+
+log() { logger -t carlos-identity "identity-adopt: $*" 2>/dev/null || :; }
+
+say() {
+	log "$1"
+	printf '%s\n' "$1"
+}
+
+# Use the same account selection order as the carlos package.
+account() {
+	user=$(getent passwd 10000 | cut -d: -f1)
+	[ -n "$user" ] || user=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }' /etc/passwd)
+	[ -n "$user" ]
+}
+
+field_of() {
+	awk -F: -v user="$user" '$1 == user { print $2; found = 1; exit } END { exit !found }' "$shadow"
+}
+
+class_of() {
+	case $1 in
+	'') echo empty; return ;;
+	# The previous PIN helper used SHA-512 crypt without an explicit rounds parameter.
+	\$6\$*\$*) ;;
+	*) echo other; return ;;
+	esac
+	salt=${1#\$6\$}
+	salt=${salt%%\$*}
+	hash=${1#\$6\$*\$}
+	case $salt in '' | *[!A-Za-z0-9./]*) echo other; return ;; esac
+	case $hash in '' | *[!A-Za-z0-9./]*) echo other; return ;; esac
+	echo sha512
+}
+
+read_record() {
+	[ -f "$record" ] || return 1
+	size=$(wc -c <"$record" | tr -d ' ')
+	[ -n "$size" ] && [ "$size" -le 256 ] || return 1
+	{ IFS= read -r name && IFS= read -r record_kind && IFS= read -r limits &&
+		IFS= read -r record_verifier; } <"$record" || return 1
+	# Reject extra bytes, including NULs that the shell can discard.
+	[ "$size" -eq $((${#name} + ${#record_kind} + ${#limits} + ${#record_verifier} + 4)) ] || return 1
+	[ "$name" = "carlos-identity-secret 1" ] || return 1
+	case $limits in *' '*) ;; *) return 1 ;; esac
+	least=${limits%% *}
+	greatest=${limits#* }
+	case $least in '' | *[!0-9]*) return 1 ;; esac
+	case $greatest in '' | *[!0-9]*) return 1 ;; esac
+	case $record_kind:$(class_of "$record_verifier") in
+	none:empty) [ "$least" -eq 0 ] && [ "$greatest" -eq 0 ] ;;
+	pin:sha512 | password:sha512)
+		[ "$least" -ge 1 ] && [ "$least" -le "$greatest" ] && [ "$greatest" -le "$secret_max" ]
+		;;
+	*) return 1 ;;
+	esac
+}
+
+write_record() {
+	# Stage the file outside the service directory so a symlink cannot redirect a root write.
+	temporary=${record%/*/*}/.carlos-identity-secret
+	# Reuse one temporary name so the next run removes any copy left by a crash.
+	rm -f "$temporary"
+	if (umask 077 && set -C && printf 'carlos-identity-secret 1\n%s\n%s\n%s\n' "$1" "$2" "$3" >"$temporary") &&
+		chown carlos-identity:carlos-identity "$temporary" && sync "$temporary" &&
+		mv -f "$temporary" "$record" && sync "${record%/*}"; then
+		return 0
+	fi
+	rm -f "$temporary"
+	return 1
+}
+
+write_marker() {
+	mkdir -p "${marker%/*}" && : >"$marker" && sync "$marker" "${marker%/*}"
+}
+
+set_field() {
+	printf '%s:%s\n' "$user" "$1" | chpasswd -e >/dev/null 2>&1
+}
+
+before_login() {
+	rc-service greetd status >/dev/null 2>&1
+	# OpenRC returns 3 when greetd is stopped.
+	[ $? -eq 3 ]
+}
+
+adopt() {
+	if [ ! -e "$marker" ] && [ ! -e "$record" ]; then
+		# The root helper can keep Identity installed after the old lock returns.
+		if ! depends=$(apk info --from installed -R carlos 2>/dev/null); then
+			log "cannot read the installed carlos package; leaving the account unchanged"
+			return 1
+		fi
+		printf '%s\n' "$depends" | grep -qE '^carlos-identity([<>=~]|$)' || return 0
+		if ! account || ! field=$(field_of); then
+			log "the account's password field cannot be read; nothing adopted"
+			return 1
+		fi
+		case $(class_of "$field") in
+		sha512) kind=pin limits="$adopted_pin_min $pin_max" ;;
+		empty) kind=none limits="0 0" ;;
+		*)
+			log "the account's password is in a form identity does not adopt: nothing adopted"
+			return 0
+			;;
+		esac
+		if ! write_record "$kind" "$limits" "$field" || ! read_record ||
+			[ "$record_kind" != "$kind" ] || [ "$record_verifier" != "$field" ]; then
+			rm -f "$record"
+			log "the record could not be written and read back; nothing adopted"
+			return 1
+		fi
+		log "the account's password became a $kind record"
+	fi
+	# A crash can leave the record on disk before the marker is written.
+	if [ ! -e "$marker" ]; then
+		if ! write_marker; then
+			log "the marker could not be written"
+			return 1
+		fi
+		log "adoption marked"
+	fi
+	# A missing record after migration must never reset the device to passwordless access.
+	if [ ! -e "$record" ]; then
+		log "the record is lost: identity cannot check"
+		return 0
+	fi
+	# A copy in /etc/shadow would allow PIN checks outside Identity's retry limit.
+	if ! account || ! field=$(field_of); then
+		log "the account's password field cannot be read; it is not locked"
+		return 1
+	fi
+	[ "$field" != '*' ] || return 0
+	if [ ! -e "$autologin" ]; then
+		log "carlos-autologin is not installed: the account's password still opens what it opens"
+		return 0
+	fi
+	before_login || return 0
+	if ! set_field '*'; then
+		log "the account's password could not be locked; tried again at the next boot"
+		return 1
+	fi
+	log "the account's password is locked"
+}
+
+# Keep the record until the account password is restored.
+release() {
+	if [ -e "$record" ]; then
+		if ! read_record; then
+			say "Going back is refused: the secret's record is damaged, and no release could open the device."
+			return 1
+		fi
+	elif [ -e "$marker" ]; then
+		say "Going back is refused: the secret's record is lost, and no release could open the device."
+		return 1
+	else
+		return 0
+	fi
+	if [ "$record_kind" = password ]; then
+		say "Going back needs a PIN. Change the password to a PIN in Settings, then try again."
+		return 1
+	fi
+	if ! account || ! set_field "$record_verifier"; then
+		say "Could not go back: the PIN could not be handed back to the account."
+		return 1
+	fi
+	if ! { rm -f "$marker" && sync "${marker%/*}" && rm -f "$record" && sync "${record%/*}"; }; then
+		say "Could not go back: the PIN is handed back, but the secret's record could not be removed."
+		return 1
+	fi
+	log "the $record_kind record went back to the account's password"
+}
+
+case ${1:-} in
+'') adopt ;;
+release) release ;;
+*)
+	echo "usage: identity-adopt [release]" >&2
+	exit 64
+	;;
+esac

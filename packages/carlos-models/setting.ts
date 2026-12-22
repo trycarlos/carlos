@@ -1,6 +1,7 @@
 import T from "@lightstart/light/types";
 import { defineModel } from "@lightstart/light/model";
 import type { ModelRow } from "@lightstart/light/model";
+import { whileLocked } from "./while-locked.ts";
 
 const setting = defineModel("setting", {
   theme: T.string({ defaultValue: "" }),
@@ -80,8 +81,6 @@ const setting = defineModel("setting", {
    * off plugged in and waits ten minutes on battery. A chosen timeout turns this off.
    */
   screenOffAuto: T.boolean({ defaultValue: true }),
-  /** When the phone locks itself: "screen-off" or only "power-key". */
-  lockOn: T.string({ defaultValue: "power-key" }),
   /** What the interface is for: "auto" (the machine's form), "phone" or "desktop". */
   mode: T.string({ defaultValue: "auto" }),
   /** The gap between tiled windows on a desktop, in pixels (0, 8 or 16). */
@@ -95,4 +94,5 @@ const setting = defineModel("setting", {
 /** The phone's own choices, one row kept on the device. */
 export type Setting = ModelRow<typeof setting>;
 
-export default setting;
+/** The page needs stayAwake to manage the display while charging. */
+export default whileLocked(setting, ["stayAwake"]);

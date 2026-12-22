@@ -21,7 +21,7 @@ export const FADE_ON_MS = 200;
 const FADE_GIVE_UP_MS = 1500;
 
 /**
- * @typedef {{ screenOffSeconds: number, screenOffAuto: boolean, lockOn: "screen-off" | "power-key" }} ScreenSettings
+ * @typedef {{ screenOffSeconds: number, screenOffAuto: boolean }} ScreenSettings
  */
 
 class Power extends Controller {
@@ -41,8 +41,6 @@ class Power extends Controller {
   _screenOn = true;
   _screenOffSeconds = 60;
   _screenOffAuto = true;
-  /** @type {"screen-off" | "power-key"} */
-  _lockOn = "power-key";
   _askedOff = false;
   _held = false;
   /** @type {Set<string>} */
@@ -170,7 +168,6 @@ class Power extends Controller {
 
   _off() {
     this._askedOff = true;
-    if (this._lockOn === "screen-off") lock.lock();
     void this._touchScreen(false).then((went) => {
       if (!went) this._askedOff = false;
     });
@@ -260,7 +257,6 @@ class Power extends Controller {
     const settings = /** @type {Partial<ScreenSettings>} */ (value);
     if (typeof settings.screenOffSeconds === "number" && settings.screenOffSeconds >= 0) this._screenOffSeconds = settings.screenOffSeconds;
     if (typeof settings.screenOffAuto === "boolean") this._screenOffAuto = settings.screenOffAuto;
-    if (settings.lockOn === "screen-off" || settings.lockOn === "power-key") this._lockOn = settings.lockOn;
     this.rearm();
   }
 

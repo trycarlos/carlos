@@ -14,7 +14,7 @@ import { hostname, release, tmpdir, uptime } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ChromiumApp, str } from "../src/app.ts";
-import type { About, Display, Duty, Entry, Listing, Network, Place, Privacy, Project, Storage, Task, TasksState, TodayItem, Updates } from "../contract.ts";
+import type { About, Display, Duty, Entry, Listing, Network, Place, Privacy, Project, SecretKind, Storage, Task, TasksState, TodayItem, Updates } from "../contract.ts";
 import { projects as designProjects, today as designToday } from "../../design/system/data.mjs";
 import { pageDir } from "./page.ts";
 import { NO_ROWS, serveDemoModels } from "./demo/serve-models.ts";
@@ -641,7 +641,7 @@ const main = async (): Promise<void> => {
   app.handle("systemInfo", () => Promise.resolve({ hostname: hostname(), uptime: uptime(), kernel: release() }));
   const profile = readFileSync(join(shell, "..", "..", "design", "assets", "profile.jpg"));
   app.handle("me", () => Promise.resolve({ name: "Alan", picture: "data:image/jpeg;base64," + profile.toString("base64") }));
-  app.handle("pinRequired", () => Promise.resolve(true));
+  app.handle("secretKind", () => Promise.resolve({ kind: "pin", min: 4, max: 12 } satisfies SecretKind));
   app.handle("unlock", (args: unknown[]) => Promise.resolve({ ok: str(args, 0) === "2468", wait: 0 }));
   const fakeTasks = buildFakeTasks();
   const fakeNow = Date.now();

@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+
+description="carlOS's identity service: session and lock state for native services"
+
+command="/usr/libexec/carlos/identity"
+command_user="carlos-identity"
+supervisor=supervise-daemon
+# Retry indefinitely because the lock needs Identity to verify the owner's secret.
+respawn_delay=2
+respawn_max=0
+error_logger="/usr/bin/logger -t carlos-identity"
+
+depend() {
+	before greetd
+}
+
+start_pre() {
+	# Start Identity even if migration fails so it can refuse unlocks without a valid record.
+	/usr/libexec/carlos/identity-adopt || :
+	checkpath -d -m 0755 -o carlos-identity:carlos-identity /run/carlos-identity
+}

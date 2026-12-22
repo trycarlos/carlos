@@ -7,7 +7,8 @@
 #
 # The VM's user is `user`, without a password by default, as a live system's: carlOS's lock is a
 # swipe with no PIN, and sudo asks for nothing (a sudoers rule for user). A try-out VM is a sandbox;
-# phones always get a PIN. CARLOS_VM_PIN=DIGITS builds the VM with that PIN and an ordinary sudo.
+# phones always get a PIN. CARLOS_VM_PIN=DIGITS builds the VM with that PIN; sudo still asks for
+# nothing. The VM's root policy is always development, written to /etc/carlos/root-policy.
 #
 # Run it in your own terminal (pmbootstrap needs sudo), or where root needs no password: the
 # Mac's builder VM (distribution/scripts/pmb-vm, doas) runs it too, the x86_64 system emulated there. It keeps
@@ -27,7 +28,7 @@ esac
 # the fonts for other scripts and emoji (postmarketos-base-ui's) and carlOS's sample music; not
 # postmarketos-base-ui's `lang`, every program's translations (137 MB, 31 packages), which carlOS's
 # own interface never reads (Chromium's own, chromium-lang, comes as carlos's dependency).
-recommends=sudo-rs,font-droid,font-droid-nonlatin,font-twemoji,carlos-sample-music
+recommends=sudo-rs,carlos-identity-root,font-droid,font-droid-nonlatin,font-twemoji,carlos-sample-music
 extra=$recommends
 # The postmarketOS image is the phone system in a VM, so its name says phone; --phone only adds
 # the phone-shaped screen (carlos-phone-screen).
@@ -115,27 +116,31 @@ pmb -y zap
 pmb chroot -- true
 pmb install --no-recommends --password "${pin:-000000}"
 pmb export /tmp/carlos-vm-export
+# On its root partition: sudo asks for no password, with a PIN or without (the development policy).
 # No PIN: pmbootstrap always sets a password, so the installed image's is cleared (user's shadow
-# entry left empty) and sudo asks for none, on its root partition.
+# entry left empty).
+pmb shutdown
+img=$(readlink -f "/tmp/carlos-vm-export/$device.img")
+loop=$($as_root losetup -f --show -P "$img")
+mnt=$(mktemp -d)
+$as_root mount "${loop}p2" "$mnt"
+echo 'user ALL=(ALL) NOPASSWD: ALL' | $as_root tee "$mnt/etc/sudoers.d/carlos-vm" >/dev/null
+$as_root chmod 440 "$mnt/etc/sudoers.d/carlos-vm"
+$as_root mkdir -p "$mnt/etc/carlos"
+echo development | $as_root tee "$mnt/etc/carlos/root-policy" >/dev/null
+echo "root policy: development"
 if [ -z "$pin" ]; then
-  pmb shutdown
-  img=$(readlink -f "/tmp/carlos-vm-export/$device.img")
-  loop=$($as_root losetup -f --show -P "$img")
-  mnt=$(mktemp -d)
-  $as_root mount "${loop}p2" "$mnt"
   $as_root sed -i 's/^user:[^:]*:/user::/' "$mnt/etc/shadow"
-  echo 'user ALL=(ALL) NOPASSWD: ALL' | $as_root tee "$mnt/etc/sudoers.d/carlos-vm" >/dev/null
-  $as_root chmod 440 "$mnt/etc/sudoers.d/carlos-vm"
   $as_root grep -q '^user::' "$mnt/etc/shadow" && echo "the VM's user has no password"
   # carlOS's page installed into Chromium's profile now, so the first boot opens it as later boots
   # do; only for this PC's own architecture, where the VM's programs run natively.
   if [ "$(uname -m)" = "$arch" ]; then $as_root sh "$(dirname "$0")/prepare-profile" "$mnt" || true; fi
-  $as_root umount "$mnt"
-  # A full check after the mount, or the first boot's resize2fs refuses to grow it.
-  $as_root e2fsck -fy "${loop}p2" >/dev/null || [ $? -le 1 ]
-  $as_root losetup -d "$loop"
-  rmdir "$mnt"
 fi
+$as_root umount "$mnt"
+# A full check after the mount, or the first boot's resize2fs refuses to grow it.
+$as_root e2fsck -fy "${loop}p2" >/dev/null || [ $? -le 1 ]
+$as_root losetup -d "$loop"
+rmdir "$mnt"
 mkdir -p "$out"
 qemu-img convert -c -p -O qcow2 "/tmp/carlos-vm-export/$device.img" "$out/carlos-$version-$arch$suffix.qcow2"
 echo "made $out/carlos-$version-$arch$suffix.qcow2"

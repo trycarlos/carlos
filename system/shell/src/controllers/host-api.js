@@ -2,7 +2,7 @@
  * @file The live half of the host API: each open Light app's frame has a token from
  * `lib/host-api.js`, a Port over its transport that accepts only that token's frames, and one
  * `@lightstart/rpc` table of the host's methods. A session follows the values it says hello for
- * (mirrors owned here) and hears the lock's occurrences (relayed events).
+ * (mirrors owned here) and hears the occurrences relayed to its kind of app (relayed events).
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
@@ -114,11 +114,11 @@ import recordModel from "../models/record.js";
 import appearance from "./appearance.js";
 import companions from "./companions.js";
 import computerSessions from "./computer-sessions.js";
+import approval from "./approval.js";
 import { compose, confirmDial, pickPeople } from "./people-sheets.js";
 import system from "./system.js";
 import apps from "./apps.js";
 import bluetooth from "./bluetooth.js";
-import boot, { CAP_MS } from "./boot.js";
 import device from "./device.js";
 import homeLook from "./home-look.js";
 import keyboard from "./keyboard.js";
@@ -135,6 +135,7 @@ import player from "./player.js";
 import notifications from "./notifications.js";
 import permissions from "./permissions.js";
 import person from "./person.js";
+import pin from "./pin.js";
 import preferences from "./preferences.js";
 import { pickHeartSheet } from "./fitness.js";
 import { pickMediaSheet } from "./media-picker.js";
@@ -160,7 +161,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown>, page?: Emitter<unknown> } | null,
+ *   events: { paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown>, page?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -171,7 +172,7 @@ const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 /** High-frequency polled calls and a keyboard's keys go unlogged on success: a poll is noise, and typing is private. */
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key", "computer.computers", "computer.sessions", "computer.transcript", "page.send"]);
 /** The methods a preview frame may not call, even when it holds the permission. */
-const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify"]);
+const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify", "owner.confirm"]);
 
 /** The files methods a folder-scoped permission may use, for a path inside its folder. */
 const SCOPED_FILES = new Set(["files.list", "files.createFolder", "files.remove", "files.rename", "files.read", "files.write", "files.stat"]);
@@ -459,21 +460,6 @@ class HostApi extends Controller {
     });
     this.$own(() => computerSessionsChanged.dispose());
 
-    const pinChanges = effect(() => {
-      const value = lock.pinEvent.value;
-      if (value === null) return;
-      for (const session of this._lockSessions()) session.events?.pin?.emit(value);
-    });
-    this.$own(() => pinChanges.dispose());
-
-    let screenLast = power.screenOn.value;
-    const wakeChanges = effect(() => {
-      const on = power.screenOn.value;
-      if (on && !screenLast) for (const session of this._lockSessions()) session.events?.wake?.emit(null);
-      screenLast = on;
-    });
-    this.$own(() => wakeChanges.dispose());
-
     const fullscreenExit = windows.fullscreenExit.on(({ id, reason }) => {
       for (const session of this._sessions.values()) {
         if (apiOf(session.record) < 8 || windowId(session.record.id) !== id) continue;
@@ -641,12 +627,6 @@ class HostApi extends Controller {
       session.events = { ...(session.events ?? {}), page };
       session.stops.push(relay(port, { "page.message": page }));
     }
-    if (record.kind === "lockscreen") {
-      const pin = /** @type {Emitter<unknown>} */ (event());
-      const wake = /** @type {Emitter<unknown>} */ (event());
-      session.events = { pin, wake };
-      session.stops.push(relay(port, { "lock.pin": pin, "lock.wake": wake }));
-    }
     if (record.system === true && record.uses.includes("terminal")) {
       const events = hostTerminal.eventsOf(record.id);
       session.stops.push(relay(port, { "terminal.data": events.data, "terminal.exit": events.exit }));
@@ -655,10 +635,16 @@ class HostApi extends Controller {
     return { token, scripts: hostScripts(origin, token, record.uses) };
   }
 
+  /** A frame that starts a new top-level document ends the request its session waits on, as a closed window does. @param {Element} frame */
+  navigated(frame) {
+    for (const session of this._sessions.values()) if (session.frame === frame) approval.cancel(session);
+  }
+
   /** Drops a frame's Port and its subscriptions when its window closes or the app goes. @param {string} id */
   forget(id) {
     const session = this._sessions.get(id);
     if (session === undefined) return;
+    approval.cancel(session);
     this._releaseKeepAwake(id);
     if (windows.fullscreen.peek() === windowId(id)) windows.exitFullscreen("app");
     this._sessions.delete(id);
@@ -938,11 +924,6 @@ class HostApi extends Controller {
     session.events?.assistantActing?.emit(payload);
   }
 
-  /** @returns {HostSession[]} */
-  _lockSessions() {
-    return [...this._sessions.values()].filter((session) => session.record.kind === "lockscreen");
-  }
-
   /**
    * The mirrored values an ordinary app may follow: the theme (not private), the battery when it
    * was granted, and the player when it may use it.
@@ -1151,6 +1132,8 @@ class HostApi extends Controller {
       this._log(session, method, reason);
       throw new Error(reason);
     }
+    const computer = method.startsWith("computer.");
+    if (computer && lock.locked.peek()) throw new Error("locked");
     const raw = payload === undefined ? [] : payload;
     if (!Array.isArray(raw)) {
       const bad = method + " takes its arguments as an array";
@@ -1227,11 +1210,7 @@ class HostApi extends Controller {
         preview: session.preview,
       };
     else if (method === "lock.info") {
-      /** @type {boolean} */
-      let pinRequired = true;
-      try {
-        pinRequired = (await backend().call.pinRequired()) !== false;
-      } catch {}
+      const pinRequired = await pin.secretRequired();
       value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, pinRequired, language: language.current.value, mode: system.mode.value, now: Date.now() };
     } else if (method === "lock.lines") value = this._linesValue();
     else if (method === "lock.music") value = this._musicValue();
@@ -1249,14 +1228,6 @@ class HostApi extends Controller {
     } else if (method === "lock.live") value = this._lockLiveValue();
     else if (method === "lock.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
-      value = null;
-    } else if (method === "lock.unlock") value = await lock.go();
-    else if (method === "lock.opened") {
-      lock.opened();
-      value = null;
-    } else if (method === "lock.shown") {
-      lock.shown();
-      await Promise.race([boot.whenDone(), new Promise((resolve) => setTimeout(resolve, CAP_MS))]);
       value = null;
     } else if (method === "home.info") value = this._homeInfoValue();
     else if (method === "home.lines") value = this._homeLinesValue();
@@ -2001,7 +1972,16 @@ class HostApi extends Controller {
         power.hold(true, "app:" + id);
       } else this._releaseKeepAwake(id);
       value = true;
+    } else if (method === "owner.confirm") {
+      const front = windows.front.value === windowId(session.record.id);
+      const reason = !front ? session.record.name + " may ask the owner only while it is in front" : lock.locked.peek() ? "the device is locked" : null;
+      if (reason !== null) {
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      value = { confirmed: await approval.confirm(session, /** @type {string} */ (args[0])) };
     }
+    if (computer && lock.locked.peek()) throw new Error("locked");
     this._log(session, method, "");
     return value;
   }
@@ -2185,6 +2165,7 @@ class HostApi extends Controller {
    * @param {unknown} value
    */
   _computerSessionsChanged(value) {
+    if (lock.locked.peek()) return;
     for (const session of this._sessions.values()) {
       if (apiOf(session.record) < 9) continue;
       if (!session.record.uses.includes("computer:sessions")) continue;

@@ -17,7 +17,7 @@ export type { HostProject, HostTask, HostTaskAdd, HostTaskState, HostTaskUpdate,
 export { hostLinks } from "./host-links.ts";
 export type { HostLink, HostLinkAdd, HostLinkCover, HostLinkNote, HostLinkState, HostLinkUpdate, HostLinks } from "./host-links.ts";
 export { hostSessions } from "./host-sessions.ts";
-export type { HostLimitWindow, HostRequest, HostRow, HostRowPatchHunk, HostRowResult, HostRowSubagent, HostRowTodo, HostRowWindow, HostRowsOptions, HostSessionAnswer, HostSessionAnswerEntry, HostSessionAnswerRequest, HostSessionLimit, HostSessionSend, HostSessionSnapshot, HostSessionSnapshotOptions, HostStartAnswer, HostStartRequest, HostSessions, HostSessionSummary } from "./host-sessions.ts";
+export type { HostLimitWindow, HostNotices, HostRequest, HostRow, HostRowPatchHunk, HostRowResult, HostRowSubagent, HostRowTodo, HostRowWindow, HostRowsOptions, HostSessionAnswer, HostSessionAnswerEntry, HostSessionAnswerRequest, HostSessionLimit, HostSessionSend, HostSessionSnapshot, HostSessionSnapshotOptions, HostStartAnswer, HostStartRequest, HostSessions, HostSessionSummary } from "./host-sessions.ts";
 export { pairWithHost, pairWithLink } from "./pairing.ts";
 export type { PairWithHostOptions, PairWithLinkOptions, PairedHost, Pairing } from "./pairing.ts";
 export { correctionText, createTurnControl, runTurn, stepsToUndoAfter, undoSteps } from "./loop.ts";

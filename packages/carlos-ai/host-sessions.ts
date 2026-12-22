@@ -195,8 +195,15 @@ export interface HostSessionAnswer {
   why: string;
 }
 
+/** Only the fields needed to identify new notices while locked. */
+export interface HostNotices {
+  sessions: Pick<HostSessionSummary, "key" | "state" | "turns">[];
+  requests: Pick<HostRequest, "session" | "id">[];
+}
+
 /** The sessions client: every call runs over one paired session. */
 export interface HostSessions {
+  notices?(): Promise<HostNotices | null>;
   snapshot(options?: HostSessionSnapshotOptions): Promise<HostSessionSnapshot>;
   rows(target: string, options?: HostRowsOptions): Promise<HostRowWindow>;
   send(target: string, text: string): Promise<HostSessionSend>;
@@ -425,16 +432,33 @@ const checkAnswer = (value: unknown): Record<string, unknown> => {
 /** The phone's sessions client over a paired AI host, sharing one session for all its calls. */
 export const hostSessions = (options: PairedSessionOptions): HostSessions => {
   const session = new PairedSession(options);
+  let noticeSession: string | undefined;
 
   const request = async (value: unknown): Promise<Record<string, unknown>> =>
     checkAnswer(await session.request("/v2/sessions", value));
 
   return {
+    async notices() {
+      const opened = session.current;
+      if (opened === undefined || opened.id !== noticeSession) return null;
+      const reply = await session.post("/v2/session-notices", opened, "notices");
+      const answer = checkAnswer(await session.openAnswer(opened, reply));
+      const sessions = rowsOf(answer["sessions"]).map((value) => {
+        const row = recordOf(value);
+        return { key: stringOf(row["key"]), state: stringOf(row["state"]), turns: numberOf(row["turns"]) };
+      });
+      const requests = rowsOf(answer["requests"]).map((value) => {
+        const row = recordOf(value);
+        return { session: stringOf(row["session"]), id: stringOf(row["id"]) };
+      });
+      return { sessions, requests };
+    },
     async snapshot(options = {}) {
       const body: Record<string, unknown> = { op: "snapshot" };
       if (options.ended !== undefined) body["ended"] = options.ended;
       if (options.limit !== undefined) body["limit"] = options.limit;
       const answer = await request(body);
+      noticeSession = answer["notices"] === true ? session.current?.id : undefined;
       const computer = recordOf(answer["computer"]);
       const sessions: HostSessionSummary[] = [];
       for (const row of rowsOf(answer["sessions"])) {

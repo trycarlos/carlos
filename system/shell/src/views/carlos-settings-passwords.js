@@ -8,9 +8,11 @@ import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import passwords from "../controllers/passwords.js";
 import { hostOfOrigin, loginLabel } from "../lib/passwords.js";
+import { pinWords } from "../lib/pin.js";
 import { actionItem, button, endBox, group, item, valueText } from "./carlos-settings-parts.js";
 
 /** @import { SavedLogin } from "../lib/passwords.js" */
+/** @import { Template } from "./carlos-settings-parts.js" */
 
 class SettingsPasswords extends View {
   connected() {
@@ -101,19 +103,21 @@ class SettingsPasswords extends View {
     `;
   }
 
-  /** The PIN asked in place before a password is shown or copied. */
+  /** The lock secret asked in place before a password is shown or copied. @returns {Template | typeof nothing} */
   pin() {
     const sheet = passwords.pinSheet.value;
     if (sheet === null) return nothing;
-    return group(t("passwords.settings.unlockTitle"), [
+    /** @param {string} key */
+    const words = (key) => t(pinWords(key, sheet.kind));
+    return group(words("passwords.settings.unlockTitle"), [
       html`
         <div class="settings-item">
-          <lc-input type="password" class="passwords-pin" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label=${t("passwords.settings.pin")}
+          <lc-input type="password" class="passwords-pin" inputmode=${sheet.kind === "pin" ? "numeric" : "text"} autocomplete="off" spellcheck="false" aria-label=${words("passwords.settings.pin")}
             @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => passwords.setPin(event.detail.value)}
             @keydown=${(/** @type {KeyboardEvent} */ event) => { if (event.key === "Enter") void passwords.submitPin(); }}></lc-input>
         </div>
       `,
-      item(sheet.error.length > 0 ? sheet.error : t("passwords.settings.unlockCaption"), "", endBox(
+      item(sheet.error.length > 0 ? sheet.error : words("passwords.settings.unlockCaption"), "", endBox(
         button(t("passwords.settings.cancel"), () => passwords.cancelPin()),
         button(sheet.busy ? t("passwords.settings.checkingPin") : t("passwords.settings.unlock"), () => void passwords.submitPin(), { primary: true, disabled: sheet.busy }),
       )),

@@ -11,6 +11,7 @@ record and the pieces around it.
 - [What the app may use](#what-the-app-may-use)
 - [The bundle](#the-bundle)
 - [The host client](#the-host-client)
+- [Asking the owner to confirm](#asking-the-owner-to-confirm)
 - [A lock screen, a home or a keyboard](#a-lock-screen-a-home-or-a-keyboard)
 
 ## Starting outside this repository
@@ -152,28 +153,77 @@ if (carlos !== null) {
   if (carlos.can("notifications")) {
     await carlos.request("notify", [{ title: "Hello", body: "From your app." }]);
   }
-  carlos.on("lock.wake", () => {});
+  carlos.on("app.resumed", () => {});
 }
 ```
 
 - `present`: whether carlOS's client is on the page.
 - `ready`: `app.info`, a promise of `{ id, name, version, capabilities }`.
 - `can(name)`: whether the app was granted a capability, such as `notifications`.
-- `request(method, args)`: sends a request and answers its result, or fails with a plain reason.
-- `on(name, fn)`: hears an occurrence carlOS relays, such as `lock.wake` or `lock.pin`.
+- `request(method, args, options?)` sends a request. Set `options.timeoutMs` to change how long the client waits.
+- `on(name, fn)` registers a handler for an event such as `app.resumed`.
 
-For the values carlOS mirrors, `follow(name, signal, check?)` keeps a signal on one (`lock.lines`,
-`home.apps`, `system.battery`). Outside the shell, `@carlos/host/dev`'s
-`installDevCarlos({ id, name, answers })` is the stand-in that answers as carlOS would.
+Use `follow(name, signal, check?)` to keep a signal in sync with a value such as `system.battery`.
+Outside the shell, `installDevCarlos({ id, name, answers })` from `@carlos/host/dev` simulates the host.
 
 Every method, its permission, its arguments, its answers and its errors are in
 [the carlOS API's reference](../api/reference.md). Its levels are in
 [levels.md](../api/levels.md): a record's `api` is the lowest level the app needs.
 
+## Asking the owner to confirm
+
+Use `owner.confirm` when one action requires the owner's PIN or password. Each call asks again.
+The system shows the installed app's name and the action. The app never receives the PIN or password.
+
+Set `"api": 9` in `app.json`. No entry in `uses` is required. The app must be in front on an
+unlocked device with a PIN or password. Lock screens, homes, keyboards and previews cannot ask.
+
+This example discards a draft in the app's local storage. Call `discardTripDraft` when the owner
+selects **Discard**. The client normally waits 5 seconds. Set a longer timeout so the owner has
+the full 60 seconds to respond.
+
+```js
+import { whenCarlos } from "@carlos/host";
+
+export async function discardTripDraft() {
+  const carlos = await whenCarlos();
+  if (carlos === null) return false;
+
+  const { confirmed } = await carlos.request(
+    "owner.confirm",
+    ['Discard the draft "Trip"'],
+    { timeoutMs: 70_000 },
+  );
+  if (confirmed) localStorage.removeItem("draft:trip");
+  return confirmed;
+}
+```
+
+| Result of `owner.confirm` | What to do |
+|---|---|
+| `{ confirmed: true }` | Perform only the action the owner approved. |
+| `{ confirmed: false }` | Stop. The owner declined, the request expired or the session locked. |
+| Rejected promise | Leave the draft intact. Handle the error in the caller. |
+
+The host rejects a call if a prerequisite is missing or the action text is invalid.
+Only one request can wait at a time. A pending app or root request makes the next call fail with `busy`.
+Closing the window or navigating the frame cancels the request. A new page cannot receive the result.
+Confirmation grants no file access, credentials or root privileges.
+
+Write the action on one line. Use 1 to 160 UTF-8 bytes. Separate words with one ordinary space.
+Omit leading and trailing spaces, control characters, format characters and line or paragraph separators.
+See the [text rules](../../system/services/identity/docs/interface.md#request) for exact limits.
+
+The development host (`@carlos/host/dev`) returns `{ confirmed: true }` by default without a prompt.
+Test the prompt and refusals in an installed app.
+
 ## A lock screen, a home or a keyboard
 
-These are packages of the system, not apps in the Store: they fill the lock, the home or the
-keyboard, one at a time. They are made like a Light app, with three differences:
+The [native lock](../../system/services/identity/docs/architecture.md#lock-replacement) draws the lock screen.
+A `lockscreen` package cannot replace it. The host rejects `lock.unlock`, `lock.opened` and `lock.shown`
+with `<method> is unavailable with the native lock`.
+
+Build a system package like a Light app. The following rules apply.
 
 - The record's `kind` is the component's name, and the record carries its field (`lock`, `home` or
   `keyboard`).

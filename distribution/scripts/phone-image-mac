@@ -1,7 +1,7 @@
 #!/bin/sh
-# distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]: builds carlOS's image for a
-# phone on the Mac, in distribution/scripts/pmb-vm's Alpine VM (pmbootstrap, natively for arm64), and fetches it
-# into images/ here. CARLOS_MAC must be set to the Mac, as user@host. It copies only what
+# distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub] [--root none|development]:
+# builds carlOS's image for a phone on the Mac, in distribution/scripts/pmb-vm's Alpine VM
+# (pmbootstrap, natively for arm64), and fetches it into images/ here. --root is phone-image's. CARLOS_MAC must be set to the Mac, as user@host. It copies only what
 # distribution/scripts/phone-image needs to the Mac (never its checkout, which other jobs use) and runs there as
 # the job /tmp/phone-image.sh.
 #
@@ -11,10 +11,12 @@
 #
 # Then, with the phone in fastboot mode: sh images/carlos-VERSION-PHONE/flash.sh
 set -eu
+[ -z "${CARLOS_DEV_SUDO+set}" ] || { echo "CARLOS_DEV_SUDO is gone: build a development image with --root development" >&2; exit 2; }
 mac=${CARLOS_MAC:?set CARLOS_MAC to the Mac that builds, user@host}
 phone=""
 keys=""
 encrypt=""
+root_policy=""
 while [ $# -gt 0 ]; do
   case $1 in
     --ssh)
@@ -23,15 +25,23 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --encrypt) encrypt=1; shift ;;
-    -*) echo "usage: distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2 ;;
+    --root)
+      [ $# -ge 2 ] || { echo "--root needs none or development" >&2; exit 2; }
+      case $2 in
+        none | development) root_policy=$2 ;;
+        *) echo "--root must be none or development" >&2; exit 2 ;;
+      esac
+      shift 2
+      ;;
+    -*) echo "usage: distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub] [--root none|development]" >&2; exit 2 ;;
     *)
-      [ -z "$phone" ] || { echo "usage: distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2; }
+      [ -z "$phone" ] || { echo "usage: distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub] [--root none|development]" >&2; exit 2; }
       phone=$1
       shift
       ;;
   esac
 done
-[ -n "$phone" ] || { echo "usage: distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub]" >&2; exit 2; }
+[ -n "$phone" ] || { echo "usage: distribution/scripts/phone-image-mac excalibur [--encrypt] [--ssh KEYS.pub] [--root none|development]" >&2; exit 2; }
 here=$(cd "$(dirname "$0")/../.." && pwd)
 # The version the image must carry: the repository's, so a build just after a publish waits for it.
 version=$(sed -n 's/^pkgver=//p' "$here/distribution/apk/carlos/APKBUILD")
@@ -51,6 +61,7 @@ tar -C "$here" -c distribution/scripts/pmb-vm distribution/scripts/phone-image d
   skills/carlos/scripts/uboot-match-patch.py | tar -x -C "$stage/src"
 args=$phone
 [ -n "$encrypt" ] && args="$args --encrypt"
+[ -n "$root_policy" ] && args="$args --root $root_policy"
 if [ -n "$keys" ]; then cp "$keys" "$stage/src/ssh-keys.pub"; args="$args --ssh carlos/ssh-keys.pub"; fi
 cat > "$stage/job.sh" <<EOF
 export PATH=\$HOME/.local/bin:/run/current-system/sw/bin:/opt/homebrew/bin:\$PATH

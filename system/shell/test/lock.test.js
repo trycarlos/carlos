@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PIN_MAX, lockDate, lockProjects, lockToday, pinAppend, pinBackspace, waitText } from "../src/lib/lock.js";
+import { lockDate, lockProjects, lockToday } from "../src/lib/lock.js";
 
 /** @type {import("../../backend/contract.ts").TasksState} */
 const state = {
@@ -27,18 +27,6 @@ const state = {
 describe("lock", () => {
   it("writes the date with a comma after the weekday", () => {
     assert.equal(lockDate(new Date(2026, 11, 1)), "Tuesday, 1 December");
-  });
-
-  it("caps the PIN at its longest and backspaces one digit", () => {
-    assert.equal(pinAppend("123", "4"), "1234");
-    assert.equal(pinAppend("x".repeat(PIN_MAX), "9"), "x".repeat(PIN_MAX));
-    assert.equal(pinBackspace("1234"), "123");
-    assert.equal(pinBackspace(""), "");
-  });
-
-  it("says how long the backend's limit lasts, at least one second", () => {
-    assert.equal(waitText(0), "Try again in 1 s");
-    assert.equal(waitText(2.2), "Try again in 3 s");
   });
 
   it("shows today's progress and the next task only when its project allows titles", () => {
