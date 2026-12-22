@@ -200,6 +200,19 @@ static bool save(unsigned long count)
     return replace(IDENTITY_ATTEMPTS, text, (size_t)size) == CHANGED;
 }
 
+/* Compare a crypt result with the stored verifier without leaking where they differ. */
+static bool verifier_matches(const char *made, const char *stored)
+{
+    size_t made_length = strlen(made);
+    size_t stored_length = strlen(stored);
+    size_t length = made_length > stored_length ? made_length : stored_length;
+    unsigned char differ = made_length != stored_length;
+    for (size_t i = 0; i < length; i++)
+        differ |= (i < made_length ? (unsigned char)made[i] : 0) ^
+                  (i < stored_length ? (unsigned char)stored[i] : 0);
+    return !differ;
+}
+
 /* A failed counter reset must not prevent a valid unlock. */
 static enum verdict right(void)
 {
@@ -256,7 +269,7 @@ enum verdict secret_check(const char *secret, unsigned long *seconds)
     /* A null result from crypt(3) is a system error, so the attempt does not count. */
     if (!made)
         return REFUSED;
-    if (!strcmp(made, record.verifier))
+    if (verifier_matches(made, record.verifier))
         return right();
 
     if (attempts < ULONG_MAX)
