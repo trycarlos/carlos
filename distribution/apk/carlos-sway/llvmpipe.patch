@@ -1,0 +1,21 @@
+--- a/subprojects/wlroots/include/render/gles2.h
++++ b/subprojects/wlroots/include/render/gles2.h
+@@ -48,0 +49 @@
++	bool finish_implicit;
+--- a/subprojects/wlroots/render/gles2/renderer.c
++++ b/subprojects/wlroots/render/gles2/renderer.c
+@@ -7,0 +8 @@
++#include <string.h>
+@@ -537,0 +539,3 @@
++	const char *name = (const char *)glGetString(GL_RENDERER);
++	const char prefix[] = "llvmpipe (";
++	renderer->finish_implicit = name && strncmp(name, prefix, sizeof(prefix) - 1) == 0;
+@@ -541 +545 @@
+-	wlr_log(WLR_INFO, "GL renderer: %s", glGetString(GL_RENDERER));
++	wlr_log(WLR_INFO, "GL renderer: %s", name ? name : "(unknown)");
+--- a/subprojects/wlroots/render/gles2/pass.c
++++ b/subprojects/wlroots/render/gles2/pass.c
+@@ -58,0 +59,3 @@
++	} else if (renderer->finish_implicit) {
++		/* Without a fence, scanout can read tiles that llvmpipe is still drawing. */
++		glFinish();

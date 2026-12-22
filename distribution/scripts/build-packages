@@ -43,6 +43,22 @@ cp -R distribution/apk/* "$stage/carlos/"
 # carlos-player builds from its source in system/native, which abuild takes from beside its APKBUILD.
 cp system/native/carlos-player/Makefile system/native/carlos-player/*.c system/native/carlos-player/*.h "$stage/carlos/carlos-player/"
 rm -f "$stage/carlos/carlos-player/controls-test.c"
+# Why: abuild computes checksums from staged files, so verify both archives first.
+case " $only " in
+  "  "|*" carlos-sway "*)
+    (
+      cd "$stage/carlos/carlos-sway"
+      archive=sway-1.12-rc3.tar.gz
+      curl -fsSL --retry 2 https://codeload.github.com/swaywm/sway/tar.gz/refs/tags/1.12-rc3 -o "$archive"
+      digest=246a3f518829a7b76a3a61158e35355b17641b957feb47d1a23f245148861ea8828871dfcdc98d2ad71eef3caed954ecf96ffc702ae001c1fa7a0b33d40dbb0f
+      printf '%s  %s\n' "$digest" "$archive" | shasum -a 512 -c -
+      archive=wlroots-0.20.2.tar.gz
+      curl -fsSL --retry 2 "https://distfiles.alpinelinux.org/distfiles/v3.24/$archive" -o "$archive"
+      digest=e96523a2b215e7d1f36bbe5e7fa3e65d15cb87e2f0d9c304d3c2fdc81b0ac0c7202cd955635c01072b34e70f08c6c00fa2cde8c277bd73fcabdcb19f7b579a12
+      printf '%s  %s\n' "$digest" "$archive" | shasum -a 512 -c -
+    )
+    ;;
+esac
 cp platforms/phone/session.sh "$stage/carlos/carlos/session.sh"
 if [ -n "$only" ]; then
   [ -d "$out/carlos" ] || { echo "no repository in $out to build into" >&2; exit 1; }

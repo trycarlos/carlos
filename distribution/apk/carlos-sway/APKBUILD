@@ -1,0 +1,41 @@
+# Does:  Build the carlOS compositor from pinned Sway and wlroots sources.
+# Holds: Other desktops and swaymsg continue to use the distribution package.
+pkgname=carlos-sway
+pkgver=1.12_rc3
+pkgrel=0
+pkgdesc="Sway for the carlOS session with a frame completion fix for llvmpipe"
+url="https://swaywm.org/"
+arch="aarch64 x86_64"
+license="MIT"
+makedepends="basu-dev cairo-dev eudev-dev gdk-pixbuf-dev glslang-dev hwdata-dev
+    json-c-dev lcms2-dev libcap-dev libdisplay-info-dev libevdev-dev libinput-dev
+    libliftoff-dev libseat-dev libxcb-dev libxkbcommon-dev mesa-dev meson ninja
+    pango-dev pcre2-dev pixman-dev vulkan-loader-dev wayland-dev wayland-protocols
+    xcb-util-image-dev xcb-util-renderutil-dev xcb-util-wm-dev xkeyboard-config-dev
+    xwayland-dev"
+source="sway-1.12-rc3.tar.gz wlroots-0.20.2.tar.gz llvmpipe.patch"
+builddir="$srcdir/sway-1.12-rc3"
+options="!check !strip"
+
+prepare() {
+    mkdir -p subprojects
+    mv "$srcdir"/wlroots-0.20.2 subprojects/wlroots
+    default_prepare
+}
+
+build() {
+    meson setup build --wrap-mode=nodownload -Dwlroots:default_library=static \
+        -Dwlroots:color-management=enabled -Dman-pages=disabled -Dswaybar=false -Dswaynag=false \
+        -Dtray=disabled -Ddefault-wallpaper=false -Dsd-bus-provider=basu -Dbuildtype=release
+    ninja -C build sway/sway
+    test -f build/subprojects/wlroots/libwlroots-0.20.a
+}
+
+package() {
+    install -Dm755 build/sway/sway "$pkgdir"/usr/libexec/carlos/sway
+    install -Dm644 subprojects/wlroots/LICENSE "$pkgdir"/usr/share/licenses/carlos-sway/wlroots
+    install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/carlos-sway/LICENSE
+}
+
+sha512sums="
+"
