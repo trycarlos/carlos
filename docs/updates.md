@@ -223,7 +223,11 @@ Use the full path so OpenDoas can match the rule.
 doas /usr/bin/as-root apk upgrade
 ```
 
-The shell shows `apk upgrade`. The owner enters the device PIN or password to approve the command.
+The shell shows `/sbin/apk upgrade`: `as-root` finds the command itself, in the fixed root search
+path `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin` (never the caller's `PATH`), or
+takes an absolute path, and shows the file it will run. The file and its folder must be owned by
+root and writable by no one else; that exact file runs. The owner enters the device PIN or password
+to approve the command.
 When Identity replies `approved`, `as-root` runs the command as root. Each run requires a new approval.
 
 Identity refuses requests while the session is locked or no PIN or password is set.
@@ -238,6 +242,7 @@ The command can contain up to 160 bytes, including one space between arguments.
 | 64 | `as-root: this command cannot be shown for approval; put it in a script` | Missing command, invalid argument or command over 160 bytes |
 | 126 | `as-root: run it through doas or sudo` | `as-root` is not running as root |
 | 126 | `as-root: not approved (denied)` | Identity's answer was not `approved`: `denied`, `expired`, `locked`, `busy`, `refused`, or `unavailable` when identity could not be asked |
+| 127 | `as-root: apk: not a root-owned executable in a root-owned directory` | The command was not found in the root search path, is a relative path, or is not a root-owned file in a root-owned folder |
 | 127 | `as-root: apk: No such file or directory` | The approved command could not be run |
 
 ## The page
