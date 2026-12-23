@@ -1,0 +1,42 @@
+{
+  "kind": "light",
+  "id": "chats",
+  "name": "Chats",
+  "description": "Your WhatsApp chats in a simple app of their own. Not made by WhatsApp.",
+  "icon": {
+    "name": "app-messages"
+  },
+  "color": "#25a35a",
+  "categories": [
+    "Communication"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 520,
+    "height": 820,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "page",
+    "notifications"
+  ],
+  "page": {
+    "entry": "https://web.whatsapp.com/",
+    "script": "page.js",
+    "hosts": [
+      "web.whatsapp.com",
+      "*.whatsapp.com",
+      "*.whatsapp.net"
+    ],
+    "opens": "/chat/{tag}"
+  },
+  "api": 10,
+  "version": "0.4.0",
+  "listed": false,
+  "tested": []
+}
