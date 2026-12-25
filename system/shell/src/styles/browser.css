@@ -424,6 +424,10 @@
   margin-bottom: var(--layout-navbar-clear);
   background: var(--color-bar);
 }
+/* With the keyboard up the window ends above it, and the navigation bar is under it. */
+:where(html)[data-size="compact"] body.keyboard-open :where(carlos-app-browser, carlos-app-browser *).browser-app .toolbar {
+  margin-bottom: 0;
+}
 :where(html)[data-size="compact"] :where(carlos-app-browser, carlos-app-browser *).browser-app .progress {
   order: 2;
 }
