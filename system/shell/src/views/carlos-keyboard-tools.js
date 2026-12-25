@@ -11,7 +11,7 @@ import { t } from "@lightstart/i18n";
 /** @import { ToolPart } from "../lib/keyboard-bar.js" */
 
 /** The tools' icons, named at run time. @type {ReadonlyArray<string>} */
-export const icons = ["os-translate", "os-nav-mustache", "os-emoji", "os-keys"];
+export const icons = ["os-translate", "os-nav-mustache", "os-paste", "os-emoji", "os-keys"];
 
 class KeyboardTools extends View.props({
   tools: /** @type {import("@lightstart/light/types").TypeDefinition<ToolPart[]>} */ (T.array({ attribute: false, defaultValue: [] })),

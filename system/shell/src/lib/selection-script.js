@@ -775,30 +775,6 @@ export const CUT_CODE = `(() => {
   return text;
 })();`;
 
-/**
- * The code, run in the frame, that inserts text at the focused field's caret or selection.
- * @param {string} text
- * @returns {string}
- */
-export const pasteCode = (text) => `(() => {
-  const text = ${JSON.stringify(String(text))};
-  let done = false;
-  try { done = document.execCommand("insertText", false, text); } catch {}
-  if (!done) {
-    const active = document.activeElement;
-    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
-      const value = active.value || "";
-      const start = active.selectionStart === null ? value.length : Math.max(0, Math.min(value.length, active.selectionStart));
-      const end = active.selectionEnd === null ? start : Math.max(start, Math.min(value.length, active.selectionEnd));
-      active.value = value.slice(0, start) + text + value.slice(end);
-      const at = start + text.length;
-      try { active.setSelectionRange(at, at); } catch {}
-      active.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
-    }
-  }
-  document.dispatchEvent(new Event("carlos-selection-sync"));
-})();`;
-
 /** The code, run in the frame, that collapses carlOS's selection to its end, removes the handles and reports it gone. @type {string} */
 export const CLEAR_SELECTION_CODE = `(() => {
   const html = document.documentElement;

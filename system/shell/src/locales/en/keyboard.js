@@ -41,6 +41,7 @@ export default {
   tools: {
     translate: "Translate",
     carlos: "Rewrite with Carlos",
+    paste: "Paste",
     emoji: "Emoji",
     keys: "Extra keys",
   },

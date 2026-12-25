@@ -167,6 +167,10 @@ describe("the on-screen keyboard, on the demo backend", () => {
         applyText(String(payload));
         return Promise.resolve(true);
       }
+      if (name === "paste") {
+        calls.push([name, payload]);
+        return Promise.resolve(true);
+      }
       if (name === "pressKey") {
         calls.push([name, payload]);
         applyKey(String(payload));
@@ -681,7 +685,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
       const tools = keyboardElement().querySelector(".tools");
       assert.ok(tools instanceof Element);
       const buttons = [...tools.querySelectorAll("button")];
-      assert.deepEqual(buttons.map((button) => button.getAttribute("data-tool")), ["emoji", "keys"]);
+      assert.deepEqual(buttons.map((button) => button.getAttribute("data-tool")), ["paste", "emoji", "keys"]);
       assert.equal(keyboardElement().querySelector(".sugg"), null);
     });
 
@@ -710,6 +714,15 @@ describe("the on-screen keyboard, on the demo backend", () => {
       assert.equal(keyboardElement().querySelector(".tools"), null);
     });
 
+    it("pastes after the keys before it, from its tool", async () => {
+      await focusField("");
+      const paste = keyboardElement().querySelector('[data-tool="paste"]');
+      assert.ok(paste instanceof Element);
+      await tap(paste);
+      await until(() => calls.some(([name]) => name === "paste"));
+      assert.equal(keyboard.word, "");
+    });
+
     it("opens the emoji from its tool", async () => {
       await focusField("");
       const emoji = keyboardElement().querySelector('[data-tool="emoji"]');
@@ -734,13 +747,13 @@ describe("the on-screen keyboard, on the demo backend", () => {
       await focusField("");
       keyboard.assist.value = true;
       try {
-        await until(() => keyboardElement().querySelectorAll(".tools button").length === 4);
+        await until(() => keyboardElement().querySelectorAll(".tools button").length === 5);
         const buttons = [...keyboardElement().querySelectorAll(".tools button")];
-        assert.deepEqual(buttons.map((button) => button.getAttribute("data-tool")), ["translate", "carlos", "emoji", "keys"]);
+        assert.deepEqual(buttons.map((button) => button.getAttribute("data-tool")), ["translate", "carlos", "paste", "emoji", "keys"]);
       } finally {
         keyboard.assist.value = false;
       }
-      await until(() => keyboardElement().querySelectorAll(".tools button").length === 2);
+      await until(() => keyboardElement().querySelectorAll(".tools button").length === 3);
     });
   });
 

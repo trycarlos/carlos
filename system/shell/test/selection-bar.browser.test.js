@@ -136,16 +136,16 @@ describe("the phone's selection bar", () => {
     }
   });
 
-  it("offers the editable actions and leaves Paste out while the shell cannot read the clipboard", async () => {
+  it("offers the editable actions with Paste, and Paste and Select all alone at a caret", async () => {
     const frame = fakeFrame();
     try {
       selection.report(frame, { selection: selected({ editable: true }), moving: false });
-      await until(() => JSON.stringify(actions()) === JSON.stringify(["cut", "copy", "selectAll", "share", "search"]));
-      assert.deepEqual(actions(), ["cut", "copy", "selectAll", "share", "search"]);
+      await until(() => JSON.stringify(actions()) === JSON.stringify(["cut", "copy", "paste", "selectAll", "share", "search"]));
+      assert.deepEqual(actions(), ["cut", "copy", "paste", "selectAll", "share", "search"]);
 
       selection.report(frame, { selection: selected({ editable: true, collapsed: true, box: { x: 100, y: 200, w: 0, h: 20 } }), moving: false });
-      await until(() => JSON.stringify(actions()) === JSON.stringify(["selectAll"]));
-      assert.deepEqual(actions(), ["selectAll"]);
+      await until(() => JSON.stringify(actions()) === JSON.stringify(["paste", "selectAll"]));
+      assert.deepEqual(actions(), ["paste", "selectAll"]);
     } finally {
       selection.hide();
       frame.remove();

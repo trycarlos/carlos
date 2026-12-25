@@ -10,7 +10,7 @@ import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import selection from "../controllers/selection.js";
 import system from "../controllers/system.js";
-import { runInFrames } from "../attach/frame.js";
+import { focusInto, runInFrames } from "../attach/frame.js";
 import { frameHandle } from "../attach/frame-handle.js";
 import { barPlace } from "../lib/selection.js";
 
@@ -105,7 +105,11 @@ class SelectionBarView extends View {
   _run(id) {
     if (id === "copy") void selection.copy();
     else if (id === "cut") void selection.cut();
-    else if (id === "paste") void selection.paste();
+    else if (id === "paste") {
+      const frame = selection.frame.peek();
+      if (frame !== null) focusInto(/** @type {HTMLElement} */ (/** @type {unknown} */ (frame)));
+      void selection.paste();
+    }
     else if (id === "selectAll") void selection.selectAll();
     else if (id === "share") void selection.share();
     else if (id === "search") void selection.search();

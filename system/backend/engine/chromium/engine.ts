@@ -360,6 +360,17 @@ export class ChromiumEngine implements EngineCalls, ShellPage {
     return true;
   }
 
+  /** The Paste key with Chromium's own paste command, which needs no permission to read the clipboard. */
+  async paste(): Promise<boolean> {
+    const cdp = this.cdp;
+    const sessionId = this.sessionId;
+    if (cdp === null || sessionId === null) return false;
+    const key = { key: "Paste", code: "Paste" };
+    await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key, commands: ["paste"] }, sessionId);
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...key }, sessionId);
+    return true;
+  }
+
   /**
    * What Chromium reports about the GPU, from SystemInfo.getInfo on the browser session (no
    * sessionId). The aux attributes name the actual GL implementation; the device strings are

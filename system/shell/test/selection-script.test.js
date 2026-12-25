@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import {
   CLEAR_SELECTION_CODE,
   CUT_CODE,
-  pasteCode,
   SELECT_ALL_CODE,
   SELECTION_TEXT_CODE,
   selectionMessage,
@@ -57,21 +56,14 @@ describe("the selection script and action codes", () => {
 
   it("are all syntactically valid code", () => {
     assert.doesNotThrow(() => new Function(script));
-    for (const code of [SELECTION_TEXT_CODE, SELECT_ALL_CODE, CUT_CODE, pasteCode('a "quote" \\ and\nline'), CLEAR_SELECTION_CODE])
+    for (const code of [SELECTION_TEXT_CODE, SELECT_ALL_CODE, CUT_CODE, CLEAR_SELECTION_CODE])
       assert.doesNotThrow(() => new Function(code));
   });
 
   it("keeps the frame's token in the content script only, never in the action codes", () => {
     assert.ok(script.includes(JSON.stringify(token)));
     assert.ok(script.includes(JSON.stringify({ accent: "#4c8dff", handle: 22 })));
-    for (const code of [SELECTION_TEXT_CODE, SELECT_ALL_CODE, CUT_CODE, pasteCode("x"), CLEAR_SELECTION_CODE])
+    for (const code of [SELECTION_TEXT_CODE, SELECT_ALL_CODE, CUT_CODE, CLEAR_SELECTION_CODE])
       assert.equal(code.includes(token), false);
-  });
-
-  it("embeds pasted text safely", () => {
-    const text = 'a "quote" \\ and\nline';
-    const code = pasteCode(text);
-    assert.ok(code.includes(JSON.stringify(text)));
-    assert.doesNotThrow(() => new Function(code));
   });
 });

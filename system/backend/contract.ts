@@ -193,6 +193,11 @@ export interface Api {
    * (Alt 1, Ctrl 2, Meta 4, Shift 8).
    */
   pressKey(key: string, modifiers: number): boolean;
+  /**
+   * Paste what was copied into what has focus there, as the Paste key of a keyboard: the engine
+   * does it, so the page gets its own paste event and nobody else reads the clipboard.
+   */
+  paste(): boolean;
   /** Speak a sentence aloud with Carlos's voice; a new say stops what plays and replaces the queue. */
   say(text: string): void;
   /** Stop speaking and drop what was queued. */

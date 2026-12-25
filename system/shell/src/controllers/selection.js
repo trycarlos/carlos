@@ -2,9 +2,8 @@
  * @file The phone's text selection: a long press in an app's frame selects a word there and the
  * frame reports it on its console; this controller holds the selection and the frame in front,
  * clears the selection with Back, Home, a window or tab change, the keyboard opening or the screen
- * locking, and carries out Copy, Cut, Paste, Select all, Share and Search. Paste is left out of
- * the bar while the shell's own page may not read the clipboard (the backend denies clipboard-read
- * to the shell origin; frames ask for it through the access shim).
+ * locking, and carries out Copy, Cut, Paste, Select all, Share and Search. The shell's own page
+ * may not read the clipboard (the backend denies clipboard-read to it): the engine pastes.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect, signal } from "@lightstart/light/signals";
@@ -17,6 +16,7 @@ import lock from "./lock.js";
 import apps from "./apps.js";
 import search from "./search.js";
 import { compose } from "./people-sheets.js";
+import { backend } from "../lib/backend/index.js";
 import { appById } from "../lib/apps.js";
 import { barActions, frameText } from "../lib/selection.js";
 import {
@@ -24,7 +24,6 @@ import {
   CUT_CODE,
   SELECTION_TEXT_CODE,
   SELECT_ALL_CODE,
-  pasteCode,
 } from "../lib/selection-script.js";
 
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -42,11 +41,11 @@ class Selection extends Controller {
   moving = signal(false);
   /** Whether the bar shows now: a still selection on a phone. @type {import("@lightstart/light/signals").Computed<boolean>} */
   shown = computed(() => this.selection.value !== null && !this.moving.value && system.size.value === "compact");
-  /** The actions the bar offers. Paste is left out: the shell page cannot read the clipboard. @type {import("@lightstart/light/signals").Computed<SelectionAction[]>} */
+  /** The actions the bar offers. @type {import("@lightstart/light/signals").Computed<SelectionAction[]>} */
   actions = computed(() => {
     const current = this.selection.value;
     if (current === null) return [];
-    return /** @type {SelectionAction[]} */ (barActions(current).filter((action) => action !== "paste"));
+    return barActions(current);
   });
   /** @type {SelectionRunner | null} */
   _runner = null;
@@ -205,18 +204,15 @@ class Selection extends Controller {
     if (this.frame.peek() === frame) this.hide();
   }
 
+  /** What was copied, in place of the selection or at the caret: the engine pastes it in the page that has the focus (the view gives it back first). */
   async paste() {
     const frame = this.frame.peek();
     if (frame === null) return;
-    let text = "";
     try {
-      const clipboard = globalThis.navigator?.clipboard;
-      if (clipboard !== undefined && typeof clipboard.readText === "function") text = await clipboard.readText();
+      await backend().call.paste();
     } catch {
       return;
     }
-    if (text.length === 0) return;
-    await this._run(frame, pasteCode(text));
     if (this.frame.peek() === frame) this.hide();
   }
 

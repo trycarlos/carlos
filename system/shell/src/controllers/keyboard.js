@@ -263,7 +263,31 @@ class Keyboard extends Controller {
   useTool(id) {
     this.picked.value = false;
     if (id === "emoji") this.act("emoji");
+    else if (id === "paste") void this.paste();
     else if (id === "keys") this.toggleExtra();
+  }
+
+  /**
+   * What was copied, pasted at the caret of the focused field after the keys before it: by the
+   * engine, as a paste of the page's own. A held text ends, as with any key that is not its own.
+   * @returns {Promise<unknown>}
+   */
+  paste() {
+    const hold = this._hold;
+    if (hold !== null) {
+      this.held.value = "";
+      hold.passed();
+    }
+    this._resetTyping();
+    this._showOffers();
+    const paste = () => {
+      this._beforeKey();
+      return backend().call.paste();
+    };
+    this._queue = this._queue.then(paste).catch((error) => {
+      void backend().log("warn", "keyboard: " + String(error));
+    });
+    return this._queue;
   }
 
   /** The focused field as a keyboard package hears it. */

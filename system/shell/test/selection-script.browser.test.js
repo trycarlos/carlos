@@ -3,7 +3,6 @@ import { afterEach, describe, it } from "node:test";
 import {
   CLEAR_SELECTION_CODE,
   CUT_CODE,
-  pasteCode,
   SELECT_ALL_CODE,
   SELECTION_TEXT_CODE,
   selectionMessage,
@@ -254,7 +253,7 @@ describe("the selection script in a frame", () => {
     empty.addEventListener("input", () => {
       pasted += 1;
     });
-    win.eval(pasteCode("pasted"));
+    doc.execCommand("insertText", false, "pasted");
     await nextFrames(win);
     assert.equal(empty.value, "pasted");
     assert.equal(pasted > 0, true);

@@ -126,6 +126,7 @@ describe("the caret put from the keyboard's line, end to end", () => {
 
       await delay(700);
       const at = await stop(9);
+      assert.equal(await app.evaluate("Math.round(document.querySelector('carlos-keyboard').getBoundingClientRect().top - document.querySelector('carlos-app-browser .toolbar').getBoundingClientRect().bottom)"), 0, "the Browser's bar sits on the keyboard");
       await tap(at.x, at.y);
       await shows("The quick| brown fox jumps over", "a tap on the line puts the caret there");
       assert.deepEqual(await caret(), ["f", 9, 9]);
@@ -157,6 +158,30 @@ describe("the caret put from the keyboard's line, end to end", () => {
       assert.equal(await app.evaluate("document.querySelector('carlos-keyboard [data-key=\"char:1\"]') !== null"), true, "the symbols stay");
       await press("action:layer");
       await delay(300);
+
+      await app.evaluate("navigator.clipboard.writeText('Copied ')");
+      await inPage("(() => { document.addEventListener('paste', (event) => { document.body.dataset.pasted = String(event.isTrusted) + ' ' + event.clipboardData.getData('text'); }); return true; })()");
+      const inBar = (what: string) => place(`const r = document.querySelector('carlos-keyboard ${what}').getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 });`);
+      const tools = await inBar("[data-tools]");
+      await tap(tools.x, tools.y);
+      const paste = await inBar('[data-tool="paste"]');
+      await tap(paste.x, paste.y);
+      await shows("ThensNsCopied | quick brown fox jumps over", "the keyboard pastes what was copied");
+      assert.equal(await inPage("document.body.dataset.pasted"), "true Copied ", "a paste of the page's own");
+
+      // The mouse seen as a phone's touch: the one input over CDP that makes Chromium's long press.
+      const held = { x: 12 * 18, y: top + 25, button: "left", clickCount: 1 };
+      await cdp.send("Emulation.setEmitTouchEventsForMouse", { enabled: true, configuration: "mobile" }, session);
+      void cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...held }, session).catch(() => undefined);
+      await delay(1000);
+      void cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...held }, session).catch(() => undefined);
+      await delay(200);
+      await cdp.send("Emulation.setEmitTouchEventsForMouse", { enabled: false }, session);
+      const bar = "document.querySelector('carlos-selection-bar [data-action=\"paste\"]')";
+      assert.equal(await waitFor(async () => (await app.evaluate(bar + " !== null")) === true, 4000), true, "a held word's menu has Paste");
+      const item = await place("const r = " + bar + ".getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 });");
+      await tap(item.x, item.y);
+      assert.equal(await waitFor(async () => (await value()) === "ThensNsCopied  Copied  brown fox jumps over", 3000), true, "pasted in place of the word: " + String(await value()));
 
       await tap(12 * 6 + 2, top + 62);
       await shows("First |line of words here", "a text area's caret");

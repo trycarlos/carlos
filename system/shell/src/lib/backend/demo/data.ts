@@ -133,6 +133,7 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
   handlers.set("setNotifyHosts", () => Promise.resolve(true));
   handlers.set("insertText", () => Promise.resolve(undefined));
   handlers.set("pressKey", () => Promise.resolve(undefined));
+  handlers.set("paste", () => Promise.resolve(false));
   return { handlers, demo };
 };
 

@@ -936,6 +936,11 @@ export class ChromiumApp {
     return this.engine.pressKey(key, modifiers);
   }
 
+  /** The clipboard pasted into whatever has focus. */
+  paste(): Promise<boolean> {
+    return this.engine.paste();
+  }
+
   /**
    * Print the page of the controlled frame carrying `tag` to a PDF in Documents.
    * @param tag the shell's marker on the frame's document
@@ -1204,6 +1209,7 @@ export const shellService = (app: ChromiumApp): Service =>
       }),
       method("insertText", ["string"], (args) => app.insertText(args.str(0))),
       method("pressKey", ["string", "number"], (args) => app.pressKey(args.str(0), args.num(1))),
+      method("paste", [], () => app.paste()),
       method("printPage", ["string", "string"], (args) => app.printPage(args.str(0), args.str(1))),
       method("gpuInfo", [], () => app.gpuInfo()),
       method("systemInfo", [], () => {

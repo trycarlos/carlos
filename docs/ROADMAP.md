@@ -139,8 +139,8 @@ The designs exist; what's left are decisions about the catalogue and the build:
   - Word suggestions above the keys (Portuguese and English frequency lists, learning the
     person's own words).
   - A light vibration per key through feedbackd, which the settings can turn off.
-  - The tools drawn but not built: the clipboard (the shell's page may not read it yet), moving
-    the caret, and dictation through the recorder Carlos already uses.
+  - The tools drawn but not built: more of what was copied than the last thing, and
+    dictation through the recorder Carlos already uses.
   - Translation without a computer: a model on the phone as the second provider behind the same
     seam, and choosing other languages than the first pair from the chip.
   - Settings for it: the line on or off, and the keyboard's height.

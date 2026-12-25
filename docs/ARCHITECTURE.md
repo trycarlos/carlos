@@ -412,8 +412,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   script, so Chromium's bubble and handles never show. It draws its own handles and reports the
   selection's box on the console with the frame's token. The shell (`controllers/selection.js`,
   `<carlos-selection-bar>`) draws a bar beside it: Copy, Select all, Share (the message compose
-  sheet) and Search, plus Cut in fields. Paste waits until the shell's page may read the
-  clipboard. A long press on a link in a Browser tab is the `links` layer's instead: it reports the
+  sheet) and Search, plus Cut and Paste in fields. Paste, here and in the keyboard's tools, is the
+  engine's own (the contract's `paste`): the page gets its paste event, with what was copied as it
+  was, and the shell never reads the clipboard. A long press on a link in a Browser tab is the `links` layer's instead: it reports the
   address and the words with the frame's token, and `<carlos-browser-link>` offers what to do with
   them.
 - **The look: a theme and a layout** (`controllers/look.js`, design/GUIDELINES.md "Colour" and
@@ -915,7 +916,7 @@ of keys.
   (`fieldTextOf`).
 - **The bar** shows one thing at a time (`barOf`, `lib/keyboard-bar.js`). While no word is
   offered it holds the tools (`carlos-keyboard-tools`): translation and Carlos only where a model
-  can be asked, then emoji and the extra keys. While a word is typed it offers three words for
+  can be asked, then Paste, emoji and the extra keys. While a word is typed it offers three words for
   it, the likeliest in the middle, behind a first cell that brings the tools back until the next
   key. A word that looks misspelt (`correct`, in the suggestion engine) is offered as itself in
   quotes, to keep, and its correction in the middle in the accent, while it is typed and until

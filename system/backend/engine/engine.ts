@@ -159,6 +159,8 @@ export interface EngineCalls {
   insertText(text: string): Promise<boolean>;
   /** Press one key by carlOS's keyboard's name for it, into whatever has focus; `modifiers` as the contract's `pressKey` gives them (Alt 1, Ctrl 2, Meta 4, Shift 8). */
   pressKey(key: string, modifiers: number): Promise<boolean>;
+  /** The clipboard pasted into whatever has focus, by the engine itself. */
+  paste(): Promise<boolean>;
   /** Follow downloads, saving each into the policy's directory and reporting every state change. */
   downloads(policy: DownloadPolicy): void;
   /** The browser's product and user agent. */

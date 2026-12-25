@@ -25,17 +25,19 @@ describe("barOf", () => {
 });
 
 describe("toolsFor", () => {
-  it("gives emoji and the extra keys without assist", () => {
+  it("gives Paste, emoji and the extra keys without assist", () => {
     assert.deepEqual(toolsFor({ assist: false, translating: false }), [
+      { id: "paste", icon: "os-paste", on: false },
       { id: "emoji", icon: TOOL_ICONS.emoji, on: false },
       { id: "keys", icon: TOOL_ICONS.keys, on: false },
     ]);
   });
 
-  it("gives translation, Carlos, emoji and the extra keys with assist, in that order", () => {
+  it("gives translation, Carlos, Paste, emoji and the extra keys with assist, in that order", () => {
     assert.deepEqual(toolsFor({ assist: true, translating: false }), [
       { id: "translate", icon: TOOL_ICONS.translate, on: false },
       { id: "carlos", icon: TOOL_ICONS.carlos, on: false },
+      { id: "paste", icon: "os-paste", on: false },
       { id: "emoji", icon: "os-emoji", on: false },
       { id: "keys", icon: "os-keys", on: false },
     ]);
