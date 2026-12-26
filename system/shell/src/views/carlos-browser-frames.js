@@ -6,8 +6,7 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
 import { FRAME_READY, schemeLine } from "../lib/frame.js";
-import { frameCapabilities, focusInto, frameGo, markFrame, runInFrames } from "../attach/frame.js";
-import { typeCode } from "../attach/type.js";
+import { frameCapabilities, frameGo, frameTarget, markFrame, runInFrames } from "../attach/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import tools from "../controllers/tools.js";
 import { tagOf } from "../lib/frame-tag.js";
@@ -78,14 +77,13 @@ class BrowserFrames extends View.props({
   }
 
   /**
-   * Types a key in each frame of a tab's page (the keyboard's), answering what they returned.
+   * A tab's frame as the keyboard's target for a field in its page.
    * @param {string} id
-   * @param {import("../lib/keyboard.js").KeyOp} op
-   * @returns {Promise<unknown>}
+   * @returns {import("../controllers/keyboard.js").KeyTarget | null}
    */
-  async typeIn(id, op) {
+  targetOf(id) {
     const frame = this.$('[data-tab="' + id + '"]');
-    return frame === null ? false : runInFrames(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), typeCode(op));
+    return frame === null ? null : frameTarget(/** @type {FrameElement & HTMLElement} */ (/** @type {unknown} */ (frame)));
   }
 
   /**
@@ -110,13 +108,6 @@ class BrowserFrames extends View.props({
   async goIn(id, direction) {
     const frame = this.$('[data-tab="' + id + '"]');
     return frame === null ? false : frameGo(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), direction);
-  }
-
-  /** @param {string} id */
-  focusFrame(id) {
-    const frame = this.$('[data-tab="' + id + '"]');
-    if (!(frame instanceof HTMLElement)) return;
-    focusInto(frame);
   }
 
   /** @param {FrameEvent} detail */

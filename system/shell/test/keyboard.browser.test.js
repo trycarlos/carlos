@@ -187,7 +187,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
     // The shell's own fields are typed in the page itself (attach/type.js): recorded on the way.
     keyboard.usePage({
-      focus: () => undefined,
+      focus: () => undefined, leave: async () => undefined,
       type: async (op) => {
         calls.push("text" in op ? ["insertText", op.text] : "move" in op ? ["move", op.move] : ["pressKey", "key" in op ? op.key : op.chord]);
         return typeInto(op);
@@ -446,7 +446,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
   });
 
   it("takes what a frame says of its field: a phone number on the pad", async () => {
-    keyboard.frameField(true, { focus: () => undefined, type: async () => [true] }, { type: "tel" });
+    keyboard.frameField(true, { focus: () => undefined, leave: async () => undefined, type: async () => [true] }, { type: "tel" });
     await opened().settle();
     assert.equal(keyboard.layer.value, "pad");
     assert.equal(keyboard.padKey.value, "+");
@@ -530,7 +530,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
   it("sends the keys to a page frame's field while one is the target, and every key of a word", async () => {
     /** @type {unknown[]} */
     const ops = [];
-    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [false, true]; } };
+    const target = { focus: () => undefined, leave: async () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [false, true]; } };
     keyboard.frameField(true, target);
     for (const key of ["char:w", "char:o", "char:r", "char:d"]) await tap(keyOf(key));
     await tap(keyOf("action:backspace"));
@@ -541,7 +541,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
   });
 
   it("falls back to the shell's page when none of the frame's frames has a field focused", async () => {
-    keyboard.frameField(true, { focus: () => undefined, type: async () => [false] });
+    keyboard.frameField(true, { focus: () => undefined, leave: async () => undefined, type: async () => [false] });
     await tap(keyOf("char:z"));
     await until(() => recorded("insertText").includes("z"));
     keyboard.fieldLeft();
@@ -549,7 +549,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
 
   it("drops the frame when a field of the shell's own takes the focus", async () => {
     let ran = 0;
-    keyboard.frameField(true, { focus: () => undefined, type: async () => { ran += 1; return [true]; } });
+    keyboard.frameField(true, { focus: () => undefined, leave: async () => undefined, type: async () => { ran += 1; return [true]; } });
     await focusField("m");
     await tap(keyOf("char:k"));
     await until(() => input().value === "mk");
@@ -624,7 +624,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
   });
 
   it("always shows the extra keys row in a terminal field, with no suggestions", async () => {
-    const target = { focus: () => undefined, type: async () => [true] };
+    const target = { focus: () => undefined, leave: async () => undefined, type: async () => [true] };
     keyboard.frameField(true, target, { keyboard: "terminal" });
     await opened().settle();
     assert.ok(keyboardElement().querySelector(".xk") !== null);
@@ -761,7 +761,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await focusField("m");
     /** @type {unknown[]} */
     const ops = [];
-    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
+    const target = { focus: () => undefined, leave: async () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
     keyboard.frameField(true, target, { keyboard: "terminal" });
     await opened().settle();
     assert.equal(keyOf("action:ctrl").getAttribute("aria-pressed"), "false");
@@ -798,7 +798,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await focusField("m");
     /** @type {unknown[]} */
     const ops = [];
-    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
+    const target = { focus: () => undefined, leave: async () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
     keyboard.frameField(true, target, { keyboard: "terminal" });
     await opened().settle();
     const at = down(keyOf("action:key:ArrowLeft"), 14);
@@ -817,7 +817,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await focusField("m");
     /** @type {unknown[]} */
     const ops = [];
-    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
+    const target = { focus: () => undefined, leave: async () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
     keyboard.frameField(true, target, { keyboard: "terminal" });
     await opened().settle();
     await tap(keyOf("action:more"));
@@ -840,10 +840,10 @@ describe("the on-screen keyboard, on the demo backend", () => {
   });
 
   it("stays up when a press takes the focus from the frame's field, even a key held down", async () => {
-    keyboard.frameField(true, { focus: () => undefined, type: async () => [true] });
+    keyboard.frameField(true, { focus: () => undefined, leave: async () => undefined, type: async () => [true] });
     await wait(900);
     const at = down(keyOf("char:q"));
-    keyboard.frameField(false, { focus: () => undefined, type: async () => [true] });
+    keyboard.frameField(false, { focus: () => undefined, leave: async () => undefined, type: async () => [true] });
     await wait(500);
     assert.equal(keyboard.shown.value, true, "still up while the key is held");
     point(keyboardElement(), "pointerup", at);
@@ -904,7 +904,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     });
 
     it("takes a frame's field and its text lines", async () => {
-      keyboard.frameField(true, { focus: () => undefined, type: async () => true }, { tag: "input", type: "text" }, { before: "Oi", selected: "", after: "", secret: false, label: "Message" });
+      keyboard.frameField(true, { focus: () => undefined, leave: async () => undefined, type: async () => true }, { tag: "input", type: "text" }, { before: "Oi", selected: "", after: "", secret: false, label: "Message" });
       await opened().settle();
       assert.equal(keyboard.line.value?.before, "Oi");
       keyboard.frameText({ before: "Oi Ana", selected: "", after: "", secret: false, label: "Message" });
@@ -1050,7 +1050,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
 
     it("suggests nothing for a word in a page's field once its caret is elsewhere, and starts an empty one with a capital", async () => {
       const said = (/** @type {string} */ before, /** @type {string} */ after = "") => ({ before, selected: "", after, secret: false, label: "" });
-      keyboard.frameField(true, { focus: () => undefined, type: async () => true }, { tag: "textarea", type: "", multiline: true }, said(""));
+      keyboard.frameField(true, { focus: () => undefined, leave: async () => undefined, type: async () => true }, { tag: "textarea", type: "", multiline: true }, said(""));
       await opened().settle();
       assert.equal(keyboard.shift.value, "once", "an empty field starts with a capital");
       keyboard.typeChar("O");
@@ -1070,7 +1070,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
 
     it("keeps shift, the layer and the word when the same field of a page has the focus back", async () => {
       const said = (/** @type {string} */ before) => ({ before, selected: "", after: "", secret: false, label: "" });
-      const target = { focus: () => undefined, type: async () => true };
+      const target = { focus: () => undefined, leave: async () => undefined, type: async () => true };
       const attrs = { tag: "textarea", type: "", multiline: true, key: "a-1" };
       keyboard.frameField(true, target, attrs, said("Oi "));
       await opened().settle();

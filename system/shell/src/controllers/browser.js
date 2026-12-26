@@ -2,7 +2,7 @@ import { errorKind } from "../lib/browser-errors.js";
 import { paragraphsOf } from "../lib/reader.js";
 import { Controller } from "@lightstart/light/controller/class";
 import { t } from "@lightstart/i18n";
-import { computed, effect, event, signal } from "@lightstart/light/signals";
+import { computed, effect, signal } from "@lightstart/light/signals";
 import device from "./device.js";
 import windows from "./windows.js";
 import apps from "./apps.js";
@@ -97,10 +97,8 @@ const untilMidnight = (now) => {
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
 
 export class Browser extends Controller {
-  /** @type {import("@lightstart/light/signals").Emitter<string>} */
-  focusFrame = event();
-  /** Types a key in a tab's frames, as the Browser's view registers it. @type {((id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown>) | null} */
-  _runner = null;
+  /** A tab's frame as the keyboard's target, as the Browser's view registers it. @type {((id: string) => import("./keyboard.js").KeyTarget | null) | null} */
+  _targetOf = null;
   /** Fills a login in a tab's frames, as the Browser's view registers it. @type {((id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null>) | null} */
   _fillRunner = null;
   /** The last of what pages told the keyboard. @type {Promise<void>} */
@@ -1279,7 +1277,7 @@ export class Browser extends Controller {
 
   /**
    * A field in a tab's page took or lost focus: the keyboard follows, its keys going to the tab's
-   * field (through the view's runner) and the tab's frame given its focus back before each one.
+   * field and the tab's frame given its focus back before each one.
    * @param {string} id
    * @param {boolean} editing
    * @param {import("../lib/keyboard.js").FieldAttrs | null} field the field's attributes, when one took the focus
@@ -1288,21 +1286,19 @@ export class Browser extends Controller {
    * @param {import("../lib/field-text.js").FieldText | null} text the field's text, when the script read it
    */
   async _pageEdit(id, editing, field, origin, role, text) {
-    const target = {
-      focus: () => this.focusFrame.emit(id),
-      type: async (/** @type {import("../lib/keyboard.js").KeyOp} */ op) => (this._runner === null ? false : this._runner(id, op)),
-    };
+    const target = this._targetOf?.(id) ?? null;
+    if (target === null) return;
     await this._tellKeyboard((keyboard) => keyboard.frameField(editing, target, field, text));
     const { default: passwords } = await import("./passwords.js");
     void passwords.field(editing, origin, role, { fill: async (login, options) => (this._fillRunner === null ? null : this._fillRunner(id, login, options)) });
   }
 
   /**
-   * How keys reach a tab's frames, from the view that holds them; null when it goes.
-   * @param {((id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown>) | null} runner
+   * How the keyboard reaches a tab's frame, from the view that holds it; null when it goes.
+   * @param {((id: string) => import("./keyboard.js").KeyTarget | null) | null} targetOf
    */
-  useRunner(runner) {
-    this._runner = runner;
+  useTargets(targetOf) {
+    this._targetOf = targetOf;
   }
 
   /**

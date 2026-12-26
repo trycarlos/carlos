@@ -884,7 +884,10 @@ the focus from the page before any event says so; each key gives it back (`focus
 `attach/frame.js`) and the touch makes no mouse press that would take it again, so the page has it,
 and draws its caret, between keys. The keyboard
 follows the focus (a field in a frame a moment late, so moving between fields does not drop it),
-the back gesture hides it, and the room it takes is given to the app above it. Suggestions come
+the back gesture hides it, and the room it takes is given to the app above it. Hidden, however it
+was, it lets go of the field, a page's in its own frame (`KeyTarget.leave`): a field left focused
+would have the focus back, and raise the keyboard, at the next touch on its page, so reading or
+scrolling never does and a tap in the field always does. Suggestions come
 from a word list per language and what the person typed, learned only outside passwords and stored
 with the system. An edit may replace what is before the caret, or the whole text (`{ text,
 replace }`): what it replaces is selected first, then `beforeinput` (`insertReplacementText`) and

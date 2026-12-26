@@ -62,7 +62,7 @@ class Root extends View {
   connected() {
     // Made on first reach: installed sites' notifications are caught from the start.
     void siteNotifications.$ready;
-    keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op, this._lastField), read: async (max) => readWhole(max, this._lastField) });
+    keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op, this._lastField), read: async (max) => readWhole(max, this._lastField), leave: async () => this._lastField instanceof HTMLElement && this._lastField.blur() });
     this.$own(() => keyboard.usePage(null));
     const page = document.documentElement;
     const body = document.body;
@@ -136,9 +136,6 @@ class Root extends View {
     this.$own(attachAudio(player));
     keyboard.useStorage(localStorage);
     preferences.carryFrom(localStorage, indexedDB);
-    this.$own(keyboard.blurField.on(() => {
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    }));
     document.addEventListener("focusin", this._focusIn);
     document.addEventListener("input", this._fieldChanged, true);
     document.addEventListener("selectionchange", this._fieldChanged);

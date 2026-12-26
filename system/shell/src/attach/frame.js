@@ -11,7 +11,7 @@ import { clientCode } from "../lib/layers/host-client.js";
 import { noMenu } from "../lib/layers/no-menu.js";
 import { addressOf } from "../lib/installed.js";
 import { attachLightFrame } from "../lib/light-frame.js";
-import { readCode, typeCode } from "./type.js";
+import { LEAVE_CODE, readCode, typeCode } from "./type.js";
 import { descriptorsFor } from "./frame-layers.js";
 import { frameHandle } from "./frame-handle.js";
 import { writeFrameTag } from "./frame-tag.js";
@@ -220,12 +220,12 @@ export const focusInto = (frame) => {
 };
 
 /**
- * A frame element as the keyboard's target for a field in its page: its focus given back, and each
- * key typed in its frames (`typeCode`).
+ * A frame element as the keyboard's target for a field in its page: its focus given back, each key
+ * typed in its frames (`typeCode`), and its field let go when the keyboard is done with it.
  * @param {FrameElement & HTMLElement} frame
  * @returns {import("../controllers/keyboard.js").KeyTarget}
  */
-export const frameTarget = (frame) => ({ focus: () => focusInto(frame), type: (op) => runInFrames(frame, typeCode(op)), read: (max) => runInFrames(frame, readCode(max)) });
+export const frameTarget = (frame) => ({ focus: () => focusInto(frame), type: (op) => runInFrames(frame, typeCode(op)), read: (max) => runInFrames(frame, readCode(max)), leave: () => runInFrames(frame, LEAVE_CODE) });
 
 /**
  * Refuses, before it leaves, every request of a frame that `allowed` does not answer true for; each

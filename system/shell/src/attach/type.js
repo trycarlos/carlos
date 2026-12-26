@@ -422,6 +422,9 @@ export function readWhole(max, fallback) {
   return false;
 }
 
+/** The script that takes the focus from a frame's field, the one last focused there; nothing else that has it loses it. */
+export const LEAVE_CODE = 'document.querySelector("[data-carlos-field]")?.blur()';
+
 /**
  * `readWhole` as a script for a frame.
  * @param {number} max

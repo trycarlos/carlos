@@ -38,13 +38,9 @@ const errorDetails = signal(false);
 
 class BrowserApp extends View {
   connected() {
-    this.$own(browser.focusFrame.on((id) => {
-      const frames = /** @type {{ focusFrame: (id: string) => void } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
-      frames?.focusFrame(id);
-    }));
-    browser.useRunner((id, op) => {
-      const frames = /** @type {{ typeIn: (id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
-      return frames === null ? Promise.resolve(false) : frames.typeIn(id, op);
+    browser.useTargets((id) => {
+      const frames = /** @type {{ targetOf: (id: string) => import("../controllers/keyboard.js").KeyTarget | null } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+      return frames === null ? null : frames.targetOf(id);
     });
     browser.useFillRunner((id, login, options) => {
       const frames = /** @type {{ fillIn: (id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
@@ -54,7 +50,7 @@ class BrowserApp extends View {
       const frames = /** @type {{ goIn: (id: string, direction: "back" | "forward") => Promise<boolean> } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
       return frames === null ? Promise.resolve(false) : frames.goIn(id, direction);
     });
-    this.$own(() => browser.useRunner(null));
+    this.$own(() => browser.useTargets(null));
     this.$own(() => browser.useNavRunner(null));
     this.$own(() => browser.useFillRunner(null));
     // A blank tab only once the saved tabs were read, so it never stands in for them.

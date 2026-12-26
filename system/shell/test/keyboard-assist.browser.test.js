@@ -158,7 +158,7 @@ describe("Carlos in the keyboard", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
     keyboard.usePage({
-      focus: () => undefined,
+      focus: () => undefined, leave: async () => undefined,
       type: async (op) => typeInto(op),
       read: async (max) => readWhole(max),
     });

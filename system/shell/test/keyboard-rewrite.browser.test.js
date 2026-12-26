@@ -159,7 +159,7 @@ describe("Carlos's rewrite in the keyboard", () => {
       document.head.append(link);
     });
     keyboard.usePage({
-      focus: () => undefined,
+      focus: () => undefined, leave: async () => undefined,
       type: async (op) => typeInto(op),
       read: async (max) => readWhole(max),
     });

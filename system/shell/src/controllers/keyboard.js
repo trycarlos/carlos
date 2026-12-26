@@ -1,5 +1,5 @@
 import { Controller } from "@lightstart/light/controller/class";
-import { computed, effect, event, signal } from "@lightstart/light/signals";
+import { computed, effect, signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
 import windows from "./windows.js";
@@ -41,7 +41,7 @@ import { textInFrame, typedInFrame } from "../lib/frame.js";
  * Where the keys go: the shell's own page, or a page's frame (`focus` gives the frame element the
  * focus back). `type` types one key into the focused field there and answers whether a field took
  * it (true, or a frame's answers, one a frame).
- * @typedef {{ focus: () => void, type: (op: KeyOp) => Promise<unknown>, read?: (max: number) => Promise<unknown> }} KeyTarget
+ * @typedef {{ focus: () => void, type: (op: KeyOp) => Promise<unknown>, read?: (max: number) => Promise<unknown>, leave: () => Promise<unknown> }} KeyTarget
  */
 
 /**
@@ -129,8 +129,6 @@ class Keyboard extends Controller {
   _suggest = createSuggest();
   /** @type {Field} */
   _field = { word: null, empty: false, info: PLAIN_FIELD };
-  /** @type {import("@lightstart/light/signals").Emitter<void>} */
-  blurField = event();
   /** @type {(() => void) | null} */
   _layer = null;
   /** Whether the focused field is a login field, where words are never offered or learned. */
@@ -426,11 +424,21 @@ class Keyboard extends Controller {
     this._frameTimer = null;
   }
 
-  /** The keys go to the shell's own page again. */
+  /** The keys go to the shell's own page again, and the frame's field is let go of. */
   _dropFrame() {
     this._clearFrameTimer();
+    if (this._frame !== null) this._leave(this._frame);
     this._frame = null;
     this.beforeKey = null;
+  }
+
+  /**
+   * A field the keyboard is done with loses the focus, after the edits on their way to it: a field
+   * that kept it would have it back, and raise the keyboard, at the next touch on its page.
+   * @param {KeyTarget} target
+   */
+  _leave(target) {
+    this._queue = this._queue.then(() => target.leave()).catch(() => undefined);
   }
 
   /** The focused field changed (typed into, or its caret moved). @param {Field} field */
@@ -731,7 +739,6 @@ class Keyboard extends Controller {
       back: () => {
         if (!this.shown.value) return false;
         this.close();
-        this.blurField.emit();
         return true;
       },
       home: () => this.close(),
@@ -753,6 +760,8 @@ class Keyboard extends Controller {
   close() {
     if (!this.shown.value) return;
     this._endHold();
+    this._dropFrame();
+    if (this._page !== null) this._leave(this._page);
     this.shown.value = false;
     this.fieldState.value = null;
     this._layer?.();

@@ -1,6 +1,6 @@
 /**
- * @file The script that tells the shell when a field in a frame takes or loses the focus (and takes
- * it again when the page comes back into view): a console line carrying the frame's token and
+ * @file The script that tells the shell when a field in a frame takes or loses the focus: a console
+ * line carrying the frame's token and
  * `{ "edit": true, "field": { its attributes }, "text": … }` or `{ "edit": false }`, which the
  * shell's frame hears as a console message, and a second kind of line `{ "text": … }` while the
  * field is edited. It runs in the content scripts' own world, so the page cannot read the token to
@@ -97,9 +97,6 @@ export const fieldScript = (token) => `(() => {
   }, true);
   addEventListener("input", queueText, true);
   document.addEventListener("selectionchange", queueText);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && editable(document.activeElement)) report(document.activeElement);
-  });
   const sent = [];
   const sendLogin = (form) => {
     if (!form) return;
@@ -139,7 +136,7 @@ export const fields = {
   kinds: ["tab", "private", "site", "app"],
   replaces: [],
   wraps: [],
-  listens: ["focusin", "focusout", "input", "selectionchange", "visibilitychange", "submit", "keydown", "click"],
+  listens: ["focusin", "focusout", "input", "selectionchange", "submit", "keydown", "click"],
   answers: "console line",
   urlPatterns: (context) => context.urlPatterns ?? ["http://*/*", "https://*/*"],
   source: ({ fieldToken, token }) => fieldScript(fieldToken ?? token ?? ""),
