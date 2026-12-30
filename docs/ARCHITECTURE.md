@@ -69,8 +69,10 @@ tag `nixos-final`.
   postmarketOS phone system in a VM (`distribution/scripts/phone-vm-image`), and the Alpine desktop image
   (`platforms/desktop/desktop-image`), all from the same published packages.
 - **Start-up**: greetd starts `carlos-session` (autologin, or carlOS chosen on the login screen),
-  which runs `platforms/phone/session.sh`: sway on the seat, then the backend with the person's paths, which
-  starts Chromium through `chromium-launch` (no capabilities, the DevTools pipe on its stdio).
+  which runs `platforms/phone/session.sh`. The installed session starts [its own build of Sway](../distribution/apk/carlos-sway/README.md)
+  with a frame completion fix for llvmpipe. Development sessions use the system copy of Sway.
+  Sway starts the backend with the person's paths. The backend starts Chromium through
+  `chromium-launch` (no capabilities, the DevTools pipe on its stdio).
   Chromium installs the page as an Isolated Web App and opens it full screen. The install is
   developer mode, whose origin is random, and the Browser's site data (logins, cookies, site
   storage) lives under that origin: the backend records it in `shell-origin` in the state folder

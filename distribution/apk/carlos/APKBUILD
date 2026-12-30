@@ -47,6 +47,7 @@ depends="
 	alsa-utils
 	alsa-utils-udev
 	capitaine-cursors
+	carlos-sway
 	chromium>=158.0.8127.107
 	chromium-lang
 	dbus
