@@ -113,8 +113,13 @@ class Companion extends View.props({
 View.register("carlos-companion", Companion);
 
 class CompanionsView extends View {
+  connected() {
+    companions.runs = frameCapabilities().scripts;
+    return null;
+  }
+
   render() {
-    if (!frameCapabilities().scripts) return html``;
+    if (!companions.runs) return html``;
     return html`${companions.open.value.map(({ id, version, page }) => key(id + "@" + version, html`<carlos-companion app=${id} .page=${page}></carlos-companion>`))}`;
   }
 }

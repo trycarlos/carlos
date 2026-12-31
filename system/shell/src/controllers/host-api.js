@@ -2071,8 +2071,8 @@ class HostApi extends Controller {
         this._log(session, method, reason);
         throw new Error(reason);
       }
-      await companions.keep(session.record.id);
-      value = null;
+      // null as it always was; false says this carlOS can never open one, so the app can say so.
+      value = await companions.keep(session.record.id) ? null : false;
     } else if (method === "page.send") {
       const read = readPageSend(args);
       if ("error" in read) throw new Error(read.error);

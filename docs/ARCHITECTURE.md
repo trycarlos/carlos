@@ -785,7 +785,8 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   bundle and the `hosts` it may reach) that carlOS keeps out of sight for the app, so an app can draw
   a site's data its own way (Chats over WhatsApp Web). It needs the `page` permission, asked at the
   install. `page.open` starts it and the shell keeps the app's id in the `setting` row's `pages`, so
-  it is back after a restart and stays while the app is closed; `page.close`, an uninstall or a
+  it is back after a restart and stays while the app is closed; in a browser tab, which has no
+  controlled frame, it answers `false` and Chats says it needs a carlOS device; `page.close`, an uninstall or a
   refused permission ends it (`controllers/companions.js`, `views/carlos-companions.js`). The frame
   is a controlled frame off the screen in the app's own partition; requests to other hosts are
   refused (`confineToHosts`); one that fails to load or whose process ends is made again after a

@@ -667,7 +667,8 @@ export interface CarlosRequest {
   "capture.start": { args: [] | [{ audio?: "none" | "mic" | "system"; output?: string }]; answer: { id: string } };
   "capture.stop": { args: []; answer: { path: string; seconds: number } };
   "capture.state": { args: []; answer: CaptureState | null };
-  "page.open": { args: []; answer: null };
+  /** false where carlOS cannot run a companion page at all: in a browser tab. */
+  "page.open": { args: []; answer: null | false };
   "page.send": { args: [unknown]; answer: boolean };
   "page.close": { args: []; answer: null };
   "computer.computers": { args: []; answer: Array<{ id: string; name: string; online: boolean; lastSeenMs: number; error: string }> };

@@ -11,6 +11,7 @@ import hostFiles from "../src/controllers/host-files.js";
 import lock from "../src/controllers/lock.js";
 import lockLook from "../src/controllers/lock-look.js";
 import power from "../src/controllers/power.js";
+import preferences from "../src/controllers/preferences.js";
 import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
 import mediaPicker from "../src/controllers/media-picker.js";
@@ -381,6 +382,27 @@ describe("a Light app's window", () => {
       assert.equal(ran, 0);
     } finally {
       notifications.notify = original;
+      host.forget(record.id);
+    }
+  });
+
+  it("answers false to page.open in a tab, where no companion page can run, and keeps none", async () => {
+    const app = { ...lightApp, id: "page-demo", name: "Page Demo", entry: "https://example.com/page-demo/", uses: ["page"], api: 10, page: { entry: "https://example.com/", script: "page.js", hosts: ["example.com"] } };
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (app)), choice: { granted: ["page"], start: false, notifications: false } });
+    await until(() => apps.byId("page-demo") !== null);
+    const record = apps.byId("page-demo");
+    assert.ok(record !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    try {
+      host.accept(record.id, session.token + JSON.stringify({ kind: "request", id: "r1", name: "page.open", payload: [] }));
+      await until(() => sent.some((message) => message.kind === "response"));
+      const response = sent.find((message) => message.kind === "response");
+      assert.equal(response?.ok, true, JSON.stringify(response));
+      assert.equal(response?.value, false);
+      assert.equal((preferences.saved.peek()?.pages ?? []).includes("page-demo"), false);
+    } finally {
       host.forget(record.id);
     }
   });

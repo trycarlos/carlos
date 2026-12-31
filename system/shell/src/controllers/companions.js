@@ -26,18 +26,24 @@ class Companions extends Controller {
     return open;
   });
 
+  /** Whether a page can run here; `carlos-companions`, which draws the frames, says so. */
+  runs = true;
+
   constructor() {
     super("companions");
   }
 
   /**
-   * Keep an app's page running from now on.
+   * Keep an app's page running from now on; false where none can run: carlOS in a browser tab has
+   * no controlled frame to put the app's script in.
    * @param {string} id
-   * @returns {Promise<void>}
+   * @returns {Promise<boolean>}
    */
   async keep(id) {
+    if (!this.runs) return false;
     const kept = /** @type {string[]} */ (preferences.saved.peek()?.pages ?? []);
     if (!kept.includes(id)) await preferences.save({ pages: [...kept, id] });
+    return true;
   }
 
   /** @param {string} id @returns {Promise<void>} */
