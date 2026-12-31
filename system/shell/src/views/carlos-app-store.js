@@ -38,8 +38,7 @@ class StoreApp extends StoreAppBase {
   }
 
   render() {
-    const catalogue = store.catalogue.value;
-    const groups = shelves(catalogue?.apps ?? []);
+    const groups = shelves(store.shown.value);
     const place = store.place.value;
     const selected = store.category.value;
     const app = store.app.value;

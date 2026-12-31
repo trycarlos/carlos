@@ -9,6 +9,7 @@ import {
   gotText,
   matchApps,
   shelves,
+  shownApps,
   testedLine,
   updateOf,
   updatesFor,
@@ -103,6 +104,22 @@ test("matching searches names, ids and categories without case", () => {
   assert.deepEqual(matchApps("MESSAGING", [whatsapp, lichess]).map((entry) => entry.id), ["whatsapp"]);
   assert.deepEqual(matchApps("  ", [whatsapp, lichess]), []);
   assert.deepEqual(matchApps("puzzle", [whatsapp, lichess]), []);
+});
+
+test("the Store shows the catalogue's apps then carlOS's own installed Light apps, once each", () => {
+  const listed = app({ id: "notes", name: "Notes" });
+  const video = installedApp({ id: "video", name: "Video", kind: "light", system: true, source: "shell" });
+  const updated = installedApp({ id: "music", name: "Music", kind: "light", system: true, source: "catalogue" });
+  const duplicate = installedApp({ id: "notes", name: "Notes again", kind: "light", system: true, source: "shell" });
+  const site = installedApp({ id: "whatsapp", name: "WhatsApp", kind: "site", system: true, source: "shell" });
+  const made = installedApp({ id: "made", name: "Made", kind: "light", source: "made" });
+  const shown = shownApps([listed], [video, updated, duplicate, site, made]);
+  assert.deepEqual(shown.map((entry) => entry.id), ["notes", "video", "music"]);
+});
+
+test("matching finds an app by its folder too", () => {
+  const video = app({ id: "video", name: "Video", categories: ["Make"], folder: "studio" });
+  assert.deepEqual(matchApps("studio", [whatsapp, video]).map((entry) => entry.id), ["video"]);
 });
 
 test("the tested line names the device, the day and that it works", () => {

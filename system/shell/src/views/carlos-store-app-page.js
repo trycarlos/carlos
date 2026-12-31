@@ -28,6 +28,7 @@ const fact = (glyph, label, caption) => html`<div class="store-fact">
 
 /** @param {App} app @returns {string} */
 const sourceLine = (app) => {
+  if (app.system === true) return t("store.source.carlos");
   if (app.source === "catalogue") return t("store.source.catalogue");
   if (app.source === "site") return t("store.source.site");
   if (app.source === "made") return t("store.source.made");

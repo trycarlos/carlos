@@ -28,7 +28,7 @@ class StoreDiscover extends View {
     const apps = catalogue?.apps ?? [];
     const query = store.query.value.trim();
     if (query.length > 0) {
-      const found = matchApps(query, apps);
+      const found = matchApps(query, store.shown.value);
       return html`<div class="store-page">
         <div class="store-eyebrow">${t("store.results")}</div>
         ${found.length === 0

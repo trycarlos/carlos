@@ -6,13 +6,13 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { t } from "@lightstart/i18n";
-import { signal } from "@lightstart/light/signals";
+import { computed, signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import apps from "./apps.js";
 import { act } from "../lib/actions.js";
 import { installGrants } from "../lib/permissions.js";
 import { backend } from "../lib/backend/index.js";
-import { meetsNeeds, updateOf, updatesFor } from "../lib/store.js";
+import { meetsNeeds, shownApps, updateOf, updatesFor } from "../lib/store.js";
 import device from "./device.js";
 import system from "./system.js";
 import windows from "./windows.js";
@@ -38,6 +38,8 @@ const messageOf = (error) => {
 class Store extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<Catalogue | null>} */
   catalogue = signal(/** @type {Catalogue | null} */ (null));
+  /** The apps the Store shows: the catalogue's, then carlOS's own installed Light apps. @type {import("@lightstart/light/signals").Computed<App[]>} */
+  shown = computed(() => shownApps(this.catalogue.value?.apps ?? [], apps.installed.value));
   /** @type {import("@lightstart/light/signals").Signal<StorePlace>} */
   place = signal(/** @type {StorePlace} */ ("discover"));
   /** @type {import("@lightstart/light/signals").Signal<string | null>} */

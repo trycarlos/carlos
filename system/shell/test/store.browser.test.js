@@ -11,6 +11,7 @@ import store from "../src/controllers/store.js";
 import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
+import { shelves, updatesFor, weekPick } from "../src/lib/store.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
@@ -382,5 +383,91 @@ describe("the Store on the demo backend", () => {
       store.closeSheet();
       store.closeApp();
     }
+  });
+  it("lists carlOS's own apps in Categories > Make, and Video's page opens with Open and carlOS as its source", async () => {
+    windows.open("store");
+    await waitFor(() => store.catalogue.value !== null);
+    store.setPlace("categories");
+    await opened().settle();
+    await opened().find("carlos-store-categories");
+    const make = await opened().find('carlos-store-categories .store-category[data-category="Make"]');
+    make.click();
+    await opened().settle();
+    const tiles = [...document.querySelectorAll("carlos-store-categories .store-tile")].map((entry) => /** @type {HTMLElement} */ (entry).dataset.appId);
+    for (const id of ["notes", "video", "image", "carousel", "audio", "posts", "deals", "coach"]) {
+      assert.ok(tiles.includes(id), `Make lists ${id}`);
+    }
+    const video = await opened().find('carlos-store-categories .store-tile[data-app-id="video"]');
+    video.click();
+    await opened().settle();
+    await opened().find("carlos-store-app-page");
+    const primary = document.querySelector('carlos-store-app-page .store-appbody [data-action="primary"]');
+    assert.ok(primary !== null, "the page has its primary action");
+    assert.equal(primary?.textContent?.includes("Open"), true);
+    assert.equal(primary?.textContent?.includes("Install"), false);
+    assert.equal(document.querySelector('carlos-store-app-page [data-action="update"]'), null);
+    const captions = [...document.querySelectorAll("carlos-store-app-page .store-fact-caption")].map((entry) => entry.textContent?.trim());
+    assert.ok(captions.includes("carlOS"), "the source line reads carlOS");
+    const cap = document.querySelector("carlos-store-app-page .store-apphead-cap")?.textContent ?? "";
+    assert.equal(cap.includes("bundle"), false, "a relative entry is not shown as a host");
+    store.closeApp();
+    store.setCategory(null);
+    await opened().settle();
+  });
+
+  it("finds the seven studio apps from the Store's own search", async () => {
+    store.setPlace("discover");
+    store.setQuery("studio");
+    await opened().settle();
+    const ids = [...document.querySelectorAll("carlos-store-discover .store-tile")].map((entry) => /** @type {HTMLElement} */ (entry).dataset.appId).sort();
+    assert.deepEqual(ids, ["audio", "carousel", "coach", "deals", "image", "posts", "video"]);
+    store.setQuery("");
+    await opened().settle();
+  });
+
+  it("shows Update and carlOS as the source for a built-in updated from the catalogue", async () => {
+    await waitFor(() => store.catalogue.value !== null);
+    const catalogue = store.catalogue.value;
+    if (catalogue === null) throw new Error("the catalogue is loaded");
+    const base = store.installedFor("video");
+    assert.ok(base !== null, "Video ships with carlOS");
+    if (base === null) return;
+    const newer = { ...base, api: 1, version: "99.0.0", source: /** @type {const} */ ("catalogue"), system: true };
+    try {
+      store.catalogue.value = { ...catalogue, system: [newer] };
+      store.openApp(newer);
+      await opened().settle();
+      await opened().find("carlos-store-app-page");
+      const update = document.querySelector('carlos-store-app-page .store-appbody [data-action="update"]');
+      assert.ok(update !== null, "the page offers Update");
+      assert.equal(update?.textContent?.includes("Update"), true);
+      assert.equal(document.querySelector('carlos-store-app-page [data-action="primary"]'), null);
+      const captions = [...document.querySelectorAll("carlos-store-app-page .store-fact-caption")].map((entry) => entry.textContent?.trim());
+      assert.ok(captions.includes("carlOS"));
+      const body = document.querySelector("carlos-store-app-page .store-appbody")?.textContent ?? "";
+      assert.equal(body.includes("Install"), false);
+      assert.equal(body.includes("Remove"), false);
+    } finally {
+      store.closeApp();
+      store.catalogue.value = catalogue;
+      await opened().settle();
+    }
+  });
+
+  it("keeps the week pick and the updates list to the catalogue", async () => {
+    await waitFor(() => store.catalogue.value !== null);
+    const catalogue = store.catalogue.value;
+    if (catalogue === null) throw new Error("the catalogue is loaded");
+    assert.equal(catalogue.apps.some((entry) => entry.id === "video"), false, "built-ins are not added to the catalogue's apps");
+    const pick = weekPick(catalogue.apps);
+    assert.ok(pick !== null, "the catalogue has a week's pick");
+    assert.equal(document.querySelector("carlos-store-discover .store-hero")?.getAttribute("data-app-id"), pick?.id);
+    assert.deepEqual(
+      store.updates().map((entry) => entry.entry.id),
+      updatesFor(apps.installed.value, catalogue).map((entry) => entry.entry.id),
+    );
+    const shelfLabels = [...document.querySelectorAll("carlos-store-discover .store-shelf .store-eyebrow")].map((entry) => entry.textContent?.trim());
+    assert.deepEqual(shelfLabels, shelves(catalogue.apps).map((shelf) => shelf.label));
+    assert.equal(document.querySelector('carlos-store-discover .store-shelf .store-tile[data-app-id="video"]'), null, "shelves stay catalogue-only");
   });
 });

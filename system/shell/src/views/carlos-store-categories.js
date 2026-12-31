@@ -7,13 +7,12 @@ import { shelves } from "../lib/store.js";
 class StoreCategories extends View {
   render() {
     const catalogue = store.catalogue.value;
-    const apps = catalogue?.apps ?? [];
-    const groups = shelves(apps);
+    const groups = shelves(store.shown.value);
     const selected = store.category.value;
     if (selected === null)
       return html`<div class="store-page">
         ${groups.length === 0
-          ? html`<lc-empty-state description=${catalogue === null ? t("store.looking") : t("store.noCategories")}></lc-empty-state>`
+          ? html`<lc-empty-state description=${catalogue === null ? (store.loading.value || store.error.value.length === 0 ? t("store.looking") : store.error.value) : t("store.noCategories")}></lc-empty-state>`
           : html`<div class="store-categories">${groups.map((group) => html`
             <button type="button" class="store-category" data-category=${group.label} @click=${() => store.setCategory(group.label)}>
               <span class="store-category-name">${group.label}</span>

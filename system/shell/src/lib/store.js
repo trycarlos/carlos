@@ -193,7 +193,19 @@ export const testedLine = (app) => {
 };
 
 /**
- * The catalogue's apps that match what was typed, by name, id or category.
+ * The apps the Store shows: the catalogue's apps in their order, then the installed records that
+ * are carlOS's own (system Light apps not already in the catalogue's apps).
+ * @param {ReadonlyArray<App>} apps
+ * @param {ReadonlyArray<Installed>} installed
+ * @returns {App[]}
+ */
+export const shownApps = (apps, installed) => {
+  const listed = new Set(apps.map((app) => app.id));
+  return [...apps, ...installed.filter((entry) => entry.system === true && entry.kind === "light" && !listed.has(entry.id))];
+};
+
+/**
+ * Apps that match what was typed, by name, id, category or folder.
  * @param {string} query
  * @param {ReadonlyArray<App>} apps
  * @returns {App[]}
@@ -202,7 +214,7 @@ export const matchApps = (query, apps) => {
   const value = query.trim().toLowerCase();
   if (value.length === 0) return [];
   return apps.filter((app) => {
-    const haystack = [app.name, app.id, ...app.categories].join(" ").toLowerCase();
+    const haystack = [app.name, app.id, ...app.categories, app.folder ?? ""].join(" ").toLowerCase();
     return haystack.includes(value);
   });
 };

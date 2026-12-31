@@ -860,7 +860,9 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   Developer options, an install from an address) skips the signature and is marked Developer; its
   `uses` still go through the broker.
 - **The Store** (`carlos-app-store` and its parts, the `store` controller) follows its boards:
-  discover, categories, installed, an app's page, the install sheet. Search finds catalogue apps.
+  discover, categories, installed, an app's page, the install sheet. Categories and search show the
+  catalogue's apps, then carlOS's own installed Light apps, which open instead of install (`shown`);
+  Discover's pick and shelves, updates and Games read the catalogue alone.
 
 ### Components
 
