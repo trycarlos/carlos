@@ -1,0 +1,44 @@
+{
+  "format": "studio/0.1",
+  "meta": {
+    "width": 1080,
+    "height": 1350,
+    "fps": 1,
+    "duration": 1000,
+    "background": "#0f172a"
+  },
+  "layers": [
+    {
+      "id": "photo",
+      "type": "image",
+      "start": 0,
+      "duration": 1000,
+      "src": "assets/photo.jpg",
+      "box": { "x": 0.5, "y": 0.5, "w": 1, "h": 1 }
+    },
+    {
+      "id": "scrim",
+      "type": "shape",
+      "shape": "rect",
+      "fill": "true",
+      "start": 0,
+      "duration": 1000,
+      "color": "#000000",
+      "opacity": 0.32,
+      "box": { "x": 0.5, "y": 0.5, "w": 1, "h": 1, "anchor": "center" }
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "start": 0,
+      "duration": 1000,
+      "text": "A quiet\nidea.",
+      "color": "#ffffff",
+      "align": "center",
+      "fontFamily": "Manrope",
+      "fontWeight": 800,
+      "fontSize": 96,
+      "box": { "x": 0.5, "y": 0.5, "w": 0.84, "anchor": "center" }
+    }
+  ]
+}

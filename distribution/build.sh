@@ -98,7 +98,7 @@ repo=$(cd ../.. && pwd)
 for look in "$out"/share/carlos-shell/web/apps/*/ "$out"/share/carlos-shell/web/locks/*/ "$out"/share/carlos-shell/web/homes/*/ "$out"/share/carlos-shell/web/keyboards/*/; do
   id=$(basename "$look")
   app="$repo/apps/$id"
-  # Of the apps the page carries only carlOS's own ship as system packages: the others (the games)
+  # Of the apps the page carries only carlOS's own ship as system packages: the Store's Light apps
   # are there for the demo in a tab, and a phone installs them from the Store, where they update.
   case $look in
     */web/apps/*)

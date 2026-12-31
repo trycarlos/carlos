@@ -1,0 +1,29 @@
+{
+  "kind": "light",
+  "id": "streaming",
+  "name": "Streaming",
+  "description": "Plays films from open providers, starting with the Internet Archive's public-domain films.",
+  "icon": {
+    "name": "play"
+  },
+  "color": "#6a00ff",
+  "categories": [
+    "Watch"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1120,
+    "height": 800,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [],
+  "api": 2,
+  "version": "0.3.3",
+  "tested": [],
+  "notes": "Films stream over the network from providers such as archive.org, or play in a provider's own player. They are free to watch, but they use mobile data; the Archive's catalogue is cached so browsing and search work offline."
+}

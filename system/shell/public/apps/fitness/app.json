@@ -1,0 +1,38 @@
+{
+  "kind": "light",
+  "id": "fitness",
+  "name": "Fitness",
+  "description": "Runs, walks and rides, strength routines, the day's steps and the exercises you count.",
+  "icon": {
+    "name": "bolt"
+  },
+  "color": "#e51400",
+  "categories": [
+    "Health"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 900,
+    "height": 700,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "workout",
+    "location",
+    "activity:read",
+    "fitness:read",
+    "fitness:write",
+    "live",
+    "tile",
+    "vibrate",
+    "notifications"
+  ],
+  "api": 5,
+  "version": "0.1.3",
+  "tested": []
+}

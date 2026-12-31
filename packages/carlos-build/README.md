@@ -83,8 +83,8 @@ changes and prints what changed and `run pnpm install`.
 ### The shell's copies
 
 The shell's page has no `app.json`: it is a Light app that carries copies of other apps in
-`public/apps/<id>/`, `public/locks/<id>/`, `public/homes/<id>/` and `public/keyboards/<id>/`, each
-the bundle beside its `app.json`. `--apps <dir>` refreshes them from the app folders in `<dir>`
+`public/apps/<id>/` (its system apps and the catalogue's `light` apps), `public/locks/<id>/`,
+`public/homes/<id>/` and `public/keyboards/<id>/`, each the bundle beside its `app.json`. `--apps <dir>` refreshes them from the app folders in `<dir>`
 (resolved against the root; the shell uses `../../apps`) before the page is built, for every id a
 public folder already names:
 

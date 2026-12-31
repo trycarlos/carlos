@@ -1,0 +1,20 @@
+{
+  "version": "1.1.3",
+  "files": [
+    {
+      "path": "index.html",
+      "size": 667,
+      "sha256": "1c0eaa51c35e20e7cae9391dd5a6a2764e5796a2f7227f601e61bae1417da861"
+    },
+    {
+      "path": "module-0-DPAZBCEA.js",
+      "size": 218917,
+      "sha256": "4bc57bc308431022e9f64088be2f01de0f5c2ea8567c1c15a1d780c7c2a2cbcf"
+    },
+    {
+      "path": "style-0-WILA2PON.css",
+      "size": 34956,
+      "sha256": "b1143576c38c088dd47193b8047dd5bab7adbaa54304032f7720dffb2499bc32"
+    }
+  ]
+}

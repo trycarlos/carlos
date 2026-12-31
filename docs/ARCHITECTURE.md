@@ -160,8 +160,8 @@ never reaches it: only the page's own context at the page's origin may post on i
   opens the phone's own shell, not a VM's.
 - **System packages**: bundles shipped with carlOS in `--system-apps` (beside the page's folder),
   in the installed layout, served like installed ones and never uninstalled; the built-in lock
-  screens and homes are these (`distribution/build.sh` lays out each `apps/<id>/` bundle the page carries as
-  `share/carlos-shell/apps/`). `lockLooks()` and `homeLooks()` list the lockscreen and home packages.
+  screens and homes are these (`distribution/build.sh` lays out every lock, home and
+  keyboard the page carries, and its apps whose record says `system: true`, in `share/carlos-shell/apps/`). `lockLooks()` and `homeLooks()` list the lockscreen and home packages.
 - **Music** reads `~/Music` and a read-only system folder (`--music-system`, default
   `/usr/share/carlos/music`, where `carlos-sample-music` installs). A folder is a record (a
   `CD1`/`Disc 2` folder joins its album folder). Its name and artist are the tags' when at least
@@ -780,7 +780,9 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   (every file and its size, the version). Installing fetches every file into
   `apps/<id>/<version>/` in the state folder and points `apps/<id>/current` at it, keeping the
   previous version; the backend serves it at `http://<id>.apps.localhost:8471/`, and the page opens
-  it in its own window and partition like a site. `apps/README.md` has how to make one.
+  it in its own window and partition like a site. The shell's page carries copies of the catalogue's
+  `light` apps in `public/apps/<id>/`, which the demo backend serves at `/apps/<id>/`; they are not
+  installed at start unless a default or system package names them. `apps/README.md` has how to make one.
 - **A Light app's companion page.** A record may name one site (`page`: its `entry`, a `script` of the
   bundle and the `hosts` it may reach) that carlOS keeps out of sight for the app, so an app can draw
   a site's data its own way (Chats over WhatsApp Web). It needs the `page` permission, asked at the

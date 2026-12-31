@@ -1,25 +1,25 @@
 {
-  "version": "1.3.2",
+  "version": "2.0.1",
   "files": [
     {
       "path": "index.html",
       "size": 671,
-      "sha256": "c5e10e1f3459a7f13a4f6ea1b1d6877e46d426ca3caf6553081845c589727cf3"
+      "sha256": "f2fcee901803d0b35097541c1102ba1a839b8c9d072d7c7b742582c7a1106d77"
     },
     {
-      "path": "module-0-6UWIIMRA.js",
-      "size": 240640,
-      "sha256": "4ad7f9961ad30a401a8e7ad47a1ec736b9d7eee8607bfa5fa9a0f0fb3cdf5fd9"
+      "path": "module-0-WRA3OULR.js",
+      "size": 283282,
+      "sha256": "b2cfc8d4141e4426645c0b303a038f10cc38a11ebe5f54aed3a5652c319d23fd"
     },
     {
-      "path": "style-0-TOB7NMPI.css",
-      "size": 29963,
-      "sha256": "9d221013a3c6b88f4cdacffb5c735cd6e3460e5c0f41f54b82fcc89725bf2a81"
+      "path": "style-0-ABZ5ZHMJ.css",
+      "size": 62992,
+      "sha256": "3f9e08caecc44f8c30fd772114f6ee999f67a435e8c08d72a0310e0e0c1fcf93"
     },
     {
       "path": "worker.js",
-      "size": 96295,
-      "sha256": "3f09b4b5d42bf3c70c6d461fda0e7f0f15b30cd97c4baa9a5e297e0e172f1397"
+      "size": 96851,
+      "sha256": "b9be4854f49dc1aab12b193c4f09d0c7b46124f93ac7b1fadf7d0738c41ef054"
     }
   ]
 }

@@ -1,15 +1,15 @@
 {
-  "version": "0.1.10",
+  "version": "0.1.11",
   "files": [
     {
       "path": "index.html",
       "size": 671,
-      "sha256": "e0f8373d906366aa5fab8a04096484e5a8d056b4a39e50be3b0a78f36db2e2fe"
+      "sha256": "40a08cc1bc04f507b62e85574afbd8ec13e87cf88871e4cd292c78aa28d32dc9"
     },
     {
-      "path": "module-0-MQALMVYK.js",
-      "size": 263309,
-      "sha256": "8c4a1668daeb694b83401ad02de88697bddd23d4dc6a643c7caf61525e3c06a9"
+      "path": "module-0-JW2YELYH.js",
+      "size": 263711,
+      "sha256": "69f8a721e72820f31dfe2e5196dae1daeec5eb9fa9318340939ea45c0c89aafc"
     },
     {
       "path": "style-0-WO52OMJ5.css",

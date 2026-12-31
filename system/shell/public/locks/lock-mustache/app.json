@@ -23,11 +23,22 @@
   "adapter": null,
   "lock": {
     "theme": "cobalt",
+    "options": [
+      {
+        "id": "animation",
+        "name": "Animate when the screen turns on",
+        "choices": [
+          { "id": "off", "name": "Off" },
+          { "id": "on", "name": "On" }
+        ],
+        "default": "off"
+      }
+    ],
     "mark": "mark.svg",
     "preview": "preview.png"
   },
   "uses": [],
   "api": 5,
-  "version": "1.3.2",
+  "version": "1.4.0",
   "tested": []
 }

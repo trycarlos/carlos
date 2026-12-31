@@ -217,7 +217,7 @@ export interface DemoData {
   homes: App[];
   /** The apps carlOS ships: the system Light apps the demo lists as installed. */
   systemApps: App[];
-  /** Apps from the catalogue the demo has installed already, served from the page's build like the system's (Solitaire, to play in a tab). */
+  /** Apps from the catalogue the demo has installed already, served from the page's build like the system's (the games). */
   shippedApps: App[];
 }
 
@@ -2170,8 +2170,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("appAdapter", () => Promise.resolve({ css: "", js: "", runAt: "document-idle" })); // The demo carries no adapter code.
   app.handle("appOrigin", (args: unknown[]) => {
     const id = str(args, 0);
-    const system = [...env.data.systemApps, ...env.data.shippedApps].find((app) => app.id === id && app.kind === "light");
-    return Promise.resolve(system === undefined ? "" : "/apps/" + id + "/");
+    const installedLight = [...env.data.systemApps, ...env.data.shippedApps].some((app) => app.id === id && app.kind === "light");
+    const carried = catalogueFile.apps.some((app) => app.id === id && app.kind === "light");
+    return Promise.resolve(installedLight || carried ? "/apps/" + id + "/" : "");
   });
   app.handle("lockLooks", () => Promise.resolve(env.data.locks));
   app.handle("homeLooks", () => Promise.resolve(env.data.homes));

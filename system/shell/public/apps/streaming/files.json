@@ -1,0 +1,20 @@
+{
+  "version": "0.3.3",
+  "files": [
+    {
+      "path": "index.html",
+      "size": 695,
+      "sha256": "d87b93b470bb5238ca39e1467dcbff2a83629364f01e5f370e9a39748db3cc57"
+    },
+    {
+      "path": "module-0-ADSBZZ5I.js",
+      "size": 290510,
+      "sha256": "284ab1d49300c95f8256587bdfc931bc49d9fd4baf22d8330213f615e43fb473"
+    },
+    {
+      "path": "style-0-67NELEEA.css",
+      "size": 58855,
+      "sha256": "07acc4ea62904fb5e57d08407146cad1075df78d0dfb3b1d0ded68e30df5c8a8"
+    }
+  ]
+}

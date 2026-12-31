@@ -1,10 +1,10 @@
 {
-  "version": "1.3.2",
+  "version": "1.4.0",
   "files": [
     {
       "path": "index.html",
       "size": 344,
-      "sha256": "3f5c1a81d057508ba40defd105e2784d7f8098be9ddb7235e2bbdcbb7177dc93"
+      "sha256": "b6f46962ac22e72cc95d9ff43890a3eb51b503177920314e6709b5d1d1222d18"
     },
     {
       "path": "mark.svg",
@@ -12,14 +12,14 @@
       "sha256": "70c205f871f1e121e5f827770d5edff80c996a1cf3f41f05feadf0fb6d0c0b6d"
     },
     {
-      "path": "module-0-YYELQM5L.js",
-      "size": 187440,
-      "sha256": "a2792a1c56884dcf03a1a1c44e8b0cb14d8ccf7798a23942dfc1ca94f07bfdea"
+      "path": "module-0-H4NHP3EH.js",
+      "size": 188218,
+      "sha256": "b75bab570c16b972b9af727c2e5417242275e9773b4a2045dfd64c12948f5e06"
     },
     {
       "path": "preview.png",
-      "size": 14228,
-      "sha256": "64237a88e7759e9b60631653eb910c1a12f36cc504c3d89bcfd4f1d1de0c7490"
+      "size": 16475,
+      "sha256": "67e1d561040f4ea3445fe8b316696ae8e4df8a2e24f6c21bc21f806a3762fd0a"
     },
     {
       "path": "style-0-PKHGPY4K.css",

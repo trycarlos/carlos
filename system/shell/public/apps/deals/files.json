@@ -1,5 +1,5 @@
 {
-  "version": "0.1.11",
+  "version": "0.1.12",
   "files": [
     {
       "path": "accordion-3H4TLA5U.js",
@@ -39,12 +39,12 @@
     {
       "path": "index.html",
       "size": 859,
-      "sha256": "6d3c0663d9254d3e39af0b1d21370d8fb2675c9d26c33252b784789d77df1a84"
+      "sha256": "87d2d7e609bff9ea3dbcbb0a2260afa3161e2237abe8d0af555cec43298476db"
     },
     {
-      "path": "module-0-GQGOPN6Y.js",
-      "size": 290557,
-      "sha256": "de62c1b58f0ae350de1665a16ab365b8a871649e16b90f7bb8b6260696130a59"
+      "path": "module-0-6PSDE62Q.js",
+      "size": 291156,
+      "sha256": "6eb15c3e268ccec6b84e184b1b9884bc9dcca9329a9b59bacfebe84766755455"
     },
     {
       "path": "select-IDZJDFEF.js",
