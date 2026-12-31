@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
+import browser from "../src/controllers/browser.js";
 import desktop from "../src/controllers/desktop.js";
 import lock from "../src/controllers/lock.js";
 import navigation from "../src/controllers/navigation.js";
@@ -62,6 +63,15 @@ const type = async (value) => {
   await opened().settle();
 };
 
+/** @param {HTMLElement | null | undefined} row @returns {boolean} */
+const isChosen = (row) => row?.querySelector("[part~=lc-list-row-row]")?.getAttribute("aria-current") === "true";
+/** @param {string} key */
+const press = (key) => {
+  const input = searchInput();
+  input.focus();
+  input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+};
+
 describe("desktop Start's folders and search, on the demo backend", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
@@ -75,6 +85,7 @@ describe("desktop Start's folders and search, on the demo backend", () => {
   after(async () => {
     windows.close("app:video");
     windows.close("app:files");
+    windows.close("browser");
     await page?.stop();
     page = null;
   });
@@ -84,6 +95,7 @@ describe("desktop Start's folders and search, on the demo backend", () => {
     desktop.setFilter("");
     windows.close("app:video");
     windows.close("app:files");
+    windows.close("browser");
     await opened().settle();
   });
 
@@ -160,5 +172,99 @@ describe("desktop Start's folders and search, on the demo backend", () => {
     await opened().settle();
     assert.ok(rowOf("Studio") !== null, "reopening shows the list again");
     assert.equal(document.querySelector("carlos-desktop-start .folder-page"), null);
+  });
+
+  it("opens the best matching app on Enter, with its row chosen", async () => {
+    desktop.open();
+    await opened().settle();
+    await type("vid");
+    await until(() => rowOf("Video") !== null);
+    const video = rowOf("Video");
+    assert.ok(video !== null);
+    assert.equal(isChosen(video), true);
+    const input = searchInput();
+    input.focus();
+    assert.equal(document.activeElement, input);
+    press("Enter");
+    await until(() => windows.front.value === "app:video");
+    assert.equal(desktop.shown.value, false);
+    assert.equal(desktop.filter.value, "");
+    assert.equal(searchInput().value, "");
+  });
+
+  it("puts the web row at the end, chosen when nothing else matches, and runs it on Enter", async () => {
+    desktop.open();
+    await opened().settle();
+    await type("weather in rio");
+    const label = "Search the web for weather in rio";
+    await until(() => rowOf(label) !== null);
+    const web = rowOf(label);
+    assert.ok(web !== null);
+    assert.equal(rows().at(-1), web);
+    assert.equal(isChosen(web), true);
+    assert.equal(rows().filter(isChosen).length, 1);
+    const input = searchInput();
+    input.focus();
+    press("Enter");
+    await until(() => windows.front.value === "browser");
+    await until(() => browser.activeTab()?.url.includes("duckduckgo.com") === true);
+    assert.ok((browser.activeTab()?.url ?? "").includes("weather%20in%20rio"));
+    assert.equal(desktop.shown.value, false);
+    assert.equal(desktop.filter.value, "");
+  });
+
+  it("moves the choice with the arrows, keeps the field focused and returns to the best match when typing", async () => {
+    desktop.open();
+    await opened().settle();
+    await type("vid");
+    await until(() => rowOf("Video") !== null && rowOf("Search the web for vid") !== null);
+    const video = () => rowOf("Video");
+    const web = () => rowOf("Search the web for vid");
+    assert.equal(isChosen(video()), true);
+    const input = searchInput();
+    input.focus();
+    press("ArrowDown");
+    await opened().settle();
+    assert.equal(isChosen(web()), true);
+    assert.equal(isChosen(video()), false);
+    assert.equal(document.activeElement, input);
+    press("ArrowUp");
+    await opened().settle();
+    assert.equal(isChosen(video()), true);
+    assert.equal(isChosen(web()), false);
+    press("ArrowDown");
+    await opened().settle();
+    await type("vide");
+    await until(() => rowOf("Search the web for vide") !== null);
+    assert.equal(isChosen(rowOf("Video")), true);
+    assert.equal(isChosen(rowOf("Search the web for vide")), false);
+  });
+
+  it("clears the field when a result is clicked", async () => {
+    desktop.open();
+    await opened().settle();
+    await type("settings");
+    await until(() => rowOf("Settings") !== null);
+    rowOf("Settings")?.dispatchEvent(new CustomEvent("select", { bubbles: true }));
+    await until(() => windows.focused.value === "settings");
+    await opened().settle();
+    assert.equal(desktop.filter.value, "");
+    assert.equal(searchInput().value, "");
+    windows.close("settings");
+  });
+
+  it("opens an exact folder on Enter and clears the filter", async () => {
+    desktop.open();
+    await opened().settle();
+    await type("studio");
+    await until(() => rowOf("Video") !== null && rowOf("Image") !== null);
+    press("Enter");
+    await until(() => start.folder.value === "studio" && document.querySelector("carlos-desktop-start .folder-page") !== null);
+    assert.equal(desktop.shown.value, true);
+    assert.equal(desktop.filter.value, "");
+    assert.equal(searchInput().value, "");
+    const title = document.querySelector("carlos-desktop-start .folder-title");
+    assert.equal(title?.textContent, "Studio");
+    assert.ok(labels().includes("Video"));
   });
 });

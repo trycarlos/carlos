@@ -6,6 +6,7 @@
  * Folders the person makes can be added to the same shape later.
  */
 import { t } from "@lightstart/i18n";
+import { looksLikeAddress } from "./search.js";
 
 /** @typedef {{ order: readonly string[] }} FolderSpec */
 /** @typedef {{ id: string, name: string, caption: string }} FolderInfo */
@@ -73,6 +74,56 @@ export const foldItems = (items, recordOf) => {
 };
 
 /**
+ * A name as search compares it: lower case, without accents, with one space between words.
+ * @param {string} value
+ * @returns {string}
+ */
+export const normalizeSearch = (value) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+
+/**
+ * How well an app's name matches a search: 0 for the exact name, 1 for a name starting with the
+ * text, 2 for a word starting with it, and null for a match only inside a word or none at all.
+ * @param {string} name
+ * @param {string} filter
+ * @returns {0 | 1 | 2 | null}
+ */
+export const appMatchRank = (name, filter) => {
+  const value = normalizeSearch(filter);
+  if (value.length === 0) return null;
+  const target = normalizeSearch(name);
+  if (target === value) return 0;
+  if (target.startsWith(value)) return 1;
+  const words = target.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 0);
+  if (words.some((word) => word.startsWith(value))) return 2;
+  return null;
+};
+
+/**
+ * The apps a search matches, ranked by appMatchRank, keeping the list's own order on ties.
+ * @template T
+ * @param {readonly T[]} entries
+ * @param {(item: T) => { name: string, folder?: string }} recordOf
+ * @param {string} filter
+ * @returns {T[]}
+ */
+export const rankEntries = (entries, recordOf, filter) => {
+  if (normalizeSearch(filter).length === 0) return [];
+  /** @type {Array<{ entry: T, index: number, rank: number }>} */
+  const ranked = [];
+  entries.forEach((entry, index) => {
+    const rank = appMatchRank(recordOf(entry).name, filter);
+    if (rank !== null) ranked.push({ entry, index, rank });
+  });
+  return ranked.sort((left, right) => left.rank - right.rank || left.index - right.index).map((match) => match.entry);
+};
+
+/**
  * The apps a search matches, from an ungrouped list: each whose name contains the filter, and
  * every app in a folder whose name or id contains it.
  * @template T
@@ -82,7 +133,7 @@ export const foldItems = (items, recordOf) => {
  * @returns {T[]}
  */
 export const searchEntries = (entries, recordOf, filter) => {
-  const value = filter.trim().toLowerCase();
+  const value = normalizeSearch(filter);
   if (value.length === 0) return [...entries];
   /** @type {Set<string>} */
   const folders = new Set();
@@ -90,11 +141,36 @@ export const searchEntries = (entries, recordOf, filter) => {
     const record = recordOf(entry);
     const id = record.folder;
     if (id === undefined || FOLDERS[id] === undefined) continue;
-    if (folderInfo(id).name.toLowerCase().includes(value) || id.toLowerCase().includes(value)) folders.add(id);
+    if (normalizeSearch(folderInfo(id).name).includes(value) || normalizeSearch(id).includes(value)) folders.add(id);
   }
   return entries.filter((entry) => {
     const record = recordOf(entry);
-    if (record.name.toLowerCase().includes(value)) return true;
+    if (normalizeSearch(record.name).includes(value)) return true;
     return record.folder !== undefined && folders.has(record.folder);
   });
+};
+
+/**
+ * What Enter does with a search whose text is not a full screen command: an address always goes to
+ * the Browser; otherwise the best ranked app (at least two letters, unless its name is exact), the
+ * folder whose name is exact, or the web.
+ * @template T
+ * @param {readonly T[]} entries
+ * @param {(item: T) => { name: string, folder?: string }} recordOf
+ * @param {string} filter
+ * @returns {{ kind: "address" | "web", text: string } | { kind: "app", entry: T } | { kind: "folder", id: string } | null}
+ */
+export const searchAction = (entries, recordOf, filter) => {
+  const text = filter.trim();
+  const value = normalizeSearch(text);
+  if (value.length === 0) return null;
+  if (looksLikeAddress(text)) return { kind: "address", text };
+  const top = rankEntries(entries, recordOf, filter)[0];
+  if (top !== undefined) {
+    const rank = appMatchRank(recordOf(top).name, filter);
+    if (value.length >= 2 || rank === 0) return { kind: "app", entry: top };
+  }
+  const folder = foldItems(entries, (item) => ({ id: "", ...recordOf(item) })).folders.find((entry) => normalizeSearch(entry.name) === value);
+  if (folder !== undefined) return { kind: "folder", id: folder.id };
+  return { kind: "web", text };
 };

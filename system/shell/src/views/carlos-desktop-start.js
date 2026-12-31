@@ -201,8 +201,8 @@ class DesktopStartView extends StartBase {
     `;
   }
 
-  /** @param {ListEntry} entry */
-  row(entry) {
+  /** @param {ListEntry} entry @param {boolean} [chosen] */
+  row(entry, chosen = false) {
     const open = () => {
       if (entry.app !== undefined) desktop.launch(entry.app);
       else if (entry.installed !== undefined) desktop.launch(entry.installed.id);
@@ -211,7 +211,7 @@ class DesktopStartView extends StartBase {
     const record = entry.installed ?? app;
     const mark = record === null ? null : markOf(record);
     return html`
-      <lc-list-row class="app" label=${entry.name} @select=${open}>
+      <lc-list-row class="app" label=${entry.name} ?selected=${chosen} @select=${open}>
         ${mark === null
           ? html`<span slot="leading" class="app-icon"><lc-icon name="os-apps"></lc-icon></span>`
           : entry.installed !== undefined
@@ -232,10 +232,20 @@ class DesktopStartView extends StartBase {
     `;
   }
 
-  commandRow() {
+  /** @param {boolean} [chosen] */
+  commandRow(chosen = false) {
     return html`
-      <lc-list-row class="app" label=${t("shell.pageScreen.title")} @select=${() => desktop.runPageScreen()}>
+      <lc-list-row class="app" label=${t("shell.pageScreen.title")} ?selected=${chosen} @select=${() => desktop.runPageScreen()}>
         <span slot="leading" class="app-icon"><lc-icon name="os-max"></lc-icon></span>
+      </lc-list-row>
+    `;
+  }
+
+  /** @param {string} text @param {boolean} chosen */
+  webRow(text, chosen) {
+    return html`
+      <lc-list-row class="app web" label=${t("home.desktop.searchWeb", { text })} ?selected=${chosen} @select=${() => desktop.openUrl(text)}>
+        <span slot="leading" class="app-icon"><lc-icon name="os-search"></lc-icon></span>
       </lc-list-row>
     `;
   }
@@ -246,10 +256,17 @@ class DesktopStartView extends StartBase {
     if (filter.length > 0) {
       const matched = searchEntries(apps.list.value, (entry) => entry.installed ?? { name: entry.name }, desktop.filter.value);
       const found = groupByLetter(matched);
+      const choice = desktop.choice.value;
+      let at = 0;
+      const commandAt = command ? at++ : -1;
       return html`<div class="list">
         <div class="head">${t("home.desktop.allApps")}</div>
-        ${command ? this.commandRow() : nothing}
-        ${found.map((group) => html`<div class="letter">${group.letter}</div>${group.entries.map((entry) => key(entry.name, this.row(entry)))}`)}
+        ${command ? this.commandRow(choice === commandAt) : nothing}
+        ${found.map((group) => html`<div class="letter">${group.letter}</div>${group.entries.map((entry) => {
+          const index = at++;
+          return key(entry.name, this.row(entry, choice === index));
+        })}`)}
+        ${this.webRow(filter, choice === at)}
       </div>`;
     }
     const open = start.openFolder();

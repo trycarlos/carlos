@@ -140,6 +140,16 @@ class TaskbarView extends TaskbarBase {
     if (event.detail.name === "Enter") taskbar.submit(event.detail.value);
   }
 
+  /** @param {KeyboardEvent} event */
+  onSearchArrow(event) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (!desktop.shown.value || desktop.filter.value.trim().length === 0) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.hasAttribute("data-search")) return;
+    event.preventDefault();
+    taskbar.moveChoice(event.key === "ArrowDown" ? 1 : -1);
+  }
+
   /** @param {CustomEvent<{ section: string }>} event */
   onTray(event) {
     quick.toggleTray(event.detail.section === "notifications" ? "notifications" : "quick");
@@ -175,6 +185,7 @@ class TaskbarView extends TaskbarBase {
       @auxclick=${(/** @type {MouseEvent} */ event) => this.onAux(event)}
       @search-input=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.onSearchInput(event)}
       @search-key=${(/** @type {CustomEvent<{ name: string, value: string }>} */ event) => this.onSearchKey(event)}
+      @keydown=${(/** @type {KeyboardEvent} */ event) => this.onSearchArrow(event)}
     ></carlos-taskbar>`}${menu === null ? nothing : html`<div class="taskbar-menu" style=${"left:" + menu.x + "px;top:" + menu.y + "px"} role="menu">
       <div class="taskbar-menu-name">${menu.name}</div>
       <button type="button" role="menuitem" class="taskbar-menu-item" @click=${() => this.closeFromMenu()}>${t("shell.tray.closeWindow")}</button>

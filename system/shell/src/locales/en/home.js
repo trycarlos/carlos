@@ -126,6 +126,7 @@ export default {
     },
   },
   desktop: {
+    searchWeb: "Search the web for {text}",
     everyday: "Everyday",
     pinnedSites: "Pinned sites",
     allApps: "All apps",

@@ -126,6 +126,7 @@ export default {
     },
   },
   desktop: {
+    searchWeb: "Buscar na web por {text}",
     everyday: "Do dia a dia",
     pinnedSites: "Sites fixados",
     allApps: "Todos os apps",

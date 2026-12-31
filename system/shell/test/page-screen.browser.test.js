@@ -233,6 +233,7 @@ describe("the page's own full screen, on the demo backend", () => {
     await opened().settle();
     const row = commandRow();
     assert.ok(row !== null, "Start lists Full screen");
+    assert.equal(row.querySelector("[part~=lc-list-row-row]")?.getAttribute("aria-current"), "true", "the Full screen row is chosen");
     row.querySelector("[part~=lc-list-row-row]")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     await until(() => pageScreen.active.value);
     assert.equal(desktop.shown.value, false);
@@ -245,6 +246,7 @@ describe("the page's own full screen, on the demo backend", () => {
     await opened().settle();
     const typed = commandRow();
     assert.ok(typed !== null, "Start lists Full screen for tela cheia");
+    assert.equal(typed.querySelector("[part~=lc-list-row-row]")?.getAttribute("aria-current"), "true", "the Full screen row is chosen");
     key("keydown", "Enter", input);
     await until(() => pageScreen.active.value);
     assert.equal(desktop.shown.value, false);

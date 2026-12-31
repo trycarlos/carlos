@@ -1,6 +1,7 @@
 /**
- * @file The desktop taskbar's search field: it filters Start, opens it, and sends typed addresses
- * on to the browser. It also keeps the small menu a right-click on a running app opens.
+ * @file The desktop taskbar's search field: it filters Start, opens it, and runs what Enter does
+ * with the text: the chosen row, the best matching app or folder, an address in the browser, or a
+ * web search. It also keeps the small menu a right-click on a running app opens.
  */
 
 import { Controller } from "@lightstart/light/controller/class";
@@ -71,12 +72,31 @@ class Taskbar extends Controller {
 
   /** @param {string} value */
   submit(value) {
-    const text = value.trim();
-    if (text.length === 0) return;
-    if (desktop.runCommand(text)) return;
+    if (value.trim().length === 0) return;
+    const action = desktop.chosenAction();
+    if (action === null) return;
+    if (action.kind === "command") {
+      desktop.runPageScreen();
+      return;
+    }
+    if (action.kind === "app") {
+      const id = action.entry.installed?.id ?? action.entry.app ?? "";
+      if (id.length === 0) return;
+      desktop.launch(id);
+      return;
+    }
+    if (action.kind === "folder") {
+      desktop.openFolder(action.id);
+      return;
+    }
     desktop.close();
     desktop.setFilter("");
-    void start.openUrl(text);
+    void start.openUrl(action.text);
+  }
+
+  /** @param {number} step */
+  moveChoice(step) {
+    desktop.moveChoice(step);
   }
 
   escape() {

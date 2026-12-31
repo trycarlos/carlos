@@ -625,7 +625,12 @@ one clicked. **The page's full screen** (`controllers/page-screen.js`, `attach/p
 offered only in a browser tab, with no controlled frames and where `document.fullscreenEnabled` is
 true; it is not app-level `windows.fullscreen`. F11, a Full screen quick-settings tile, and a Full
 screen row from the taskbar search (`full screen`, `fullscreen` or `tela cheia`; a row shows from
-three letters and Enter runs only the whole phrase) toggle it. State follows `fullscreenchange`, so
+three letters and the whole phrase chooses it on Enter) toggle it. Enter in the taskbar search runs
+the chosen row, marked in the filtered list: the best matching app (exact name, then a name
+starting with the text, then a word starting with it; two letters at least unless the name is
+exact), an exact folder's name to open that folder in Start's list, an address in the Browser before
+any app, the Full screen command, or the web search row at the end; arrows move the choice and
+typing returns it to the best match (`src/lib/folders.js` `searchAction`). State follows `fullscreenchange`, so
 leaving the browser's way updates the tile. While full screen the page locks the keyboard where it
 can and says once that holding Esc leaves. In a browser tab, a Light app's same-origin iframe passes
 F11, Super, Meta combinations, Alt+Tab and Alt+F4 to the page (`src/attach/frame.js`), and cancels
