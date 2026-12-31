@@ -64,6 +64,26 @@ describe("Coach in a tab", () => {
     await opened().shows("Transcript");
   });
 
+  it("saves a new script and opens its practice page", async () => {
+    await opened().navigate("/script/new");
+    const title = await opened().find("delivery-script-editor input.dl-input");
+    assert.ok(title instanceof HTMLInputElement);
+    title.value = "Morning pitch";
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+    const body = await opened().find("delivery-script-editor textarea.dl-textarea");
+    assert.ok(body instanceof HTMLTextAreaElement);
+    body.value = "Say this out loud in one breath.";
+    body.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const save = [...document.querySelectorAll("delivery-script-editor button")].find((one) => one.textContent?.includes("Save and practice"));
+    assert.ok(save instanceof HTMLButtonElement);
+    save.click();
+    await opened().find("delivery-drill");
+    await opened().shows("Morning pitch");
+    await opened().shows("Say this out loud in one breath.");
+    assert.equal(opened().text().includes("Drill not found"), false);
+  });
+
   it("starts and stops a recording", async () => {
     stubMicrophone();
     const before = coach.takes.length;

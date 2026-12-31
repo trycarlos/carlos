@@ -27,6 +27,10 @@ export default {
       opening: "Abrindo…",
       failed: "Não deu para abrir a conversa. Tente de novo.",
     },
+    unavailable: {
+      title: "O Chats precisa de um aparelho com carlOS",
+      text: "Ele mantém o WhatsApp Web aberto ao lado, e uma aba do navegador não consegue fazer isso. Em um celular ou computador com carlOS, funciona.",
+    },
     status: {
       offline: "",
       loading: "Abrindo o WhatsApp…",

@@ -90,6 +90,30 @@ describe("the wire between the app and WhatsApp's page", () => {
     assert.deepEqual(events, ["unread"]);
   });
 
+  it("says it is unavailable, and asks nothing more, where carlOS cannot run the page", async () => {
+    /** @type {string[]} */
+    const asked = [];
+    const engine = pageEngine({ request: async (method) => { asked.push(method); return method === "page.open" ? false : null; }, on: () => () => {} }, { helloMs: 2 });
+    /** @type {string[]} */
+    const states = [];
+    engine.listen((event) => { if (event.kind === "state") states.push(event.state); });
+    await pause(20);
+    assert.deepEqual(states, ["unavailable"]);
+    assert.deepEqual(asked, ["page.open"]);
+  });
+
+  it("keeps waiting while the page is only not there yet, as on a phone that is slow or offline", async () => {
+    /** @type {string[]} */
+    const asked = [];
+    const engine = pageEngine({ request: async (method) => { asked.push(method); return method === "page.send" ? false : null; }, on: () => () => {} }, { helloMs: 2 });
+    /** @type {string[]} */
+    const states = [];
+    engine.listen((event) => { if (event.kind === "state") states.push(event.state); });
+    await until(() => asked.filter((method) => method === "page.send").length > 2);
+    assert.deepEqual(states, []);
+    await engine.close();
+  });
+
   it("answers only the calls it lists, and carries an error's words", async () => {
     const { host, wpp, state, load } = joined();
     Object.assign(wpp, { isReady: true, isFullReady: true, authenticated: true });

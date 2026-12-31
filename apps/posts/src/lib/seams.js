@@ -39,6 +39,18 @@ const LEVEL = 6;
 registerAddresses(seriesUnit.addresses ?? {});
 registerAddresses(planningUnit.addresses ?? {});
 registerAddresses(insightsUnit.addresses ?? {});
+registerAddresses({
+  fixed: [
+    { uri: "social://posts", path: "/social" },
+    { uri: "social://calendar", path: "/social/calendar" },
+    { uri: "social://accounts", path: "/social/accounts" },
+    { uri: "social://account/new", path: "/social/account/new" },
+  ],
+  parameterized: [
+    { scheme: "social://post/", route: "/social/post/", param: "id" },
+    { scheme: "social://account/", route: "/social/account/", param: "id" },
+  ],
+});
 
 /** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[]) => Promise<unknown> }} Carlos */
 

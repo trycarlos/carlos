@@ -25,6 +25,24 @@ const readBlob = async (url) => {
 };
 
 /**
+ * Where the demo's files are served: beside the built bundle (at the app's root or under
+ * `/apps/<id>/`), at the app root in development, or under public/ beside the source.
+ * @param {string} slug
+ * @returns {Promise<URL>}
+ */
+const seedBase = async (slug) => {
+  const candidates = [new URL(`./seed/${slug}/`, import.meta.url)];
+  if (typeof location !== "undefined") candidates.push(new URL(`/seed/${slug}/`, location.href));
+  candidates.push(new URL(`../../public/seed/${slug}/`, import.meta.url));
+  for (const base of candidates) {
+    try {
+      if ((await fetch(new URL("project.json", base), { method: "HEAD" })).ok) return base;
+    } catch {}
+  }
+  return candidates[0];
+};
+
+/**
  * Copy the demo project's files into `backend` under `<root>/Projects/<slug>/`.
  * @param {MemoryFilesBackend} backend
  * @param {string} root
@@ -32,7 +50,7 @@ const readBlob = async (url) => {
  * @returns {Promise<void>}
  */
 export const seedDemo = async (backend, root, slug = "demo") => {
-  const base = new URL(`../seed/${slug}/`, import.meta.url);
+  const base = await seedBase(slug);
   for (const name of SEED) {
     const url = new URL(name, base).href;
     await backend.write(`${root}/Projects/${slug}/${name}`, BINARY.test(name) ? await readBlob(url) : await readText(url));

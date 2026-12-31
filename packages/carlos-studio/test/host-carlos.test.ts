@@ -51,6 +51,7 @@ const fakeCarlos = (files, { served = 6, grants = ["files:documents"] } = {}) =>
         const slash = rest.indexOf("/");
         entries.set(slash < 0 ? rest : rest.slice(0, slash), slash >= 0);
       }
+      if (entries.size === 0) throw new Error("no such folder");
       return { entries: [...entries].map(([name, folder]) => ({ name, kind: folder ? "folder" : "file", size: 0, modified: 0 })) };
     }
     if (method === "files.stat") {
@@ -110,6 +111,18 @@ const main = async () => {
   const listing = await backend.list("Documents/Posts/posts");
   eq("list maps the entries", listing.map((entry) => `${entry.name}:${entry.kind}`).join(","), "one.md:file,two.md:file,sub:dir");
   eq("list builds the paths", listing[0].path, "Documents/Posts/posts/one.md");
+  eq("a missing folder lists as empty", JSON.stringify(await backend.list("Documents/Posts/missing")), "[]");
+  const refusing = {
+    ...carlos,
+    request: (method, args, options) => {
+      if (method === "files.list") return Promise.reject(new Error("permission denied"));
+      return carlos.request(method, args, options);
+    },
+  };
+  const refused = await carlosFiles(refusing)
+    .list("Documents/Posts/posts")
+    .then(() => "", (error) => (error instanceof Error ? error.message : String(error)));
+  eq("another list error still throws", refused, "permission denied");
 
   eq("exists asks files.stat", await backend.exists("Documents/Posts/posts/one.md"), true);
   eq("exists answers false for a miss", await backend.exists("Documents/Posts/posts/none.md"), false);

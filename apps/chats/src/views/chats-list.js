@@ -37,6 +37,10 @@ class ChatsList extends View {
   render() {
     const status = whatsapp.status.value;
     if (status === "link") return html`<chats-link></chats-link>`;
+    if (status === "unavailable") return html`<main class="chats-screen">
+      <header class="chats-head"><h1 class="chats-name">${t("chats.title")}</h1></header>
+      <lc-empty-state role="status" title=${t("chats.unavailable.title")} description=${t("chats.unavailable.text")}></lc-empty-state>
+    </main>`;
     const tab = chats.tab.value;
     const rows = chats.listed.value;
     return html`<main class="chats-screen">

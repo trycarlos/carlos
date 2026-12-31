@@ -23,19 +23,21 @@ const readBlob = async (url) => {
 };
 
 /**
- * Where the demo's files are served: the app's root, where the build copies public/seed, or beside
- * the source while it is served for development.
+ * Where the demo's files are served: beside the built bundle (at the app's root or under
+ * `/apps/<id>/`), at the app root in development, or under public/ beside the source.
  * @param {string} slug
  * @returns {Promise<URL>}
  */
 const seedBase = async (slug) => {
-  const page = typeof location === "undefined" ? null : new URL(`/seed/${slug}/`, location.href);
-  if (page !== null)
+  const candidates = [new URL(`./seed/${slug}/`, import.meta.url)];
+  if (typeof location !== "undefined") candidates.push(new URL(`/seed/${slug}/`, location.href));
+  candidates.push(new URL(`../../public/seed/${slug}/`, import.meta.url));
+  for (const base of candidates) {
     try {
-      if ((await fetch(new URL("project.json", page), { method: "HEAD" })).ok) return page;
+      if ((await fetch(new URL("project.json", base), { method: "HEAD" })).ok) return base;
     } catch {}
-
-  return new URL(`../../public/seed/${slug}/`, import.meta.url);
+  }
+  return candidates[0];
 };
 
 /**

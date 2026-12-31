@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { navigate } from "@lightstart/app/web";
 import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
+import whatsapp from "../src/controllers/whatsapp.js";
 
 /** @param {() => unknown} check */
 const until = async (check) => {
@@ -121,6 +122,19 @@ describe("the chats in a tab", () => {
       assert.equal(backs, 2, "closing it is going back");
     } finally {
       Reflect.deleteProperty(history, "back");
+      await page.stop();
+    }
+  });
+
+  it("says it needs a carlOS device where WhatsApp's page cannot run", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    try {
+      await page.shows("Beach trip");
+      whatsapp.status.value = "unavailable";
+      await page.shows("Chats needs a carlOS device");
+      assert.equal(document.querySelector("button[aria-label='New chat']"), null);
+      assert.equal(page.text().includes("Opening WhatsApp"), false);
+    } finally {
       await page.stop();
     }
   });

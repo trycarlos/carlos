@@ -20,9 +20,9 @@
  *   | { kind: "state", state: EngineState, code: string }} EngineEvent
  */
 /**
- * How far the account has got: its page is loading, it waits to be linked (`code` is what its QR
+ * How far the account has got: its page cannot run here at all (carlOS in a browser tab), it is loading, it waits to be linked (`code` is what its QR
  * code says), its chats are arriving, or it is ready.
- * @typedef {"loading" | "link" | "syncing" | "ready"} EngineState
+ * @typedef {"unavailable" | "loading" | "link" | "syncing" | "ready"} EngineState
  */
 /**
  * @typedef {object} Engine

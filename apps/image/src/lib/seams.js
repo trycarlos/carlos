@@ -157,7 +157,11 @@ const connect = async () => {
   activeBackend = memory;
   const seed = libraryFor(null, false, memory);
   configureHost({ files: memory, root: ROOT, media: MEDIA, config: { title: "Image", folders: [ROOT] }, library: seed.library });
-  await seedDemo(memory, ROOT);
+  try {
+    await seedDemo(memory, ROOT);
+  } catch (error) {
+    console.warn("image: the demo project could not be loaded", error);
+  }
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
   if (carlos === null) return;

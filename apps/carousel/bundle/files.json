@@ -1,5 +1,5 @@
 {
-  "version": "0.1.12",
+  "version": "0.1.13",
   "files": [
     {
       "path": "demo/CREDITS.md",
@@ -24,12 +24,12 @@
     {
       "path": "index.html",
       "size": 350,
-      "sha256": "6ba108d9fc66c6269eba0883773cb26256aacbaaf1b8b2bc0d82c8e135cac36c"
+      "sha256": "0f3d20a992e5fb398bdd621306cc51cab7eca1f0fdd17dde53ff5b8529310e86"
     },
     {
-      "path": "module-0-ELTJYGR7.js",
-      "size": 361692,
-      "sha256": "dd087e0b56a48d0cf27cddf14167b05cc202b965e5c2ee0aaa673b233513c21c"
+      "path": "module-0-SYFROUG2.js",
+      "size": 362094,
+      "sha256": "8873d9516526294a7e62f2fa5840ae9e84165f4fb059cacd6cf2b70679503893"
     },
     {
       "path": "style-0-PQWXEFNP.css",

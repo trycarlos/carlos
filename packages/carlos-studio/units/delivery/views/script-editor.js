@@ -8,6 +8,15 @@ const CATEGORY_OPTIONS = CATEGORIES.filter((c) => c.id !== "my-scripts");
 
 const wordsPerSecond = 2.4;
 
+/** @param {string} value */
+const decode = (value) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
 export default defineComponent({
   tag: "delivery-script-editor",
   props: {
@@ -36,7 +45,7 @@ export default defineComponent({
       this.scriptId = "";
       return;
     }
-    const row = await delivery.getScript(this.id);
+    const row = await delivery.getScript(decode(this.id));
     if (row) {
       this.scriptId = row.id;
       this.title = row.title;

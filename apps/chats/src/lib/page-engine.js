@@ -1,7 +1,8 @@
 /**
  * @file The engine as the app reaches it on carlOS: WhatsApp Web runs in the app's companion page
  * (`page` in app.json), and each call goes to the script there and comes back as a message. When
- * the page starts over, the calls it had not answered fail and `ready` waits again.
+ * the page starts over, the calls it had not answered fail and `ready` waits again. Where carlOS
+ * cannot run the page at all (in a browser tab) the state is `unavailable` and nothing more is asked.
  */
 import { CALLS } from "./engine.js";
 
@@ -64,7 +65,10 @@ export const pageEngine = (host, options = {}) => {
   });
 
   const greet = async () => {
-    await host.request("page.open");
+    if (await host.request("page.open") === false) {
+      reached({ state: "unavailable", code: "" });
+      return;
+    }
     for (let wait = options.helloMs ?? HELLO_MS; !heard; wait = Math.min(10_000, wait * 2)) {
       await host.request("page.send", [{ kind: "hello" }]);
       await new Promise((next) => setTimeout(next, wait));

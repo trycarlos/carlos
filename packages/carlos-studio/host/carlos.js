@@ -124,7 +124,13 @@ export const carlosFiles = (carlos) => ({
   },
   /** @param {string} dir @returns {Promise<FileEntry[]>} */
   async list(dir) {
-    const answer = objectOf(await carlos.request("files.list", [dir]));
+    let answer;
+    try {
+      answer = objectOf(await carlos.request("files.list", [dir]));
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("no such folder")) return [];
+      throw error;
+    }
     const entries = Array.isArray(answer["entries"]) ? answer["entries"] : [];
     return entries.map((value) => {
       const entry = objectOf(value);

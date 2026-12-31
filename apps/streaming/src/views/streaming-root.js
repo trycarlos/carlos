@@ -68,7 +68,6 @@ class StreamingRoot extends View {
     this._syncSize();
     this._routeKey = currentRoute.value?.path ?? "/";
     void this._loadContinueFilm();
-    void streaming.refreshProgress();
   }
 
   updated() {
@@ -76,7 +75,7 @@ class StreamingRoot extends View {
     const path = currentRoute.value?.path ?? "/";
     if (path !== this._routeKey) {
       this._routeKey = path;
-      void streaming.refreshProgress();
+      if (streaming.ready.value) void streaming.refreshProgress();
     }
     void this._loadContinueFilm();
   }

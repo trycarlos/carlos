@@ -22,7 +22,8 @@ devices).
 carlOS keeps WhatsApp Web in a hidden page for the app (`page` in `app.json`,
 [ARCHITECTURE](../../docs/ARCHITECTURE.md), "Apps"), which may only reach WhatsApp's hosts. `page.js`
 runs in it; the app and it exchange JSON through `page.send` and `page.message`. The page stays while
-the app is closed, so WhatsApp's own notifications come through as the app's.
+the app is closed, so WhatsApp's own notifications come through as the app's. carlOS in a browser tab
+cannot run such a page and answers `page.open` with `false`; the app then says it needs a carlOS device.
 
 ## The pieces
 

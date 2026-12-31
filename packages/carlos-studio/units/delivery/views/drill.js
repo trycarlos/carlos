@@ -7,6 +7,15 @@ import { createAudioRecorder } from "../lib/recorder.js";
 
 /** @import { Prop, Drill } from "../types.ts" */
 
+/** @param {string} value */
+const decode = (value) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
 const fmtClock = (/** @type {number} */ s) => {
   const m = Math.floor(s / 60);
   const sec = Math.floor(s % 60);
@@ -38,7 +47,7 @@ export default defineComponent({
   },
 
   async _load() {
-    this.drill = this.id ? await delivery.drill(this.id) : null;
+    this.drill = this.id ? await delivery.drill(decode(this.id)) : null;
   },
 
   disconnected() {

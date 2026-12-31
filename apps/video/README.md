@@ -11,7 +11,7 @@ to carlOS's host in [`src/lib/seams.js`](src/lib/seams.js).
 - **Files** come from carlOS's `files.*` when it serves API level 6 and granted `files:videos`
   (`files.read`, `files.write`, `files.stat`, `files.list`, `files.createFolder`, `files.remove`,
   `files.rename`). Outside carlOS, or when those are absent or refused, the editor runs on an
-  in-memory backend seeded with the `src/seed/demo` project.
+  in-memory backend seeded with the `public/seed/demo` project.
 - **The library** is `library.list` for the insert browser and `media.pick` for the Pick media
   button, with the memory library beside it. Dialogs (`confirm`, `prompt`) draw as carlOS's
   `lc-modal` sheet.

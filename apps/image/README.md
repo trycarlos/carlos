@@ -12,7 +12,7 @@ designed card, exported as PNG or JPEG. It draws the editor views from
   format; templates make story cards and quote cards.
 - **Files** come from carlOS's `files.*` when it serves API level 6 and granted `files:pictures`.
   Outside carlOS, or when those are absent or refused, the editor runs on an in-memory backend
-  seeded with the `src/seed/demo` project.
+  seeded with the `public/seed/demo` project.
 - **Export** renders through Studio's image export modal into the project's `renders/` and says
   where it wrote the file.
 

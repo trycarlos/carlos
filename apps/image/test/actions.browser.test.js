@@ -67,6 +67,7 @@ describe("an image layer's local actions", () => {
       const cutout = srcOf("photo");
       assert.notEqual(cutout, "assets/photo.jpg");
 
+      await until(() => studioDoc.canUndo);
       await studioDoc.undo();
       await until(() => srcOf("photo") === "assets/photo.jpg");
     } finally {
