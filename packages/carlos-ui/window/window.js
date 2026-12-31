@@ -1,8 +1,8 @@
 /**
  * @file A desktop window's frame: its title bar with the app's mark, the extra, spacer and caption
  * buttons, the content the default slot fills, and the resize handles. Presentational: the view
- * above it reads the windows controller and acts on `minimize`, `maximize`, `close`, `focus` and
- * `toggle`.
+ * above it reads the windows controller and acts on `minimize`, `maximize`, `close` and `focus`, and
+ * whoever drags the window by its title bar reads the double-click there too.
  */
 
 import { defineComponent } from "@lightstart/light";
@@ -29,7 +29,6 @@ export default defineComponent({
     maximize: T.object({}),
     close: T.object({}),
     focus: T.object({}),
-    toggle: T.object({}),
   },
 
   connected() {
@@ -56,8 +55,9 @@ export default defineComponent({
     const app = this.app;
     this.classList.toggle("focused", this.focused === true);
     this.classList.toggle("maximized", this.maximized === true);
+    this.classList.toggle("bare", this._bare(app));
     return html`
-      <header class=${"titlebar" + (this.titleClass.length > 0 ? " " + this.titleClass : "")} @dblclick=${() => { if (this.resizable) this.$emit("toggle", {}); }}>
+      <header class=${"titlebar" + (this.titleClass.length > 0 ? " " + this.titleClass : "")}>
         ${this._bare(app) ? nothing : html`${this._mark(app)}<span class="titlebar-title">${this.title}</span>`}
         <div class="titlebar-extra"></div>
         <span class="titlebar-spacer"></span>
@@ -84,11 +84,11 @@ export default defineComponent({
  *
  * A desktop window's frame: the title bar with the app's mark, title and the Minimise, Maximise or
  * Restore and Close buttons, the app's view in the default slot, and the right, bottom and corner
- * resize handles. It draws only what it is handed and answers with `minimize`, `maximize`, `close`,
- * `focus` on a press and `toggle` on a double-click of the title bar.
+ * resize handles. It draws only what it is handed and answers with `minimize`, `maximize`, `close`
+ * and `focus` on a press.
  *
  * @prop {string} title The window's title.
- * @prop {WindowApp | string | null} app The app's record, or the id of the fallback glyph; null draws no mark.
+ * @prop {WindowApp | string | null} app The app's record, or the id of the fallback glyph; null draws no mark. A shell app whose `window.bare` is true (the Browser) draws its own title bar at the top of its view, and the frame lays only the caption buttons over its end.
  * @prop {string} titleClass An extra class for the title bar (the Browser's `tabbar`).
  * @prop {boolean} focused Whether the window is in front.
  * @prop {boolean} maximized Whether the window fills the screen.
@@ -102,5 +102,4 @@ export default defineComponent({
  * @event maximize - Maximise or Restore was pressed.
  * @event close - Close was pressed.
  * @event focus - The window was pressed.
- * @event toggle - The title bar was double-clicked.
  */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { restorePlace, snapRect, snapTarget } from "../src/lib/snap.js";
+import { restoredRect, restorePlace, snapRect, snapTarget } from "../src/lib/snap.js";
 
 describe("snap", () => {
   const area = { width: 1000, height: 800 };
@@ -24,9 +24,17 @@ describe("snap", () => {
     assert.deepEqual(snapRect("right", { width: 1001, height: 800 }), { x: 501, y: 0, width: 500, height: 800 });
   });
 
+  it("restores a maximised window to the size it had, or to a smaller one when that fills the area too", () => {
+    const min = { minWidth: 420, minHeight: 260 };
+    const kept = { x: 100, y: 50, width: 600, height: 800 };
+    assert.deepEqual(restoredRect(kept, area, min), kept);
+    assert.deepEqual(restoredRect({ x: 0, y: 0, width: 1000, height: 800 }, area, min), { x: 100, y: 80, width: 800, height: 640 });
+    assert.deepEqual(restoredRect({ x: 0, y: 0, width: 1000, height: 800 }, area, { minWidth: 900, minHeight: 900 }), { x: 50, y: 0, width: 900, height: 800 });
+  });
+
   it("puts a restored window's title bar under the pointer", () => {
     const restore = { x: 100, y: 100, width: 600, height: 400 };
-    assert.deepEqual(restorePlace(restore, { x: 500, y: 100 }), { x: 200, y: 80, width: 600, height: 400 });
+    assert.deepEqual(restorePlace(restore, { x: 500, y: 100 }), { x: 200, y: 84, width: 600, height: 400 });
     assert.deepEqual(restorePlace(restore, { x: 5, y: 5 }), { x: -295, y: 0, width: 600, height: 400 });
   });
 });

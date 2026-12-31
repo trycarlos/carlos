@@ -893,7 +893,7 @@ carlos-app-mark .store-glyph-text {
 :where(carlos-taskbar) .start {
   display: grid;
   place-items: center;
-  width: 56px;
+  width: 50px;
   color: var(--text-color);
 }
 :where(carlos-taskbar) .start.on {
@@ -905,8 +905,8 @@ carlos-app-mark .store-glyph-text {
   height: 21px;
 }
 :where(carlos-taskbar) .start lc-icon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 :where(carlos-taskbar) .workspaces {
   display: flex;
@@ -931,7 +931,7 @@ carlos-app-mark .store-glyph-text {
 :where(carlos-taskbar) .workspace.has::after {
   content: "";
   position: absolute;
-  bottom: 8px;
+  bottom: 6px;
   left: 50%;
   width: 4px;
   height: 4px;
@@ -974,7 +974,7 @@ carlos-app-mark .store-glyph-text {
   width: 320px;
   flex: none;
   white-space: nowrap;
-  margin: 8px 6px;
+  margin: 6px;
   padding: 0 14px;
   background: var(--color-field);
   color: var(--text-muted);
@@ -1011,10 +1011,12 @@ carlos-app-mark .store-glyph-text {
   position: relative;
   display: grid;
   place-items: center;
-  width: 56px;
+  grid-template: 100% / 100%;
+  width: 50px;
 }
 :where(carlos-taskbar) .slot .app-icon {
-  --carlos-app-mark-size: 28px;
+  width: 100%;
+  height: 100%;
 }
 :where(carlos-taskbar) .slot.run::after {
   content: "";
@@ -1071,12 +1073,12 @@ carlos-app-mark .store-glyph-text {
   text-align: right;
 }
 :where(carlos-taskbar) .clock-time {
-  font: 300 20px/1 var(--font-family-base);
+  font: 300 18px/1 var(--font-family-base);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 :where(carlos-taskbar) .clock-date {
-  font: 600 9.5px/1.2 var(--font-family-base);
+  font: 600 9px/1.2 var(--font-family-base);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.75;
@@ -1199,9 +1201,9 @@ carlos-app-mark .store-glyph-text {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding-left: 14px;
+  padding-left: 12px;
   background: var(--color-chrome);
   font: var(--font-label);
   touch-action: none;
@@ -1233,7 +1235,7 @@ carlos-app-mark .store-glyph-text {
   background: var(--color-bar);
 }
 :where(carlos-window) .titlebar .app-icon.small {
-  --carlos-app-mark-size: 20px;
+  --carlos-app-mark-size: 18px;
 }
 :where(carlos-window) .titlebar-title {
   white-space: nowrap;
@@ -1264,8 +1266,8 @@ carlos-app-mark .store-glyph-text {
   color: var(--text-secondary);
 }
 :where(carlos-window) .cap-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   stroke-width: 1.4;
 }
 :where(carlos-window) .cap-btn:hover {
@@ -1277,8 +1279,27 @@ carlos-app-mark .store-glyph-text {
   color: var(--color-on-primary);
 }
 :where(carlos-window) .cap-btn lc-icon {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
+}
+[data-size]:not([data-size=compact]) :where(carlos-window).fwin.bare {
+  grid-template-rows: 1fr;
+}
+:where(carlos-window).fwin.bare > .titlebar {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  height: var(--layout-titlebar);
+  padding: 0;
+  background: none;
+}
+:where(carlos-window).fwin.bare > .titlebar::before {
+  content: none;
+}
+:where(carlos-window).fwin.bare .win-content .titlebar {
+  flex: none;
+  padding-right: calc(3 * 46px + 48px);
 }
 :where(carlos-window) .win-content {
   position: relative;
@@ -3683,8 +3704,10 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="shield"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="sun"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="terminal"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 19h8M4 17l6-6l-6-6'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="user"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="volume"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="x"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[size="12"]{--lc-icon-size:12px}
 :where(.lc-icon,lc-icon)[size="14"]{--lc-icon-size:14px}
 :where(.lc-icon,lc-icon)[size="16"]{--lc-icon-size:16px}
 :where(.lc-icon,lc-icon)[size="17"]{--lc-icon-size:17px}

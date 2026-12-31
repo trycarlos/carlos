@@ -2,7 +2,7 @@
 /* Generated from design/system/tokens.mjs (theme night); do not edit. */
 :root {
   --font: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
-  --mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+  --mono: "Cascadia Code", "DejaVu Sans Mono", "Noto Sans Mono", monospace;
   --ground: #0c0e15;
   --bar: #121419;
   --pane: #16181f;
@@ -58,6 +58,8 @@
   --app-store: var(--cyan);
   --app-camera: var(--orange);
   --app-tasks: var(--crimson);
+  --app-studio: var(--crimson);
+  --app-editor: var(--violet);
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -67,8 +69,8 @@
   --s7: 48px;
   --s8: 64px;
   --tile-gap: 6px;
-  --taskbar: 52px;
-  --titlebar: 40px;
+  --taskbar: 44px;
+  --titlebar: 32px;
   --statusbar: 44px;
   --gesturebar: 34px;
   --navbar: 48px;
@@ -342,12 +344,12 @@
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -392,6 +394,14 @@
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;

@@ -15,7 +15,7 @@ import system from "./system.js";
 import { appById } from "../lib/apps.js";
 import { MIN_HEIGHT, MIN_WIDTH, WORKSPACES, dragPlace } from "../lib/desktop.js";
 import { arrange as layout, gapOf, isLayout } from "../lib/arrange.js";
-import { restorePlace, snapRect } from "../lib/snap.js";
+import { restoredRect, restorePlace, snapRect } from "../lib/snap.js";
 
 /** @import { WindowEntry } from "../lib/installed.js" */
 
@@ -474,7 +474,8 @@ class Windows extends Controller {
     const win = this.list.value.find((entry) => entry.id === id);
     if (win === undefined) return;
     if (!win.maximized && (win.snapped ?? null) === null && (win.restore ?? null) === null) return;
-    const rect = win.restore ?? this.rectOf(win);
+    const kept = win.restore ?? this.rectOf(win);
+    const rect = win.maximized ? restoredRect(kept, this.area.value, win) : kept;
     this._edit(id, { ...rect, maximized: false, snapped: null, restore: null });
   }
 
@@ -489,8 +490,8 @@ class Windows extends Controller {
     const win = this.list.value.find((entry) => entry.id === id);
     if (win === undefined) return null;
     if (!win.maximized && (win.snapped ?? null) === null) return null;
-    const restore = win.restore ?? this.rectOf(win);
-    const placed = restorePlace(restore, pointer);
+    const kept = win.restore ?? this.rectOf(win);
+    const placed = restorePlace(win.maximized ? restoredRect(kept, this.area.value, win) : kept, pointer);
     const origin = dragPlace({ x: placed.x, y: placed.y }, 0, 0, this.area.value);
     this._edit(id, { x: origin.x, y: origin.y, width: placed.width, height: placed.height, maximized: false, snapped: null, restore: null });
     return { x: origin.x, y: origin.y, width: placed.width, height: placed.height };

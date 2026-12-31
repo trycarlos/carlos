@@ -111,6 +111,7 @@ class WindowsView extends View {
         },
         isMaximized: () => windows.list.value.find((entry) => entry.id === id)?.maximized === true,
         onPlace: (rect) => windows.place(id, rect),
+        onMaximize: () => windows.toggleMaximize(id),
         onGrab: (pointer) => windows.grab(id, pointer),
         onDrop: (pointer) => {
           if (system.mode.value !== "desktop" || windows.tiling.value === null) return false;
@@ -187,8 +188,7 @@ class WindowsView extends View {
         @focus=${() => windows.focus(win.id)}
         @minimize=${() => windows.minimize(win.id)}
         @maximize=${() => windows.toggleMaximize(win.id)}
-        @close=${() => windows.close(win.id)}
-        @toggle=${() => windows.toggleMaximize(win.id)}>${record !== null ? element("carlos-app-site") : element(appTag(win.id))}</carlos-window>
+        @close=${() => windows.close(win.id)}>${record !== null ? element("carlos-app-site") : element(appTag(win.id))}</carlos-window>
     `;
   }
 

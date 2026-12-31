@@ -15,9 +15,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding-left: 14px;
+  padding-left: 12px;
   background: var(--color-chrome);
   font: var(--font-label);
   touch-action: none;
@@ -50,7 +50,7 @@
   background: var(--color-bar);
 }
 :where(carlos-window) .titlebar .app-icon.small {
-  --carlos-app-mark-size: 20px;
+  --carlos-app-mark-size: 18px;
 }
 :where(carlos-window) .titlebar-title {
   white-space: nowrap;
@@ -81,8 +81,8 @@
   color: var(--text-secondary);
 }
 :where(carlos-window) .cap-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   stroke-width: 1.4;
 }
 :where(carlos-window) .cap-btn:hover {
@@ -94,8 +94,30 @@
   color: var(--color-on-primary);
 }
 :where(carlos-window) .cap-btn lc-icon {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
+}
+
+/* A bare window (the Browser) has one bar, not two: its view starts at the top with its own title
+   bar, the tab strip, and the frame lays the caption buttons over its end. */
+[data-size]:not([data-size="compact"]) :where(carlos-window).fwin.bare {
+  grid-template-rows: 1fr;
+}
+:where(carlos-window).fwin.bare > .titlebar {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  height: var(--layout-titlebar);
+  padding: 0;
+  background: none;
+}
+:where(carlos-window).fwin.bare > .titlebar::before {
+  content: none;
+}
+:where(carlos-window).fwin.bare .win-content .titlebar {
+  flex: none;
+  padding-right: calc(3 * 46px + 48px); /* the caption buttons, and room to hold the window by */
 }
 
 :where(carlos-window) .win-content {

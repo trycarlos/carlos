@@ -612,7 +612,10 @@ moves, and when the area resizes; dragging a tiled window's title bar swaps it w
 dropped over. Snapping and maximising win until the next re-tile.
 
 **Windows** move, resize from every edge and corner, snap to halves and the top, maximise,
-minimise, restore, come forward on a click, and close. Keys typed into an app go to its frame, so
+minimise, restore, come forward on a click, and close. A double-click on the title bar maximises a
+window and restores it (`attach/window-drag.js`, where a press is a drag only after 4 px). A window
+has one bar: the Browser's tabs are drawn in it, with the caption buttons over its end
+(`window.bare` in its record). Keys typed into an app go to its frame, so
 the system's shortcuts are sway's: sway consumes them and tells the backend (`carlos-shortcut`
 appends `shortcut NAME` to `carlos-key`, `system/backend/src/keys.ts`), which tells the page
 (`controllers/shortcuts.js`), which does it even while an app has focus. A shortcut affects the

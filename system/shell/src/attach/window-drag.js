@@ -4,8 +4,10 @@
  * fast drag does not leave the bar), a drag near an edge previews a snap and takes it on release,
  * and dragging a snapped or maximised window away restores it under the pointer. Every move reports
  * the new rectangle to `onPlace`, which the view writes into the windows controller, and the
- * returned function takes the listeners away. Double-click to maximise is attached only when
- * `onMaximize` is given, so a view that already handles it does not get two toggles.
+ * returned function takes the listeners away. A press on the title bar is a drag only once the
+ * pointer has gone `DRAG_SLOP`: a captured pointer's clicks go to the frame, not to the bar, so
+ * capturing on the press lost the double-click, and a hand that shook by a pixel moved the window.
+ * A double-click on the bar, or on the Browser's tab strip, calls `onMaximize`.
  */
 
 import { dragPlace, resizeRect } from "../lib/desktop.js";
@@ -26,6 +28,9 @@ import { dragPlace, resizeRect } from "../lib/desktop.js";
  *   onSnap?: (target: "left" | "right" | "top") => void,
  * }} DragOptions
  */
+
+/** How far a press on the title bar goes, in pixels, before it is a drag. */
+const DRAG_SLOP = 4;
 
 /** @param {EventTarget | null} target */
 const isControl = (target) =>
@@ -77,33 +82,45 @@ export const attachWindowDrag = (frame, options) => {
    * @param {PointerEvent} event
    * @param {(move: PointerEvent) => void} move
    * @param {() => void} [end]
+   * @param {number} [slop] How far the pointer goes before the first `move`.
    */
-  const track = (target, event, move, end) => {
+  const track = (target, event, move, end, slop = 0) => {
     const id = event.pointerId;
-    target.setPointerCapture(id);
+    let started = false;
+    const begin = () => {
+      started = true;
+      target.setPointerCapture(id);
+    };
+    // From the press: an app's frame lets the pointer through, or a quick move into it is lost.
     document.body.classList.add("dragging");
+    if (slop === 0) begin();
     /** @param {Event} upEvent */
     const up = (upEvent) => {
       if (!(upEvent instanceof PointerEvent) || upEvent.pointerId !== id) return;
-      end?.();
+      if (started) end?.();
       stop();
     };
     /** @param {Event} moveEvent */
     const moved = (moveEvent) => {
       if (!(moveEvent instanceof PointerEvent) || moveEvent.pointerId !== id) return;
+      if (!started) {
+        if (Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY) < slop) return;
+        begin();
+      }
       move(moveEvent);
     };
     const stop = () => {
-      target.removeEventListener("pointermove", moved);
-      target.removeEventListener("pointerup", up);
-      target.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointermove", moved);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
       document.body.classList.remove("dragging");
       active = null;
     };
-    target.addEventListener("pointermove", moved);
-    target.addEventListener("pointerup", up);
-    target.addEventListener("pointercancel", up);
+    // On the window, not the frame: until the capture a quick move may already be past the frame.
+    window.addEventListener("pointermove", moved);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
     active = stop;
   };
 
@@ -146,7 +163,7 @@ export const attachWindowDrag = (frame, options) => {
       options.onSnapPreview?.(null);
       if (last !== null && options.onDrop?.(last) === true) return;
       if (taken !== null && taken !== undefined) options.onSnap?.(taken);
-    });
+    }, DRAG_SLOP);
   };
 
   /**

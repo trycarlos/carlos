@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <title>Components: navigation and commands</title>
-<link rel="stylesheet" href="light-design-988e0613b92284ca.css">
-<link rel="stylesheet" href="light-design-f1f76fee7e104c1d.css" type="text/css"></head>
+<link rel="stylesheet" href="light-design-f81cc01322b5d012.css">
+<link rel="stylesheet" href="light-design-2be5b13d758c8134.css" type="text/css"></head>
 <body class="">
 <div class="doc"><header><div class="eyebrow">Components</div><h1>Navigation and commands</h1><p>Each part has a touch form and a pointer form. The pair is one component: the shell picks the form from the size class.</p></header><div class="grid2" style="gap:24px">
     <div class="cell" style="background:var(--surface);padding:22px;display:flex;flex-direction:column;gap:14px"><div><div class="title">Places: pivots ↔ nav pane</div><div class="caption" style="margin-top:4px">Compact: words across the top, swiped. Medium and Expanded: the pane.</div></div><div><div class="row" style="gap:24px;align-items:flex-start"><div style="width:330px;overflow:hidden"><lc-segmented class="pivots lc-segmented" block="" value="0" style="--lc-segmented-font-size:30px" size="md"><!--$r-->
@@ -179,6 +179,7 @@
   <path d="M12 19.5h.01"></path>
 </svg>
 </lc-icon></span><!--/-->
+        <!--$--><!--/-->
         <!--$--><span part="carlos-status-bar-battery" class="battery" aria-label="Battery 82%">
           <!--$--><!--/-->
           <span class="level" part="carlos-status-bar-level"><!--$-->82<!--/-->%</span>
@@ -201,11 +202,19 @@
 </lc-icon></button>
     <!--/r--></carlos-nav-bar></nav></div><div class="caption" style="margin-top:6px;width:390px">Apps, Home, Back; 52 px tall, 12 px in, solid raised with the level 1 shadow. With the keyboard up, Back is a chevron down.</div><div style="position:relative;height:52px;margin-top:12px;width:700px;overflow:hidden"><carlos-taskbar blocked="12" time="14:32" date="21/11/2026" class="carlos-taskbar taskbar"><!--$r-->
       <button type="button" part="carlos-taskbar-start" aria-label="Start" data-start="true" class="start">
-        <lc-icon name="os-grid" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="4" y="4" width="6" height="6" rx="1.5"></rect>
-  <rect x="14" y="4" width="6" height="6" rx="1.5"></rect>
-  <rect x="4" y="14" width="6" height="6" rx="1.5"></rect>
-  <rect x="14" y="14" width="6" height="6" rx="1.5"></rect>
+        <lc-icon name="os-nav-mustache" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0.5 6.6) scale(0.0943) translate(-6 -76)" fill="currentColor" stroke="none"><path d="M128 114 C136 104 146 101 156 102 C170 104 182 116 195 127 C205 135 217 133 223 124 C229 114 228 99 217 93 C209 89 199 90 192 96 C199 84 214 79 228 83 C242 88 247 106 243 124 C239 146 224 161 200 168 C180 174 160 175 146 172 C138 170 132 165 128 158 Z M 128 114 C 120 104 110 101 100 102 C 86 104 74 116 61 127 C 51 135 39 133 33 124 C 27 114 28 99 39 93 C 47 89 57 90 64 96 C 57 84 42 79 28 83 C 14 88 9 106 13 124 C 17 146 32 161 56 168 C 76 174 96 175 110 172 C 118 170 124 165 128 158 Z"></path></g>
+</svg>
+</lc-icon>
+      </button>
+      <div class="workspaces" part="carlos-taskbar-workspaces">
+        <!--$--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace on" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->1<!--/--></button><!--/--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->2<!--/--></button><!--/--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->3<!--/--></button><!--/--><!--$--><button type="button" part="carlos-taskbar-workspace" class="workspace" aria-label="Workspace {n}" title="Workspace {n}"><!--$-->4<!--/--></button><!--/--><!--/-->
+      </div>
+      <button type="button" part="carlos-taskbar-arrange" class="arrange" aria-label="Arrange windows" title="Arrange windows">
+        <lc-icon name="os-arrange" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="4" y="4" width="7" height="16" rx="1.5"></rect>
+  <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
+  <rect x="13" y="13" width="7" height="7" rx="1.5"></rect>
 </svg>
 </lc-icon>
       </button>
@@ -215,7 +224,7 @@
   <path d="M20 20l-4-4"></path>
 </svg>
 </lc-icon>
-        <input type="text" part="carlos-taskbar-input" spellcheck="false" autocomplete="off" placeholder="Search apps and the web" aria-label="Search apps and the web" value="">
+        <input type="text" part="carlos-taskbar-input" data-search="true" spellcheck="false" autocomplete="off" placeholder="Search apps and the web" aria-label="Search apps and the web" value="">
       </label>
       <!--$--><!--$-->
         <button type="button" part="carlos-taskbar-slot" class="slot run" data-app="browser" aria-label="Browser" title="Browser">
@@ -259,13 +268,26 @@
 </svg>
 </lc-icon><span><!--$-->12<!--/--></span>
         </span>
+        <button type="button" class="tray-status" part="carlos-taskbar-tray-status" data-tray="quick" aria-label="Quick settings and notifications" title="Quick settings and notifications">
+          <!--$--><!--/-->
+          <!--$--><!--/-->
+          <!--$--><!--/-->
+        </button>
+        <button type="button" class="tray-notify" part="carlos-taskbar-tray-notify" data-tray="notifications" aria-label="Notifications" title="Notifications">
+          <lc-icon name="os-message" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 5h16v11h-7l-5 4v-4H4z"></path>
+  <path d="M8 9h8M8 12h5"></path>
+</svg>
+</lc-icon>
+          <!--$--><!--/-->
+        </button>
         <div class="clock" part="carlos-taskbar-clock">
           <div class="clock-time" part="carlos-taskbar-clock-time"><!--$-->14:32<!--/--></div>
           <div class="clock-date" part="carlos-taskbar-clock-date"><!--$-->21/11/2026<!--/--></div>
         </div>
       </div>
     <!--/r--></carlos-taskbar></div></div><div class="spec">statusBar() ↔ taskbar(); navbar() on Compact</div></div>
-    <div class="cell" style="background:var(--surface);padding:22px;display:flex;flex-direction:column;gap:14px"><div><div class="title">Window</div><div class="caption" style="margin-top:4px">Expanded only: an app's surface. Title bar with the app's icon and name, caption buttons at the right; level 2.</div></div><div><div style="position:relative;height:150px"><carlos-window focused="" style="--layout-titlebar:40px;left:0px;top:0px;width:620px;height:150px" class="carlos-window fwin focused" title="Settings"><!--$r-->
+    <div class="cell" style="background:var(--surface);padding:22px;display:flex;flex-direction:column;gap:14px"><div><div class="title">Window</div><div class="caption" style="margin-top:4px">Expanded only: an app's surface. Title bar with the app's icon and name, caption buttons at the right; level 2.</div></div><div><div style="position:relative;height:150px"><carlos-window focused="" style="--layout-titlebar:var(--titlebar);left:0px;top:0px;width:620px;height:150px" resizable="" class="carlos-window fwin focused" title="Settings"><!--$r-->
       <header class="titlebar">
         <!--$--><!--$--><carlos-app-mark class="app-icon small carlos-app-mark" style="--carlos-app-mark-color: var(--color-steel);"><!--$r--><lc-icon class="store-glyph-img lc-icon" part="carlos-app-mark-glyph" name="os-app-settings" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <circle cx="12" cy="12" r="3"></circle>
@@ -279,10 +301,10 @@
   <path d="M5 12h14"></path>
 </svg>
 </lc-icon></button>
-          <button type="button" class="cap-btn" aria-label="Maximise"><lc-icon name="os-max" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <!--$--><button type="button" class="cap-btn" aria-label="Maximise"><lc-icon name="os-max" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <rect x="5" y="5" width="14" height="14"></rect>
 </svg>
-</lc-icon></button>
+</lc-icon></button><!--/-->
           <button type="button" class="cap-btn close" aria-label="Close"><lc-icon name="os-x" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M6 6l12 12M18 6L6 18"></path>
 </svg>
@@ -290,7 +312,8 @@
         </div>
       </header>
       <slot class="win-content" part="carlos-window-content" data-assigned=""><div style="display:flex;flex-direction:column;min-height:0;flex:1"><div style="padding:16px" class="t2">The app's content, its nav pane and its command row.</div></div></slot>
-      <div class="rz rz-r"></div><div class="rz rz-b"></div><div class="rz rz-br"></div>
+      <!--$--><div class="rz rz-l"></div><div class="rz rz-t"></div><div class="rz rz-r"></div><div class="rz rz-b"></div>
+          <div class="rz rz-tl"></div><div class="rz rz-tr"></div><div class="rz rz-bl"></div><div class="rz rz-br"></div><!--/-->
     <!--/r--></carlos-window></div></div><div class="spec">window()</div></div>
     <div class="cell" style="background:var(--surface);padding:22px;display:flex;flex-direction:column;gap:14px"><div><div class="title">Fields</div><div class="caption" style="margin-top:4px">Search and address: a well, an icon, the value; 48 px on touch, 36 with a pointer.</div></div><div><div class="col" style="gap:10px"><span class="fieldadd"><lc-search size="lg" placeholder="Search apps, files and the web" icon-position="left" class="lc-search"><!--$r-->
       <div class="search-wrapper" part="lc-search-field">

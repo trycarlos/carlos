@@ -210,8 +210,8 @@ export const springCurve = ({ stiffness, damping, mass }, velocity = 0) => {
 
 export const layout = {
   tileGap: "6px",
-  taskbar: "52px",
-  titlebar: "40px",
+  taskbar: "44px",
+  titlebar: "32px",
   statusbar: "44px",
   gesturebar: "34px",
   navbar: "48px",

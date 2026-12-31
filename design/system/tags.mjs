@@ -140,7 +140,7 @@ export const captionButtons = (max = false) => `<div class="caption-btns"><span>
 export const window = ({ app, title, box, body, max = false, blur = false, titlebar }) => {
   const [x, y, w, h] = box;
   const content = `<div style="display:flex;flex-direction:column;min-height:0;flex:1">${titlebar ?? ""}${body}</div>`;
-  return `<carlos-window${props({ app: record(app), title: title ?? apps[app]?.name ?? "" })}${titlebar ? " data-custom-titlebar" : ""}${max ? " maximized" : ""}${blur ? "" : " focused"} style="--layout-titlebar:40px;left:${x}px;top:${y}px;width:${w}px;height:${h}px">${content}</carlos-window>`;
+  return `<carlos-window${props({ app: record(app), title: title ?? apps[app]?.name ?? "" })}${titlebar ? " data-custom-titlebar" : ""}${max ? " maximized" : ""}${blur ? "" : " focused"} style="--layout-titlebar:var(--titlebar);left:${x}px;top:${y}px;width:${w}px;height:${h}px">${content}</carlos-window>`;
 };
 
 /** The taskbar: `running` and `on` name apps; `startOn` lights the Start button; `filter` is the
