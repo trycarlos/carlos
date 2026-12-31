@@ -186,7 +186,7 @@ class BrowserFrame extends View.props({
     const tab = this.tab;
     if (tab === null || (tab.url.length === 0 && !tab.attachable)) return nothing;
     const style = "display:" + (this.active ? "block" : "none") + ";";
-    if (this.outside) return html`<carlos-browser-outside .tab=${tab} .sites=${this.sites} .style=${style}></carlos-browser-outside>`;
+    if (this.outside) return html`<carlos-browser-outside .tab=${tab} .sites=${this.sites} .style=${this.active ? "" : "display:none;"}></carlos-browser-outside>`;
     const capabilities = frameCapabilities();
     const src = !capabilities.scripts && !tab.attached && tab.url.length > 0 ? tab.url : nothing;
     /** @param {Event} event @returns {Event} */

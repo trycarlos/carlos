@@ -1005,7 +1005,7 @@
 /* A site that refuses to be framed, in a plain browser tab (the web demo): instead of the browser's
    own error, the shell's page that opens it in a new tab. On carlOS controlled frames show every
    site, so this is never drawn there. */
-:where(carlos-browser-outside, carlos-browser-outside *) .view.outside {
+:where(carlos-browser-outside, carlos-browser-outside *) .view.outside[data-outside] {
   display: grid;
   place-items: center;
   padding: 24px;
