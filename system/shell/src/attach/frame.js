@@ -5,6 +5,7 @@
  * field in its page. The frame's data, the permission and window requests and the adapter scripts
  * are in lib/frame.js.
  */
+import { env } from "@lightstart/light/env";
 import host from "../controllers/host-api.js";
 import { MESSAGE_EVENT, REQUEST_EVENT, messageCode } from "../lib/host-api.js";
 import { clientCode } from "../lib/layers/host-client.js";
@@ -157,8 +158,14 @@ export const attachFrame = async (frame, record, options) => {
       win.dispatchEvent(new CustomEvent(MESSAGE_EVENT, { detail: JSON.stringify(message) }));
     }, false, options.preview ?? false);
   }
-  const doc = handle.document();
-  const win = handle.window();
+  let doc = null;
+  let win = null;
+  try {
+    doc = handle.document();
+    win = handle.window();
+  } catch {
+    return;
+  }
   if (doc === null || win === null || tabs.has(doc)) return;
   tabs.add(doc);
   win.addEventListener(REQUEST_EVENT, (event) => {
@@ -172,6 +179,59 @@ export const attachFrame = async (frame, record, options) => {
     }
     host.receive(record.id, data);
   }, true);
+  /** @type {Set<string>} */
+  const forwarded = new Set();
+  /** @param {KeyboardEvent} event */
+  const idOf = (event) => event.code || event.key;
+  /** @param {KeyboardEvent} event */
+  const shellKey = (event) =>
+    event.key === "F11" || event.key === "Meta" || event.key === "Alt" || event.metaKey || (event.altKey && (event.key === "Tab" || event.key === "F4"));
+  // On a Mac, Command moves and edits in a text field: the shell hears only that a key was pressed,
+  // so Command alone is still told from Command with a key, and the field keeps it.
+  /** @param {KeyboardEvent} event */
+  const editing = (event) => {
+    if (env.os !== "macos" || !event.metaKey || event.key === "Meta") return false;
+    const field = /** @type {{ closest?: (selector: string) => unknown } | undefined} */ (event.composedPath()[0]);
+    return typeof field?.closest === "function" && field.closest("input, textarea, select, [contenteditable]") !== null;
+  };
+  /** @param {KeyboardEvent} event */
+  const passKey = (event) => {
+    if (editing(event)) {
+      document.dispatchEvent(new KeyboardEvent(event.type, { key: "Unidentified", bubbles: true }));
+      return;
+    }
+    const copy = new KeyboardEvent(event.type, {
+      key: event.key,
+      code: event.code,
+      location: event.location,
+      repeat: event.repeat,
+      isComposing: event.isComposing,
+      ctrlKey: event.ctrlKey,
+      shiftKey: event.shiftKey,
+      altKey: event.altKey,
+      metaKey: event.metaKey,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    document.dispatchEvent(copy);
+    if (copy.defaultPrevented) event.preventDefault();
+  };
+  /** @param {KeyboardEvent} event */
+  const onKeyDown = (event) => {
+    if (!shellKey(event)) return;
+    forwarded.add(idOf(event));
+    passKey(event);
+  };
+  /** @param {KeyboardEvent} event */
+  const onKeyUp = (event) => {
+    const id = idOf(event);
+    if (!shellKey(event) && !forwarded.has(id)) return;
+    forwarded.delete(id);
+    passKey(event);
+  };
+  win.addEventListener("keydown", onKeyDown, true);
+  win.addEventListener("keyup", onKeyUp, true);
   const script = doc.createElement("script");
   script.textContent = clientCode(record.uses);
   (doc.head ?? doc.documentElement).append(script);

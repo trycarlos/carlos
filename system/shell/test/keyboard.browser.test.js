@@ -1614,3 +1614,76 @@ describe("typing in a page's field (typeInto)", () => {
     assert.equal(type({ text: "a" }), false);
   });
 });
+
+describe("the on-screen keyboard in a desktop-sized tab", () => {
+  /** @type {Awaited<ReturnType<typeof openPage>> | null} */
+  let desktopPage = null;
+  const openedDesktop = () => {
+    if (desktopPage === null) throw new Error("the page is not open");
+    return desktopPage;
+  };
+  /** @returns {HTMLElement} */
+  const keyboardElement = () => {
+    const found = document.querySelector("carlos-keyboard");
+    if (!(found instanceof HTMLElement)) throw new Error("no keyboard");
+    return found;
+  };
+  /** @returns {HTMLInputElement} */
+  const taskbarSearch = () => {
+    const found = document.querySelector("carlos-taskbar .search input[data-search]");
+    if (!(found instanceof HTMLInputElement)) throw new Error("no taskbar search");
+    return found;
+  };
+
+  before(async () => {
+    desktopPage = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    system.setModeChoice("desktop");
+    system.width.value = 1440;
+    lock.unlock();
+    await desktopPage.settle();
+  });
+
+  after(async () => {
+    system.setTabInput({ touch: false, fine: false });
+    await desktopPage?.stop();
+    desktopPage = null;
+  });
+
+  it("stays hidden at a desktop size when touch comes with a fine pointer", async () => {
+    system.setTabInput({ touch: true, fine: true });
+    const search = taskbarSearch();
+    search.blur();
+    await openedDesktop().settle();
+    search.focus();
+    await openedDesktop().settle();
+    await wait(80);
+    assert.equal(keyboard.shown.value, false);
+    assert.equal(keyboardElement().hidden, true);
+    assert.equal(getComputedStyle(keyboardElement()).display, "none");
+  });
+
+  it("lays out at the bottom above the taskbar when touch is the only pointer", async () => {
+    system.setTabInput({ touch: true, fine: false });
+    const search = taskbarSearch();
+    search.blur();
+    await openedDesktop().settle();
+    search.focus();
+    await until(() => keyboard.shown.value && !keyboardElement().hidden);
+    const taskbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--layout-taskbar")) || 52;
+    await until(() => {
+      const rect = keyboardElement().getBoundingClientRect();
+      return Math.round(rect.bottom) === Math.round(window.innerHeight - taskbar);
+    }, 3000);
+    const rect = keyboardElement().getBoundingClientRect();
+    assert.equal(getComputedStyle(keyboardElement()).position, "fixed");
+    assert.ok(rect.width <= 720, "a sensible maximum width");
+    assert.ok(Math.abs(rect.left + rect.width / 2 - window.innerWidth / 2) <= 1, "centred");
+    assert.ok(Number(getComputedStyle(keyboardElement()).zIndex) > 5, "above windows");
+    assert.ok(rect.bottom <= search.getBoundingClientRect().top + 1, "not covering the search field");
+    assert.ok(keyboardElement().querySelectorAll(".keyrow").length >= 4, "the same rows");
+    search.blur();
+    await openedDesktop().settle();
+    await until(() => !keyboard.shown.value);
+    system.setTabInput({ touch: false, fine: false });
+  });
+});

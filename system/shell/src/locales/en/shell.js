@@ -45,6 +45,7 @@ export default {
     noNotifications: "No notifications",
     mute: "Mute",
     unmute: "Unmute",
+    fullScreen: "Full screen",
     stopRecording: "Stop recording",
     recording: "Recording",
     on: "On",
@@ -55,6 +56,10 @@ export default {
     status: "Quick settings and notifications",
     closeWindow: "Close window",
     dismiss: "Dismiss",
+  },
+  pageScreen: {
+    title: "Full screen",
+    escape: "Hold Esc to leave full screen",
   },
   desktop: {
     workspace: "Workspace {n}",

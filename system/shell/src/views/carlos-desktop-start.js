@@ -8,21 +8,24 @@ import browser from "../controllers/browser.js";
 import clock from "../controllers/clock.js";
 import desktop from "../controllers/desktop.js";
 import hub from "../controllers/hub.js";
+import pageScreen from "../controllers/page-screen.js";
 import power from "../controllers/power.js";
 import start from "../controllers/start.js";
 import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
 import preferences from "../controllers/preferences.js";
 import { appById } from "../lib/apps.js";
-import { dateParts, filterEntries, groupByLetter, tabLabel } from "../lib/desktop.js";
+import { dateParts, groupByLetter, isPageScreenStart, tabLabel } from "../lib/desktop.js";
+import { searchEntries } from "../lib/folders.js";
+import { foldMark, folderPage } from "./carlos-folder-parts.js";
 import { markOf } from "../lib/mark.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { ShellApp } from "../slots.js" */
+/** @typedef {import("../controllers/start.js").ListEntry} ListEntry */
 
 /** @typedef {{ text: string, big?: boolean, dim?: boolean, size?: string, color?: string }} LiveLine */
 /** @typedef {{ wide?: boolean, tall?: boolean, ink?: boolean, color?: string, mark?: string, role?: string, glyph?: string, glyphText?: string, glyphFont?: string, glyphColor?: string, image?: string, name?: string, nameColor?: string, live?: LiveLine[], count?: string, label?: string, onClick?: () => void }} TileOptions */
-/** @typedef {{ name: string, app?: string, installed?: Installed }} ListEntry */
 
 const EVERYDAY = Object.freeze(["browser", "files", "people", "settings", "messages", "store", "games"]);
 
@@ -60,8 +63,10 @@ class DesktopStartView extends StartBase {
   /** @param {KeyboardEvent} event */
   onEscape(event) {
     if (!desktop.shown.value) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest(".taskbar .search") !== null) return;
     event.preventDefault();
-    desktop.close();
+    desktop.back();
   }
 
   updated() {
@@ -216,11 +221,44 @@ class DesktopStartView extends StartBase {
     `;
   }
 
+  /** @param {ListEntry} entry */
+  folderRow(entry) {
+    const folder = entry.folder;
+    if (folder === undefined) return nothing;
+    return html`
+      <lc-list-row class="app folder" label=${entry.name} hint=${t("folders.apps", { n: folder.entries.length })} @select=${() => desktop.openFolder(folder.id)}>
+        ${foldMark(folder.entries)}<lc-icon slot="trailing" name="os-chevron"></lc-icon>
+      </lc-list-row>
+    `;
+  }
+
+  commandRow() {
+    return html`
+      <lc-list-row class="app" label=${t("shell.pageScreen.title")} @select=${() => desktop.runPageScreen()}>
+        <span slot="leading" class="app-icon"><lc-icon name="os-max"></lc-icon></span>
+      </lc-list-row>
+    `;
+  }
+
   list() {
-    const groups = groupByLetter(filterEntries(start.listEntries(), desktop.filter.value));
+    const filter = desktop.filter.value.trim();
+    const command = pageScreen.offered.value && isPageScreenStart(desktop.filter.value);
+    if (filter.length > 0) {
+      const matched = searchEntries(apps.list.value, (entry) => entry.installed ?? { name: entry.name }, desktop.filter.value);
+      const found = groupByLetter(matched);
+      return html`<div class="list">
+        <div class="head">${t("home.desktop.allApps")}</div>
+        ${command ? this.commandRow() : nothing}
+        ${found.map((group) => html`<div class="letter">${group.letter}</div>${group.entries.map((entry) => key(entry.name, this.row(entry)))}`)}
+      </div>`;
+    }
+    const open = start.openFolder();
+    if (open !== null) return html`<div class="list">${folderPage(open, (entry) => this.row(entry), () => desktop.closeFolder())}</div>`;
+    const groups = groupByLetter(start.listEntries());
     return html`<div class="list">
       <div class="head">${t("home.desktop.allApps")}</div>
-      ${groups.map((group) => html`<div class="letter">${group.letter}</div>${group.entries.map((entry) => key(entry.name, this.row(entry)))}`)}
+      ${command ? this.commandRow() : nothing}
+      ${groups.map((group) => html`<div class="letter">${group.letter}</div>${group.entries.map((entry) => key(entry.name, entry.folder !== undefined ? this.folderRow(entry) : this.row(entry)))}`)}
     </div>`;
   }
 

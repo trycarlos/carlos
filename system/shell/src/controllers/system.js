@@ -13,7 +13,7 @@ import app from "../app.js";
 import appearance from "./appearance.js";
 import device from "./device.js";
 import { backend } from "../lib/backend/index.js";
-import { layoutWidthOf, modeOf, sizeIn, zoomFor } from "../lib/size.js";
+import { inputOf, layoutWidthOf, modeOf, sizeIn, zoomFor } from "../lib/size.js";
 
 /** The person's pin as screenSettings keeps it, else auto. @param {unknown} value @returns {"auto" | "phone" | "desktop"} */
 const choiceOf = (value) => (value === "phone" || value === "desktop" ? value : "auto");
@@ -27,11 +27,13 @@ class System extends Controller {
   detected = computed(() => device.now("form")?.mode ?? null);
   /** The mode the interface is in: the URL's, the person's choice, the machine's form, else the width's. @type {import("@lightstart/light/signals").Computed<"phone" | "desktop">} */
   mode = computed(() => modeOf(app.args.string("mode") ?? this.choice.value, this.detected.value ?? undefined, this.width.value));
-  /** The input the machine has: its own form's, else the pointer's kind. @type {import("@lightstart/light/signals").Computed<{ touch: boolean, keyboard: boolean, pointer: boolean }>} */
+  /** The tab's input as its page reads it: touch, and a fine or hovering pointer. @type {import("@lightstart/light/signals").Signal<{ touch: boolean, fine: boolean }>} */
+  tabInput = signal(/** @type {{ touch: boolean, fine: boolean }} */ ({ touch: env.isTouch, fine: false }));
+  /** The input the machine has: its own form's, else the tab's pointer and media queries. @type {import("@lightstart/light/signals").Computed<{ touch: boolean, keyboard: boolean, pointer: boolean }>} */
   input = computed(() => {
     const form = device.now("form");
     if (form !== null && form !== undefined) return { touch: form.touch, keyboard: form.keyboard, pointer: form.pointer };
-    return { touch: env.isTouch, keyboard: !env.isTouch, pointer: !env.isTouch };
+    return inputOf(this.tabInput.value);
   });
   /** @type {import("@lightstart/light/signals").Computed<"compact" | "medium" | "expanded">} */
   size = computed(() => sizeIn(this.mode.value, this.width.value));
@@ -59,6 +61,11 @@ class System extends Controller {
       const settings = await backend().call.screenSettings();
       this.choice.value = choiceOf(settings.mode);
     } catch {}
+  }
+
+  /** @param {{ touch: boolean, fine: boolean }} value */
+  setTabInput(value) {
+    this.tabInput.value = value;
   }
 
   /** @param {unknown} value */

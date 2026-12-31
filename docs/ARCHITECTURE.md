@@ -399,6 +399,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   by its `installed` event) and `list`, every app the person has: the shell's and the installed
   ones. Start, All apps, Search, the taskbar, the switcher, the desktop Start and the Browser's new
   tab read it; no list of apps or sites is written in a view.
+- **Folders.** A record's `folder` gathers its apps into one row (`src/lib/folders.js`,
+  `src/views/carlos-folder-parts.js`); opening it shows its apps with a way back. A search lists
+  matching apps one by one, and matching a folder's name lists every app in it.
 - **Windows.** A shell app's window is its id, drawing `carlos-app-<id>`; an installed app's is
   `app:<id>`, drawing `carlos-app-site`; the desktop's workspaces, tiling and snapping are below.
   An installed app's window may also sleep (Apps, "Sleep"): it stays in the list and the switcher,
@@ -580,7 +583,10 @@ keyboard is a phone), pinned by Settings › Display › Mode (Automatic, Phone,
 with `?mode=`; with no backend, the window's width decides. A phone is always compact; a desktop is
 its width's class, never compact. The input is the machine's own readings, read again every 30
 seconds. A tablet is a phone laid out larger, not a mode of its own. The on-screen keyboard shows
-in phone mode and in desktop mode when there is touch and no keyboard. The lock and the idle lock
+in phone mode and in desktop mode when there is touch and no keyboard. In a tab with no machine
+reading, a fine or hovering pointer counts as a pointer and a keyboard even with touch (`inputOf` in
+`lib/size.js`). On a desktop size that keyboard sits above the taskbar and over the windows, at most
+720 px wide and centred. The lock and the idle lock
 work in both modes; a desktop signs in on the lock itself, with the PIN's field or an arrow without
 one. The screen's own timeout follows the machine: a phone keeps its minute, while a desktop never
 turns the screen off plugged in or without a battery and waits ten minutes on battery, unless the
@@ -612,7 +618,15 @@ appends `shortcut NAME` to `carlos-key`, `system/backend/src/keys.ts`), which te
 (`controllers/shortcuts.js`), which does it even while an app has focus. A shortcut affects the
 desktop only, except Lock, which works everywhere. Alt-Tab opens the switcher's row in
 most-recently-used order; releasing Alt takes the chosen one, Escape leaves it, a click takes the
-one clicked.
+one clicked. **The page's full screen** (`controllers/page-screen.js`, `attach/page-screen.js`) is
+offered only in a browser tab, with no controlled frames and where `document.fullscreenEnabled` is
+true; it is not app-level `windows.fullscreen`. F11, a Full screen quick-settings tile, and a Full
+screen row from the taskbar search (`full screen`, `fullscreen` or `tela cheia`; a row shows from
+three letters and Enter runs only the whole phrase) toggle it. State follows `fullscreenchange`, so
+leaving the browser's way updates the tile. While full screen the page locks the keyboard where it
+can and says once that holding Esc leaves. In a browser tab, a Light app's same-origin iframe passes
+F11, Super, Meta combinations, Alt+Tab and Alt+F4 to the page (`src/attach/frame.js`), and cancels
+the app's key when the shell takes it.
 
 | Keys | Does |
 |---|---|
@@ -622,6 +636,7 @@ one clicked.
 | Super+Up, Super+Down | Maximise; restore, then minimise |
 | Super+D | Show the desktop |
 | Alt+F4 | Close the window |
+| F11 | Full screen of the page (in a browser tab; holding Esc leaves) |
 | Super+1 to 4 | Workspaces 1 to 4 |
 | Super+Shift+1 to 4 | Move the window in front to that workspace, without following it |
 | Ctrl+Super+Left, Ctrl+Super+Right | The previous, the next workspace |

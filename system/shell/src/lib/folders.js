@@ -71,3 +71,30 @@ export const foldItems = (items, recordOf) => {
   }
   return { folders, loose: items.filter((item) => !folded.has(item)) };
 };
+
+/**
+ * The apps a search matches, from an ungrouped list: each whose name contains the filter, and
+ * every app in a folder whose name or id contains it.
+ * @template T
+ * @param {readonly T[]} entries
+ * @param {(item: T) => { name: string, folder?: string }} recordOf
+ * @param {string} filter
+ * @returns {T[]}
+ */
+export const searchEntries = (entries, recordOf, filter) => {
+  const value = filter.trim().toLowerCase();
+  if (value.length === 0) return [...entries];
+  /** @type {Set<string>} */
+  const folders = new Set();
+  for (const entry of entries) {
+    const record = recordOf(entry);
+    const id = record.folder;
+    if (id === undefined || FOLDERS[id] === undefined) continue;
+    if (folderInfo(id).name.toLowerCase().includes(value) || id.toLowerCase().includes(value)) folders.add(id);
+  }
+  return entries.filter((entry) => {
+    const record = recordOf(entry);
+    if (record.name.toLowerCase().includes(value)) return true;
+    return record.folder !== undefined && folders.has(record.folder);
+  });
+};

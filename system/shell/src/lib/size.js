@@ -44,6 +44,18 @@ export const modeOf = (choice, detected, width) => {
 };
 
 /**
+ * The input a tab has when no machine reading is available: touch from the page, and a fine or
+ * hovering pointer from its media queries. A fine or hovering pointer means a pointer and a
+ * keyboard are present even when the page also reports touch.
+ * @param {{ touch: boolean, fine: boolean }} reading
+ * @returns {{ touch: boolean, keyboard: boolean, pointer: boolean }}
+ */
+export const inputOf = ({ touch, fine }) => {
+  const full = fine || !touch;
+  return { touch, keyboard: full, pointer: full };
+};
+
+/**
  * The size class a mode lays out at: a phone is always Compact; a desktop is its width's class,
  * never Compact.
  * @param {"phone" | "desktop"} mode

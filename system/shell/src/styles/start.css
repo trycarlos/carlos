@@ -1037,13 +1037,13 @@
 
 /* A folder (lib/folders.js, design/studio): its mark is its first apps' colours two by two, in an
    app's square in All apps and in a door's glyph on Start; its page takes the list's place. */
-:where(carlos-start, carlos-start *, carlos-tile-door, carlos-tile-door *).fold-mark {
+:where(carlos-start, carlos-start *, carlos-desktop-start, carlos-desktop-start *, carlos-tile-door, carlos-tile-door *).fold-mark {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
   background: none;
 }
-:where(carlos-start, carlos-start *, carlos-tile-door, carlos-tile-door *).fold-mark i {
+:where(carlos-start, carlos-start *, carlos-desktop-start, carlos-desktop-start *, carlos-tile-door, carlos-tile-door *).fold-mark i {
   display: block;
 }
 :where(carlos-tile-door, carlos-tile-door *).fold-mark.big {
@@ -1051,11 +1051,11 @@
   height: 44px;
   gap: 3px;
 }
-:where(carlos-start, carlos-start *).folder-page {
+:where(carlos-start, carlos-start *, carlos-desktop-start, carlos-desktop-start *).folder-page {
   display: flex;
   flex-direction: column;
 }
-:where(carlos-start, carlos-start *).folder-back {
+:where(carlos-start, carlos-start *, carlos-desktop-start, carlos-desktop-start *).folder-back {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1068,12 +1068,12 @@
   letter-spacing: var(--font-eyebrow-tracking);
   text-transform: uppercase;
 }
-:where(carlos-start, carlos-start *).folder-title {
+:where(carlos-start, carlos-start *, carlos-desktop-start, carlos-desktop-start *).folder-title {
   margin: 4px 0 0;
   font: var(--font-headline);
   letter-spacing: var(--font-headline-tracking);
 }
-:where(carlos-start, carlos-start *).folder-caption {
+:where(carlos-start, carlos-start *, carlos-desktop-start, carlos-desktop-start *).folder-caption {
   margin: 6px 0 10px;
   color: var(--text-secondary);
   font: var(--font-body);

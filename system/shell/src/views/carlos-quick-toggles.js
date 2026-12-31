@@ -13,7 +13,7 @@ import quick from "../controllers/quick.js";
 import { clockText, formatCount } from "../lib/locale.js";
 
 /** @typedef {{ present: boolean, on: boolean, connected?: boolean, network?: string, carrier?: string, tech?: string, name?: string, battery?: number, clients?: number }} Radio */
-/** @typedef {"wifi" | "bluetooth" | "hotspot" | "mobile" | "airplane" | "blocking" | "quiet" | "location" | "power" | "stop-recording" | "settings" | "wifi-list" | "bluetooth-list" | "hotspot-list" | "location-settings" | "control" | "control-settings"} ToggleEventType */
+/** @typedef {"wifi" | "bluetooth" | "hotspot" | "mobile" | "airplane" | "blocking" | "quiet" | "location" | "power" | "stop-recording" | "settings" | "wifi-list" | "bluetooth-list" | "hotspot-list" | "location-settings" | "control" | "control-settings" | "page-screen"} ToggleEventType */
 /** @typedef {{ type: ToggleEventType }} TogglesEvent */
 
 const TogglesProps = View.props({
@@ -31,6 +31,8 @@ const TogglesProps = View.props({
   controlUntil: T.number({ defaultValue: 0 }),
   locationPlace: T.string({ defaultValue: "" }),
   recording: T.boolean({ defaultValue: false }),
+  pageScreen: T.boolean({ defaultValue: false }),
+  pageScreenOn: T.boolean({ defaultValue: false }),
   wide: T.boolean({ defaultValue: false }),
 });
 
@@ -116,6 +118,8 @@ class QuickToggles extends TogglesProps {
           @toggle=${() => this._toggle("blocking")}></carlos-quick-toggle>
         <carlos-quick-toggle icon="os-moon" .label=${t("shell.quick.quiet")} .detail=${state(this.quiet)} ?on=${this.quiet}
           @toggle=${() => this._toggle("quiet")}></carlos-quick-toggle>
+        ${this.pageScreen ? html`<carlos-quick-toggle icon="os-max" .label=${t("shell.quick.fullScreen")} .detail=${state(this.pageScreenOn)} ?on=${this.pageScreenOn}
+          @toggle=${() => this._toggle("page-screen")}></carlos-quick-toggle>` : nothing}
         ${this._control()}
       </div>`;
     }
@@ -138,6 +142,8 @@ class QuickToggles extends TogglesProps {
         @toggle=${() => this._toggle("blocking")}></carlos-quick-toggle>
       <carlos-quick-toggle icon="os-moon" .label=${t("shell.quick.quiet")} ?on=${this.quiet}
         @toggle=${() => this._toggle("quiet")}></carlos-quick-toggle>
+      ${this.pageScreen ? html`<carlos-quick-toggle icon="os-max" .label=${t("shell.quick.fullScreen")} ?on=${this.pageScreenOn}
+        @toggle=${() => this._toggle("page-screen")}></carlos-quick-toggle>` : nothing}
       ${this._control()}
       <carlos-quick-toggle icon="os-power" .label=${t("shell.quick.power")}
         @toggle=${() => this._toggle("power")}></carlos-quick-toggle>

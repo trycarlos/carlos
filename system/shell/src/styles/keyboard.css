@@ -8,7 +8,7 @@
 :root[data-size="compact"] {
   --carlos-keyboard: 304px;
 }
-:where(html)[data-size="compact"] :where(carlos-keyboard) {
+:where(html)[data-size] :where(carlos-keyboard) {
   position: absolute;
   left: 0;
   right: 0;
@@ -482,6 +482,21 @@
     border: 0;
     display: block;
   }
+}
+/* A desktop size with touch only still gets the keyboard: it rests above the taskbar, over the
+   windows, centred at a sensible width, so the taskbar's search stays uncovered. */
+:where(html):not([data-size="compact"]) :where(carlos-keyboard) {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--layout-taskbar);
+  z-index: 45;
+  max-width: 720px;
+  height: 304px;
+  margin: 0 auto;
+  padding: 0;
+  box-shadow: var(--shadow-2);
+  --carlos-keyboard: 304px;
 }
 /* With the keyboard up, the app and home end above it (the bar stays under the keyboard). */
 :where(html)[data-size="compact"] body.keyboard-open #windows,

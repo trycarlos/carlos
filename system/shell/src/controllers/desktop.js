@@ -6,11 +6,13 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
+import pageScreen from "./page-screen.js";
 import start from "./start.js";
 import apps from "./apps.js";
 import system from "./system.js";
 import windows from "./windows.js";
 import { backend } from "../lib/backend/index.js";
+import { isPageScreenQuery } from "../lib/desktop.js";
 
 class Desktop extends Controller {
   shown = signal(false);
@@ -25,11 +27,7 @@ class Desktop extends Controller {
   connected() {
     this.$own(navigation.layer({
       priority: LAYER.start,
-      back: () => {
-        if (!this.shown.value) return false;
-        this.close();
-        return true;
-      },
+      back: () => this.back(),
       home: () => this.close(),
     }));
     void this.refresh();
@@ -45,6 +43,15 @@ class Desktop extends Controller {
   close() {
     if (!this.shown.value) return;
     this.shown.value = false;
+    start.folder.value = "";
+  }
+
+  /** Back closes the open folder, else Start; answers whether Start was showing. @returns {boolean} */
+  back() {
+    if (!this.shown.value) return false;
+    if (start.folder.peek().length > 0) this.closeFolder();
+    else this.close();
+    return true;
   }
 
   toggle() {
@@ -54,7 +61,17 @@ class Desktop extends Controller {
 
   /** @param {string} value */
   setFilter(value) {
+    if (value.trim().length > 0) start.folder.value = "";
     this.filter.value = value;
+  }
+
+  /** @param {string} id */
+  openFolder(id) {
+    start.folder.value = id;
+  }
+
+  closeFolder() {
+    start.folder.value = "";
   }
 
   async refresh() {
@@ -65,6 +82,24 @@ class Desktop extends Controller {
       this.downloads.value = null;
       void backend().log("warn", "desktop: " + String(error));
     }
+  }
+
+  /**
+   * Run the taskbar search's command when its text asks for one; answers whether it ran.
+   * @param {string} text
+   * @returns {boolean}
+   */
+  runCommand(text) {
+    if (!isPageScreenQuery(text) || !pageScreen.offered.peek()) return false;
+    this.runPageScreen();
+    return true;
+  }
+
+  /** Run the Full screen row tapped in Start's list. */
+  runPageScreen() {
+    this.close();
+    this.setFilter("");
+    pageScreen.toggle();
   }
 
   /** @param {string} id */

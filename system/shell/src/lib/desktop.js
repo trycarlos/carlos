@@ -131,6 +131,26 @@ export const filterEntries = (entries, filter) => {
   return entries.filter((entry) => entry.name.toLowerCase().includes(value));
 };
 
+/** The phrases that ask for the page's full screen from the taskbar search. @type {readonly string[]} */
+export const PAGE_SCREEN_PHRASES = Object.freeze(["full screen", "fullscreen", "tela cheia"]);
+
+/**
+ * Whether the taskbar search's text is the start of a full screen phrase, and whether it is the
+ * whole phrase: a row shows from three characters, while Enter runs only the whole phrase.
+ * @param {string} text
+ * @returns {{ show: boolean, run: boolean }}
+ */
+export const pageScreenCommand = (text) => {
+  const value = text.trim().toLowerCase().replace(/\s+/g, " ");
+  return { show: value.length >= 3 && PAGE_SCREEN_PHRASES.some((phrase) => phrase.startsWith(value)), run: PAGE_SCREEN_PHRASES.includes(value) };
+};
+
+/** @param {string} text @returns {boolean} */
+export const isPageScreenQuery = (text) => pageScreenCommand(text).run;
+
+/** @param {string} text @returns {boolean} */
+export const isPageScreenStart = (text) => pageScreenCommand(text).show;
+
 /**
  * All apps under their initial, in the order given.
  * @template {{ name: string }} T

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { clockParts, dateParts, dragPlace, filterEntries, groupByLetter, marqueeRect, resizeRect, resizeSize, tabLabel, touching } from "../src/lib/desktop.js";
+import { clockParts, dateParts, dragPlace, filterEntries, groupByLetter, isPageScreenQuery, isPageScreenStart, marqueeRect, pageScreenCommand, resizeRect, resizeSize, tabLabel, touching } from "../src/lib/desktop.js";
 
 describe("desktop", () => {
   it("writes the taskbar's clock", () => {
@@ -70,6 +70,25 @@ describe("desktop", () => {
       ["F", ["Files", "Firefox"]],
       ["S", ["Settings"]],
     ]);
+  });
+
+  it("recognises the taskbar search's full screen command in both languages", () => {
+    for (const text of ["full screen", "Full Screen", "fullscreen", " tela cheia "]) assert.equal(isPageScreenQuery(text), true, text);
+    for (const text of ["full", "screen", "tela", "full screen saver", ""]) assert.equal(isPageScreenQuery(text), false, text);
+  });
+
+  it("shows the Full screen row from three letters, and runs it only on the whole phrase", () => {
+    for (const text of ["ful", "full", "full scr", "full screen", "fullscreen", "tela", "tela cheia"]) assert.equal(isPageScreenStart(text), true, text);
+    for (const text of ["fu", "full screen saver", "fullscreenx", ""]) assert.equal(isPageScreenStart(text), false, text);
+    assert.deepEqual(pageScreenCommand("ful"), { show: true, run: false });
+    assert.deepEqual(pageScreenCommand("full"), { show: true, run: false });
+    assert.deepEqual(pageScreenCommand("full scr"), { show: true, run: false });
+    assert.deepEqual(pageScreenCommand("tela"), { show: true, run: false });
+    assert.deepEqual(pageScreenCommand("full screen"), { show: true, run: true });
+    assert.deepEqual(pageScreenCommand("fullscreen"), { show: true, run: true });
+    assert.deepEqual(pageScreenCommand("tela cheia"), { show: true, run: true });
+    assert.equal(isPageScreenQuery("full"), false);
+    assert.equal(isPageScreenQuery("full scr"), false);
   });
 
   it("says the browser's tab count", () => {

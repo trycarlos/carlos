@@ -45,6 +45,7 @@ export default {
     noNotifications: "Sem notificações",
     mute: "Silenciar",
     unmute: "Ativar som",
+    fullScreen: "Tela cheia",
     stopRecording: "Parar gravação",
     recording: "Gravando",
     on: "Ligado",
@@ -55,6 +56,10 @@ export default {
     status: "Configurações rápidas e notificações",
     closeWindow: "Fechar janela",
     dismiss: "Dispensar",
+  },
+  pageScreen: {
+    title: "Tela cheia",
+    escape: "Segure Esc para sair da tela cheia",
   },
   desktop: {
     workspace: "Área de trabalho {n}",

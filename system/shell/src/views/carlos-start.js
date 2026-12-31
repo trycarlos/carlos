@@ -12,8 +12,8 @@ import system from "../controllers/system.js";
 import start, { COLUMNS } from "../controllers/start.js";
 import apps from "../controllers/apps.js";
 import { appById } from "../lib/apps.js";
+import { foldMark, folderPage } from "./carlos-folder-parts.js";
 import { doorName } from "../lib/door-name.js";
-import { markOf } from "../lib/mark.js";
 
 /** @import { DockApp, HomeTile } from "../lib/home.js" */
 
@@ -209,23 +209,6 @@ class StartView extends View {
     return html`<carlos-app-mark slot="leading" class=${"app-icon " + app.id} .app=${app}></carlos-app-mark>`;
   }
 
-  /** A folder's mark: its first apps' colours, two by two. @param {ListEntry[]} entries */
-  foldMark(entries) {
-    const colors = entries.slice(0, 4).map((entry) => (entry.installed !== undefined ? markOf(entry.installed).color : ""));
-    return html`<span slot="leading" class="app-icon fold-mark" aria-hidden="true">${colors.map((color) => html`<i style=${"background:" + color}></i>`)}</span>`;
-  }
-
-  /** A folder's page in place of the list: back, its name, what it is, its apps. @param {ListEntry} folder */
-  folderPage(folder) {
-    const entries = folder.folder?.entries ?? [];
-    return html`<div class="folder-page">
-      <button type="button" class="folder-back" @click=${() => { start.folder.value = ""; }}><lc-icon name="os-left"></lc-icon>${t("home.start.allApps")}</button>
-      <div class="folder-title">${folder.name}</div>
-      ${folder.folder !== undefined && folder.folder.caption.length > 0 ? html`<div class="folder-caption">${folder.folder.caption}</div>` : nothing}
-      ${entries.map((entry) => this.row(entry))}
-    </div>`;
-  }
-
   /** @param {ListEntry} entry */
   row(entry) {
     const open = () => {
@@ -239,7 +222,7 @@ class StartView extends View {
 
   list() {
     const open = start.openFolder();
-    if (open !== null) return this.folderPage(open);
+    if (open !== null) return folderPage(open, (entry) => this.row(entry), () => { start.folder.value = ""; });
     let last = "";
     return start.listEntries().map((entry) => {
       const letter = entry.name.charAt(0).toUpperCase();
@@ -248,7 +231,7 @@ class StartView extends View {
       if (entry.folder !== undefined) {
         const folder = entry.folder;
         return html`${heading}<lc-list-row class="app folder" data-id=${"folder:" + folder.id} label=${entry.name} hint=${t("folders.apps", { n: folder.entries.length })} @select=${() => start.showFolder(folder.id)}>
-          ${this.foldMark(folder.entries)}<lc-icon slot="trailing" name="os-chevron"></lc-icon>
+          ${foldMark(folder.entries)}<lc-icon slot="trailing" name="os-chevron"></lc-icon>
         </lc-list-row>`;
       }
       return html`${heading}${this.row(entry)}`;

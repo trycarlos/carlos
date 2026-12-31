@@ -11,6 +11,7 @@ import { withClickOutside } from "@lightstart/components/mixins/click-outside.js
 import { withEscapeKey } from "@lightstart/components/mixins/escape-key.js";
 import clock from "../controllers/clock.js";
 import notifications from "../controllers/notifications.js";
+import pageScreen from "../controllers/page-screen.js";
 import permissions from "../controllers/permissions.js";
 import phoneControl from "../controllers/phone-control.js";
 import quick from "../controllers/quick.js";
@@ -78,6 +79,7 @@ class TrayView extends TrayBase {
     else if (detail.type === "location") void quick.toggleLocation();
     else if (detail.type === "location-settings") void quick.openSettingsPage("location");
     else if (detail.type === "control") phoneControl.cycleMode();
+    else if (detail.type === "page-screen") pageScreen.toggle();
     else if (detail.type === "control-settings") void quick.openSettingsPage("ai");
     else if (detail.type === "power") void quick.power();
     else quick.openSettings();
@@ -122,6 +124,7 @@ class TrayView extends TrayBase {
       <carlos-quick-toggles .wifi=${quick.wifi.value} .mobile=${quick.mobile.value} .hotspot=${quick.hotspot.value} .airplane=${quick.airplane.value}
         .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value}
         .location=${quick.locationOn.value} .locationUsing=${quick.locationUsing.value} .locationPlace=${quick.locationPlace.value}
+        .pageScreen=${pageScreen.offered.value} .pageScreenOn=${pageScreen.active.value}
           .control=${phoneControl.paired.value ? phoneControl.mode.value : ""} .controlUntil=${phoneControl.until.value}
         @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>
       <div class="qs-sliders">

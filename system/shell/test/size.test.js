@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PHONE_WIDTH, TEXT_SIZES, layoutWidthOf, modeOf, sizeIn, sizeOf, zoomFor } from "../src/lib/size.js";
+import { PHONE_WIDTH, TEXT_SIZES, inputOf, layoutWidthOf, modeOf, sizeIn, sizeOf, zoomFor } from "../src/lib/size.js";
 
 describe("the phone's size and text size", () => {
   it("lays a phone out at 360 by default, narrower (larger) or wider (smaller) by the text size", () => {
@@ -25,6 +25,12 @@ describe("the phone's size and text size", () => {
     assert.equal(sizeIn("desktop", 540), "medium");
     assert.equal(sizeIn("desktop", 900), "medium");
     assert.equal(sizeIn("desktop", 1920), "expanded");
+  });
+
+  it("takes a fine or hovering pointer as a pointer and a keyboard, even with touch", () => {
+    assert.deepEqual(inputOf({ touch: false, fine: false }), { touch: false, keyboard: true, pointer: true });
+    assert.deepEqual(inputOf({ touch: true, fine: true }), { touch: true, keyboard: true, pointer: true });
+    assert.deepEqual(inputOf({ touch: true, fine: false }), { touch: true, keyboard: false, pointer: false });
   });
 
   it("zooms a phone's 540 px screen to its layout width, and nothing else", () => {

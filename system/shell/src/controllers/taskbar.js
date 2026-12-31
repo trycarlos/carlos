@@ -73,13 +73,14 @@ class Taskbar extends Controller {
   submit(value) {
     const text = value.trim();
     if (text.length === 0) return;
+    if (desktop.runCommand(text)) return;
     desktop.close();
     desktop.setFilter("");
     void start.openUrl(text);
   }
 
   escape() {
-    desktop.close();
+    desktop.back();
   }
 }
 
